@@ -128,8 +128,8 @@ class ConfirmStrangersTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheStockSend() {
-        assertEquals(setOf(SYNTHETIC_CONFIRM_STRANGERS), mirroredControls(confirmStrangersFixture()).getValue(CONFIRM_STRANGERS).map { it.hookId() }.toSet())
-        validateControls(mirroredControls(confirmStrangersFixture()), setOf(CONFIRM_STRANGERS))
+        assertEquals(setOf(SYNTHETIC_CONFIRM_STRANGERS), findControls(confirmStrangersFixture()).getValue(CONFIRM_STRANGERS).map { it.hookId() }.toSet())
+        validateControls(findControls(confirmStrangersFixture()), setOf(CONFIRM_STRANGERS))
     }
 
     @Test fun theGateHoldsAtEntryAndOtherwiseRunsTheStockSend() {
@@ -197,10 +197,10 @@ class ConfirmStrangersTest {
     @Test fun parametersWithoutThePersonOrTheMessagesAreNotTheChatView() {
         for (missing in listOf("A00", "A03")) {
             val fields = STRANGER_PARAMS_FIELDS.filter { it.name != missing }
-            assertEquals(emptyList(), mirroredControls(confirmStrangersFixture(params = fields)).getValue(CONFIRM_STRANGERS), missing)
+            assertEquals(emptyList(), findControls(confirmStrangersFixture(params = fields)).getValue(CONFIRM_STRANGERS), missing)
         }
         val doubled = STRANGER_PARAMS_FIELDS + strangerField(PARAMS, "A04", "Lcom/facebook/user/model/User;")
-        assertEquals(emptyList(), mirroredControls(confirmStrangersFixture(params = doubled)).getValue(CONFIRM_STRANGERS))
+        assertEquals(emptyList(), findControls(confirmStrangersFixture(params = doubled)).getValue(CONFIRM_STRANGERS))
     }
 
     @Tag("native") @Test fun everySupportedBuildGetsTheGateAtTheTopOfItsSend() {

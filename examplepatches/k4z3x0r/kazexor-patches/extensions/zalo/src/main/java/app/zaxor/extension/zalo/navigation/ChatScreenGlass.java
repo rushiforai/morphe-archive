@@ -119,8 +119,8 @@ public final class ChatScreenGlass {
     private ChatScreenGlass() { }
 
     public static boolean isChatScreenGlassEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_SCREEN_GLASS, false)
-            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_SCREEN_GLASS, true)
+            && LiquidGlassNav.isEnabled(context);
     }
 
     public static boolean isSoftBlurEnabled(Context context) {
@@ -128,7 +128,7 @@ public final class ChatScreenGlass {
     }
 
     public static boolean isStatusBarGlassEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_STATUS_BAR, false)
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_STATUS_BAR, true)
             && isChatScreenGlassEnabled(context);
     }
 
@@ -245,7 +245,7 @@ public final class ChatScreenGlass {
      */
     public static void applyDialogGlass(Dialog dialog, View box, Context context, boolean dark) {
         if (dialog == null || box == null || context == null) return;
-        if (!ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)) return;
+        if (!LiquidGlassNav.isEnabled(context)) return;
         try {
             GlassConfig config = GlassConfig.fromPrefs(context);
             boolean softBlur = isSoftBlurEnabled(context);
@@ -279,6 +279,7 @@ public final class ChatScreenGlass {
         if (root == null) return;
         try {
             Context context = root.getContext();
+            ChatBubbleGlass.onChatHook();
             ChatTextColor.syncFromPrefs(context);
             app.zaxor.extension.zalo.ui.VoiceModeAccessibility.attachToRoot(root);
             boolean needListener;
@@ -1482,9 +1483,9 @@ public final class ChatScreenGlass {
     private static void revertSurface(View target, SurfaceRecord record) {
         removeUnderlayIfPresent(target);
         target.setBackground(record.originalBackground);
-        // An unraised target keeps its own elevation (Zalo raises the chat header itself).
+        // Only restore elevation on surfaces whose elevation the glass changed.
         if (record.raised && Build.VERSION.SDK_INT >= 21) {
-            target.setElevation(0f);
+            target.setElevation(record.originalElevation);
         }
     }
 
@@ -1503,6 +1504,7 @@ public final class ChatScreenGlass {
         ViewGroup vg = (ViewGroup) target;
         LiquidGlassView existing = findUnderlay(vg);
         if (existing != null) {
+            ChatGlassFinish.remove(existing);
             existing.setBackdropSource(null);
             vg.removeView(existing);
         }
@@ -1575,6 +1577,7 @@ public final class ChatScreenGlass {
         final WeakReference<View> target;
         WeakReference<View> backdrop;
         final Drawable originalBackground;
+        final float originalElevation;
         final boolean rounded;
         final boolean raised;
 
@@ -1583,6 +1586,7 @@ public final class ChatScreenGlass {
             this.target = new WeakReference<>(target);
             this.backdrop = backdrop != null ? new WeakReference<>(backdrop) : null;
             this.originalBackground = originalBackground;
+            this.originalElevation = target.getElevation();
             this.rounded = rounded;
             this.raised = raised;
         }

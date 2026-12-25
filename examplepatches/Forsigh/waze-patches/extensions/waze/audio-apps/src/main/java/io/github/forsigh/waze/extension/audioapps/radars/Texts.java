@@ -193,6 +193,11 @@ final class Texts {
         return imperial;
     }
 
+    /** Metres, kilometres, feet and miles as {@link #distance} writes them. */
+    static String[] distanceUnits() {
+        return new String[] {t("u_m"), t("u_km"), t("u_ft"), t("u_mi")};
+    }
+
     /** A distance as Waze shows it while driving: "820 m", "1,4 km", "530 ft", "0.4 mi". */
     static String distance(int meters) {
         meters = Math.max(0, meters);

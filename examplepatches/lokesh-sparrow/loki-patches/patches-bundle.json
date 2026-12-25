@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T10:06:27",
-  "description": "## 3.10.1 (2026-12-17)\n\n### Fixes\n- **Gboard:** Clipboard history patches again with Morphe patcher 2.9 (#26).\n- Sign in with Google works through MicroG-RE on Android 14 and newer (#29).\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
-  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.10.1/patches-3.10.1.mpp",
+  "created_at": "2026-12-24T20:51:14",
+  "description": "## 3.11.0 (2026-12-24)\n\n### New Features\n- **ChatGPT:** Remove screenshot detection and Disable Play Store updates (#31).\n\n### Fixes\n- **ChatGPT:** Hide ads, follow-ups and upgrade prompts find every screen again.\n\n### Updated App Support\n- **ADM:** ADM 14.0.45 and 14.0.44 are supported, replacing 14.0.43.\n- **ChatGPT:** ChatGPT 1.2026.349 is supported, replacing 1.2026.335.\n- **Cricbuzz:** Cricbuzz 16.13.01 is supported, replacing 16.12.00.\n- **LinkedIn:** LinkedIn 4.1.1288 is supported, replacing 4.1.1280.\n- **Truecaller:** Truecaller 26.49.9 is supported, replacing 26.46.7.\n- 1DM 21.0 is supported, next to 20.0.\n\n**89 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
+  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.11.0/patches-3.11.0.mpp",
   "signature_download_url": "",
-  "version": "3.10.1"
+  "version": "3.11.0"
 }

@@ -28,7 +28,7 @@ import android.os.Process;
 import java.io.InputStream;
 import java.util.List;
 
-/** Package, main-process, and immutable Morphe asset feature guards for Shopee VN Farm. */
+/** Package, main-process, and immutable Morphe asset feature guards for Shopee VN/PH Farm. */
 public final class ShopeeFarmFeatures {
     private static final String ASSET_ENABLED = "shopee-farm/enabled";
     private static final String ASSET_DAILY_ENABLED = "shopee-farm/daily-enabled";
@@ -50,12 +50,12 @@ public final class ShopeeFarmFeatures {
     }
 
     public static boolean isMainProcessName(String processName, String packageName) {
-        return ShopeeFarmPolicy.PACKAGE_NAME.equals(packageName)
-                && ShopeeFarmPolicy.PACKAGE_NAME.equals(processName);
+        return ShopeeFarmPolicy.isSupportedPackage(packageName)
+                && packageName.equals(processName);
     }
 
     public static boolean isFarmEnabled(Context context) {
-        if (context == null || !ShopeeFarmPolicy.PACKAGE_NAME.equals(context.getPackageName())) {
+        if (context == null || !ShopeeFarmPolicy.isSupportedPackage(context.getPackageName())) {
             return false;
         }
         return readAssetFlag(context, ASSET_ENABLED);

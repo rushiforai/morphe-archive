@@ -37,11 +37,11 @@ val showFpsPatch = bytecodePatch(
     execute {
     markPresent("show-fps-counter")
         recordBoolean("fps", true, "CONFIG_VALUE_MAP_SHOW_FPS_ENABLED")
-        println("showFpsPatch: built-in FPS counter forced on")
+        patchLog("showFpsPatch: built-in FPS counter forced on")
 
         // 5.29's map engine ignores that flag: count the frames where Java hands each one over.
         val renderer = classDefByOrNull(RENDERER) ?: run {
-            println("showFpsPatch: no $RENDERER, the built-in counter is the only one")
+            patchLog("showFpsPatch: no $RENDERER, the built-in counter is the only one")
             return@execute
         }
         val render = mutableClassDefBy(renderer).methods.singleOrNull { m ->
@@ -65,6 +65,6 @@ val showFpsPatch = bytecodePatch(
             }
         }
         render.addInstructions(0, "invoke-static {p0}, $FPS_METER->begin(Ljava/lang/Object;)V")
-        println("showFpsPatch: map frames counted in ${render.name}() (${returns.size} return(s))")
+        patchLog("showFpsPatch: map frames counted in ${render.name}() (${returns.size} return(s))")
     }
 }

@@ -9,15 +9,15 @@ import java.util.zip.Adler32
 /** The two startup callers share this static licensing entry point; neither is VM-wrapped. */
 internal object SigningCompatibility {
     const val dexPath = "classes2.dex"
-    const val originalSha256 = "b9128660bc06cd1dc081705174dd6a5ae64dfdca4476991807e4c715c75d544a"
-    const val patchedSha256 = "d64b68a6102fa0039ee0222cff4a0bbda41133a1154bd150688a0cd142aba317"
-    const val offset = 0x3db8
+    const val originalSha256 = "a05b506b0da901f3ca73828cf425764e66c9f9734b53cb66db389f3604285231"
+    const val patchedSha256 = "c77ed00f35d3883bde9514e92f8721ed52652491ddde79bed82f5e171fc0e52a"
+    const val offset = 0x3fd8
 
     fun apply(original: ByteArray): ByteArray {
         if (NativePatcher.sha256(original) != originalSha256) {
             throw PatchException("Flame startup DEX differs from the analyzed original.")
         }
-        if (!original.copyOfRange(offset, offset + 4).contentEquals(hex("1a00df00"))) {
+        if (!original.copyOfRange(offset, offset + 4).contentEquals(hex("1a00e600"))) {
             throw PatchException("Flame licensing entry point differs from the analyzed original.")
         }
         val result = original.copyOf()

@@ -1,3 +1,13 @@
+## [1.4.0](https://github.com/AbShaheen184/Media-Patches/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+### ✨ New Features
+
+* **monet:** add Monet 1.1.10 premium unlock support ([7e0a94d](https://github.com/AbShaheen184/Media-Patches/commit/7e0a94d0de9f3802a93399d002587a72cf52fc92))
+
+### 🐛 Bug Fixes
+
+* **monet:** d43.s() computed entitlement uses .locals 1+v0 to fix VerifyError on TV ([0d4e41f](https://github.com/AbShaheen184/Media-Patches/commit/0d4e41f9655443cb5a7f753f804df838c35dec95))
+
 ## [1.1.0](https://github.com/AbShaheen184/Media-Patches/compare/v1.0.0...v1.1.0) (2026-12-21)
 
 ### ✨ New Features

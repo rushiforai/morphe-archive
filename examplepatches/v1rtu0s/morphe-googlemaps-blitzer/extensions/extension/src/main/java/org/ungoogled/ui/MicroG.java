@@ -387,9 +387,10 @@ public final class MicroG {
                 try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
                 if (installed(a)) return;
                 String key = KEY_QUIET_MISSING;
-                String title = "microG-RE is not installed";
-                String message = "Signing in, saved places, Timeline and location sharing need microG-RE "
-                        + "(MicroG-RE or ReVanced GmsCore). Maps works without it, signed out.";
+                String title = I18n.tr("microG-RE is not installed", "microG-RE ist nicht installiert");
+                String message = I18n.tr(
+                        "Signing in, saved places, Timeline and location sharing need microG-RE (MicroG-RE or ReVanced GmsCore). Maps works without it, signed out.",
+                        "Anmeldung, gespeicherte Orte, Zeitachse und Standortfreigabe ben\u00F6tigen microG-RE (MicroG-RE oder ReVanced GmsCore). Ohne microG funktioniert Maps abgemeldet.");
                 if (prefs.getBoolean(key, false)) return;
                 a.runOnUiThread(() -> show(a, prefs, key, title, message));
             }, "UA-microg-check").start();
@@ -401,14 +402,14 @@ public final class MicroG {
                 new AlertDialog.Builder(a)
                         .setTitle(title)
                         .setMessage(message)
-                        .setPositiveButton("Get MicroG-RE", (d, w) -> {
+                        .setPositiveButton(I18n.tr("Get MicroG-RE", "MicroG-RE laden"), (d, w) -> {
                             try {
                                 a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD))
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                             } catch (Throwable ignored) {}
                         })
-                        .setNegativeButton("Not now", null)
-                        .setNeutralButton("Don't show again", (d, w) -> prefs.edit().putBoolean(key, true).apply())
+                        .setNegativeButton(I18n.tr("Not now", "Jetzt nicht"), null)
+                        .setNeutralButton(I18n.tr("Don't show again", "Nicht mehr anzeigen"), (d, w) -> prefs.edit().putBoolean(key, true).apply())
                         .show();
             } catch (Throwable ignored) {}
         }

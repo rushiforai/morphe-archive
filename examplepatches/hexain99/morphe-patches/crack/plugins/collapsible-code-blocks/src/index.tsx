@@ -5,29 +5,29 @@
 // elsewhere, such as in the user's own messages, are left as they are.
 //
 // In Crack:
-//   - CodeBlockUI (module 3908), a React.memo component, draws every markdown code block: a VStack
+//   - CodeBlockUI (module 4253), a React.memo component, draws every markdown code block: a VStack
 //     holding a header HStack with the language label, then the highlighted code. Character chats
 //     reach it through MessageCodeBlock, which reads it from its module on each render. Story chats
-//     reach it through Markdown's primitives, crackPrimitives (module 3899), an object that copies it
+//     reach it through Markdown's primitives, crackPrimitives (module 4244), an object that copies it
 //     into its `CodeBlock` when its module loads. A story chat's messages draw Markdown through
-//     PlotMarkdown (module 8173), and a Plot event's direction message through PlotDirectionMessage
-//     (module 8147).
-//   - EpisodeChatMessageProvider (module 8148) wraps the parts of a story chat's message group:
-//     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8146) each
+//     PlotMarkdown (module 8169), and a Plot event's direction message through PlotDirectionMessage
+//     (module 8143).
+//   - EpisodeChatMessageProvider (module 8144) wraps the parts of a story chat's message group:
+//     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8142) each
 //     render one, so a group can have several. Its `messageGroup` holds the group's messages, which
 //     share a role, and `isMostRecentMessage` is true for the newest reply. A direction message that
 //     follows a reply is drawn inside a provider that is given the reply's group and the reply's
 //     `isMostRecentMessage`; when it is the newest group, that reply still counts as the newest.
-//   - V2AssistantMessageContent (module 7149) draws a reply group of a character chat. `isFirstGroup`
+//   - V2AssistantMessageContent (module 7140) draws a reply group of a character chat. `isFirstGroup`
 //     is true for the newest group in either sort order.
-//   - ChatDefaultSettingScreen (module 7851) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7849); a row with type "arrow" shows an optional
+//   - ChatDefaultSettingScreen (module 7847) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7845); a row with type "arrow" shows an optional
 //     rightElement beside its chevron and calls onPress when pressed, as its own 미디어 자동 재생
 //     row does.
-import type * as Svg from 'react-native-svg';
-import { crack, findDesignSystem } from '../../lib/crack.ts';
+import { crack, crackIcon, findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { Note, Section, SelectRow } from '../../lib/kit.tsx';
+import { crackExport } from '../../lib/modules.ts';
 import {
   childrenOf,
   cloneElement,
@@ -43,7 +43,8 @@ import {
 import type { Component, Element, Node } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
-import { errorMessage, isRecord } from '../../lib/util.ts';
+import { createSettingsStore } from '../../lib/settings.ts';
+import { isRecord } from '../../lib/util.ts';
 import { migrations } from './migrations.ts';
 
 const SETTINGS_TITLE = '코드 블록 기본 상태';
@@ -79,6 +80,13 @@ function isDefaultMode(value: unknown): value is DefaultMode {
   return value === 'collapsed' || value === 'latest' || value === 'expanded';
 }
 
+function readSettings(stored: unknown): { defaultMode: DefaultMode } {
+  return {
+    defaultMode:
+      isRecord(stored) && isDefaultMode(stored.defaultMode) ? stored.defaultMode : 'latest',
+  };
+}
+
 function choiceOf(mode: DefaultMode): Choice {
   return CHOICES.find((choice) => choice.value === mode) ?? CHOICES[1];
 }
@@ -96,14 +104,6 @@ function defaultOpen(mode: DefaultMode, latest: boolean): boolean {
 /** Crack's code block: a component, or React.memo's object around one. */
 type CodeBlock = Component<object> | { type: Component<object> };
 
-interface IconProps {
-  color: string;
-  width: number;
-  height: number;
-}
-
-type ThemedIcon = Component<{ color: 'lineGray2'; size: number; icon: Component<IconProps> }>;
-
 type SettingsRow = Component<{
   title: string;
   type: 'arrow';
@@ -111,34 +111,12 @@ type SettingsRow = Component<{
   onPress(): void;
 }>;
 
-// Crack's ArrowShortDownStroke and ArrowShortUpStroke, which fill even-odd.
-const ARROW_DOWN = 'm5.645 9.566 1.13-1.132L12 13.66l5.224-5.225 1.132 1.132L12 15.92z';
-const ARROW_UP = 'm12 7.369 6.356 6.355-1.132 1.132L12 9.63l-5.224 5.225-1.131-1.132z';
-
-function lookup<T>(...props: Array<string>): T | undefined {
-  return palace.modules.lookupModule(palace.modules.withProps<T>(...props))[0];
-}
-
-function arrow(d: string): Component<IconProps> {
-  return ({ color, width, height }) => {
-    const svg = lookup<Pick<typeof Svg, 'Svg' | 'Path'>>('Svg', 'Path', 'SvgXml');
-    if (!svg) {
-      return null;
-    }
-    return (
-      <svg.Svg width={width} height={height} viewBox="0 0 24 24" fill="none" color={color}>
-        <svg.Path d={d} fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
-      </svg.Svg>
-    );
-  };
-}
-
-const OpenIcon = arrow(ARROW_UP);
-const ClosedIcon = arrow(ARROW_DOWN);
+const OpenIcon = crackIcon('arrowShortUpStroke');
+const ClosedIcon = crackIcon('arrowShortDownStroke');
 
 /** The chevron at the end of a block's header, in the color of its language label. */
 function Chevron({ open }: { open: boolean }): Node {
-  const ThemedIcon = lookup<{ ThemedIcon: ThemedIcon }>('ThemedIcon', 'useColors')?.ThemedIcon;
+  const ThemedIcon = findDesignSystem()?.ThemedIcon;
   if (!ThemedIcon) {
     return null;
   }
@@ -185,54 +163,16 @@ palace.plugin({
   name: 'Collapsible code blocks',
 
   init({ onCleanup, db, logger }) {
-    const documents = pluginDocuments(db, migrations);
-    let defaultMode: DefaultMode = 'latest';
-    let chosenByUser = false;
-    let writing: Promise<unknown> = Promise.resolve();
-    const listeners = new Set<() => void>();
-
-    function setDefaultMode(next: DefaultMode) {
-      if (next === defaultMode) {
-        return;
-      }
-      defaultMode = next;
-      listeners.forEach((listener) => listener());
-    }
-
-    function subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    }
-
-    void documents
-      .read('settings')
-      .then((text) => {
-        if (chosenByUser || text == null) {
-          return;
-        }
-        const parsed: unknown = JSON.parse(text);
-        if (isRecord(parsed) && isDefaultMode(parsed.defaultMode)) {
-          setDefaultMode(parsed.defaultMode);
-        }
-      })
-      .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
-
-    function choose(next: DefaultMode) {
-      chosenByUser = true;
-      if (next === defaultMode) {
-        return;
-      }
-      setDefaultMode(next);
-      const text = JSON.stringify({ defaultMode: next });
-      writing = writing
-        .then(() => documents.write('settings', text))
-        .catch((error: unknown) =>
-          logger.error(`Cannot save the settings: ${errorMessage(error)}`),
-        );
-    }
+    const settings = createSettingsStore({
+      documents: pluginDocuments(db, migrations),
+      parse: readSettings,
+      report: (message) => logger.error(message),
+    });
+    const defaultMode = () => settings.get().defaultMode;
+    const choose = (next: DefaultMode) => settings.change(() => ({ defaultMode: next }));
 
     function SettingsScreen({ navigation }: ScreenProps<undefined>) {
-      const mode = useSyncExternalStore(subscribe, () => defaultMode);
+      const mode = useSyncExternalStore(settings.subscribe, defaultMode);
       const { RadioGroup, RadioItem } = crack();
       return (
         <ScreenPage title={SETTINGS_TITLE} navigation={navigation}>
@@ -274,7 +214,7 @@ palace.plugin({
     onCleanup(settingsScreen.register());
 
     function ModeRow(props: { Row: SettingsRow }) {
-      const mode = useSyncExternalStore(subscribe, () => defaultMode);
+      const mode = useSyncExternalStore(settings.subscribe, defaultMode);
       const { Typo } = crack();
       const rightElement = (
         <Typo size="sm" weight="medium" leading="none" fontColor="lineGray1">
@@ -296,9 +236,7 @@ palace.plugin({
         }
         return function CollapsibleCodeBlocksSettingScreen(props: object) {
           const screen = Screen(props);
-          const Row = lookup<{ ChatRoomSettingItemMenu: SettingsRow }>(
-            'ChatRoomSettingItemMenu',
-          )?.ChatRoomSettingItemMenu;
+          const Row = crackExport<SettingsRow>('ChatRoomSettingItemMenu');
           if (!Row || !findDesignSystem()) {
             return screen;
           }
@@ -359,7 +297,7 @@ palace.plugin({
 
       function CollapsibleCodeBlock(props: object): Node {
         const latest = useContext<boolean | undefined>(latestReply);
-        const mode = useSyncExternalStore(subscribe, () => defaultMode);
+        const mode = useSyncExternalStore(settings.subscribe, defaultMode);
         const wantOpen = latest !== undefined && defaultOpen(mode, latest);
         const [state, setState] = useState({ mode, wantOpen, open: wantOpen });
         let open = state.open;

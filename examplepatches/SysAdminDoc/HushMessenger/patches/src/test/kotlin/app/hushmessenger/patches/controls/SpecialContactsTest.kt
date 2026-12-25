@@ -74,12 +74,12 @@ class SpecialContactsTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(SPECIAL_CONTACTS)
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(SPECIAL_CONTACTS)
 
     @Test fun findsThePresenceConstructorAndBothTypingHandlers() {
         val ids = setOf(SPECIAL_PRESENCE_INIT, SPECIAL_DEFAULT_TYPING, SPECIAL_V2_TYPING)
         assertEquals(ids, found(fixture()).map { it.hookId() }.toSet())
-        validateControls(mirroredControls(fixture()), setOf(SPECIAL_CONTACTS))
+        validateControls(findControls(fixture()), setOf(SPECIAL_CONTACTS))
         assertEquals(ids, SYNTHETIC_PROFILE.hooks.getValue(SPECIAL_CONTACTS))
         for ((code, profile) in controlProfiles) assertEquals(ids, profile.hooks.getValue(SPECIAL_CONTACTS), "$code")
     }
@@ -107,7 +107,7 @@ class SpecialContactsTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SPECIAL_CONTACTS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SPECIAL_CONTACTS)) }
         }
     }
 

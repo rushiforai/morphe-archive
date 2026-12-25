@@ -585,7 +585,7 @@ public final class Shapes {
             } finally {
                 try { if (s != null) s.close(); } catch (Throwable ignored) {}
             }
-            if (!ok) warnProxy("Proxy " + hp + " is unreachable");
+            if (!ok) warnProxy(I18n.tr("Proxy " + hp + " is unreachable", "Proxy " + hp + " ist nicht erreichbar"));
         }
     }
 
@@ -914,6 +914,7 @@ public final class Shapes {
      */
     public static Context wrap(Context base) {
         try {
+            I18n.refresh(base);
             RECT = enabled(base);
             BLACK = blackEnabled(base) && !themePickedInMaps(base);
             refreshLightMap(base);
@@ -1771,7 +1772,9 @@ public final class Shapes {
             t.setForeground(new ResetIcon(ctx.getResources().getDisplayMetrics().density,
                                           dark ? 0xFFFFFFFF : 0xFF1F1F1F));
         }
-        t.setContentDescription(dx > 0 ? "Zoom in" : dx < 0 ? "Zoom out" : "Reset zoom");
+        t.setContentDescription(dx > 0 ? I18n.tr("Zoom in", "Vergr\u00F6\u00DFern")
+                : dx < 0 ? I18n.tr("Zoom out", "Verkleinern")
+                : I18n.tr("Reset zoom", "Zoom zur\u00FCcksetzen"));
         return t;
     }
 
@@ -1781,7 +1784,7 @@ public final class Shapes {
         t.setOnClickListener(new PowerSaving.OpenClick());
         t.setForeground(new BatteryIcon(ctx.getResources().getDisplayMetrics().density,
                                         navDarkScheme() ? 0xFFFFFFFF : 0xFF1F1F1F));
-        t.setContentDescription("Power saving screen");
+        t.setContentDescription(I18n.tr("Power saving screen", "Energiesparbildschirm"));
         return t;
     }
 

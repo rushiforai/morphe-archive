@@ -25,7 +25,7 @@ import java.util.function.Consumer;
  */
 final class CardModule {
     private static final String ASSET = "mapsvoice/livecards.bin", ENTRY = "app.mapsvoice.cards.Entry";
-    private static CardModule loaded;
+    private static volatile CardModule loaded;
 
     private final ClassLoader loader;
     private final Resources resources;
@@ -125,6 +125,17 @@ final class CardModule {
 
     void update(View view, Bundle values) throws Exception {
         entry.getMethod("update", View.class, Bundle.class).invoke(null, view, values);
+    }
+
+    /** The card's background in [theme] (may be null), once the module is loaded; else [otherwise]. */
+    static int background(String theme, boolean dark, int otherwise) {
+        CardModule m = loaded;
+        if (m == null) return otherwise;
+        try {
+            return (Integer) m.entry.getMethod("background", String.class, boolean.class).invoke(null, theme, dark);
+        } catch (Throwable error) {
+            return otherwise;
+        }
     }
 
     void setFont(View view, Typeface regular, Typeface medium) throws Exception {

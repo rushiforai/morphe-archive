@@ -499,4 +499,12 @@ public final class GboardLongPressQuickActionsReflectionHandles {
             }
         }
     }
+
+    public Object extractLongPressAction(Object metadata) throws Throwable {
+        return findExactAction(metadata, longPressActionType);
+    }
+
+    public Object[] extractLongPressEntries(Object action) throws IllegalAccessException {
+        return extractEntries(action);
+    }
 }

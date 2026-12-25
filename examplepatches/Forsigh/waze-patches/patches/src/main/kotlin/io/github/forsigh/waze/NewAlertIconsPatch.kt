@@ -43,7 +43,7 @@ val newAlertIconsPatch = bytecodePatch(
         val key = "CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED"
         Overrides.nativeBooleans[key] = true
         Overrides.owners.getOrPut("New alert icons") { mutableSetOf() } += key
-        println(
+        patchLog(
             "newAlertIconsPatch: $key registered for the native config store (written on every " +
                 "sync by configOverridesPatch, gated on what this build declares)",
         )

@@ -25,7 +25,7 @@ import java.io.File
  *
  * | anchor | 2.135.1 | 2.143.0 | evidence |
  * |---|---|---|---|
- * | app-scoped base activity | `Lez0;` | `Ljd1;` | `Lez0;` declares no `onCreate(Bundle)V` and has no subclass; 32 `pdb.app` activities extend `Ljd1;` |
+ * | app-scoped base activity | `Lez0;` | `Ljd1;` (2.144.0: `Lje1;`) | `Lez0;` declares no `onCreate(Bundle)V` and has no subclass; 32 `pdb.app` activities extend `Ljd1;` (and 32 extend `Lje1;` in 2.144.0) |
  * | ⋮ menu row model | `Lcra;` | `Lqzb;` | `Lcra;` has no 8-arg `<init>`; `Lqzb;` has the only one |
  * | menu click dispatcher | `Lm9f;` | `Lo0;` | `Lm9f;` now has no `onClick(View)`; `Lze3;->onClick(View)` hands a `Ljava/util/List` + listener to its host |
  * | profile screen | `Lscf;` | `Lze3;` | `Lscf;` is now a `PixelCopy` callback class |
@@ -48,6 +48,15 @@ class PdbReanchorTest {
             "versionCode 2785 missing from PDB 2.143.0 versionCodes (${target!!.versionCodes})",
             target.versionCodes.orEmpty().containsValue(2785),
         )
+        val newest = PDB_COMPATIBILITY.targets.firstOrNull { it.version == "2.144.0" }
+        assertTrue(
+            "2.144.0 missing from PDB targets (${PDB_COMPATIBILITY.targets.map { it.version }})",
+            newest != null,
+        )
+        assertTrue(
+            "versionCode 2793 missing from PDB 2.144.0 versionCodes (${newest?.versionCodes})",
+            newest!!.versionCodes.orEmpty().containsValue(2793),
+        )
     }
 
     @Test
@@ -61,8 +70,12 @@ class PdbReanchorTest {
 
     @Test
     fun `app target version equals the apktool versionInfo`() {
-        // apktool.yml of the 2.143.0 fixture: versionName 2.143.0 / versionCode 2785.
-        assertEquals("2.143.0", PDB_COMPATIBILITY.targets.last().version)
+        // apktool.yml of the newest fixture: versionName 2.144.0 / versionCode 2793.
+        assertEquals(
+            "2.144.0 target missing from PDB targets (${PDB_COMPATIBILITY.targets.map { it.version }})",
+            "2.144.0",
+            PDB_COMPATIBILITY.targets.last().version,
+        )
     }
 
     // ------------------------------------------------------------------
@@ -73,7 +86,7 @@ class PdbReanchorTest {
     fun `base activity anchor is the new obfuscated supertype`() {
         // Lez0; was dead in 2.143.0 and must not be reused.
         assertNotEquals("Lez0;", BASE_ACTIVITY_TYPE)
-        assertEquals("Ljd1;", BASE_ACTIVITY_TYPE)
+        assertEquals("Lje1;", BASE_ACTIVITY_TYPE)
     }
 
     @Test

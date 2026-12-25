@@ -13,7 +13,6 @@ index gives one module per file path, so a label is matched to the module whose 
     python3 scripts/relocate_ui_cases.py            # rewrite the two switch bodies
 """
 import json
-import os
 import re
 import sys
 from pathlib import Path

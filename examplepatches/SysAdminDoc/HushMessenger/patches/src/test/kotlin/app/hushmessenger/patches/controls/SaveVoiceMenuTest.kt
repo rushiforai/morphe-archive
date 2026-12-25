@@ -261,9 +261,42 @@ private fun sheetTapMethod(body: String = SHEET_TAP_BODY, registers: Int = 9) = 
 private fun sheetTapClass(method: Method = sheetTapMethod(), fieldFlags: Int = PUBLIC, flags: Int = PUBLIC) = fixtureClass(SHEET_TAP, listOf(method, constructor(SHEET_TAP)),
     extraFields = listOf(field(SHEET_TAP, "A01", OBJECT, fieldFlags), field(SHEET_TAP, "A03", OBJECT), field(SHEET_TAP, "${'$'}t", "I")), flags = flags)
 private fun holdClass(modelFlags: Int = PUBLIC) = fixtureClass(HOLD_TYPE, listOf(fixtureMethod(MODEL_GETTER, "const/4 v0, 0x0\nreturn-object v0", 2, modelFlags)))
-private fun audioMessageClass(uriFlags: Int = PUBLIC, uris: Int = 1, flags: Int = PUBLIC) = fixtureClass(AUDIO_MESSAGE,
-    extraFields = (0 until uris).map { field(AUDIO_MESSAGE, "A0$it", URI, uriFlags) }, flags = flags)
+private fun audioMessageClass(uriFlags: Int = PUBLIC, uris: Int = 1, flags: Int = PUBLIC, superclass: String = OBJECT) = fixtureClass(AUDIO_MESSAGE,
+    extraFields = (0 until uris).map { field(AUDIO_MESSAGE, "A0$it", URI, uriFlags) }, flags = flags, superclass = superclass)
 private fun casterClass(body: String = CASTER_BODY) = fixtureClass(CASTER, listOf(fixtureMethod("$CASTER->A00($HOLD_TYPE)V", body, 11, PUBLIC_STATIC)))
+
+// #399: the voice bubble's transcript, as 591 (348119500) keeps it: the audio message's abstract base hands out its plugin
+// data by key, and the transcript's data holds its state enum and its words.
+private const val AUDIO_BASE = "LX/Tq0;"
+private const val TRANSCRIPT_STATE = "LX/Tq1;"
+private const val TRANSCRIPT_DATA = "LX/Tq2;"
+private const val TRANSCRIPT_KEY = "LX/Tq3;"
+private const val TRANSCRIPT_BUBBLE = "LX/Tq4;"
+private const val TRANSCRIPT_GETTER = "$AUDIO_BASE->CZl(LX/Tq5;)LX/Tq6;"
+private val TRANSCRIPT_NAMES = listOf("READY", "IN_PROGRESS", "ERROR", "SUCCESS", "UNSUPPORTED_LANGUAGE")
+private val TRANSCRIPT_BUBBLE_BODY = """
+    sget-object v1, $TRANSCRIPT_KEY->A00:$TRANSCRIPT_KEY
+    invoke-virtual {v2, v1}, $TRANSCRIPT_GETTER
+    move-result-object v0
+    check-cast v0, $TRANSCRIPT_DATA
+    return-void
+""".trimIndent()
+
+private fun transcriptPieces(bubble: String = TRANSCRIPT_BUBBLE_BODY, names: List<String> = TRANSCRIPT_NAMES, dataFlags: Int = PUBLIC,
+    keyFlags: Int = PUBLIC_STATIC): List<MutableClass> = listOf(
+    fixtureClass(AUDIO_BASE, listOf(fixtureMethod(TRANSCRIPT_GETTER, "const/4 v0, 0x0\nreturn-object v0", 2, PUBLIC or AccessFlags.FINAL.value)),
+        flags = PUBLIC or AccessFlags.ABSTRACT.value),
+    fixtureClass(TRANSCRIPT_STATE, listOf(fixtureMethod("$TRANSCRIPT_STATE-><clinit>()V", names.joinToString("\n") { "const-string v0, \"$it\"" } + "\nreturn-void", 1,
+        AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value)), superclass = "Ljava/lang/Enum;",
+        flags = PUBLIC or AccessFlags.FINAL.value or AccessFlags.ENUM.value),
+    fixtureClass(TRANSCRIPT_DATA, extraFields = listOf(field(TRANSCRIPT_DATA, "A00", TRANSCRIPT_STATE), field(TRANSCRIPT_DATA, "A01", "Ljava/lang/String;")), flags = dataFlags),
+    fixtureClass(TRANSCRIPT_KEY, extraFields = listOf(field(TRANSCRIPT_KEY, "A00", TRANSCRIPT_KEY, keyFlags))),
+    fixtureClass(TRANSCRIPT_BUBBLE, listOf(fixtureMethod("$TRANSCRIPT_BUBBLE->A00($AUDIO_BASE)V", bubble, 3, PUBLIC_STATIC))),
+)
+
+/** The row's pieces with the transcript's beside them, the audio message extending the base its getter is on. */
+private fun transcriptFixture(pieces: List<MutableClass> = transcriptPieces()) =
+    saveVoiceMenuFixture(audioMessageClass(superclass = AUDIO_BASE)) + pieces
 
 /** Every piece the row needs, each cut down to what every build shares. A piece passed in takes the place of the one of its type. */
 internal fun saveVoiceMenuFixture(vararg changed: MutableClass): List<MutableClass> {
@@ -292,11 +325,11 @@ class SaveVoiceMenuTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(SAVE_VOICE_MENU).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(SAVE_VOICE_MENU).map { it.hookId() }.toSet()
 
     @Test fun theMenuAndItsTapAreFoundByTheirShape() {
         assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(saveVoiceMenuFixture()))
-        validateControls(mirroredControls(saveVoiceMenuFixture()), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(saveVoiceMenuFixture()), setOf(SAVE_VOICE_MENU))
     }
 
     @Test fun everyPieceComesFromMessengersOwnCode() {
@@ -419,7 +452,7 @@ class SaveVoiceMenuTest {
         )
         for ((case, classes) in cases) {
             assertEquals(emptySet(), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -447,7 +480,7 @@ class SaveVoiceMenuTest {
     @Test fun anArmv7MergedCallbackThatAlsoNamesTheCastDoesntHideTheRealOne() {
         val classes = saveVoiceMenuFixture() + mergedTake()
         assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(classes))
-        validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(classes), setOf(SAVE_VOICE_MENU))
         // The menu's pieces still come from the method that asks the held message, not from the merged one's own cast.
         val recipe = assertNotNull(saveVoiceMenuRecipe)
         assertEquals(listOf(MODEL_GETTER, HOLD_TYPE, AUDIO_MESSAGE), listOf(recipe.rowModel, recipe.holdClass, recipe.audioMessage))
@@ -464,7 +497,7 @@ class SaveVoiceMenuTest {
         )
         for ((case, refused) in cases) {
             assertEquals(emptySet(), found(refused), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(refused), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -482,7 +515,7 @@ class SaveVoiceMenuTest {
         val recipe = assertNotNull(resolveSaveVoiceMenu(classes))
         assertEquals("$TAP_OWNER->A00:$OBJECT", recipe.tapHandler)
         assertEquals(HANDLER, recipe.handler)
-        validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(classes), setOf(SAVE_VOICE_MENU))
 
         // The cast has to be of what was just read, and nothing may come between them.
         val cases = mapOf(
@@ -492,7 +525,7 @@ class SaveVoiceMenuTest {
         for ((case, changedBody) in cases) {
             val refused = saveVoiceMenuFixture(tapClass(tapMethod(body = changedBody), handler = OBJECT))
             assertEquals(emptySet(), found(refused), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(refused), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -536,7 +569,7 @@ class SaveVoiceMenuTest {
     @Test fun aTapCanTakeItsBundleKeyFromAStringPool() {
         val tap = tapClass(tapMethod(body = pooledTapBody()))
         assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(saveVoiceMenuFixture(tap) + rowPoolClass()))
-        validateControls(mirroredControls(saveVoiceMenuFixture(tap) + rowPoolClass()), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(saveVoiceMenuFixture(tap) + rowPoolClass()), setOf(SAVE_VOICE_MENU))
 
         // The hook still goes in ahead of the handler's name, and the pooled read stays as it was.
         val method = tapMethod(body = pooledTapBody())
@@ -556,7 +589,7 @@ class SaveVoiceMenuTest {
         )
         for ((case, classes) in cases) {
             assertEquals(emptySet(), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -586,14 +619,14 @@ class SaveVoiceMenuTest {
     // shared walk, so the walk's row check can't hang on the tag, or a patch run would find no row on 590.
     @Test fun aSaveVideoRowWhoseTagComesFromAStringTableIsFoundByAWholeScan() {
         assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(saveVoiceMenuFixture(pooledSaveRow(0x931)) + tagPoolClass()))
-        validateControls(mirroredControls(saveVoiceMenuFixture(pooledSaveRow(0x931)) + tagPoolClass()), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(saveVoiceMenuFixture(pooledSaveRow(0x931)) + tagPoolClass()), setOf(SAVE_VOICE_MENU))
         val cases = mapOf(
             "a key for another tag" to saveVoiceMenuFixture(pooledSaveRow(0x930)) + tagPoolClass(),
             "no table" to saveVoiceMenuFixture(pooledSaveRow(0x931)),
         )
         for ((case, classes) in cases) {
             assertEquals(emptySet(), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -622,7 +655,7 @@ class SaveVoiceMenuTest {
     @Test fun a591CastWhoseMessageComesFromAStringTableIsFoundByAWholeScan() {
         val classes = saveVoiceMenuFixture(pooledCaster()) + castPoolClass()
         assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(classes))
-        validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU))
+        validateControls(findControls(classes), setOf(SAVE_VOICE_MENU))
         val recipe = assertNotNull(saveVoiceMenuRecipe)
         assertEquals(listOf(MODEL_GETTER, HOLD_TYPE, AUDIO_MESSAGE), listOf(recipe.rowModel, recipe.holdClass, recipe.audioMessage))
         val other = "LX/COr;"
@@ -636,7 +669,7 @@ class SaveVoiceMenuTest {
         )
         for ((case, refused) in cases) {
             assertEquals(emptySet(), found(refused), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(SAVE_VOICE_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(refused), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -815,6 +848,61 @@ class SaveVoiceMenuTest {
         assertNull(saveVoiceMenuRecipe, "A build it can't read leaves no recipe behind from an earlier one")
     }
 
+    @Test fun theTranscriptIsReadTheWayTheVoiceBubbleReadsIt() {
+        val recipe = assertNotNull(resolveSaveVoiceMenu(transcriptFixture()))
+        val transcript = assertNotNull(recipe.transcript)
+        assertEquals("$TRANSCRIPT_KEY->A00:$TRANSCRIPT_KEY", transcript.key)
+        assertEquals(TRANSCRIPT_GETTER, transcript.getter)
+        assertEquals(TRANSCRIPT_DATA, transcript.data)
+        assertEquals("$TRANSCRIPT_DATA->A00:$TRANSCRIPT_STATE", transcript.state)
+        assertEquals("$TRANSCRIPT_DATA->A01:Ljava/lang/String;", transcript.text)
+        val stub = saveVoiceMenuBuilder(saveVoiceMenuStub(SAVE_VOICE_MENU_TRANSCRIPT), recipe)
+        assertEquals(listOf(HOLD_TYPE, HOLD_TYPE, recipe.rowModel, AUDIO_MESSAGE, AUDIO_MESSAGE, transcript.key, TRANSCRIPT_GETTER, TRANSCRIPT_DATA, TRANSCRIPT_DATA,
+            transcript.state, "Ljava/lang/Enum;->name()Ljava/lang/String;", TRANSCRIPT_SHOWN, "Ljava/lang/String;->equals(Ljava/lang/Object;)Z", transcript.text),
+            stub.code().mapNotNull { it.reference() })
+        assertEquals(4, stub.implementation!!.registerCount)
+        // The getter takes the audio message and the key, in that order, and only a finished transcript's words come back.
+        val code = stub.code()
+        val get = code.indexOfFirst { it.reference() == TRANSCRIPT_GETTER }
+        assertEquals(listOf((code[get - 2] as OneRegisterInstruction).registerA, (code[get - 1] as OneRegisterInstruction).registerA), code[get].arguments())
+        assertEquals(Opcode.RETURN_OBJECT, code[code.indexOfFirst { it.reference() == transcript.text } + 1].opcode)
+    }
+
+    @Test fun aBuildWithoutTheTranscriptStillGetsTheSaveRowAndAStubThatAnswersNothing() {
+        val recipe = assertNotNull(resolveSaveVoiceMenu(saveVoiceMenuFixture()))
+        assertNull(recipe.transcript)
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), saveVoiceMenuBuilder(saveVoiceMenuStub(SAVE_VOICE_MENU_TRANSCRIPT), recipe).code().map { it.opcode })
+    }
+
+    @Test fun lookalikesOfTheTranscriptAreLeftOut() {
+        val secondKey = TRANSCRIPT_BUBBLE_BODY.replace("$TRANSCRIPT_KEY->A00:", "$TRANSCRIPT_KEY->A01:")
+        val cases = mapOf(
+            "an enum missing a state" to transcriptPieces(names = TRANSCRIPT_NAMES.dropLast(1)),
+            "data the extension can't reach" to transcriptPieces(dataFlags = 0),
+            "a key that isn't static" to transcriptPieces(keyFlags = PUBLIC),
+            "a getter on a class the audio message doesn't extend" to transcriptPieces(bubble = TRANSCRIPT_BUBBLE_BODY.replace(AUDIO_BASE, "LX/Tq7;")),
+            "the key not handed to the getter" to transcriptPieces(bubble = TRANSCRIPT_BUBBLE_BODY.replace("{v2, v1}", "{v2, v0}")),
+            "two keys read into the data" to transcriptPieces() + fixtureClass("LX/Tq8;", listOf(fixtureMethod("LX/Tq8;->A00($AUDIO_BASE)V", secondKey, 3, PUBLIC_STATIC))),
+        )
+        for ((case, pieces) in cases) {
+            val recipe = assertNotNull(resolveSaveVoiceMenu(transcriptFixture(pieces)), case)
+            assertNull(recipe.transcript, case)
+        }
+    }
+
+    @Test fun theSecondOfTheTwoControlsFindsTheHooksAndStubsInPlace() {
+        val method = sheetMethod()
+        injectControl(SAVE_VOICE_MENU, mapOf(SAVE_VOICE_MENU to listOf(method)))
+        val once = method.code()
+        injectControl(SAVE_VOICE_MENU, mapOf(SAVE_VOICE_MENU to listOf(method)))
+        assertEquals(once.map { it.opcode }, method.code().map { it.opcode })
+        assertEquals(1, method.code().count { it.reference() == SAVE_VOICE_MENU_SHEET_ROW })
+        val recipe = assertNotNull(resolveSaveVoiceMenu(saveVoiceMenuFixture()))
+        val stub = saveVoiceMenuStub(SAVE_VOICE_MENU_ROW)
+        assertTrue(!listOf(stub).saveVoiceMenuStubsWritten())
+        assertTrue(listOf(saveVoiceMenuBuilder(stub, recipe)).saveVoiceMenuStubsWritten())
+    }
+
     @Tag("native") @Test fun everySupportedBuildReadsItsOwnPieces() {
         val apks = stockApksByProfile()
         for (apk in apks) {
@@ -827,6 +915,8 @@ class SaveVoiceMenuTest {
             assertEquals(activeProfile.hooks.getValue(SAVE_VOICE_MENU), sites.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(SAVE_VOICE_MENU to sites), setOf(SAVE_VOICE_MENU))
             val recipe = assertNotNull(saveVoiceMenuRecipe, code)
+            // #399: every 591 build keeps the transcript where its voice bubble reads it.
+            assertNotNull(recipe.transcript, "$code: the voice message's transcript")
             for (id in SAVE_VOICE_MENU_STUBS) saveVoiceMenuBuilder(saveVoiceMenuStub(id), recipe)
             for (site in sites) MutableMethod(site).injectSaveVoiceMenu()
         }

@@ -81,6 +81,8 @@ public final class RamblerFlagRuntime {
     public static final String GRADIENT_ANIMATION_ON_COLLAPSE_BUTTON_FLAG = "gradient_animation_on_collapse_button";
     public static final String AUTO_COLLAPSE_KEYBOARD_ON_MIC_FLAG = "auto_collapse_keyboard_on_first_mic_tap";
     public static final String ENABLE_GLOBAL_DIRECT_TO_VOICE_TOOLBAR_FLAG = "enable_global_direct_to_voice_toolbar";
+    public static final String S3_LANGID_LANGUAGES_LIST_FLAG = "s3_langid_languages_list";
+    public static final String UNIFIED_IME_TIMEOUT_FLAG = "unified_ime_timeout";
 
     private static final long ROTATION_GRACE_WINDOW_MS = 2000L, ROTATION_GRACE_DELAY_MS = 2500L;
     private static final int WIRE_VARINT = 0, WIRE_FIXED64 = 1, WIRE_LENGTH = 2, WIRE_FIXED32 = 5, MAX_HANDLES_CACHE = 64;
@@ -441,6 +443,16 @@ public final class RamblerFlagRuntime {
                 int maxSec = raw instanceof Long ? getMaxSessionDurationSeconds() : 0;
                 if (MAX_SESSION_DURATION_FLAG.equals(name)) yield maxSec > 0 ? Long.valueOf(maxSec) : raw;
                 yield (maxSec > 0 && maxSec < 30) ? Long.valueOf(Math.max(5L, maxSec / 4L)) : raw;
+            }
+            case S3_LANGID_LANGUAGES_LIST_FLAG -> {
+                if (!(raw instanceof String s) || (!hasCoreRamblerFeature() && !RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)) yield raw;
+                String padded = "," + s.toLowerCase(Locale.US) + ",";
+                if (padded.contains(",bn,")) yield raw;
+                yield s.isEmpty() ? "bn," : (s.endsWith(",") ? (s + "bn,") : (s + ",bn,"));
+            }
+            case UNIFIED_IME_TIMEOUT_FLAG -> {
+                if (!(raw instanceof Long l) || !hasCoreRamblerFeature()) yield raw;
+                yield (l > 0L && l < 12_000L) ? Long.valueOf(12_000L) : raw;
             }
             default -> raw;
         };

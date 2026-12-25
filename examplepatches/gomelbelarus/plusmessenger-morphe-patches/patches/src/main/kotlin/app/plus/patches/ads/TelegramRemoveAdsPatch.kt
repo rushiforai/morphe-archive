@@ -19,32 +19,32 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * Remove ads.
  *
  * Три части:
- * 1. Отключает загрузку «промо»-данных: метод W(Z)V (getPromoData) в
- *    MessagesController (wo8) переписывается в return-void — приложение не
+ * 1. Отключает загрузку «промо»-данных: метод X(Z)V (getPromoData) в
+ *    MessagesController (xo8) переписывается в return-void — приложение не
  *    запрашивает спонсорские/промо-сообщения.
- * 2. Обработка ответа: в методе run(TLObject, TL_error) (gk8) — обработчике
+ * 2. Обработка ответа: в методе run(TLObject, TL_error) (ik8) — обработчике
  *    TL_messages_sponsoredMessages — проверка messages.isEmpty() заменяется на
  *    const/4 0x1. Список спонсорованных сообщений всегда считается пустым,
  *    рекламные посты игнорируются.
- * 3. Реклама в ленте/каналах (снизу появляется): метод H1(I)V (s09) строит
+ * 3. Реклама в ленте/каналах (снизу появляется): метод H1(I)V (w09) строит
  *    TL_feed_getSponsoredMessages и отправляет запрос через
  *    ConnectionsManager.sendRequestTyped. Нопится sendRequestTyped, идущий
  *    сразу за ним move-result и bindRequestToGuid — запрос на рекламу в ленте
  *    никогда не уходит. Обработчик ответа (cm8.a) не трогаем.
  *
- * Адаптировано из инструкции MT Manager: поиск .method public final W(Z)V,
+ * Адаптировано из инструкции MT Manager: поиск .method public final X(Z)V,
  * замена тела метода на return-void.
  *
- * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.0
- * (v2.8.0): wo8.W(Z)V @23206, gk8.run isEmpty-проверка @1702,
- * s09.H1(I)V @3398.
+ * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.2
+ * (v2.8.2): xo8.X(Z)V @24483, ik8.run isEmpty-проверка @1710,
+ * w09.H1(I)V @3097.
  *
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
     name = "09 Remove ads",
-    description = "Удаляет спонсорскую рекламу и рекламу в каналах: getPromoData (wo8.W) переписывается в return-void, ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1), запрос TL_feed_getSponsoredMessages (s09.H1) не отправляется.",
+    description = "Удаляет спонсорскую рекламу и рекламу в каналах: getPromoData (xo8.X) переписывается в return-void, ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1), запрос TL_feed_getSponsoredMessages (w09.H1) не отправляется.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)

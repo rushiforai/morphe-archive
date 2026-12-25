@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -128,6 +129,10 @@ public final class DualPaneFoldableLayout {
                 if (WATCHED_ROOTS.containsKey(content)) return;
                 WATCHED_ROOTS.put(content, Boolean.TRUE);
             }
+            content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                public void onViewAttachedToWindow(View v) { applyNow(activity); }
+                public void onViewDetachedFromWindow(View v) { reset((ViewGroup) v); }
+            });
             content.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if ((r - l) > 0) {
                     applySplitIfNeeded(activity, (ViewGroup) v);
@@ -150,99 +155,113 @@ public final class DualPaneFoldableLayout {
         }
     }
 
-    private static void applySplitIfNeeded(Activity activity, ViewGroup contentRoot) {
-        int totalW = contentRoot.getWidth();
-        if (totalW <= 0) return;
-        float density = activity.getResources().getDisplayMetrics().density;
-        int widthDp = Math.round(totalW / Math.max(1f, density));
-        boolean active = shouldUseDualPane(widthDp, isEnabled(activity));
+    // Views hold their parent strongly. Keep only weak references in the per-root state.
+    private static final WeakHashMap<ViewGroup, Split> SPLITS = new WeakHashMap<>();
 
-        View mainTab = findFirstByClassSuffix(contentRoot, "MainTabFrameLayout", 0);
-        if (mainTab == null || !(mainTab.getParent() instanceof ViewGroup)) return;
-        ViewGroup host = (ViewGroup) mainTab.getParent();
-        View chatPane = findSiblingChatPane(host, mainTab);
+    private static final class Pane {
+        final WeakReference<View> view;
+        final FrameLayout.LayoutParams original, applied;
+        final int visibility;
+        final boolean revealed;
 
-        if (!active || chatPane == null) {
-            restoreSinglePane(host, mainTab, chatPane);
-            return;
+        Pane(View child, boolean reveal) {
+            view = new WeakReference<>(child);
+            original = (FrameLayout.LayoutParams) child.getLayoutParams();
+            applied = new FrameLayout.LayoutParams(original.width, original.height, Gravity.TOP | Gravity.LEFT);
+            applied.topMargin = original.topMargin;
+            applied.bottomMargin = original.bottomMargin;
+            visibility = child.getVisibility();
+            revealed = reveal && visibility != View.VISIBLE;
         }
-
-        int leftW = computeLeftPaneWidthPx(totalW, density);
-        int rightW = Math.max(0, totalW - leftW);
-        if (leftW <= 0 || rightW <= 0) return;
-
-        applyPaneBounds(mainTab, leftW, 0);
-        if (mainTab.getVisibility() != View.VISIBLE) {
-            mainTab.setVisibility(View.VISIBLE);
+        boolean owns(View child) {
+            return child == view.get() && child.getLayoutParams() == applied;
         }
-        applyPaneBounds(chatPane, rightW, leftW);
-        ensureDivider(host, leftW, ZaloUi.isDarkMode(activity, host));
-        Hits.dualPaneFoldableLayout();
-    }
-
-    private static void restoreSinglePane(ViewGroup host, View mainTab, View chatPane) {
-        restoreFullWidth(mainTab);
-        if (chatPane != null) restoreFullWidth(chatPane);
-        View divider = host.findViewWithTag(TAG_DIVIDER);
-        if (divider != null) {
-            host.removeView(divider);
-        }
-    }
-
-    private static void applyPaneBounds(View pane, int widthPx, int leftMarginPx) {
-        ViewGroup.LayoutParams raw = pane.getLayoutParams();
-        if (!(raw instanceof ViewGroup.MarginLayoutParams)) return;
-        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
-        boolean changed = lp.width != widthPx || lp.leftMargin != leftMarginPx;
-        if (lp instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
-            if ((flp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) != Gravity.START) {
-                flp.gravity = Gravity.TOP | Gravity.START;
-                changed = true;
+        void place(int width, int left) {
+            View child = view.get();
+            if (child == null) return;
+            if (child.getLayoutParams() != applied || applied.width != width || applied.leftMargin != left) {
+                applied.gravity = Gravity.TOP | Gravity.LEFT;
+                applied.width = width;
+                applied.leftMargin = left;
+                applied.rightMargin = 0;
+                child.setLayoutParams(applied);
             }
+            if (revealed && child.getVisibility() != View.VISIBLE) child.setVisibility(View.VISIBLE);
         }
-        if (changed) {
-            lp.width = widthPx;
-            lp.leftMargin = leftMarginPx;
-            pane.setLayoutParams(lp);
-        }
-    }
-
-    private static void restoreFullWidth(View pane) {
-        ViewGroup.LayoutParams raw = pane.getLayoutParams();
-        if (!(raw instanceof ViewGroup.MarginLayoutParams)) return;
-        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
-        if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.leftMargin != 0) {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.leftMargin = 0;
-            pane.setLayoutParams(lp);
+        void restore() {
+            View child = view.get();
+            if (child == null) return;
+            if (owns(child)) child.setLayoutParams(original);
+            if (revealed && child.getVisibility() == View.VISIBLE) child.setVisibility(visibility);
         }
     }
 
-    private static void ensureDivider(ViewGroup host, int leftW, boolean dark) {
-        View divider = host.findViewWithTag(TAG_DIVIDER);
+    private static final class Split {
+        final Pane inbox, chat;
+        final WeakReference<View> divider;
+        Split(FrameLayout host, View left, View right) {
+            inbox = new Pane(left, true);
+            chat = new Pane(right, false);
+            View line = new View(host.getContext());
+            line.setTag(TAG_DIVIDER);
+            line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            host.addView(line, new FrameLayout.LayoutParams(Math.max(1, ZaloUi.px(host.getContext(), 1)),
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
+            divider = new WeakReference<>(line);
+        }
+        void restore() {
+            inbox.restore();
+            chat.restore();
+            View line = divider.get();
+            if (line != null && line.getParent() instanceof ViewGroup parent) parent.removeView(line);
+        }
+    }
+
+    private static void reset(ViewGroup root) {
+        Split old = SPLITS.remove(root);
+        if (old != null) old.restore();
+    }
+
+    private static void applySplitIfNeeded(Activity activity, ViewGroup root) {
+        try {
+            if (!isEnabled(activity) || activity.isFinishing() || activity.isDestroyed()) { reset(root); return; }
+            View left = findFirstByClassSuffix(root, "MainTabFrameLayout", 0);
+            if (left == null || !(left.getParent() instanceof FrameLayout host)) { reset(root); return; }
+            View right = findSiblingChatPane(host, left);
+            layout(root, host, left, right, activity.getResources().getDisplayMetrics().density,
+                ZaloUi.isDarkMode(activity, host), true);
+        } catch (RuntimeException failure) {
+            reset(root);
+            ZaxorLog.swallowedOnce(Patch.DUAL_PANE_FOLDABLE_LAYOUT, TAG, "split layout unavailable", failure);
+        }
+    }
+
+    static void layout(ViewGroup root, FrameLayout host, View left, View right, float density, boolean dark, boolean enabled) {
+        int width = host.getWidth() - host.getPaddingLeft() - host.getPaddingRight();
+        if (!enabled || !Float.isFinite(density) || density <= 0 || width < MIN_DUAL_PANE_WIDTH_DP * density
+                || left == null || right == null || left == right || left.getParent() != host || right.getParent() != host
+                || right.getVisibility() != View.VISIBLE || !(left.getLayoutParams() instanceof FrameLayout.LayoutParams)
+                || !(right.getLayoutParams() instanceof FrameLayout.LayoutParams)) { reset(root); return; }
+        Split state = SPLITS.get(root);
+        View line = state == null ? null : state.divider.get();
+        if (state == null || !state.inbox.owns(left) || !state.chat.owns(right) || line == null || line.getParent() != host) {
+            reset(root);
+            state = new Split(host, left, right);
+            SPLITS.put(root, state);
+            line = state.divider.get();
+            Hits.dualPaneFoldableLayout();
+        }
+        int split = computeLeftPaneWidthPx(width, density);
+        state.inbox.place(split, 0);
+        state.chat.place(width - split, split);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) line.getLayoutParams();
+        if (lp.leftMargin != split) {
+            lp.leftMargin = split;
+            line.setLayoutParams(lp);
+        }
         int color = dark ? 0x26FFFFFF : 0x1F000000;
-        if (divider == null) {
-            divider = new View(host.getContext());
-            divider.setTag(TAG_DIVIDER);
-            divider.setBackgroundColor(color);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                Math.max(1, ZaloUi.px(host.getContext(), 1)),
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.TOP | Gravity.START);
-            lp.leftMargin = leftW;
-            host.addView(divider, lp);
-        } else {
-            divider.setBackgroundColor(color);
-            ViewGroup.LayoutParams raw = divider.getLayoutParams();
-            if (raw instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
-                if (lp.leftMargin != leftW) {
-                    lp.leftMargin = leftW;
-                    divider.setLayoutParams(lp);
-                }
-            }
-        }
+        if (!(line.getBackground() instanceof android.graphics.drawable.ColorDrawable bg) || bg.getColor() != color)
+            line.setBackgroundColor(color);
     }
 
     private static View findSiblingChatPane(ViewGroup host, View mainTab) {

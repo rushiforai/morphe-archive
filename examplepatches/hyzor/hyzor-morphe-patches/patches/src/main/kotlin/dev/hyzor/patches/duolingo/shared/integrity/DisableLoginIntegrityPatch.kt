@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.getReference
 import dev.hyzor.patches.util.indexOfFirstInstruction
 
@@ -25,6 +26,8 @@ import dev.hyzor.patches.util.indexOfFirstInstruction
  */
 @Suppress("unused")
 val disableLoginIntegrityPatch = patch {
+    dependsOn(spoofCertificateHeaderPatch)
+
     execute {
         val loginCtor = EmailLoginRequestCtorFingerprint.method
         if (loginCtor.parameterTypes.size != 4) {

@@ -11,16 +11,53 @@ trap 'rm -rf "$extension_dir"' EXIT
 mkdir -p "$extension_dir/resources/extensions"
 bash "$ROOT/scripts/lib/build-icons.sh" "$extension_dir"
 # Each runtime class is its own extension DEX so each patch merges only what it uses.
-build_extension() {
+# Compile constants separately so each APK gets only one provider and no extra runtime class.
+provider_constants() {
+  local dest="$extension_dir/$1"
+  mkdir -p "$dest"
+  cat > "$dest/MicrogConfig.java" <<EOF
+package app.geminipatch.extension;
+final class MicrogConfig {
+    static final String VENDOR = "$2";
+    static final String PACKAGE = VENDOR + ".android.gms";
+    static final String ACCESS = VENDOR + ".gms.EXTENDED_ACCESS";
+    static final String SERIES = "$3.";
+    static final String LABEL = "$4";
+    static final String PREF_SUFFIX = "$6";
+    static final String INSTALL_TAG = "$5";
+}
+EOF
+  javac -source 8 -target 8 -bootclasspath "$android_jar" -d "$dest" "$dest/MicrogConfig.java"
+}
+provider_constants legacy app.revanced 7 "microG RE" 7.6.2 ""
+provider_constants morphe8 app.morphe 8 "Morphe MicroG" 8.0.0-dev.1 "_morphe8"
+mkdir -p "$extension_dir/resources/extensions/morphe8" "$extension_dir/resources/extensions/auto"
+mkdir -p "$extension_dir/auto"
+javac -source 8 -target 8 -bootclasspath "$android_jar" -d "$extension_dir/auto" "$ROOT/extensions/src/main/java/app/geminipatch/extension/MicrogConfig.java"
+jar cf "$extension_dir/auto/runtime.jar" -C "$extension_dir/auto" app
+mkdir -p "$extension_dir/auto/dex"
+"$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android_jar" --output "$extension_dir/auto/dex" "$extension_dir/auto/runtime.jar"
+cp "$extension_dir/auto/dex/classes.dex" "$extension_dir/resources/extensions/auto/provider.bin"
+compile_extension() {
+  local provider="$1"
+  shift
   local source="$1" output="$2" work="$extension_dir/$2"
   mkdir -p "$work/classes" "$work/dex"
   javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android_jar" \
-    -d "$work/classes" "$ROOT/extensions/src/main/java/app/geminipatch/extension/$source" "${@:3}"
+    -classpath "$extension_dir/$provider" -d "$work/classes" "$ROOT/extensions/src/main/java/app/geminipatch/extension/$source" "${@:3}"
   jar cf "$work/runtime.jar" -C "$work/classes" .
   "$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android_jar" \
     --output "$work/dex" "$work/runtime.jar"
   # Keep raw extension DEX as an opaque resource so D8 does not treat it as patcher code.
   cp "$work/dex/classes.dex" "$extension_dir/resources/extensions/$output"
+}
+build_extension() {
+  compile_extension legacy "$@"
+  case "$2" in
+    drive-selection.bin|microg-permissions.bin|gemini-location.bin)
+      compile_extension morphe8 "$1" "morphe8/$2" "${@:3}"
+      compile_extension auto "$1" "auto/$2" "${@:3}" ;;
+  esac
 }
 "$ROOT/scripts/lib/generate-labels.sh" "$extension_dir/labels"
 build_extension DriveSelection.java drive-selection.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveAccess.java" "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveCatalog.java" "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveStyle.java" "$extension_dir/labels/DriveText.java"
@@ -31,12 +68,23 @@ build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/
 # Run against the compiled extension without packaging test classes in its DEX.
 update_cp="$extension_dir/microg-permissions.bin/classes:$android_jar"
 javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMicrogUpdates.java"
-"$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyMicrogUpdates
+"$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyMicrogUpdates 7
+"$JAVA" -cp "$extension_dir/tests:$extension_dir/morphe8/microg-permissions.bin/classes:$android_jar" app.geminipatch.extension.VerifyMicrogUpdates 8
 javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyDiscoverSignIn.java"
 "$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyDiscoverSignIn
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
-build_extension GeminiHaptics.java gemini-haptics.bin "$extension_dir/labels/HapticText.java"
+build_extension GeminiHaptics.java gemini-haptics.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/"{PatchedApps,PatchedAppsSettings,HideDiscover,BlackTheme,BlackPalette}.java "$extension_dir/labels/HapticText.java"
+apps_cp="$extension_dir/gemini-haptics.bin/classes:$android_jar"
+javac -encoding UTF-8 -cp "$apps_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchedApps.java"
+"$JAVA" -cp "$extension_dir/tests:$apps_cp" app.geminipatch.extension.VerifyPatchedApps
+build_extension VoiceLanguages.java voice-languages.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/DeviceVoiceSearch.java"
+voice_cp="$extension_dir/voice-languages.bin/classes:$android_jar"
+javac -encoding UTF-8 -cp "$voice_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyVoiceLanguages.java"
+"$JAVA" -cp "$extension_dir/tests:$voice_cp" app.geminipatch.extension.VerifyVoiceLanguages
 build_extension GeminiLocationFallback.java gemini-location.bin
+assistant_cp="$voice_cp:$extension_dir/gemini-location.bin/classes"
+javac -encoding UTF-8 -cp "$assistant_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyAssistantFallbacks.java"
+"$JAVA" -cp "$extension_dir/tests:$assistant_cp" app.geminipatch.extension.VerifyAssistantFallbacks
 build_extension GeminiTaskHistory.java gemini-task-history.bin
 history_cp="$extension_dir/gemini-task-history.bin/classes"
 javac -cp "$history_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyTaskHistory.java"

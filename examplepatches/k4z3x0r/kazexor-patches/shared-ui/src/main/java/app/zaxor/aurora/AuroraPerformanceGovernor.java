@@ -176,7 +176,8 @@ public final class AuroraPerformanceGovernor {
         }
     }
 
-    private static int queryThermalStatus(Context context) {
+    /** Read the current thermal state without changing the UI performance tier. */
+    public static int queryThermalStatus(Context context) {
         if (Build.VERSION.SDK_INT < 29) return THERMAL_NONE;
         try {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);

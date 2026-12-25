@@ -4,7 +4,7 @@ Morphe patches for **Material Capsule** — a Material-You capsule/status-bar
 customisation tool (accessibility overlay service, notification listener, gesture
 widgets, `WRITE_SECURE_SETTINGS`, `QUERY_ALL_PACKAGES`).
 
-Verified target: **20.5** (versionCode **205**), minSdk 32, targetSdk 36 — an XAPK
+Verified target: **20.9** (versionCode **209**) alongside **20.5** (versionCode **205**), minSdk 32, targetSdk 36 — an XAPK
 (`apkFileType = ApkFileType.APKS`): base `com.pryshedko.mtisland.apk` plus
 `config.arm64_v8a` / `config.armeabi_v7a` (native, four androidx `.so` files each),
 13 language splits (`ar` `be` `cs` `de` `en` `es` `fr` `in` `it` `iw` `ja` `pl` `pt`
@@ -12,7 +12,7 @@ Verified target: **20.5** (versionCode **205**), minSdk 32, targetSdk 36 — an 
 arm64-only) stays supported.
 
 Base-APK signer (Play): `63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e`
-(`CN=Android, O=Google Inc.`) — unchanged across 17.3 → 20.5.
+(`CN=Android, O=Google Inc.`) — unchanged across 17.3 → 20.9.
 
 ## Patches
 

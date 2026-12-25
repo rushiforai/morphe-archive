@@ -14,7 +14,7 @@ import android.service.quicksettings.TileService;
 @SuppressWarnings("unused")
 public class TdtuSettingsTile extends TileService {
 
-    private static final String MAIN_ACTIVITY_CLASS = "tdtu.edu.vn.apptdtsinhvien.MainActivity";
+    public static final String MAIN_ACTIVITY_CLASS = "tdtu.edu.vn.apptdtsinhvien.MainActivity";
 
     @Override
     public void onStartListening() {

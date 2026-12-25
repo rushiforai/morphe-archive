@@ -1,6 +1,13 @@
 # Craft release readiness
 
-## v1.5.0 preparation checkpoint — December 19, 2026
+## Current release — v1.5.0 (December 19, 2026)
+
+- [Craft v1.5.0](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0) is published with `patches-1.5.0.mpp`.
+- [Main branch CI](https://github.com/Idoatelunch/Craft/actions/runs/50519762033) and the [release workflow](https://github.com/Idoatelunch/Craft/actions/runs/50519815201) succeeded.
+- The generated release feed points to the published v1.5.0 asset. The maintainer reported that the Morphe community catalog updated and the existing source updated automatically after the rename.
+- The historical preparation checkpoint below is retained as a record of the release process. See [testing](TESTING.md) for recorded test results and [installation](INSTALLATION.md) for source migration if needed.
+
+## Historical v1.5.0 preparation checkpoint — December 19, 2026
 
 Scope: one unified bundle with eight existing NeoFilm patches and two SongCraft Spotify patches. Unfinished NeoFilm changes on `dev` are outside this release. The repository was renamed to `Idoatelunch/Craft`; prior tags and downloads are retained.
 

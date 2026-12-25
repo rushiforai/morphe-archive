@@ -693,3 +693,11 @@ internal fun storyPreviewClass(
     val methods = listOf(fixtureMethod(STORY_PREVIEW_INIT, init, registers = 23), fixtureMethod(STORY_PREVIEW_RING, ring, registers = 5)) + extraMethods
     return MutableClass(ImmutableClassDef(MONTAGE_BUCKET_PREVIEW, final, "Ljava/lang/Object;", emptyList(), null, emptySet(), fields, methods))
 }
+
+/** A copy of the method with only its parameters' registers left, for checks of a hook with no free local. */
+internal fun Method.starved(): Method {
+    val words = parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    val code = implementation!!
+    return ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions,
+        ImmutableMethodImplementation(words, code.instructions, code.tryBlocks, null))
+}

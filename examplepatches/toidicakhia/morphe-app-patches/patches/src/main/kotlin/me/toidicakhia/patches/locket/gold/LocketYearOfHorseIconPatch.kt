@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,12 @@ package me.toidicakhia.patches.locket.gold
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Enables the seasonal Year of the Horse app icon by publishing
+ * `android_year_of_the_horse_icon_enabled`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketYearOfHorseIconPatch = locketConfigTogglePatch(
     name = "Year of the Horse icon",

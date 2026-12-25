@@ -92,7 +92,7 @@ private fun findSingleSurfaceCallIndex(method: MutableMethod): Int {
 @Suppress("unused")
 val expressiveSheetsAndMenusPatch = patch(
     name = "M3 bottom sheets & menus",
-    description = "Redesigns Song & Playlist action menus as clean tap-anchored M3 popups with crisp vector icons, alongside rounded bottom sheets, grouped menu cards, overflow menus, and M3 dialogs.",
+    description = "Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.",
     default = true,
 ) {
     dependsOn(materialYouThemePatch)

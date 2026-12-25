@@ -22,7 +22,6 @@ public class MessageMenuRegistryTest {
     public static final class DummyMenuWithActivityField {
         private final Context plainCtx = null;
         private final Activity activity;
-        boolean dismissedBool;
 
         DummyMenuWithActivityField(Activity activity) {
             this.activity = activity;
@@ -30,10 +29,6 @@ public class MessageMenuRegistryTest {
 
         public Context P5() {
             return plainCtx;
-        }
-
-        public void dismiss(boolean animated) {
-            dismissedBool = animated;
         }
     }
 
@@ -50,21 +45,14 @@ public class MessageMenuRegistryTest {
     }
 
     @Test
-    public void extractContextPrioritizesActivityAndDismissSupportsBooleanFallback() {
+    public void extractContextPrioritizesActivity() {
         Activity fakeActivity = new Activity();
         DummyMenuWithActivityField menu = new DummyMenuWithActivityField(fakeActivity);
         assertSame(fakeActivity, MessageMenuRegistry.extractContext(menu));
-
-        MessageMenuRegistry.dismissMenu(menu);
-        assertTrue(menu.dismissedBool);
-
-        DummyMenuZeroArgDismiss zeroArg = new DummyMenuZeroArgDismiss();
-        MessageMenuRegistry.dismissMenu(zeroArg);
-        assertTrue(zeroArg.dismissed);
     }
 
     @Test
-    public void handleClickDispatchesAndDismissesAndExtractTextReadsBakedField() {
+    public void dispatchesOnlyCustomTapsAndLeavesDismissalToHost() {
         assertEquals("xin chào", MessageMenuRegistry.extractText(new DummyMessage()));
 
         AtomicBoolean handled = new AtomicBoolean(false);
@@ -82,11 +70,13 @@ public class MessageMenuRegistryTest {
         });
 
         DummyMenuZeroArgDismiss menu = new DummyMenuZeroArgDismiss();
-        assertFalse(MessageMenuRegistry.handleClick(menu, 0x1234, new DummyMessage(), null));
+        assertFalse(MessageMenuRegistry.onMenuTap(menu, 0x1234, new DummyMessage()));
         assertFalse(menu.dismissed);
 
-        assertTrue(MessageMenuRegistry.handleClick(menu, customId, new DummyMessage(), null));
+        assertFalse(MessageMenuRegistry.onMenuTap(menu, customId, null));
+        assertFalse(handled.get());
+        assertTrue(MessageMenuRegistry.onMenuTap(menu, customId, new DummyMessage()));
         assertTrue(handled.get());
-        assertTrue(menu.dismissed);
+        assertFalse(menu.dismissed);
     }
 }

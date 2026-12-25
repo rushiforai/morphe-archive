@@ -52,12 +52,15 @@ public class OpenChatSoundTest {
     }
 
     @Test public void theSwitchSitsUnderRestrictedChatsAndStartsOff() {
-        int restricted = -1, own = -1;
+        int restricted = -1, requests = -1, own = -1;
         for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
             if (SettingsActivity.CONTROLS[i][0].equals("restricted_notify")) restricted = i;
+            if (SettingsActivity.CONTROLS[i][0].equals(RequestNotify.KEY)) requests = i;
             if (SettingsActivity.CONTROLS[i][0].equals(OpenChatSound.KEY)) own = i;
         }
-        assertEquals(restricted + 1, own);
+        // Notify for message requests joined Notify for restricted chats right above it.
+        assertEquals(restricted + 1, requests);
+        assertEquals(requests + 1, own);
         assertEquals("Sound in the open chat", SettingsActivity.CONTROLS[own][1]);
         assertEquals("notifications", SettingsActivity.CONTROLS[own][3]);
         assertTrue(Settings.installed.contains(OpenChatSound.KEY));

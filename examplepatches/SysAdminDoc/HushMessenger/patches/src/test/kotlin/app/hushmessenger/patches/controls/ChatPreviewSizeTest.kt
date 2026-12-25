@@ -98,11 +98,11 @@ class ChatPreviewSizeTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CHAT_PREVIEW_SIZE).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CHAT_PREVIEW_SIZE).map { it.hookId() }.toSet()
 
     @Test fun theViewBuilderIsFoundWithBothSites() {
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW_SIZE), found(chatPreviewSizeFixture()))
-        validateControls(mirroredControls(chatPreviewSizeFixture()), setOf(CHAT_PREVIEW_SIZE))
+        validateControls(findControls(chatPreviewSizeFixture()), setOf(CHAT_PREVIEW_SIZE))
         val site = assertNotNull(previewSizeView().chatPreviewSizeSite())
         assertEquals(listOf(14, 3, 1, 0, 28, 11, 9), listOf(site.stack, site.most, site.height, site.least, site.tapLayer, site.layer, site.fragment))
     }
@@ -134,7 +134,7 @@ class ChatPreviewSizeTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_PREVIEW_SIZE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_PREVIEW_SIZE)) }
         }
     }
 

@@ -21,57 +21,51 @@ public final class LocketCameraStudioEngine {
      * while preserving SOS image entropy data and quantization tables intact.
      */
     public static byte[] stripJpegMetadata(byte[] jpeg) {
-        if (jpeg == null || jpeg.length < 4) return jpeg;
-        if ((jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8) return jpeg;
+        if (jpeg == null) return null;
+        byte[] copy = jpeg.clone();
+        int size = cleanHeader(copy, copy.length);
+        return size < 0 ? null : java.util.Arrays.copyOf(copy, size);
+    }
 
-        ByteArrayOutputStream out = new ByteArrayOutputStream(jpeg.length);
-        out.write(0xFF);
-        out.write(0xD8);
-
-        int pos = 2;
-        while (pos + 1 < jpeg.length) {
-            if ((jpeg[pos] & 0xFF) != 0xFF) {
-                out.write(jpeg, pos, jpeg.length - pos);
-                break;
+    // Only used with the single-scan JPEG produced by Bitmap.compress. Compact the
+    // owned buffer before writing anything to a caller-owned stream.
+    static final class PrivateJpeg extends ByteArrayOutputStream {
+        boolean deliver(java.io.OutputStream destination) {
+            int size = cleanHeader(buf, count);
+            if (size < 0) return false;
+            try {
+                destination.write(buf, 0, size);
+                return true;
+            } catch (java.io.IOException | RuntimeException failure) {
+                // A short write cannot be rolled back. Never append an unfiltered retry.
+                return false;
             }
-            while (pos < jpeg.length && (jpeg[pos] & 0xFF) == 0xFF) {
-                pos++;
-            }
-            if (pos >= jpeg.length) break;
-            int marker = jpeg[pos] & 0xFF;
-            pos++;
-
-            if (marker == 0xDA || marker == 0xD9) {
-                out.write(0xFF);
-                out.write(marker);
-                if (pos < jpeg.length) {
-                    out.write(jpeg, pos, jpeg.length - pos);
-                }
-                break;
-            }
-            if ((marker >= 0xD0 && marker <= 0xD7) || marker == 0x01) {
-                out.write(0xFF);
-                out.write(marker);
-                continue;
-            }
-            if (pos + 2 > jpeg.length) break;
-            int segLen = ((jpeg[pos] & 0xFF) << 8) | (jpeg[pos + 1] & 0xFF);
-            if (segLen < 2 || pos + segLen > jpeg.length) {
-                out.write(0xFF);
-                out.write(marker);
-                out.write(jpeg, pos, jpeg.length - pos);
-                break;
-            }
-
-            boolean strip = (marker == 0xE1 || marker == 0xED || marker == 0xFE);
-            if (!strip) {
-                out.write(0xFF);
-                out.write(marker);
-                out.write(jpeg, pos, segLen);
-            }
-            pos += segLen;
         }
-        return out.toByteArray();
+    }
+
+    private static int cleanHeader(byte[] bytes, int size) {
+        if (size < 6 || bytes[0] != -1 || (bytes[1] & 255) != 0xd8
+                || bytes[size - 2] != -1 || (bytes[size - 1] & 255) != 0xd9) return -1;
+        int read = 2, write = 2;
+        while (read < size - 2) {
+            int start = read;
+            if (bytes[read] != -1) return -1;
+            while (read < size && bytes[read] == -1) read++;
+            if (read >= size - 2) return -1;
+            int marker = bytes[read++] & 255;
+            if (marker == 0 || marker == 1 || (marker >= 0xd0 && marker <= 0xd9)) return -1;
+            int length = ((bytes[read] & 255) << 8) | (bytes[read + 1] & 255);
+            if (length < 2 || length > size - 2 - read) return -1;
+            read += length;
+            if (marker == 0xda) {
+                if (write != start) System.arraycopy(bytes, start, bytes, write, size - start);
+                return write + (size - start);
+            }
+            if (marker == 0xe1 || marker == 0xed || marker == 0xfe) continue;
+            if (write != start) System.arraycopy(bytes, start, bytes, write, read - start);
+            write += read - start;
+        }
+        return -1;
     }
 
     public static List<Float> parseZoomStops(String csv) {

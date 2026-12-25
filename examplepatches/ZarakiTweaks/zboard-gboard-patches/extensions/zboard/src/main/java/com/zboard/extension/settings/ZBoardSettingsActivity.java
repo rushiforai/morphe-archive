@@ -34,6 +34,7 @@ import com.zboard.extension.drawable.CouiGlassKeyDrawable;
 import com.zboard.extension.drawable.CouiVectorIcons;
 import com.zboard.extension.motion.OplusHaptics;
 import com.zboard.extension.drawable.ZBoardCalcCapsuleDrawable;
+import com.zboard.extension.gms.ZBoardGmsBridge;
 import com.zboard.extension.pack.ZBoardFontInspector;
 import com.zboard.extension.pack.ZBoardPackDownloader;
 import com.zboard.extension.theme.ZBoardPalette;
@@ -78,6 +79,42 @@ public final class ZBoardSettingsActivity extends Activity {
         fontMedium = CouiTypefaceLoader.getUiMedium();
         fontSemiBold = CouiTypefaceLoader.getUiSemiBold();
         buildUi();
+        maybePromptGmsSignIn();
+    }
+
+    private void maybePromptGmsSignIn() {
+        try {
+            ZBoardGmsBridge.Status status = ZBoardGmsBridge.getStatus(this);
+            if (status == ZBoardGmsBridge.Status.PATCH_DISABLED
+                    || status == ZBoardGmsBridge.Status.CONNECTED
+                    || status == ZBoardGmsBridge.Status.INSTALLED_UNVERIFIED) {
+                return;
+            }
+            String gmsPkg = ZBoardGmsBridge.getGmsCorePackage(this);
+            if (status == ZBoardGmsBridge.Status.GMS_NOT_INSTALLED) {
+                new AlertDialog.Builder(this)
+                        .setTitle("microG RE / GmsCore not found")
+                        .setMessage("Z-Board MicroG RE Support is enabled for " + gmsPkg
+                                + ", but that package is not installed. Install Morphe GmsCore or microG RE to use Google account & Gemini features.")
+                        .setPositiveButton("OK", null)
+                        .show();
+            } else if (status == ZBoardGmsBridge.Status.NEEDS_SIGN_IN) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Sign in to enable Google features")
+                        .setMessage("No Google account was detected via " + gmsPkg
+                                + ". Sign in inside microG RE / Morphe GmsCore to activate Google & Gemini features.")
+                        .setPositiveButton("Sign in", (d, w) -> {
+                            try {
+                                startActivity(ZBoardGmsBridge.buildOpenGmsIntent(this));
+                            } catch (Throwable ignored) {
+                                Toast.makeText(this, "Could not open " + gmsPkg, Toast.LENGTH_SHORT).show();
+                            }
+                        })
+                        .setNegativeButton("Later", null)
+                        .show();
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void buildUi() {

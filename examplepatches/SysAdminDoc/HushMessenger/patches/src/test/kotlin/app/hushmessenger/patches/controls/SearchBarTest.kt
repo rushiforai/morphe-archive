@@ -153,13 +153,13 @@ class SearchBarTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INBOX_SEARCH_BAR).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(INBOX_SEARCH_BAR).map { it.hookId() }.toSet()
 
     private fun lookup(vararg classes: ClassDef): (String) -> ClassDef? = { type -> classes.firstOrNull { it.type == type } }
 
     @Test fun theSharedGetterTheBuilderAsksIsFoundAndItsInterfaceCheckSwapped() {
         assertEquals(setOf(SEARCH_ICON_GETTER), found(searchIconFixture()))
-        validateControls(mirroredControls(searchIconFixture()), setOf(INBOX_SEARCH_BAR))
+        validateControls(findControls(searchIconFixture()), setOf(INBOX_SEARCH_BAR))
         val getter = searchGetter()
         getter.validateSearchBar()
         val site = getter.searchIconSites().single()
@@ -186,7 +186,7 @@ class SearchBarTest {
         assertTrue(found(searchIconFixture(padded)).isEmpty())
     }
 
-    @Test fun aGetterWhoseReadThePatchRefusesIsntResolvedByCompatReportEither() {
+    @Test fun aGetterWhoseReadThePatchRefusesIsntResolved() {
         val flag = "const-wide v0, ${SEARCH_ICON_FLAG}L"
         val cast = "check-cast v2, $CONFIG"
         val shapes = mapOf(
@@ -199,7 +199,6 @@ class SearchBarTest {
         assertEquals(setOf(SEARCH_ICON_GETTER), found(searchIconFixture(getter("$flag\n$cast\ninvoke-interface {v2, v0, v1}, $CHECK"))))
         for ((case, read) in shapes) {
             val getter = getter(read)
-            // mirroredControls fails the case when CompatReport resolves the getter the patch's finder skips.
             assertTrue(found(searchIconFixture(getter)).isEmpty(), case)
         }
     }
@@ -208,7 +207,7 @@ class SearchBarTest {
         val classes = listOf(fixtureClass("LX/2Ku;", listOf(inlineSearchButton())), fixtureClass("LX/2cu;", listOf(helperSearchList())))
         assertEquals(setOf(SEARCH_ICON_BUTTON_587, SEARCH_ICON_LIST_587), found(classes))
         activeProfile = syntheticProfileWith(INBOX_SEARCH_BAR to setOf(SEARCH_ICON_BUTTON_587, SEARCH_ICON_LIST_587))
-        validateControls(mirroredControls(classes), setOf(INBOX_SEARCH_BAR))
+        validateControls(findControls(classes), setOf(INBOX_SEARCH_BAR))
         assertEquals(1, assertSearchBarInjected(inlineSearchButton(), "builder"))
         assertEquals(2, assertSearchBarInjected(helperSearchList(), "list"))
         // The stub asks the interface check the helper asks, not the helper.
@@ -254,7 +253,7 @@ class SearchBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INBOX_SEARCH_BAR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(INBOX_SEARCH_BAR)) }
         }
     }
 

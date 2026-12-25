@@ -52,6 +52,9 @@ jobs:
       - name: Run static, provenance, security and worker gates
         run: |
           python3 .github/scripts/generate_patches_readme.py --check
+          python3 scripts/generate_patch_credits.py --check
+          python3 scripts/check_locket_credits.py --docs-only
+          python3 engineering/zalo-901-preview/catalog.py --check
           python3 scripts/check_docs.py
           python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
           python3 scripts/support_center_gate.py --root . --strict

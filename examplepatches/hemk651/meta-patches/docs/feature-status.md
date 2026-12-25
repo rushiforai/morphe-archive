@@ -76,6 +76,9 @@ A marker prevents the bundled installer from overwriting imported values on subs
 | Remove ads | Ad-pod patch and 1,370-parameter override set documented | Stories, Reels, and promotional placements are not claimed as fully covered |
 | Instants Mod | Port and harness work documented against 455.0.0.55.95 | Device confirmation pending |
 | Instagram gallery upload | Dedicated selectable patch targets `com.instagram.android`; harness build documented against Instagram 457.0.0.0.26 | Device confirmation pending; do not infer universal APK compatibility |
+| All Instagram patches (incl. gallery photo/video upload) | Harness verified on Instagram 461.0.0.0.65 beta (`base.apk` of the APKMirror APKM, 2026-12-24): all 7 patches apply, patched DEX passes dexdump, and cross-DEX hierarchy introduces no new issues over stock (653 pre-existing optional-class references in stock) | Device confirmation pending for 461 |
+| Clone package (beta port) | Harness verified on Instagram 461.0.0.0.65: applies with defaults; output APK package is `com.metapaches.insta` with label `insta by meta` | Device confirmation pending; custom-icon option unverified on device |
+| Save Instants to gallery (beta) | Included with 461 adaptation: harness verified on Instagram 461.0.0.0.65 — viewer state discovered (state=p5, model LX/01PN, video helper QuickSnapConsumptionViewModel), all patches apply, dexdump passes | Device confirmation pending; saved image uses the largest ExtendedImageUrl candidate instead of the display image |
 
 ## Validation and build commands
 

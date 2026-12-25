@@ -16,7 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 private const val HOTSTAR_APP_TYPE = "Lcom/hotstar/App;"
 private const val HELP_SETTINGS_FRAGMENT_TYPE =
     "Lcom/hotstar/pages/help_settings_page/HelpAndSettingsPageFragment;"
-private const val HOTSTAR_SETTINGS_TYPE = "Lapp/aapam/extension/hotstar/HotstarSettings;"
+private const val AAPAM_SETTINGS_TYPE = "Lapp/aapam/extension/hotstar/AapamSettings;"
 private const val HOTSTAR_SETTINGS_DIALOG_TYPE = "Lapp/aapam/extension/hotstar/HotstarSettingsDialog;"
 
 @Suppress("unused")
@@ -34,7 +34,7 @@ val helpSettingsMenuPatch = patch(
         } ?: error("onCreate() not found in $HOTSTAR_APP_TYPE")
         appOnCreate.addInstructions(
             0,
-            "invoke-static { p0 }, $HOTSTAR_SETTINGS_TYPE->init(Landroid/content/Context;)V",
+            "invoke-static { p0 }, $AAPAM_SETTINGS_TYPE->init(Landroid/content/Context;)V",
         )
 
         val fragmentClass = mutableClassDefBy(HELP_SETTINGS_FRAGMENT_TYPE)

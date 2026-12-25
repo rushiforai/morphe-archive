@@ -74,7 +74,7 @@ public class PatchTest {
                 fromEnumConsts.add(patch.name());
             }
         }
-        assertEquals("Expected 79 Zalo patches (72 recommended, 7 opt-in)", 79, namedPatches.size());
+        assertEquals("Expected 85 Zalo patches (72 recommended, 13 opt-in)", 85, namedPatches.size());
         assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
         assertEquals("Every active Patch enum constant must be registered via registerApplied(PatchId.*)", fromEnumConsts, registeredConsts);
     }
@@ -104,6 +104,8 @@ public class PatchTest {
         assertEquals(Patch.CORE, Patch.ownerOf("app.zaxor.extension.zalo.settings.ZaxorSettingsPage", "show"));
         assertEquals(null, Patch.ownerOf("com.zing.zalo.MainApplication", "onCreate"));
         assertEquals(Patch.SAVE_MEDIA, Patch.byId("save-media"));
+        assertEquals(Patch.READABLE_PHOTO_SELECTION_COUNT,
+            Patch.ownerOf("app.zaxor.extension.zalo.media.SelectedPhotoReview", "attach"));
 
         // Verify every public static helper in ZaxorExtras maps to its owning Patch (never Patch.CORE).
         String extrasClass = app.zaxor.extension.zalo.extras.ZaxorExtras.class.getName();

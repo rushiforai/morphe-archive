@@ -1,7 +1,60 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.1",
+  "version": "1.3.1",
   "patches": [
+    {
+      "name": "Auth cookie",
+      "description": "Signs the embedded Speexx portal in automatically by setting the AUTHENTICATION_TOKEN cookie before the WebView loads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.speexx.speexxapp",
+          "name": "Speexx",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#F05A28",
+          "signatures": [
+            "228c3532473b6834f41417c2c64fd771e4193544f3ac216f34de8b8f49b2cde6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "45.12.0",
+              "versionCodes": {
+                "ARM64_V8A": 451202,
+                "ARMEABI_V7A": 451202,
+                "X86_64": 451202,
+                "X86": 451202
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "auth_token",
+          "title": "Authentication token",
+          "description": "AUTHENTICATION_TOKEN cookie value for portal.speexx.com.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "auth_expires",
+          "title": "Cookie expiry",
+          "description": "Cookie expiry as ISO-8601 UTC (e.g. 2027-02-22T07:41:33.507Z) or epoch milliseconds.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2027-02-22T07:41:33.507Z",
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Auto claim coupons",
       "description": "Activates eligible coupons as they load, including in the Coupons tab, and notifies you when Rossmann confirms activation.",

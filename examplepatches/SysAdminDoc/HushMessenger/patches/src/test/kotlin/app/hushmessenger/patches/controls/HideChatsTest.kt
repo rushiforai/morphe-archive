@@ -182,7 +182,7 @@ class HideChatsTest {
     }
 
     @Test fun theWalkTheMenusRowListAndItsTapAreFoundAndProved() {
-        val found = mirroredControls(hiddenChatsFixture())
+        val found = findControls(hiddenChatsFixture())
         assertEquals(listOf(INBOX_ITEMS_HOOK), found.getValue(HIDDEN_CHAT_LIST).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(HIDDEN_CHAT_ROW).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_HIDDEN_TAP), found.getValue(HIDDEN_CHAT_TAP).map { it.hookId() })
@@ -198,7 +198,7 @@ class HideChatsTest {
 
     @Test fun the587RowListThatSetsItsDescriptionThroughASetterIsFoundAndRoutesTheSetter() {
         val classes = hiddenChatsFixture(menu = hiddenChatsMenuFixture(row = hiddenRow(ROW_BODY_587)))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(HIDDEN_CHAT_ROW).map { it.hookId() })
         validateControls(found, setOf(HIDDEN_CHAT_ROW))
         val route = resolveHiddenChatRoute(classes.method(INBOX_ITEMS_HOOK), classes.method(SYNTHETIC_HIDDEN_ROW), classes.method(SYNTHETIC_HIDDEN_TAP), classes.classOf())
@@ -335,7 +335,7 @@ class HideChatsTest {
             fixtureClass(second, listOf(hiddenRow(id = "$second->Bt2()Ljava/util/ArrayList;"), hiddenTap(TAP_BODY.replace("$MENU->", "$second->"), id = "$second->E6u(I)V")))
         val noPlugin = hiddenChatsFixture().filter { it.type != MENU_PLUGIN }
         for (classes in listOf(twoMenus, noPlugin)) {
-            val found = mirroredControls(classes)
+            val found = findControls(classes)
             assertTrue(found.getValue(HIDDEN_CHAT_ROW).isEmpty())
             assertTrue(found.getValue(HIDDEN_CHAT_TAP).isEmpty())
             assertFailsWith<PatchException> { validateControls(found, setOf(HIDDEN_CHAT_ROW)) }
@@ -352,8 +352,6 @@ class HideChatsTest {
                 listOf(fixtureMethod("$PARTICIPANT_INFO->toString()Ljava/lang/String;", "const-string v0, \"id\"\niget-object v1, p0, $PERSON_NAME\nreturn-object v0", registers = 3))),
         )
         for ((case, classes) in cases) {
-            // The mirror checks CompatReport refuses these the same way.
-            mirroredControls(classes)
             assertFailsWith<PatchException>(case) {
                 resolveHiddenChatRoute(classes.method(INBOX_ITEMS_HOOK), classes.method(SYNTHETIC_HIDDEN_ROW), classes.method(SYNTHETIC_HIDDEN_TAP), classes.classOf())
             }

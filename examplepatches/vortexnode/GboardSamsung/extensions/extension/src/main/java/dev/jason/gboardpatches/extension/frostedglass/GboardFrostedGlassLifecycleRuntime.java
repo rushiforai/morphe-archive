@@ -29,14 +29,26 @@ public final class GboardFrostedGlassLifecycleRuntime {
         try {
             GboardAmoledBlackRuntime.onWindowShown(receiver);
         } catch (Throwable ignored) { /* Never affect showing the IME. */ }
+        try {
+            dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassRuntime
+                    .onWindowShown(receiver);
+        } catch (Throwable ignored) { /* Never affect showing the IME. */ }
     }
     public static void onInputWindowHidden(Object receiver) {
+        try {
+            dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsRuntime
+                    .onWindowHidden();
+        } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
         if (!supported()) return;
         try {
             GboardFrostedGlassRuntime.onWindowHidden(receiver);
         } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
         try {
             GboardAmoledBlackRuntime.onWindowHidden(receiver);
+        } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
+        try {
+            dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassRuntime
+                    .onWindowHidden(receiver);
         } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
     }
     /** Entry of the 18.5.4 nav-bar styling method; returns the model to apply. */

@@ -8,6 +8,19 @@ const on = (name, report, page, opts, run) => ({ name: "dec12-engine-" + name, r
 } });
 
 module.exports = [
+  { name: "dec24-change-foreground-color-ends-on-the-home-page", report: "Dec 12 (engine plan), decided Dec 24 (Max): Change foreground color opened the You page with a tap hidden in the phone's faded bottom; end on the Home page.", async run() {
+    const { p, ctx, errors } = await open("index.html", WEB);
+    try {
+      const r = await p.evaluate(async () => {
+        const k = "morphe_theme_color_change_foreground"; setPicker(false); goToSetting(k); await __rt.wait(900); select(k, "list"); await __rt.wait(3500);
+        const devs = [...document.querySelectorAll("#canvas .dl7 .dev")];
+        return { you: document.querySelectorAll("#canvas .yu7").length, fingers: document.querySelectorAll("#canvas .dev .finger.show").length, ink: devs.map(d => getComputedStyle(d.querySelector(".pg7")).color) };
+      });
+      ok(!r.you && !r.fingers, `the story leaves the Home page or shows a hand: ${JSON.stringify(r)}`);
+      ok(r.ink.length === 2 && r.ink[0] !== r.ink[1], `Off and On write the Home page in the same colour: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  } },
   on("a-late-font-measures-the-phones-again", "fonts that arrived late left the pair at the size measured with the old font.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => {
       const k = "morphe_hide_handle", gen = () => document.querySelector("#canvas .scbox .duo7.gen");

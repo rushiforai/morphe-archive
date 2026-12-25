@@ -260,6 +260,8 @@ class PatchHeapChecks(unittest.TestCase):
                 ):
                     self.assertIn("-Xmx1024m", command)
                     if "-cp" in command:
+                        at = command.index("-cp")
+                        self.assertEqual(["app.hushmessenger.tools.CompatTool", "report"], command[at + 2 : at + 4])
                         return subprocess.CompletedProcess(
                             command,
                             0,

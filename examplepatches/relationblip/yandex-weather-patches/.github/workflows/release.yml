@@ -1,23 +1,31 @@
-name: Release
+name: Build & Release
 
 on:
-  workflow_dispatch:
   push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.3.0)'
+        required: true
+        type: string
+      notes:
+        description: 'Optional release notes (shown in Morphe Manager)'
+        required: false
+        type: string
+        default: ''
 
 jobs:
-  release:
-    name: Release
-    permissions:
-      contents: write
-      packages: write
-      id-token: write
-      attestations: write
+  build:
+    name: Verify build
+    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -25,71 +33,114 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
+      - name: Build Android patches
+        run: ./gradlew :patches:buildAndroid --no-daemon
 
-      - name: Install dependencies
-        run: npm install
-
-      # Semantic release runs its own Gradle build command.
-      # Only dev and main branch will generate a release as specified by .releaserc
-      - name: Release
-        uses: cycjimmy/semantic-release-action@v8
-        id: release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
-
-      - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
-
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
-
-  # Keeps dev in sync with every change to main, with or without a release.
-  # This must run after the release job, because release commits do not trigger workflows.
-  backmerge:
-    name: Back merge main to dev
-    needs: release
-    # Runs even if the release failed, so the branches stay in sync.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+  release:
+    name: Release
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # The latest main, including any release commits.
           ref: main
           fetch-depth: 0
 
-      - name: Back merge main to dev
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RAW="$INPUT_VERSION"
+          else
+            RAW="$REF_NAME"
+          fi
+          VERSION="${RAW#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version format: '$RAW' (expected e.g. 1.3.0)"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$VERSION"
+
+      - name: Update gradle.properties version
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          sed -i -E "s/^version[[:space:]]*=.*/version = ${VERSION}/" gradle.properties
+          grep -E "^version = ${VERSION}[[:space:]]*$" gradle.properties
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build patches and generate patches-list.json
+        run: ./gradlew :patches:buildAndroid generatePatchesList --no-daemon
+
+      - name: Update patches-bundle.json
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          REPO: ${{ github.repository }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          MPP="patches/build/libs/patches-${VERSION}.mpp"
+          if [ ! -f "$MPP" ]; then
+            echo "::error::Expected bundle file not found: $MPP"
+            ls -la patches/build/libs/
+            exit 1
+          fi
+          CREATED_AT=$(date -u +"%Y-%m-%dT%H:%M:%S")
+          DESCRIPTION="${NOTES:-Release v${VERSION}}"
+          DOWNLOAD_URL="https://github.com/${REPO}/releases/download/v${VERSION}/patches-${VERSION}.mpp"
+          jq -n \
+            --arg created_at "$CREATED_AT" \
+            --arg description "$DESCRIPTION" \
+            --arg download_url "$DOWNLOAD_URL" \
+            --arg version "$VERSION" \
+            '{
+              created_at: $created_at,
+              description: $description,
+              download_url: $download_url,
+              signature_download_url: "",
+              version: $version
+            }' > patches-bundle.json
+          cat patches-bundle.json
+
+      - name: Commit release metadata
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Fast-forward if possible, to avoid a merge commit.
-          if git push origin main:dev; then
-            exit 0
+          git add gradle.properties patches-list.json patches-bundle.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: release v${VERSION} [skip ci]"
+            git push origin main
           fi
 
-          echo "Cannot fast-forward dev. Merging main into dev."
-          git checkout dev
-          if ! git merge main -m 'chore: Merge branch `main` to `dev` [skip ci]'; then
-            echo "::error::Merge conflicts. Merge main into dev manually."
-            exit 1
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.value }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          MPP="patches/build/libs/patches-${VERSION}.mpp"
+          if [ -n "$NOTES" ]; then
+            gh release create "v${VERSION}" "$MPP" \
+              --target main \
+              --title "v${VERSION}" \
+              --notes "$NOTES"
+          else
+            gh release create "v${VERSION}" "$MPP" \
+              --target main \
+              --title "v${VERSION}" \
+              --generate-notes
           fi
-          git push origin dev

@@ -127,10 +127,35 @@ public class RemoveContactTest {
     private static final String ME = "100001";
     private static final int HIDE_CONTACT = 8;
 
+    /** Messenger's fetched contact, with the server id its delete sends DELETE to. */
+    static final class Contact {
+        final String mGraphApiWriteId;
+        final String mContactId;
+
+        Contact(String writeId) {
+            mGraphApiWriteId = writeId;
+            mContactId = "c" + THEM;
+        }
+    }
+
+    /** The future Messenger's delete starts from in the patch since #346: its SettableFuture, set by the extension alone. */
+    public static final class Gate {
+        Object value;
+        int sets;
+
+        public boolean set(Object contact) {
+            value = contact;
+            sets++;
+            return true;
+        }
+    }
+
     /** What the fake removal was asked for, and what it hands back. */
     private final List<Object[]> started = new ArrayList<>();
     private CompletableFuture<Object> removed;
     private CompletableFuture<Object> fetched;
+    /** Null hands back the two futures the patch before #346 answered; otherwise the third, Messenger's delete's gate. */
+    private Gate gate;
     private boolean startFails;
 
     private RemoveContact.Removal savedRemoval;
@@ -148,9 +173,11 @@ public class RemoveContactTest {
         savedWorker = RemoveContact.worker;
         removed = CompletableFuture.completedFuture(null);
         fetched = CompletableFuture.completedFuture(null);
+        gate = null;
         RemoveContact.removal = (screen, session, userId) -> {
             started.add(new Object[] {screen, session, userId});
-            return startFails ? null : new Object[] {removed, fetched};
+            if (startFails) return null;
+            return gate == null ? new Object[] {removed, fetched} : new Object[] {removed, fetched, gate};
         };
         RemoveContact.worker = Runnable::run;
         ChatHiding.resetForTests();
@@ -398,6 +425,58 @@ public class RemoveContactTest {
         assertEquals(Collections.singleton(RemoveContact.KEY), Settings.hookErrors.keySet());
     }
 
+    @Test public void aPersonWithNoSavedContactNeverReachesMessengersDelete() {
+        // #346: Messenger's delete sends DELETE to the contact's server id. Without one its request has no path, the
+        // operation fails with a NullPointerException and its callback rethrows it, which took Messenger down.
+        for (Contact contact : new Contact[] {new Contact(null), new Contact(""), null}) {
+            ShadowToast.reset();
+            gate = new Gate();
+            fetched = CompletableFuture.completedFuture(contact);
+            removed = new CompletableFuture<>();
+            assertTrue(tap(stranger(), RemoveContact.ROW_ID));
+            assertEquals("Messenger's delete never starts", 0, gate.sets);
+            assertEquals(text(RemoveContact.NOT_SAVED), ShadowToast.getTextOfLatestToast());
+        }
+        assertEquals("They aren't saved in your contacts", text(RemoveContact.NOT_SAVED));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aSavedContactGoesToMessengersDeleteAndTheToastWaitsForIt() {
+        Contact contact = new Contact("1000123456789");
+        gate = new Gate();
+        fetched = CompletableFuture.completedFuture(contact);
+        removed = new CompletableFuture<>();
+        List<Runnable> waits = new ArrayList<>();
+        RemoveContact.worker = waits::add;
+        assertTrue(tap(stranger(), RemoveContact.ROW_ID));
+        assertEquals("Nothing before the check runs", 0, gate.sets);
+        removed.complete(null);
+        waits.get(0).run();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, gate.sets);
+        assertSame("Messenger's own fetched contact", contact, gate.value);
+        assertEquals(text(RemoveContact.DONE), ShadowToast.getTextOfLatestToast());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aContactThisCheckCantReadIsRecordedAndNeverDeleted() {
+        gate = new Gate();
+        fetched = CompletableFuture.completedFuture(new Object());
+        assertTrue(tap(stranger(), RemoveContact.ROW_ID));
+        assertEquals(0, gate.sets);
+        assertEquals(text(RemoveContact.FAILED), ShadowToast.getTextOfLatestToast());
+        assertEquals(Collections.singleton(RemoveContact.KEY), Settings.hookErrors.keySet());
+    }
+
+    @Test public void aFailedFetchNeverOpensTheGate() {
+        gate = new Gate();
+        fetched = new CompletableFuture<>();
+        fetched.completeExceptionally(new IllegalStateException("fetch failed"));
+        assertTrue(tap(stranger(), RemoveContact.ROW_ID));
+        assertEquals(0, gate.sets);
+        assertEquals(text(RemoveContact.FAILED), ShadowToast.getTextOfLatestToast());
+    }
+
     @Test public void aRemovalThatDoesntStartSaysSo() {
         startFails = true;
         assertTrue("The row was ours, so Messenger gets nothing to handle", tap(stranger(), RemoveContact.ROW_ID));
@@ -432,7 +511,7 @@ public class RemoveContactTest {
     }
 
     @Test public void theRowAndItsToastsAreTranslated() {
-        for (String key : new String[] {RemoveContact.ROW, RemoveContact.DONE, RemoveContact.FAILED}) {
+        for (String key : new String[] {RemoveContact.ROW, RemoveContact.DONE, RemoveContact.FAILED, RemoveContact.NOT_SAVED}) {
             for (String tag : SettingsTranslations.LOCALES.keySet()) {
                 String english = SettingsText.ENGLISH.get(key);
                 String local = new SettingsText(java.util.Locale.forLanguageTag(tag)).get(key);

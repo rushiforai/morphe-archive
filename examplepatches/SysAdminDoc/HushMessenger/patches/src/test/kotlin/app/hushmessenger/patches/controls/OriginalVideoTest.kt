@@ -88,7 +88,7 @@ class OriginalVideoTest {
         val inPlace = changed("iget-wide v2, v10, LX/e4V;->A09:J\nmove-wide/from16 v16, v2", "iget-wide v7, v10, LX/e4V;->A09:J")
             .replace("cmp-long v11, v16, v3", "cmp-long v11, v7, v3")
         for (body in listOf(VIDEO_TRANSCODE_BODY, inPlace)) {
-            val found = mirroredControls(transcoder(body))
+            val found = findControls(transcoder(body))
             validateControls(found, setOf(ORIGINAL_VIDEO))
             val method = found.getValue(ORIGINAL_VIDEO).single() as MutableMethod
             val before = method.code()
@@ -116,8 +116,8 @@ class OriginalVideoTest {
         )
         for ((case, body) in cases) {
             assertFailsWith<PatchException>(case) { fixtureMethod(VIDEO_TRANSCODE, body, registers = 24).videoPassthroughSite() }
-            // The worker is found by its id, so the refusal has to come before the first edit. CompatReport refuses it up front.
-            val worker = mirroredControls(transcoder(body)).getValue(ORIGINAL_VIDEO).single() as MutableMethod
+            // The worker is found by its id, so the refusal has to come before the first edit.
+            val worker = findControls(transcoder(body)).getValue(ORIGINAL_VIDEO).single() as MutableMethod
             val before = worker.code()
             assertFailsWith<PatchException>(case) { injectControl(ORIGINAL_VIDEO, mapOf(ORIGINAL_VIDEO to listOf(worker))) }
             assertEquals(before, worker.code(), case)

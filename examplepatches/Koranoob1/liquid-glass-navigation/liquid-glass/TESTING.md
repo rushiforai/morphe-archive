@@ -203,3 +203,17 @@
 - V12.25.2 Shorts: pause, wait 2 s, resume: the glass follows the video again at once; seek while paused, swipe from a paused Short, return from comments or another app: no old picture in the circles.
 - V12.25.2 bar: tab press shows one pill, theme change, font size, rotation, Shorts and back, hidden or added tabs: capsule and buttons laid out right with no visible jump.
 - Performance: 120 Hz scroll with the animation running; no frames requested while hidden. Compare `dumpsys gfxinfo` with "Shrink away on scroll" on and off.
+
+## V12.27 one patch
+- Manager shows one patch of ours, "Liquid Glass UI", selected in a fresh selection; the three old names are gone. With a saved selection from an older bundle, check whether it is selected.
+- Selected: glass bar, glass menus and Shorts circles all present, Liquid Glass row in the settings. Deselected: none of them.
+
+## V12.28 bar styles
+- Same Home position, dark theme, one screenshot per style (restart after saving). Clear: shapes and colours behind readable, white icons still readable over a white thumbnail. Tinted: no readable text behind the icons. Balanced: same brightness as V12.27, colours a little deeper.
+- Custom: moving blur from 0 to 45% and tint below 25% changes the bar. Quality Eco/Balanced/High: same blur on the raw path; High only updates more often and splits colours at the ends.
+- Light theme: icons readable in all styles. No `Backdrop lens fallback` in logcat.
+
+## V12.29 Shorts top bar circles and SHORTS_DIAG
+- Pause and resume a Short 5 times: every button of the top bar (sound, AI, search, more) has its circle from the first frame, in both states. Swipe to the next Short, open an image post, go to Home and back: no circle on a wrong or empty place, none in the Home top bar.
+- Temporary `SHORTS_DIAG` lines (at most 40 per process): `buttons=` with `targets=`, the tree of the first action button, `circles` with radius and opacity. Remove after the action button circles are confirmed.
+- RenderNext buttons (icon and label drawn by the button): like, comment, share and remix all have a circle of the same size, centred on the icon, not touching the label; none on the sound button. Like and unlike, swipe, clear screen, hidden labels. Accounts with the old layout: 38dp circles as before.

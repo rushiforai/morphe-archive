@@ -52,6 +52,8 @@ import app.laftel.extension.player.BookmarkBackup;
 import app.laftel.extension.player.Bookmarks;
 import app.laftel.extension.player.PlaybackSpeeds;
 import app.laftel.extension.player.BottomButtons;
+import app.laftel.extension.player.CommentTimestamps;
+import app.laftel.extension.player.FullScreenChat;
 import app.laftel.extension.player.MenuButtons;
 import app.laftel.extension.player.SeekButtons;
 import app.laftel.extension.player.SkipButton;
@@ -498,9 +500,66 @@ final class PatchSettingsScreen {
                 }
             }
 
+            // Premiere chat over the full screen player.
+            if (FullScreenChat.isAvailable()) {
+                LinearLayout chat = section(list, "전체 화면 채팅");
+                chat.addView(note("아직 충분히 테스트되지 않은 실험적 기능입니다. 같이보기 상영 중에만 동작하며, "
+                        + "표시가 어긋나거나 일부 기능이 동작하지 않을 수 있습니다."));
+                chat.addView(instantSwitchRow("채팅 표시",
+                        "같이보기를 가로 전체 화면으로 볼 때 영상 위에 채팅과 입력란을 보여 줍니다. "
+                                + "끄면 채팅 자리에 '채팅' 스위치만 남고, 그 스위치로 다시 켤 수 있습니다.",
+                        FullScreenChat.isShown(), FullScreenChat::setShown));
+                chat.addView(modeRow("글자 크기", FullScreenChat.FONT_SIZES, FullScreenChat::getFontSize,
+                        FullScreenChat::describeFontSize, FullScreenChat::setFontSize, "Full screen chat font"));
+                chat.addView(note("채팅 위쪽 막대(• • •)를 끌면 채팅을 옮기고, 막대 오른쪽 끝의 ◢를 끌면 "
+                        + "폭과 높이를 바꿉니다. 위치와 크기는 저장됩니다. "
+                        + "화면 위·아래의 컨트롤 줄(닫기, 메뉴, 전체 화면 나가기 버튼)은 가리지 않도록 그 사이에서만 움직입니다. "
+                        + "채팅을 입력하는 동안이나 화면이 아주 낮을 때(화면 분할)에는 자리를 만들기 위해 위쪽 줄을 가릴 수 있습니다."));
+                chat.addView(linkRow("위치와 크기 초기화", () -> {
+                    boolean saved = false;
+                    try {
+                        saved = FullScreenChat.resetLayout();
+                        Utils.logInfo("Full screen chat layout reset" + (saved ? "" : " (not saved)"));
+                    } catch (Throwable ex) {
+                        Utils.logException("Failed to reset full screen chat layout", ex);
+                    }
+                    if (saved) {
+                        Toast.makeText(activity, "채팅 위치와 크기를 처음대로 돌렸습니다.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        showSaveFailed();
+                    }
+                }));
+            }
+
             // Playback bookmarks.
             if (Bookmarks.isAvailable()) {
                 buildBookmarkSection(section(list, "재생 위치 북마크"));
+            }
+
+            // Times in comments.
+            if (CommentTimestamps.isAvailable()) {
+                LinearLayout comment = section(list, "댓글에 시간 넣기");
+                comment.addView(instantSwitchRow("댓글 시간 도구",
+                        "플레이어 화면에서 댓글이나 답글을 입력하는 동안 작은 도구 창을 띄웁니다. "
+                                + "'현재' 버튼을 누르면 지금 재생 시점이 댓글에 '12:34'처럼 들어갑니다. "
+                                + (Bookmarks.isAvailable() ? "아래의 북마크를 누르면 그 시간이 들어갑니다. " : "")
+                                + "1초(s)·1프레임(f) 이동 버튼으로 장면을 맞출 수 있습니다. "
+                                + "위쪽 막대(• • •)를 끌면 원하는 곳으로 옮깁니다.",
+                        CommentTimestamps.isOn(), CommentTimestamps::setOn));
+                comment.addView(linkRow("위치 초기화", () -> {
+                    boolean saved = false;
+                    try {
+                        saved = CommentTimestamps.resetPlace();
+                        Utils.logInfo("Comment timestamps place reset" + (saved ? "" : " (not saved)"));
+                    } catch (Throwable ex) {
+                        Utils.logException("Failed to reset the comment timestamps place", ex);
+                    }
+                    if (saved) {
+                        Toast.makeText(activity, "도구 창 위치를 처음대로 돌렸습니다.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        showSaveFailed();
+                    }
+                }));
             }
 
             // Moment editor buttons.

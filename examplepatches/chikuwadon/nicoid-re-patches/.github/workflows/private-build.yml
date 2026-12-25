@@ -120,7 +120,7 @@ jobs:
           java -cp /tmp/nicoid-post122 e.e.a.PostingPolicy122Test
       - name: Use the official Gradle distribution CDN for CI
         run: |
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.3-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i '/^distributionUrl=/s#services\.gradle\.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
           grep -q 'downloads.gradle.org/distributions' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^networkTimeout=.*/networkTimeout=180000/' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^retries=.*/retries=2/' gradle/wrapper/gradle-wrapper.properties
@@ -325,9 +325,37 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reproduce the private audit candidate from the public baseline
+        if: github.ref == 'refs/heads/audit/v263-ui-tools'
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:?Java 21 toolchain required}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 porting/revisions/v2.6.3-dev.9/reproduce.py --cache "$RUNNER_TEMP/v263-inputs" --output "$RUNNER_TEMP/v263-private/candidate.mpp"
+      - name: Inventory selected dependency graphs without modifying the lockfiles
+        if: github.ref == 'refs/heads/audit/v263-ui-tools'
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NICOID_GRAPH_OUTPUT: ${{ runner.temp }}/toolchain-audit/gradle-graph.json
+          NICOID_LINT_CLASSPATH_OUTPUT: ${{ runner.temp }}/toolchain-lint-classpath.json
+        run: |
+          ./gradlew --no-daemon --no-parallel --no-configuration-cache -I .github/scripts/toolchain-graph.init.gradle v263DependencyAudit
+          python3 .github/scripts/test-lint-toolchain.py "$RUNNER_TEMP/toolchain-lint-classpath.json"
+      - name: Compare selected versions with official metadata
+        if: github.ref == 'refs/heads/audit/v263-ui-tools'
+        run: |
+          python3 .github/scripts/toolchain-ledger.py maven "$RUNNER_TEMP/toolchain-audit/gradle-graph.json" "$RUNNER_TEMP/toolchain-audit"
+      - name: Save read-only dependency verification
+        if: ${{ !cancelled() && github.ref == 'refs/heads/audit/v263-ui-tools' && hashFiles('**/.github/scripts/toolchain-graph.init.gradle') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: v263-toolchain-graph
+          path: ${{ runner.temp }}/toolchain-audit/
+          if-no-files-found: warn
+          retention-days: 3
       # This audit build must verify the currently generated version rather
       # than assuming an archived development version.
-      - name: Verify final distributed MPP identity and checked-in payload
+      - name: Verify final distributed MPP identity and staged cumulative payload
         id: candidate
         shell: bash
         run: |
@@ -347,7 +375,8 @@ jobs:
               manifest = archive.read("META-INF/MANIFEST.MF").decode()
               assert f"Version: {version}" in manifest, "MPP manifest version mismatch"
               for name in ("nicoid/helpers.mpe", "nicoid/method-delta.dex"):
-                  expected = Path("patches/src/main/resources") / name
+                  # Gradle sourceSets.main uses stageCumulativePayload, not the legacy resources.
+                  expected = Path("patches/build/nicoid/cumulative-resources") / name
                   assert archive.read(name) == expected.read_bytes(), f"Stale packaged payload: {name}"
           print(f"PASS: MPP {version} ZIP, manifest and packaged helper resources")
           PY
@@ -412,12 +441,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26'
+          node-version: '26.15.1'
           package-manager-cache: false
+      - name: Install verified npm 12 release toolchain
+        run: bash .github/scripts/setup-release-npm.sh
       - name: Validate locked release tooling without npm-registry publishing
         run: |
           set -euo pipefail
-          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --strict-peer-deps --allow-git=root --allow-file=root --allow-remote=none --no-audit --no-fund
           node .github/scripts/verify-release-npm.cjs
           node .github/scripts/test-release-toolchain.cjs
           node --input-type=module <<'NODE'
@@ -425,6 +456,10 @@ jobs:
           if (typeof semanticRelease !== 'function') throw Error('semantic-release CLI invalid');
           console.log('PASS: unused npm publication plugin disabled, Node 26, semantic-release import');
           NODE
+
+      - name: Test version and release-note calculation using a local-only remote
+        if: github.ref == 'refs/heads/audit/v263-ui-tools'
+        run: node .github/scripts/dry-run-release.mjs
 
       - name: Generate and test isolated semantic-release 26 migration
         if: >-
@@ -462,7 +497,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh extension install github/gh-actions-lock --pin v0.4.1
+          gh extension install github/gh-actions-lock --pin v0.5.1
           gh actions-lock --verify
           gh actions-lock --verify-local
 
@@ -742,6 +777,7 @@ jobs:
         run: |
           set -euo pipefail
           revision=porting/revisions/v2.0.0-dev.1
+          python3 .github/scripts/prefetch_live_tools.py "$revision"
           python3 "$revision/bootstrap_tools.py"
           python3 "$revision/bootstrap_live.py"
           curl -fLs --retry 2 https://github.com/chikuwadon/nicoid-re-patches/releases/download/v1.11.1/patches-1.11.1.mpp -o /tmp/stable-nicoid.mpp

@@ -39,17 +39,17 @@ private data class SettingsSymbols(
 )
 
 private val settings = SettingsSymbols(
-    provider = "Lopa;",
+    provider = "Lbqa;",
     listFactory = "Lmi0;->G0([Ljava/lang/Object;)Ljava/util/List;",
-    row = "Ly42;",
-    contentLambda = "Lc52;",
-    rowFunction = "Lv15;",
-    clickFunction = "Ld15;",
-    composer = "Lk82;",
-    contextLocal = "Lnw;->b:Llcb;",
-    rowRenderer = "Lis1;->b(Lqi7;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lvw1;ZZLd15;Lk82;II)V",
-    lockIcon = "0x7f080257",
-    unit = "Lf7c;"
+    row = "Lf52;",
+    contentLambda = "Lj52;",
+    rowFunction = "Lb25;",
+    clickFunction = "Lj15;",
+    composer = "Lr82;",
+    contextLocal = "Lnw;->b:Lwcb;",
+    rowRenderer = "Lus1;->b(Lwi7;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lfx1;ZZLj15;Lr82;II)V",
+    lockIcon = "0x7f080258",
+    unit = "Lq7c;"
 )
 
 internal fun BytecodePatchContext.addAutoLockSettingsRow() {

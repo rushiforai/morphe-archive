@@ -18,7 +18,7 @@ PROFILES = Path(__file__).resolve().parent / "profiles"
 
 
 def recorded_builds(directory: Path = PROFILES) -> dict[int, tuple[str, str]]:
-    """Version code to (version name, SHA-256) for each build CompatReport.java recorded."""
+    """Version code to (version name, SHA-256) for each build scripts/profiles records."""
     builds = {}
     for path in sorted(directory.glob("*.txt")):
         fields = {}

@@ -103,7 +103,7 @@ class NativeBubblesTest {
 
     @Test fun discoveryRejectsAChangedFlagAndValidationRejectsAnAmbiguousGate() {
         val mode = nativeBubbleModeMethod()
-        fun found(vararg methods: MutableMethod) = mirroredControls(listOf(fixtureClass(mode.definingClass, methods.toList())))
+        fun found(vararg methods: MutableMethod) = findControls(listOf(fixtureClass(mode.definingClass, methods.toList())))
         assertEquals(listOf(mode.hookId()), found(mode).getValue("bubble_mode").map { it.hookId() })
         assertTrue(found(nativeBubbleModeMethod().apply {
             replaceInstruction(20, "const-wide v0, ${BUBBLE_ROLLOUT + 1}L")
@@ -131,7 +131,7 @@ class NativeBubblesTest {
             return v0
         """.trimIndent()
         fun found(method: MutableMethod) =
-            mirroredControls(listOf(fixtureClass(method.definingClass, listOf(method)))).getValue("bubbles").map { it.hookId() }
+            findControls(listOf(fixtureClass(method.definingClass, listOf(method)))).getValue("bubbles").map { it.hookId() }
         val reason = bubbleEligibilityMethod()
         assertEquals(listOf(reason.hookId()), found(reason))
         assertTrue(found(fixtureMethod("LX/2ZW;->A00()Z", body, 3)).isEmpty())
@@ -145,7 +145,7 @@ class NativeBubblesTest {
         // Older releases' numbers for the same rollout read, 589's and 588's included.
         for (older in listOf(36311955622989941L, 36311959917957240L, 36312032932401152L, 36312028637433857L)) {
             val mode = nativeBubbleModeMethod().apply { replaceInstruction(20, "const-wide v0, ${older}L") }
-            assertTrue(mirroredControls(listOf(fixtureClass(mode.definingClass, listOf(mode)))).getValue("bubble_mode").isEmpty())
+            assertTrue(findControls(listOf(fixtureClass(mode.definingClass, listOf(mode)))).getValue("bubble_mode").isEmpty())
             rejected(mode = mode)
         }
     }
@@ -382,61 +382,61 @@ class NativeBubblesTest {
     @Test fun metadataShortcutAndMessagingStyleMustConnectToTheNativeActivity() {
         val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
         val valid = routes()
-        assertNotNull(mirroredBubbleRoutes(valid, gate))
-        for (removed in valid.indices) assertNull(mirroredBubbleRoutes(valid.filterIndexed { at, _ -> at != removed }, gate))
-        assertNull(mirroredBubbleRoutes(routes(longLived = 0), gate))
-        assertNull(mirroredBubbleRoutes(routes(gate = gate.replace("A01", "A99")), gate))
-        assertNull(mirroredBubbleRoutes(routes(shortcutIdApi = false), gate))
-        assertNull(mirroredBubbleRoutes(valid + valid[1], gate))
+        assertNotNull(findNativeBubbleRoutes(valid, gate))
+        for (removed in valid.indices) assertNull(findNativeBubbleRoutes(valid.filterIndexed { at, _ -> at != removed }, gate))
+        assertNull(findNativeBubbleRoutes(routes(longLived = 0), gate))
+        assertNull(findNativeBubbleRoutes(routes(gate = gate.replace("A01", "A99")), gate))
+        assertNull(findNativeBubbleRoutes(routes(shortcutIdApi = false), gate))
+        assertNull(findNativeBubbleRoutes(valid + valid[1], gate))
     }
 
     @Test fun aShortcutHolderCopiedOntoTheContainerKeepsTheConnectedRoute() {
         val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
         // 586's armv7 build parks the built shortcut on a holder that the container's constructor copies from.
-        assertNotNull(mirroredBubbleRoutes(routes(holder = true), gate))
-        assertNull(mirroredBubbleRoutes(routes(holder = true, longLived = 0), gate))
-        assertNull(mirroredBubbleRoutes(routes(holder = true, shortcutIdApi = false), gate))
+        assertNotNull(findNativeBubbleRoutes(routes(holder = true), gate))
+        assertNull(findNativeBubbleRoutes(routes(holder = true, longLived = 0), gate))
+        assertNull(findNativeBubbleRoutes(routes(holder = true, shortcutIdApi = false), gate))
         val holderCtor = "$container-><init>($holderType$thread)V"
         // The holder takes something other than the built shortcut, or the container copies a field the shortcut isn't in.
-        assertNull(mirroredBubbleRoutes(routes(holder = true, changed = create,
+        assertNull(findNativeBubbleRoutes(routes(holder = true, changed = create,
             from = "iput-object v0, v2, $holderType->info:$shortcut", to = "iput-object p4, v2, $holderType->info:$shortcut"), gate))
-        assertNull(mirroredBubbleRoutes(routes(holder = true, changed = holderCtor,
+        assertNull(findNativeBubbleRoutes(routes(holder = true, changed = holderCtor,
             from = "iget-object v0, p1, $holderType->info:$shortcut", to = "iget-object v0, p1, $holderType->other:$shortcut"), gate))
         // The container returned isn't the one built round the holder.
-        assertNull(mirroredBubbleRoutes(routes(holder = true, changed = create, from = "return-object v3", to = "return-object v2"), gate))
+        assertNull(findNativeBubbleRoutes(routes(holder = true, changed = create, from = "return-object v3", to = "return-object v2"), gate))
     }
 
     @Test fun a588PushHelperThatHandsBackItsContainerKeepsTheConnectedRoute() {
         val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
-        assertNotNull(mirroredBubbleRoutes(routes(pushHelper = true), gate))
+        assertNotNull(findNativeBubbleRoutes(routes(pushHelper = true), gate))
         // The helper answers with something other than the container it was given, or nothing at all.
-        assertNull(mirroredBubbleRoutes(routes(pushHelper = true, changed = pushed, from = "const/4 v1, 0x0", to = "new-instance v1, $container"), gate))
-        assertNull(mirroredBubbleRoutes(routes(pushHelper = true, changed = pushed, from = "return-object p1", to = "return-object v1"), gate))
+        assertNull(findNativeBubbleRoutes(routes(pushHelper = true, changed = pushed, from = "const/4 v1, 0x0", to = "new-instance v1, $container"), gate))
+        assertNull(findNativeBubbleRoutes(routes(pushHelper = true, changed = pushed, from = "return-object p1", to = "return-object v1"), gate))
         // The finder hands the helper a container it didn't get from the shortcut builder.
-        assertNull(mirroredBubbleRoutes(routes(pushHelper = true, changed = find, from = "invoke-direct {p0, v1}", to = "invoke-direct {p0, v2}"), gate))
+        assertNull(findNativeBubbleRoutes(routes(pushHelper = true, changed = find, from = "invoke-direct {p0, v1}", to = "invoke-direct {p0, v2}"), gate))
     }
 
     @Test fun verifiedShortcutOverloadsShareTheReturnedContainerContract() {
         val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
-        assertNotNull(mirroredBubbleRoutes(routes(alternate = true), gate))
-        assertNull(mirroredBubbleRoutes(routes(alternate = true, changed = updated,
+        assertNotNull(findNativeBubbleRoutes(routes(alternate = true), gate))
+        assertNull(findNativeBubbleRoutes(routes(alternate = true, changed = updated,
             from = "const/4 v1, 1", to = "const/4 v1, 0"), gate))
     }
 
     @Test fun theShortcutIdComesOnlyFromAStaticThreadKeyHelperThatNamesIt() {
         val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
         val call = "invoke-static {p3}, $shortcutKey"
-        assertNotNull(mirroredBubbleRoutes(routes(), gate))
+        assertNotNull(findNativeBubbleRoutes(routes(), gate))
         // A builder that names the ID itself is the form before 583, which no supported build has.
-        assertNull(mirroredBubbleRoutes(routes(changed = create, from = call, to = "const-string v0, \"thread_shortcut_\""), gate))
-        assertNull(mirroredBubbleRoutes(routes(changed = shortcutKey, from = "thread_shortcut_", to = "other_"), gate))
-        assertNull(mirroredBubbleRoutes(routes(changed = create, from = call, to = "invoke-virtual {p3}, $shortcutKey"), gate))
+        assertNull(findNativeBubbleRoutes(routes(changed = create, from = call, to = "const-string v0, \"thread_shortcut_\""), gate))
+        assertNull(findNativeBubbleRoutes(routes(changed = shortcutKey, from = "thread_shortcut_", to = "other_"), gate))
+        assertNull(findNativeBubbleRoutes(routes(changed = create, from = call, to = "invoke-virtual {p3}, $shortcutKey"), gate))
         val loose = "Lfixture/LooseKey;->id(Ljava/lang/Object;)Ljava/lang/String;"
-        assertNull(mirroredBubbleRoutes(routes(changed = create, from = call, to = "invoke-static {p3}, $loose") +
+        assertNull(findNativeBubbleRoutes(routes(changed = create, from = call, to = "invoke-static {p3}, $loose") +
             fixtureClass("Lfixture/LooseKey;", listOf(fixtureMethod(loose, "const-string v0, \"thread_shortcut_\"\nreturn-object v0", 2,
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value))), gate))
         // The helper has to be in the app; a call alone names nothing.
-        assertNull(mirroredBubbleRoutes(routes().filter { it.type != "Lfixture/Key;" }, gate))
+        assertNull(findNativeBubbleRoutes(routes().filter { it.type != "Lfixture/Key;" }, gate))
     }
 
     @Test fun a589ShortcutHelperMayReadItsPrefixOutOfAStringPool() {
@@ -461,11 +461,11 @@ class NativeBubblesTest {
                         :prefix
                     .end packed-switch
                 """.trimIndent(), 2, AccessFlags.PUBLIC.value or poolFlags)))
-        assertNotNull(mirroredBubbleRoutes(pooled(), gate))
+        assertNotNull(findNativeBubbleRoutes(pooled(), gate))
         // The key picks another string, the pool answers another prefix, or the lookup isn't a static pool.
-        assertNull(mirroredBubbleRoutes(pooled(key = "0x50"), gate))
-        assertNull(mirroredBubbleRoutes(pooled(answer = "thread_"), gate))
-        assertNull(mirroredBubbleRoutes(pooled(poolFlags = 0), gate))
+        assertNull(findNativeBubbleRoutes(pooled(key = "0x50"), gate))
+        assertNull(findNativeBubbleRoutes(pooled(answer = "thread_"), gate))
+        assertNull(findNativeBubbleRoutes(pooled(poolFlags = 0), gate))
     }
 
     @Test fun aStaticGateHelperCountsOnlyWhenItReturnsTheGateForThePassedSession() {
@@ -483,9 +483,9 @@ class NativeBubblesTest {
         fun helperRoutes(code: String) = routes(changed = attach, from = "invoke-virtual {v0, p3}, $gate",
             to = "invoke-static {p3, v0}, $helper") + fixtureClass("Lfixture/Gate;",
             listOf(fixtureMethod(helper, code, 3, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-        val direct = mirroredBubbleRoutes(routes(), gate)
+        val direct = findNativeBubbleRoutes(routes(), gate)
         assertNotNull(direct)
-        assertEquals(direct, mirroredBubbleRoutes(helperRoutes(body), gate))
+        assertEquals(direct, findNativeBubbleRoutes(helperRoutes(body), gate))
         for ((from, to) in listOf(
             "invoke-virtual {v0, p0}, $gate" to "invoke-virtual {v0, p0}, ${gate.replace("A01", "A99")}",
             "invoke-virtual {v0, p0}" to "invoke-virtual {v0, v0}",
@@ -494,7 +494,7 @@ class NativeBubblesTest {
             "return v0" to "const/4 v0, 0x1\nreturn v0",
         )) {
             assertTrue(from in body, "The rejection fixture must change an existing instruction")
-            assertNull(mirroredBubbleRoutes(helperRoutes(body.replace(from, to)), gate))
+            assertNull(findNativeBubbleRoutes(helperRoutes(body.replace(from, to)), gate))
         }
     }
 
@@ -525,7 +525,7 @@ class NativeBubblesTest {
         val invalid = routes().map { cls -> if (cls.type != body.definingClass) cls else
             fixtureClass(cls.type, cls.methods.map { if (it.hookId() == attach) caught else it }.toList()) }
         val before = invalid.flatMap { it.methods.toList() }.map { it.implementation!!.instructions.toList() }
-        assertNull(mirroredBubbleRoutes(invalid, SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()))
+        assertNull(findNativeBubbleRoutes(invalid, SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()))
         assertEquals(before, invalid.flatMap { it.methods.toList() }.map { it.implementation!!.instructions.toList() })
     }
 
@@ -554,7 +554,7 @@ class NativeBubblesTest {
             val invalid = routes(changed = id, from = from, to = to)
             val methods = invalid.flatMap { it.methods.toList() }
             val before = methods.map { it.implementation!!.instructions.toList() }
-            assertNull(mirroredBubbleRoutes(invalid, gate), id)
+            assertNull(findNativeBubbleRoutes(invalid, gate), id)
             assertEquals(before, methods.map { it.implementation!!.instructions.toList() })
             val targets = listOf(bubbleEligibilityMethod(), nativeBubbleModeMethod(), nativeBubbleRoutesMethod())
             val stock = targets.map { it.implementation!!.instructions.toList() }

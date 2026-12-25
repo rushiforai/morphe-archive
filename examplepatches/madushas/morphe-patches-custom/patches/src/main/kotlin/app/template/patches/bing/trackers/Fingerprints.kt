@@ -2,7 +2,8 @@ package app.template.patches.bing.trackers
 
 import app.morphe.patcher.Fingerprint
 
-// Verified against Bing / Copilot 34.3.441014006 (441014006).
+// Verified against Bing / Copilot 34.3.441014006 (441014006),
+// 34.7.441217022 (441217022) and 34.7.441218006 (441218006).
 internal val microsoftTelemetrySink = Fingerprint(
     definingClass = "Lcom/microsoft/applications/telemetry/core/Logger;",
     name = "sendRecord",

@@ -29,13 +29,13 @@ val hideAdsPatch = bytecodePatch(
     execute {
         hideComposables(
             "chatgpt_ads",
-            composable("AdCard", 13), // one sponsored card, any format
-            composable("AdHeader", 12), // advertiser icon and name
-            composable("AdDisclosureBadge", 7), // the "Sponsored" label
-            composable("HorizontalAdCardSurface", 7), // frame of side-scrolling ad carousels
-            composable("AdFollowUpQuestion", 6), // "Ask about this product" under an ad
-            composable("SearchAdsContent", 16), // sponsored results in search
-            composable("SearchAdsOverlayContent", 5, static = false), // the overlay that hosts them
+            composable("AdCard"), // one sponsored card, any format
+            composable("AdHeader"), // advertiser icon and name
+            composable("AdDisclosureBadge"), // the "Sponsored" label
+            composable("HorizontalAdCardSurface"), // frame of side-scrolling ad carousels
+            composable("AdFollowUpQuestion"), // "Ask about this product" under an ad
+            composable("SearchAdsContent"), // sponsored results in search
+            composable("SearchAdsOverlayContent", static = false), // the overlay that hosts them
         )
     }
 }

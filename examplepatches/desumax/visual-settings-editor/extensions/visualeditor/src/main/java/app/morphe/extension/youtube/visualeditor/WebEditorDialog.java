@@ -13,6 +13,9 @@ import android.app.ActivityManager;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.PowerManager;
@@ -21,6 +24,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Base64;
 import android.view.HapticFeedbackConstants;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -34,6 +38,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -388,7 +393,7 @@ final class WebEditorDialog extends Dialog {
     }
 
     private void afterPresented(Runnable then, int frames) {
-        if (revealed || destroyed) return;
+        if (destroyed) return;
         if (frames <= 0) {
             // never sooner than MIN_HIDDEN_MS after the editor was made: the WebView's first frames out of sight
             // can still be undrawn (phone round entry3: 1 dark frame, only in the 2 runs that were ready earliest)
@@ -1220,17 +1225,91 @@ final class WebEditorDialog extends Dialog {
      */
     private final android.app.Application.ActivityLifecycleCallbacks life = new android.app.Application.ActivityLifecycleCallbacks() {
         @Override public void onActivityCreated(Activity a, android.os.Bundle b) { }
-        @Override public void onActivityStarted(Activity a) { }
-        @Override public void onActivityResumed(Activity a) { }
-        @Override public void onActivityPaused(Activity a) { }
-        @Override public void onActivityStopped(Activity a) { }
+        @Override public void onActivityStarted(Activity a) { if (a == activity) uncoverOnceDrawn(); }
+        @Override public void onActivityResumed(Activity a) { if (a == activity && cover == null) leaving = null; } // paused only, never out of sight
+        @Override public void onActivityPaused(Activity a) { if (a == activity) keepPicture(); }
+        @Override public void onActivityStopped(Activity a) { if (a == activity) coverPage(); }
         @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) { }
         @Override public void onActivityDestroyed(Activity a) { if (a == activity) dismiss(); }
     };
 
+    // ---- coming back to YouTube. Android's WebView throws its drawn page away a while after its app went out of sight
+    // (or when memory runs short) and draws it again on return. Android's own picture of the app is gone by then, so an
+    // empty background showed until the page was drawn (Dec 24, Max: "returning causes the whole redesign area to flash
+    // as if refreshing"). The page's last picture stands over it until it is drawn: the page underneath gets every touch.
+    // The settings screen under the editor shows it too: its window is drawn first, white, while the editor's is still to come.
+    /** The page as it was when the activity paused, at its place in the window. */
+    @Nullable
+    private BitmapDrawable leaving;
+    @Nullable
+    private ImageView cover;
+    @Nullable
+    private BitmapDrawable coverUnder;
+    /** The longest the picture stands over the page after a return, should the WebView never answer. */
+    private static final long COVER_MAX_MS = 1500;
+
+    private void keepPicture() {
+        leaving = null;
+        Window w = getWindow();
+        if (w == null || destroyed || !revealed || cover != null || web.getWidth() == 0 || web.getHeight() == 0) return;
+        try {
+            int[] at = new int[2];
+            web.getLocationInWindow(at);
+            Rect place = new Rect(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight());
+            Bitmap picture = Bitmap.createBitmap(place.width(), place.height(), Bitmap.Config.ARGB_8888);
+            PixelCopy.request(w, place, picture, result -> {
+                if (result != PixelCopy.SUCCESS) return;
+                leaving = new BitmapDrawable(activity.getResources(), picture);
+                leaving.setBounds(place);
+            }, root.getHandler());
+        } catch (Throwable ex) { // no memory for it, or no surface: the return shows as before
+            Logger.printDebug(() -> "Visual editor: no picture of the page (" + ex + ")");
+        }
+    }
+
+    private void coverPage() {
+        if (leaving == null || cover != null || destroyed) return;
+        Rect place = leaving.getBounds();
+        cover = new ImageView(activity);
+        cover.setScaleType(ImageView.ScaleType.FIT_XY);
+        cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        cover.setImageBitmap(leaving.getBitmap());
+        root.addView(cover, new FrameLayout.LayoutParams(place.width(), place.height()));
+        coverUnder = leaving;
+        activity.getWindow().getDecorView().getOverlay().add(coverUnder);
+        leaving = null;
+    }
+
+    private void uncover() {
+        if (cover == null) return;
+        root.removeView(cover);
+        activity.getWindow().getDecorView().getOverlay().remove(coverUnder);
+        cover = null;
+        coverUnder = null;
+    }
+
+    private void uncoverOnceDrawn() {
+        ImageView c = cover;
+        if (c == null) return;
+        Runnable done = () -> { // (not the picture of a later leave)
+            if (cover == c) uncover();
+        };
+        root.postDelayed(done, COVER_MAX_MS);
+        // The WebView can only draw again once it has been part of a frame, so it is asked after the first one
+        afterPresented(() -> {
+            if (!destroyed) web.postVisualStateCallback(2, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long requestId) {
+                    afterPresented(done, 2);
+                }
+            });
+        }, 1);
+    }
+
     @Override
     public void dismiss() {
         activity.getApplication().unregisterActivityLifecycleCallbacks(life);
+        uncover();
         unregisterPredictiveBack();
         mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
         super.dismiss();

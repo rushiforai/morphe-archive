@@ -95,10 +95,9 @@ class LocketExtraDialogSearchTest {
 
     @Test
     void masterSectionEntriesRegisterUnderMasterCategory() throws Exception {
-        String dialogSrc = readSource(
-                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
-        int start = dialogSrc.indexOf("private void buildMasterAndPillSection(");
-        int end = dialogSrc.indexOf("private void buildToolsSection(", start);
+        String dialogSrc = me.toidicakhia.extension.locket.extra.LocketExtraSources.readAll();
+        int start = dialogSrc.indexOf("void buildMasterAndPillSection(");
+        int end = dialogSrc.indexOf("void buildToolsSection(", start);
         assertTrue(start >= 0 && end > start,
                 "Expected buildMasterAndPillSection before buildToolsSection");
         String masterSection = dialogSrc.substring(start, end);
@@ -146,8 +145,7 @@ class LocketExtraDialogSearchTest {
 
     @Test
     void dialogAndThemeIntegrationInvariantsHold() throws Exception {
-        String dialogSrc = readSource(
-                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+        String dialogSrc = me.toidicakhia.extension.locket.extra.LocketExtraSources.readAll();
         assertTrue(dialogSrc.contains("extends LocketBaseSheetDialog"),
                 "LocketExtraDialog must extend LocketBaseSheetDialog");
         assertTrue(dialogSrc.contains("public LocketExtraDialog(Activity activity)"),

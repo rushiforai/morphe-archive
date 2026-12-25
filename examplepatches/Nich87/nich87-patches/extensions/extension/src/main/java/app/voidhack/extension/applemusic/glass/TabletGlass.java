@@ -10,6 +10,8 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 
+import app.voidhack.extension.applemusic.library.PatchSettings;
+
 public final class TabletGlass implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener {
     private static boolean optionBlurPending;
@@ -94,7 +96,6 @@ public final class TabletGlass implements View.OnAttachStateChangeListener,
 
     public static void bind(View surface, View target) {
         if (Build.VERSION.SDK_INT < 33 || surface.getId() == View.NO_ID) return;
-        boolean wide = surface.getResources().getConfiguration().screenWidthDp >= 600;
         String name = surface.getResources().getResourceEntryName(surface.getId());
         float density = surface.getResources().getDisplayMetrics().density;
         float radius;
@@ -103,7 +104,7 @@ public final class TabletGlass implements View.OnAttachStateChangeListener,
         boolean isSearchBar = false;
         switch (name) {
             case "drawer_blur":
-                if (!wide) return;
+                if (!PatchSettings.usesNavigationDrawer(surface.getContext())) return;
                 radius = 24 * density;
                 isDrawer = true;
                 break;
@@ -152,8 +153,8 @@ public final class TabletGlass implements View.OnAttachStateChangeListener,
         if (surface.getClipToOutline()) surface.setClipToOutline(false);
         int opacity = 255;
         if (glass.isDrawer) {
-            float open = Math.max(0f, Math.min(1f, 1f - Math.abs(surface.getTranslationX()) / w));
-            if (open <= 0.002f) return true;
+            float open = glass.drawerOpenFraction();
+            if (open == 0f) return true;
             opacity = Math.round(255f * Math.min(1f, open * 6f));
             float r = Math.min(glass.radius, Math.min(w, h) / 2f);
             boolean rtl = surface.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
@@ -171,6 +172,13 @@ public final class TabletGlass implements View.OnAttachStateChangeListener,
         boolean dark = (surface.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         return glass.backdrop.draw(canvas, glass.bounds, radius, dark, 0, 0, opacity);
+    }
+
+    private float drawerOpenFraction() {
+        int width = surface.getWidth();
+        if (width <= 0 || surface.getHeight() <= 0) return 0f;
+        float open = 1f - Math.abs(surface.getTranslationX()) / width;
+        return open > 0.002f ? open : 0f;
     }
 
     private void attach() {
@@ -262,6 +270,9 @@ public final class TabletGlass implements View.OnAttachStateChangeListener,
             lastDx = dx;
             lastDy = dy;
             surface.invalidate();
+        } else if (isDrawer && drawerOpenFraction() > 0f) {
+            // Animated cards can update behind a stationary drawer without moving the blur target.
+            backdrop.refreshIfDirty();
         }
         return true;
     }

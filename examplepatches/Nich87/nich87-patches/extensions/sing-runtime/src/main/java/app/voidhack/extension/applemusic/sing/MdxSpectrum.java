@@ -32,6 +32,7 @@ final class MdxSpectrum {
     private static final float[] NEGATIVE_SIN = new float[FFT_SIZE];
     private static final int[] INPUT_INDEX = new int[FFT_SIZE];
     private static final int[] TRANSFORM_SLOT = new int[FFT_SIZE];
+    private static final float[] RADIX_ROOTS;
     private static final float[] ORDERED_WINDOW = new float[FFT_SIZE];
 
     static {
@@ -42,6 +43,7 @@ final class MdxSpectrum {
             float windowAngle = (float) (2 * Math.PI) * index / FFT_SIZE;
             WINDOW[index] = 0.5f * (1.0f - (float) Math.cos(windowAngle));
         }
+        RADIX_ROOTS = loadRadixRoots();
         int bitCount = Integer.numberOfTrailingZeros(RADIX_TWO_SIZE);
         for (int residue = 0; residue < 3; residue++) {
             int start = residue * RADIX_TWO_SIZE;
@@ -168,9 +170,40 @@ final class MdxSpectrum {
         }
     }
 
-    private void transform() {
+    private static float[] loadRadixRoots() {
+        // Pack each stage contiguously, using the exact twiddles of the Java implementation.
+        float[] roots = new float[2 * RADIX_TWO_SIZE];
+        for (int half = 1; half < RADIX_TWO_SIZE; half *= 2) {
+            int stride = FFT_SIZE / (2 * half);
+            for (int step = 0; step < half; step++) {
+                roots[half + step] = COS[step * stride];
+                roots[RADIX_TWO_SIZE + half + step] = NEGATIVE_SIN[step * stride];
+            }
+        }
+        try {
+            System.loadLibrary("voidhack_sing_fft");
+            // Resolve the JNI method once so an incompatible library also falls back to Java.
+            return transformRadixTwo(new float[FFT_SIZE], new float[FFT_SIZE], roots) ? roots : null;
+        } catch (LinkageError | SecurityException unavailable) {
+            return null;
+        }
+    }
+
+    private static native boolean transformRadixTwo(float[] real, float[] imaginary, float[] roots);
+
+    private void transformRadixTwoJava() {
         // The input is arranged as three bit-reversed sequences, one for each index modulo 3.
-        for (int width = 2; width <= RADIX_TWO_SIZE; width *= 2) {
+        // Width 2 has one butterfly per block. Keep the signed zero in its twiddle for exact results.
+        for (int low = 0; low < FFT_SIZE; low += 2) {
+            int high = low + 1;
+            float highReal = real[high] - imaginary[high] * NEGATIVE_SIN[0];
+            float highImaginary = real[high] * NEGATIVE_SIN[0] + imaginary[high];
+            real[high] = real[low] - highReal;
+            imaginary[high] = imaginary[low] - highImaginary;
+            real[low] += highReal;
+            imaginary[low] += highImaginary;
+        }
+        for (int width = 4; width <= RADIX_TWO_SIZE; width *= 2) {
             int half = width / 2;
             int twiddleStep = FFT_SIZE / width;
             for (int block = 0; block < FFT_SIZE; block += width) {
@@ -187,6 +220,12 @@ final class MdxSpectrum {
                     imaginary[low] += highImaginary;
                 }
             }
+        }
+    }
+
+    private void transform() {
+        if (RADIX_ROOTS == null || !transformRadixTwo(real, imaginary, RADIX_ROOTS)) {
+            transformRadixTwoJava();
         }
 
         // Combine the three 2048-point FFTs into bins k, k + 2048, and k + 4096 of the 6144-point FFT.

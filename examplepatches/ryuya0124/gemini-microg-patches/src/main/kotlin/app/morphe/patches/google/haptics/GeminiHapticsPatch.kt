@@ -6,11 +6,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patches.google.common.editManifest
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -42,7 +44,7 @@ private val googleLauncherAlias = rawResourcePatch {
             doc.elements("application").single().addChild("activity-alias").apply {
                 setAndroid("name", "app.geminipatch.extension.GoogleLauncher")
                 setAndroid("targetActivity", target)
-                setAndroid("label", "Google (Morphe)")
+                copyLabelFrom(search)
                 setAndroidBoolean("exported", true)
                 setAndroidBoolean("enabled", false)
                 addChild("intent-filter").apply {
@@ -57,7 +59,7 @@ private val googleLauncherAlias = rawResourcePatch {
 
 val geminiHapticsPatch = bytecodePatch(
     name = "Gemini haptic feedback setting",
-    description = "Adds vibration controls and an optional switch in Gemini settings to hide the Google (Morphe) launcher icon.",
+    description = "Adds controls for vibration, the Google icon, Discover and AMOLED black for Google and Gemini in dark mode.",
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_HAPTICS))
@@ -67,6 +69,15 @@ val geminiHapticsPatch = bytecodePatch(
     })
     execute {
         val spec = VersionHookRegistry.target(HookId.GEMINI_HAPTICS, packageMetadata)
+        // The search results screen has a different SwipeRefreshView. Never hook its base class.
+        val home = classDefBy("Lcom/google/android/apps/search/googleapp/discover/streamui/impl/SwipeRefreshView;")
+        val attach = mutableClassDefBy(home).methods.single {
+            it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() && it.returnType == "V" &&
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+        }
+        attach.addInstructions(0,
+            "invoke-static/range {p0 .. p0}, Lapp/geminipatch/extension/HideDiscover;->onAttach(Landroid/view/View;)V")
+
         val preference = classDefBy(PREFERENCE)
         val setIcon = preference.methods.single {
             it.parameterTypes == listOf("Landroid/graphics/drawable/Drawable;") && it.returnType == "V"
@@ -89,6 +100,22 @@ val geminiHapticsPatch = bytecodePatch(
 
         val hooks = VersionHookRegistry.requireProfile(packageMetadata).hooks
         val listSpec = hooks[HookId.GEMINI_HAPTICS_SETTINGS_LIST]
+        // Google builds its root settings screen with the AndroidX preference adapter.
+        val adapter = classDefByStrings(
+            "Nesting an expandable group inside of another expandable group is not supported!"
+        ).single()
+        val bind = mutableClassDefBy(adapter).methods.single {
+            it.name == "<init>" && it.parameterTypes == listOf("Landroidx/preference/PreferenceScreen;")
+        }
+        check(checkNotNull(bind.implementation).registerCount in 3..16)
+        val googleNames = (listOf("findPreference", "setKey", "setTitle", "addPreference").map(spec::value) +
+            listOf("listenerField", "persistentField", "setChecked").map((listSpec ?: spec)::value) + setIcon)
+            .joinToString(",")
+        bind.addInstructions(0, """
+            const-string v0, "$googleNames"
+            invoke-static {p1, v0}, $RUNTIME->addGooglePreference(Ljava/lang/Object;Ljava/lang/String;)V
+        """.trimIndent())
+
         if (listSpec == null) {
             val settingsClass = mutableClassDefBy(classDefBy(requireNotNull(spec.className)))
             val settings = settingsClass.methods.single { spec.matches(it) }

@@ -64,10 +64,12 @@ public final class RamblerStandardWaveformHost {
 
     public static void onInputViewStarted(InputMethodService service) {
         if (service != null) serviceRef = new WeakReference<>(service);
+        RamblerStandardVoiceRuntime.onInputViewStarted(service);
     }
 
     public static void onInputViewFinished() {
         onStandardVoiceStop();
+        RamblerStandardVoiceRuntime.onInputViewFinished();
         serviceRef = new WeakReference<>(null);
     }
 
@@ -79,6 +81,7 @@ public final class RamblerStandardWaveformHost {
         final int gen = ++sessionGen;
         sessionActive = true;
         cancelResync();
+        RamblerStandardVoiceRuntime.onStandardVoiceStart(ctx);
         RamblerWaveformRuntime.onVoiceStart();
         runOnMain(() -> {
             if (!sessionActive || sessionGen != gen || RamblerOfflineVoiceController.isSessionActive()) return;
@@ -116,6 +119,7 @@ public final class RamblerStandardWaveformHost {
         sessionActive = false;
         sessionGen++;
         cancelResync();
+        RamblerStandardVoiceRuntime.onStandardVoiceStop();
         runOnMain(() -> {
             detachWaveformOnly();
             if ((wasActive || !RamblerOfflineVoiceController.isSessionActive())

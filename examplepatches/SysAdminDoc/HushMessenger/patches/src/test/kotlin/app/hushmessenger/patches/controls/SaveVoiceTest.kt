@@ -63,11 +63,11 @@ class SaveVoiceTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(SAVE_VOICE).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(SAVE_VOICE).map { it.hookId() }
 
     @Test fun theDownloadIsFoundByItsShape() {
         assertEquals(listOf(VOICE_DOWNLOAD), found(saveVoiceFixture()))
-        validateControls(mirroredControls(saveVoiceFixture()), setOf(SAVE_VOICE))
+        validateControls(findControls(saveVoiceFixture()), setOf(SAVE_VOICE))
     }
 
     @Test fun lookalikesAreNotTheDownload() {
@@ -85,7 +85,7 @@ class SaveVoiceTest {
         )
         for ((case, classes) in cases) {
             assertEquals(emptyList<String>(), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SAVE_VOICE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SAVE_VOICE)) }
         }
     }
 

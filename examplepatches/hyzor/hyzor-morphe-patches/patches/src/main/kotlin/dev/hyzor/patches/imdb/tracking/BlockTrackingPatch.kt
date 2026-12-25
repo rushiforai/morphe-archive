@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
 import dev.hyzor.patches.imdb.shared.Constants.KOTLIN_UNIT_INSTANCE
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 import dev.hyzor.patches.util.returnEarlyNull
 import dev.hyzor.patches.util.returnEarlyVoid
@@ -42,6 +43,7 @@ val blockTrackingPatch = patch(
     default = true,
 ) {
     compatibleWith(IMDB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // comScore: nothing is registered or started.

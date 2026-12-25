@@ -1,8 +1,27 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-21 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-25 13:59 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
 
-## 최신 확인된 배포
+## 지금 상태 (새 세션은 여기부터)
+
+| 채널 | 버전 | 소스 | 공식 | Actions |
+|---|---|---|---|---|
+| Stable (main) | 3.0.235 | 604a94e | v2.7.0 | #235 |
+| Prerelease (dev) | 3.0.237-dev.1 | 697b17c | v2.8.0-dev.5 | #237 (자동 빌드) |
+
+- 양쪽 모두 코드는 V12.28(유리 스타일 균형/투명/틴트 구분, 색 살림). V12.29가 작업 브랜치에서 승인 대기 중.
+- Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
+- Prerelease는 MicroG 8(`app.morphe.android.gms`) 필요. 확인 시점에 시험판 8.0.0-dev.1만 있음. Stable은 MicroG 7.
+- 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
+
+**사용자 확인 대기 (실기기 미검증)**
+1. V12.28: 비슷한 홈 화면에서 균형/투명/틴트 스크린샷 각 1장, 마음에 드는 스타일. 피드백에 따라 값 조정.
+2. V12.27: 통합 패치 하나로 하단바·메뉴·Shorts 유리가 모두 나오는지.
+3. 미해결: 미니플레이어를 X로 닫을 때 하단바가 번쩍임. 사용자 `LiquidGlassNavigation` logcat(BAR_DIAG) 필요. 원인 수정 후 임시 BAR_DIAG 제거.
+4. V12.25.x: Shorts 좋아요 누를 때 원 유지, 스크롤 렉·배터리 체감.
+5. V12.29(작업 브랜치, main/dev 승인 대기): Shorts 상단 원이 사라지거나 늦게 나오는 문제, 오른쪽 버튼 원이 없는 문제(RenderNext 버튼) 수정 + 임시 SHORTS_DIAG. 실기기 확인 후 SHORTS_DIAG 제거. 이미지 게시물의 RenderNext 버튼은 미확인.
+
+## 배포 이력 (오래된 기록 포함)
 
 - 내부 개발: V12.19.1(Shorts 상단 원 38dp) ← V12.19(Shorts 상단 검색·추가 작업 유리 원, 진단 제거) ← V12.18(메뉴 반사광 두 겹 + 임시 SHORTS_TOP_DIAG) ← V12.17(메뉴 채도+가장자리 색 분산, Menus V11.3) ← V12.16(Morphe Manager 변경 내역: Actions가 브랜치 루트 CHANGELOG.md 생성, liquid-glass/CHANGELOG.md + 공식 변경 내역) ← V12.15(하단바 누름 위치 하이라이트, YTXTube식 PLUS 흰 빛 8%+원형 15%, RadialGradient) ← V12.14.1(Shorts 영상 유리 설정 토글 "Shorts 영상 유리" 기본 켜짐·재시작 후 적용, 복사 10fps) ← V12.14(Shorts 원 PixelCopy 영상 굴절, VIDEO_DIAG 제거) ← V12.13.1(VIDEO_DIAG 창 전체) ← V12.13(하단바 누름 frosted→clear, 임시 VIDEO_DIAG) ← V12.12.8(진단 제거) ← V12.12.7(원을 자르는 컨테이너 최대 6단계 unclip) ← V12.12.6(LithoView 래퍼 FrameLayout unclip) ← V12.12.5(Litho 하위 클래스 unclip + clip 진단) ← V12.12.4(ripple 부모 unclip) ← V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). RIPPLE_DIAG는 V12.12.8에서 제거됨. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
 - (최신, 2026-12-22) Stable 3.0.218 / v2.7.0(재출시) / 소스 `e0c3f7b` (#218), Prerelease 3.0.217-dev.1 / v2.7.0 / 소스 `9d73934` (#217). V12.25.
@@ -20,7 +39,7 @@
 
 ## 진행 중인 작업
 
-- **V12.26 배포(Stable 3.0.228 / 소스 e2c181d / 공식 v2.7.0 / #228, Prerelease 3.0.229-dev.1 / 소스 2625d26 / 공식 v2.8.0-dev.3 / #229, 둘 다 성공, 자산 7개, 공개키 동일)**: 공식 2.8.0-dev.2/dev.3에서 자동 빌드 #227이 앵커 불일치로 실패했던 것을 해결. 새 구조 대응 + 공식 `Liquid glass` 패치와 겹침 방지 + 추적 cron 매시간. 컴파일 성공, 실기기 미검증. 다음: 매시간 추적 실행이 실제로 도는지 확인.
+- **V12.26 배포(Stable 3.0.228 / 소스 e2c181d / 공식 v2.7.0 / #228, Prerelease 3.0.229-dev.1 / 소스 2625d26 / 공식 v2.8.0-dev.3 / #229, 둘 다 성공, 자산 7개, 공개키 동일)**: 공식 2.8.0-dev.2/dev.3에서 자동 빌드 #227이 앵커 불일치로 실패했던 것을 해결. 새 구조 대응 + 공식 `Liquid glass` 패치와 겹침 방지 + 추적 cron 매시간. 컴파일 성공, 실기기 미검증. 매시간 cron은 11.5시간에 1회만 실행됨 → 추적을 자체 연쇄 방식(Environment `track-timer`, wait timer 60분)으로 변경, main/dev 반영(13fec0e / d230eb7), 타이머 생성·대기 진입 확인, 연쇄 동작 확인됨. 추적 실행 1개가 항상 waiting인 것이 정상. 최신 Prerelease 3.0.230-dev.1(소스 0b7dcbf, 공식 v2.8.0-dev.4, #230 성공, 실기기 미검증).
 - **V12.25.4 배포(Stable 3.0.225 / 소스 179d6ff / 공식 v2.7.0 / #225, Prerelease 3.0.226-dev.1 / 소스 5514967 / 공식 v2.8.0-dev.1 / #226, 둘 다 성공, 자산 7개, 공개키 동일)**: Shorts 좋아요 누를 때 약 0.25초 유리 원이 사라지고 아이콘·ripple이 아래로 튀던 문제. 교체된 아이콘을 같은 프레임에 이어받음. 컴파일 성공, 실기기 미검증. 양쪽 기능 코드 동일(임시 BAR_DIAG 포함).
 - **V12.25.3 + 임시 BAR_DIAG 배포(Stable 3.0.223 / 소스 a6aed34, #223 성공, 공식 v2.7.0; dev도 #226에서 동기화됨; 원인 확인 후 진단 제거)**: 미니플레이어 전환 후 빈 배경 캡처가 남아 유리가 사라지는 문제 수정, 스크롤 숨김 기준 32dp. 컴파일 성공, 실기기 미검증. **미해결**: 미니플레이어 닫을 때 바가 사라졌다 올라옴(원인 미확정, 사용자 BAR_DIAG 로그 대기).
 
@@ -91,6 +110,6 @@
 
 ## 필수 보존 사항
 
-V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
+V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, Shorts 하트/38dp 목표 및 Litho 보정, 하나로 통합된 기본 선택 패치 `Liquid Glass UI`, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
 자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), [2026-12-13.md](2026-12-13.md), [2026-12-16.md](2026-12-16.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).

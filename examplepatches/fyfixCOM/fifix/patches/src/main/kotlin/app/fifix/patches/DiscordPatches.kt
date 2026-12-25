@@ -2,6 +2,7 @@ package app.fifix.patches
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
@@ -64,7 +65,7 @@ private val pluginCategories = mapOf(
     "voiceDownload" to VOICE_MEDIA, "unlockStreamQuality" to VOICE_MEDIA, "unlockSoundboard" to VOICE_MEDIA,
     "voiceVolumeBoost" to VOICE_MEDIA, "voiceSleepTimer" to VOICE_MEDIA, "voiceOptions" to VOICE_MEDIA,
     "autoVoiceMute" to VOICE_MEDIA, "voiceLogger" to VOICE_MEDIA, "forceKrisp" to VOICE_MEDIA,
-    "callConfirm" to VOICE_MEDIA, "callTimer" to VOICE_MEDIA, "callVibration" to VOICE_MEDIA, "autoLeaveEmpty" to VOICE_MEDIA,
+    "callConfirm" to VOICE_MEDIA, "callTimer" to VOICE_MEDIA, "callVibration" to VOICE_MEDIA, "autoLeaveEmpty" to VOICE_MEDIA, "stayInCalls" to VOICE_MEDIA,
     "callSummary" to VOICE_MEDIA, "callReminder" to VOICE_MEDIA, "leaveWhenDeafened" to VOICE_MEDIA, "quietInCalls" to VOICE_MEDIA, "mutedJoinReminder" to VOICE_MEDIA,
     "patPat" to SERVERS_PROFILES, "socialActions" to SERVERS_PROFILES, "callJoinCount" to VOICE_MEDIA, "aloneAlert" to VOICE_MEDIA, "voiceSessionTotal" to VOICE_MEDIA, "lateCallNotice" to VOICE_MEDIA,
     "noVoiceCancel" to VOICE_MEDIA, "fakeDeafen" to VOICE_MEDIA, "listenAlong" to VOICE_MEDIA,
@@ -80,9 +81,10 @@ private val pluginCategories = mapOf(
     "creationDate" to SERVERS_PROFILES, "hiddenChannels" to SERVERS_PROFILES, "favoriteChannels" to SERVERS_PROFILES,
     "recentChannels" to SERVERS_PROFILES, "serverEmojiBrowser" to SERVERS_PROFILES, "serverInfo" to SERVERS_PROFILES,
     "localNicknames" to SERVERS_PROFILES, "betterFolders" to SERVERS_PROFILES, "lastSeen" to SERVERS_PROFILES,
-    "wordMute" to CHAT, "noMosaic" to APPEARANCE, "sharpEmojiCorners" to APPEARANCE, "silentRead" to CHAT,
+    "wordMute" to CHAT, "noMosaic" to APPEARANCE, "silentRead" to CHAT,
+    "copyEmojiName" to CHAT, "aiTextHelper" to CHAT,
     "channelNotes" to SERVERS_PROFILES, "readingAnchor" to CHAT,
-    "swipeGuards" to CHAT, "hideReactions" to CHAT, "unreadDigest" to SERVERS_PROFILES, "linkSafety" to PRIVACY,
+    "swipeGuards" to CHAT, "hideReactions" to CHAT, "unreadDigest" to SERVERS_PROFILES, "linkSafety" to PRIVACY, "linkAlertCopy" to CHAT,
     "collapseCategories" to SERVERS_PROFILES, "quickPins" to CHAT,
     "voicePlayback" to VOICE_MEDIA, "hideIcymi" to APPEARANCE,
     "messageRequests" to SERVERS_PROFILES, "pollTools" to CHAT, "codecControl" to VOICE_MEDIA,
@@ -105,7 +107,7 @@ private val knownRuntimeFeatures = linkedSetOf(
     "customRPC", "textMacros", "autoVoiceMute", "voiceLogger", "forceKrisp",
     "inAppBranding", "statusPresets", "keepScreenAwake", "autoMuteNewGuilds", "translateOutgoing",
     "saveExpressions", "spotifyShare", "expandBios", "autoSpoilerUploads", "noteIndicators",
-    "recentChannels", "callVibration", "autoLeaveEmpty", "callSummary", "callReminder", "leaveWhenDeafened", "quietInCalls", "mutedJoinReminder", "callJoinCount", "aloneAlert", "voiceSessionTotal", "lateCallNotice", "mentionGuard", "duplicateGuard", "secretGuard", "inviteGuard", "tidyOutgoing", "autoCapitalize", "limitRepeats", "emoticonEmoji", "suppressLinkEmbeds", "capsGuard", "wallGuard", "randomTools", "timestampShortcuts", "spoilerShortcut", "patPat", "socialActions", "searchMessageWeb", "copyWithContext", "messageLinks",
+    "recentChannels", "callVibration", "autoLeaveEmpty", "stayInCalls", "callSummary", "callReminder", "leaveWhenDeafened", "quietInCalls", "mutedJoinReminder", "callJoinCount", "aloneAlert", "voiceSessionTotal", "lateCallNotice", "mentionGuard", "duplicateGuard", "secretGuard", "inviteGuard", "tidyOutgoing", "autoCapitalize", "limitRepeats", "emoticonEmoji", "suppressLinkEmbeds", "capsGuard", "wallGuard", "randomTools", "timestampShortcuts", "spoilerShortcut", "patPat", "socialActions", "searchMessageWeb", "copyWithContext", "messageLinks",
     "charCounter", "persistentDrafts", "privacyQuickPanel", "amoledPreset", "quietHours",
     "shareAsQuote", "voiceVolumeBoost",
     "voiceSleepTimer", "copyCodeBlocks", "messageLinkPreview", "favoriteChannels", "serverEmojiBrowser",
@@ -117,7 +119,7 @@ private val knownRuntimeFeatures = linkedSetOf(
     "swipeGuards", "hideReactions", "unreadDigest", "linkSafety", "shareMediaAsFile", "originalQuality",
     "collapseCategories", "quickPins",
     "voicePlayback", "hideIcymi", "messageRequests", "pollTools", "codecControl", "modView",
-    "sharpEmojiCorners"
+    "sharpEmojiCorners", "linkAlertCopy"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -475,8 +477,6 @@ internal val settingsLanguages = bytecodePatch {
 }
 
 internal const val DIAGNOSTICS = "Lapp/fifix/diag/Diagnostics;"
-/** Instructions [diagnosticsBridge] adds before Discord's own clearFolder code, counting the nop its label lands on. */
-internal const val DIAGNOSTICS_BRIDGE_SIZE = 9
 
 /**
  * Lets Fifix settings read crash reports, the phone's details and Discord's logcat, and preview the crash screen.
@@ -781,9 +781,99 @@ val noVoiceCancel = bundledPlugin("noVoiceCancel", "Prevent voice note cancel",
 val unlockSoundboard = bundledPlugin("unlockSoundboard", "Unlock soundboard sounds",
     "Client-only: Unlocks cross-server soundboard buttons & previews with local audio download/send fallback when Nitro is required.")
 
+internal const val REACTION_AVATARS = "Lapp/fifix/chat/ReactionAvatars;"
+internal const val CHAT_ROWS = "Lzb/o;"
+private const val REACTION_ROW = "Lbc/l0;"
+private const val FILL_REACTIONS = "Lcom/discord/reactions/ShortcutsFlexbox;->w("
+/** Instructions [reactionBridge] adds before Discord's own saveFileToGallery code, counting the nop its label lands on. */
+internal const val REACTION_BRIDGE_SIZE = 7
+
+/**
+ * Avatars on reactions, JS to Android: FileModule.saveFileToGallery with a private prefix (saveFileToGallery(uri, fileName,
+ * fileType, promise): p1 carries the request, p2 its data, p4 is the Promise). Discord's own calls pass a file's address
+ * and fall through. No other Fifix guard uses this method.
+ */
+internal fun reactionBridge(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    if (method.parameterTypes.map { it.toString() } != listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", PROMISE) ||
+        method.returnType != "V" || (method.implementation?.registerCount ?: 0) - 5 < 1)
+        throw PatchException("FileModule.saveFileToGallery ABI changed")
+    requireUnpatched(method, "fifix-")
+    method.addInstructions(0, """
+        const-string v0, "fifix-reactions-v1:"
+        invoke-virtual {p1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+        move-result v0
+        if-eqz v0, :fifix_original_gallery
+        invoke-static {p1, p2, p4}, $REACTION_AVATARS->dispatch(Ljava/lang/String;Ljava/lang/String;$PROMISE)Z
+        return-void
+        :fifix_original_gallery
+        nop
+    """)
+}
+
+/**
+ * Discord's chat adapter (`Lzb/o;->f` in 355.10) fills a message's reaction row in one branch: it reads the row's
+ * reactions, builds the click handlers over the row's register, calls ShortcutsFlexbox and returns. The row is kept in a
+ * register that branch doesn't use, and right after the call the pills, their reactions and the message's id go to
+ * [REACTION_AVATARS]. Nothing runs after that but the return, so the registers it reads into are free.
+ */
+internal fun bindReactions(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    val insns = method.implementation?.instructions?.toList() ?: throw PatchException("The chat adapter's bind has no code")
+    requireUnpatched(method, "fifix-")
+    fun target(index: Int) = (insns.getOrNull(index) as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
+    val fill = insns.indices.singleOrNull { target(it)?.startsWith(FILL_REACTIONS) == true }
+        ?: throw PatchException("The chat adapter no longer fills reactions in one place")
+    val call = insns[fill] as? com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
+        ?: throw PatchException("The reaction row's call changed")
+    if (insns.getOrNull(fill + 1)?.opcode != Opcode.RETURN_VOID) throw PatchException("The reaction row's code goes on after its call")
+    val read = insns.indices.singleOrNull { target(it) == "$REACTION_ROW->e:Ljava/util/List;" && it < fill && fill - it < 60 }
+        ?: throw PatchException("The reaction row's list changed")
+    val list = insns[read] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+    val row = list.registerB
+    val pills = call.startRegister
+    // One register past the call's own, which no instruction of this branch may touch.
+    val kept = pills + call.registerCount
+    if (list.registerA != pills + 1 || insns[read - 1].opcode != Opcode.CHECK_CAST || target(read - 1) != REACTION_ROW ||
+        kept < 16 || kept >= (method.implementation?.registerCount ?: 0) - 3 || pills > 14)
+        throw PatchException("The reaction row's registers changed")
+    for (index in read..fill) {
+        val insn = insns[index]
+        if (insn.opcode.name.startsWith("if-") || insn.opcode.name.startsWith("goto") || insn.opcode.name.endsWith("-switch"))
+            throw PatchException("The reaction row's code branches now")
+        val used = listOfNotNull((insn as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA,
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction)?.registerB)
+        if (kept in used) throw PatchException("The reaction row uses the register its message is kept in")
+    }
+    if (method.implementation?.tryBlocks?.isNotEmpty() == true) throw PatchException("The chat adapter's bind catches errors now")
+    // The later one first, so the earlier index still holds.
+    method.addInstructions(fill + 1, """
+        move-object/from16 v0, v$kept
+        iget-object v0, v0, $REACTION_ROW->d:Ljava/lang/String;
+        invoke-static {v$pills, v${pills + 1}, v0}, $REACTION_AVATARS->bind(Landroid/view/View;Ljava/util/List;Ljava/lang/String;)V
+    """)
+    method.addInstructions(read, "move-object/from16 v$kept, v$row")
+}
+
 @Suppress("unused")
-val whoReacted = bundledPlugin("whoReacted", "Detailed message reactors",
-    "Adds a View all reactors sheet to message hold menus that auto-loads reactors with one-tap ID copying.")
+val whoReacted = bytecodePatch(
+    name = "Detailed message reactors",
+    description = "Adds a View all reactors sheet to message hold menus that auto-loads reactors with one-tap ID copying, and can show who reacted as small avatars on each reaction in chat.",
+    default = true,
+) {
+    compatibleWith(discord)
+    section(CHAT)
+    dependsOn(fifixSettings)
+    extendWith("extensions/chat.mpe")
+    execute {
+        additionalSelections += "whoReacted"
+        reactionBridge(Fingerprint(definingClass = FILE_MODULE, name = "saveFileToGallery", returnType = "V",
+            parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", PROMISE)).method)
+        bindReactions(Fingerprint(definingClass = CHAT_ROWS, name = "f", returnType = "V").method)
+    }
+}
+
+@Suppress("unused")
+val linkAlertCopy = bundledPlugin("linkAlertCopy", "Copy link in the leaving warning",
+    "Safe: Adds a Copy link button to Discord's question before it opens a link outside the app.")
 
 @Suppress("unused")
 val bypassSlowmode = bundledPlugin("bypassSlowmode", "Bypass client slowmode lock",
@@ -1572,8 +1662,6 @@ internal const val OKHTTP_CHAIN = "Lg80/e;"
 internal const val OKHTTP_REQUEST = "Lb80/i0;"
 internal const val OKHTTP_HEADERS = "Lb80/y;"
 internal const val OKHTTP_RESPONSE = "Lb80/n0;"
-/** The chain's own intercept method, which runs the next interceptor: Lg80/e;->b(Lb80/i0;)Lb80/n0;. */
-internal const val OKHTTP_CHAIN_INTERCEPT = "b"
 /** The start of the Windows desktop User-Agent that Quest Completer sends Play and Activity heartbeats with. */
 internal const val QUEST_DESKTOP_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/"
 /** Instructions [keepDesktopQuestAgent] adds at index 0, counting the nop its label lands on. */
@@ -1984,6 +2072,10 @@ val voiceSleepTimer = bundledPlugin("voiceSleepTimer", "Voice call sleep timer",
     "Set a 15-120 minute countdown that automatically disconnects you from voice calls with a 1-minute warning.")
 
 @Suppress("unused")
+val stayInCalls = bundledPlugin("stayInCalls", "Stay in empty calls",
+    "Client-only: Discord no longer drops you from a call after you have been alone in it for 3 minutes. You stay until you leave.")
+
+@Suppress("unused")
 val autoLeaveEmpty = bundledPlugin("autoLeaveEmpty", "Leave empty voice calls",
     "Leaves a voice call by itself after you have been alone in it for a while.")
 
@@ -2167,9 +2259,65 @@ val lastSeen = bundledPlugin("lastSeen", "Local last seen tracker",
 val noMosaic = bundledPlugin("noMosaic", "Disable media mosaic grid",
     "Client-only: Shows multiple photos and videos one per row instead of cropping them into a mosaic grid.")
 
+internal const val EMBED_VIEW = "Lfc/u;"
+internal const val EMBED_URL = "Lca/c;->h:Ljava/lang/String;"
+internal const val ROUND_CORNERS = "Lxg/c;->b(Landroid/view/View;I)V"
+internal const val EMOJI_CORNERS = "Lapp/fifix/chat/EmojiCorners;"
+
+/**
+ * Discord's native EmbedView (`Lfc/u;->b` in 355.10) rounds itself, its image grid, its single image and its thumbnail
+ * with four [ROUND_CORNERS] calls in a row on every bind, then asks whether the embed is only an image. An emoji sent as
+ * a link is such an embed, so right after those calls the view, the single image and the embed's link go to
+ * [EMOJI_CORNERS], which undoes the clip for emoji links only.
+ * The radius register is free by then: Discord overwrites it two instructions later, which is checked here.
+ */
+internal fun squareEmojiEmbeds(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    val insns = method.implementation?.instructions?.toList() ?: throw PatchException("EmbedView bind has no code")
+    requireUnpatched(method, "fifix-")
+    fun target(index: Int) = (insns.getOrNull(index) as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
+    fun written(index: Int) = (insns.getOrNull(index) as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA
+    val rounds = insns.indices.filter { target(it) == ROUND_CORNERS }
+    val first = rounds.firstOrNull() ?: throw PatchException("EmbedView no longer rounds its corners")
+    if (rounds != (first..first + 3).toList()) throw PatchException("EmbedView's corner rounding changed")
+    val calls = rounds.map { insns[it] as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c }
+    val root = calls[0].registerC
+    val media = calls[2].registerC
+    val radius = calls[0].registerD
+    val next = first + 4
+    if (calls.any { it.registerD != radius } || target(next)?.endsWith("(Lca/c;)Z") != true ||
+        insns[next + 1].opcode != Opcode.MOVE_RESULT || insns[next + 2].opcode != Opcode.CONST_4 || written(next + 2) != radius)
+        throw PatchException("EmbedView's code after its corner rounding changed")
+    if (insns.indices.none { it < first && target(it) == EMBED_URL }) throw PatchException("EmbedView no longer reads the embed's link")
+    val embed = (insns[next] as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c).registerC
+    method.addInstructions(next, """
+        iget-object v$radius, v$embed, $EMBED_URL
+        invoke-static {v$root, v$media, v$radius}, $EMOJI_CORNERS->square(Landroid/view/View;Landroid/view/View;Ljava/lang/String;)V
+    """)
+}
+
 @Suppress("unused")
-val sharpEmojiCorners = bundledPlugin("sharpEmojiCorners", "Sharp emoji corners",
-    "Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23).")
+val sharpEmojiCorners = bytecodePatch(
+    name = "Sharp emoji corners",
+    description = "Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones, including emojis sent as links. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23).",
+    default = true,
+) {
+    compatibleWith(discord)
+    section(APPEARANCE)
+    dependsOn(fifixSettings)
+    extendWith("extensions/chat.mpe")
+    execute {
+        additionalSelections += "sharpEmojiCorners"
+        squareEmojiEmbeds(Fingerprint(definingClass = EMBED_VIEW, name = "b", returnType = "V").method)
+    }
+}
+
+@Suppress("unused")
+val copyEmojiName = bundledPlugin("copyEmojiName", "Copy emoji name",
+    "Safe: Adds Copy emoji name to the emoji long-press sheet, so you can paste :name: anywhere.")
+
+@Suppress("unused")
+val aiTextHelper = bundledPlugin("aiTextHelper", "AI text helper",
+    "Client-only: Rewrites text with your own OpenAI-compatible endpoint and key. Text goes only to the endpoint you set; Fifix has no server in the middle.")
 
 @Suppress("unused")
 val shareMediaAsFile = bundledPlugin("shareMediaAsFile", "Share media as file",
@@ -2266,7 +2414,7 @@ private fun assertParamUnwritten(
     }
 }
 
-private fun injectVoiceSpeed(
+internal fun injectVoiceSpeed(
     method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
     exoField: String,
     exoClass: String,
@@ -2284,7 +2432,8 @@ private fun injectVoiceSpeed(
         throw PatchException("${method.definingClass}->${method.name} does not end with return-void")
     assertParamUnwritten(method, retIndex, 0, "injectVoiceSpeed")
     requireUnpatched(method, VOICE_SPEED)
-    method.addInstructions(retIndex, """
+    // Not addInstructions: past index 0 it leaves labels pointing at Discord's own code instead of the lines added here.
+    method.addInstructionsWithLabels(retIndex, """
         move-object/from16 v0, p0
         invoke-static {v0}, $VOICE_SPEED->speedFor(Ljava/lang/Object;)F
         move-result v0

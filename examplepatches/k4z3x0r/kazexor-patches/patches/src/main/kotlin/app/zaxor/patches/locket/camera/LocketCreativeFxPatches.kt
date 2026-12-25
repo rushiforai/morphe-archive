@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Creative FX & Film Lab patches (7 patches) for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Creative FX & Film Lab patches (9 patches) for Locket 2.6.0
 
 package app.zaxor.patches.locket.camera
 
@@ -109,5 +109,47 @@ val locketOfflineDraftsVaultPatch = bytecodePatch(
     dependsOn(locketAuroraHubPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.DRAFTS_VAULT)
+    }
+}
+
+@Suppress("unused")
+val locketFilmStripPatch = bytecodePatch(
+    name = "Locket Film Strip Poster",
+    description = "Arrange 2 to 4 selected photos in a vertical film strip.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CREATIVE)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.FILM_STRIP)
+    }
+}
+
+@Suppress("unused")
+val locketStudioSharePatch = bytecodePatch(
+    name = "Locket Studio Share Sheet",
+    description = "Save a JPEG copy and open the Android share sheet.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CREATIVE)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.STUDIO_SHARE)
+    }
+}
+
+@Suppress("unused")
+val locketLocalJpegModelPatch = bytecodePatch(
+    name = "Locket Camera Model for JPEG Copies",
+    description = "Add a camera model label to a new JPEG copy from Studio.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CREATIVE)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.LOCAL_JPEG_MODEL)
     }
 }

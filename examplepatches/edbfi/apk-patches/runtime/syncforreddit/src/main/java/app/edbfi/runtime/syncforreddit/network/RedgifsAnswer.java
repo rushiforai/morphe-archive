@@ -7,7 +7,6 @@ import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.syncforreddit.redgifs.RedgifsAutoplay;
 import app.edbfi.behaviour.syncforreddit.redgifs.RedgifsRequests;
-import app.edbfi.runtime.redgifs.api.RedgifsClient;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import com.google.android.exoplayer2.upstream.DataSource;
@@ -25,7 +24,7 @@ public final class RedgifsAnswer {
 
     /** Asks Redgifs with Sync's {@code client}. */
     public RedgifsAnswer(SyncHttp.Client client) {
-        api = new RedgifsApi(new RedgifsClient(new SyncHttp(client), Answers.TIMEOUT_MS));
+        api = new RedgifsApi(new SyncHttp(client), Answers.TIMEOUT_MS);
         autoplay = new RedgifsAutoplay(api::gif);
     }
 

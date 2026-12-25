@@ -79,7 +79,7 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isDecr
  */
 @Suppress("unused")
 val removeAn1Patch = bytecodePatch(
-    name = "Remove AN1 additions",
+    name = "Clear all AN1 Repack additions",
     description = "Removes the AN1.com update check, toast and string encryption library.",
     default = true,
 ) {

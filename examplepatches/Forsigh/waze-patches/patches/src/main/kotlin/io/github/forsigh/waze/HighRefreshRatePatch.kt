@@ -165,7 +165,7 @@ val highRefreshRatePatch = bytecodePatch(
             )
         }
 
-        println(
+        patchLog(
             "highRefreshRatePatch: display-mode ceiling raised to ${rate}Hz at ${sites.size} site(s), " +
                 "GL limiter raised at ${glSites.size} site(s)",
         )

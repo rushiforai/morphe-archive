@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.api;
 
+import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
@@ -90,7 +91,6 @@ public final class PostPage {
         if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return null;
         String host = uri.getHost();
         if (host == null || uri.getPort() != -1 || uri.getRawUserInfo() != null) return null;
-        String name = host.toLowerCase(Locale.ROOT);
-        return name.equals("reddit.com") || name.endsWith(".reddit.com") ? uri : null;
+        return RedditHost.matches(host) ? uri : null;
     }
 }

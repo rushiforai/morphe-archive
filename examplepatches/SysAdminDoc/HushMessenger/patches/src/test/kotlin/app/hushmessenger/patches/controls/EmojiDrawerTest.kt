@@ -148,11 +148,11 @@ class EmojiDrawerTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(EMOJI_DRAWER).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(EMOJI_DRAWER).map { it.hookId() }.toSet()
 
     @Test fun theDrawerIsFoundWhereTheRendererReadsTheFlagItself() {
         assertEquals(setOf(DRAWER_RENDERER, DRAWER_EFFECT), found(emojiDrawerFixture()))
-        validateControls(mirroredControls(emojiDrawerFixture()), setOf(EMOJI_DRAWER))
+        validateControls(findControls(emojiDrawerFixture()), setOf(EMOJI_DRAWER))
     }
 
     @Test fun theDrawerIsFoundWhereTheRendererAsksAStaticGetterThatReadsTheFlag() {
@@ -165,7 +165,7 @@ class EmojiDrawerTest {
             base.preferenceGetter, base.peopleKey, base.peopleFlagCheck, base.subtabsSupplier, base.browserPreferenceKey,
             base.browserPreferenceIndex, base.bubbleCapabilityGetter, base.bubbleRolloutGetter, base.nativeBubbleRoutes,
             base.nativeCommunityInbox)
-        validateControls(mirroredControls(classes), setOf(EMOJI_DRAWER))
+        validateControls(findControls(classes), setOf(EMOJI_DRAWER))
         assertEquals(1, assertEmojiDrawerInjected(drawerHelper(), "getter"))
     }
 
@@ -179,7 +179,7 @@ class EmojiDrawerTest {
             base.preferenceGetter, base.peopleKey, base.peopleFlagCheck, base.subtabsSupplier, base.browserPreferenceKey,
             base.browserPreferenceIndex, base.bubbleCapabilityGetter, base.bubbleRolloutGetter, base.nativeBubbleRoutes,
             base.nativeCommunityInbox)
-        validateControls(mirroredControls(classes()), setOf(EMOJI_DRAWER))
+        validateControls(findControls(classes()), setOf(EMOJI_DRAWER))
         assertEquals(1, assertEmojiDrawerInjected(familyBGetter(), "family B getter"))
         // An interface the getter's class doesn't implement, or a fetch that isn't handed its constant, links nothing.
         assertTrue(found(classes(renderer = familyBRenderer("LX/6lj;"))).isEmpty())
@@ -202,7 +202,7 @@ class EmojiDrawerTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(EMOJI_DRAWER)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(EMOJI_DRAWER)) }
         }
     }
 
@@ -211,9 +211,38 @@ class EmojiDrawerTest {
             val other = drawerEffect("LX/EfL;->invoke(Ljava/lang/Object;)Ljava/lang/Object;", flag)
             val classes = listOf(fixtureClass("LX/51i;", listOf(drawerRenderer("LX/51i;->render(LX/5XD;)V", flag))), fixtureClass("LX/EfL;", listOf(other)))
             assertTrue(found(classes).isEmpty(), "$flag")
-            assertFailsWith<PatchException>("$flag") { validateControls(mirroredControls(classes), setOf(EMOJI_DRAWER)) }
+            assertFailsWith<PatchException>("$flag") { validateControls(findControls(classes), setOf(EMOJI_DRAWER)) }
             assertFailsWith<PatchException>("$flag") { drawerRenderer(flag = flag).validateEmojiDrawer() }
         }
+    }
+
+    /** 591's own getters: the config, one flag, its check and the answer. The second flag's config call takes a short constant. */
+    private fun ownGetter(name: String, flag: Long, fetch: String = "const v0, 0x186a0") = fixtureMethod("LX/8zO;->$name()Z", """
+        $fetch
+        invoke-static {v0}, LX/2wX;->A01(I)Ljava/lang/Object;
+        move-result-object v2
+        check-cast v2, LX/YnA;
+        const-wide v0, ${flag}L
+        check-cast v2, $CONFIG
+        invoke-interface {v2, v0, v1}, $CONFIG->BJN(J)Z
+        move-result v0
+        return v0
+    """.trimIndent(), registers = 4)
+
+    @Test fun bothOfTheRedesignsFlagsAreLiftedTogether() {
+        // #348: with only the first one lifted, an account that has both drew the old row of buttons and the new one.
+        val second = ownGetter("A01", EMOJI_DRAWER_PART_FLAG, "const/16 v0, 0x46ec")
+        val getters = fixtureClass("LX/8zO;", listOf(ownGetter("A03", FLAG), second))
+        val renderer = fixtureClass("LX/4tE;", listOf(fixtureMethod("LX/4tE;->A00(LX/8zO;)V", """
+            invoke-virtual {p1}, LX/8zO;->A03()Z
+            move-result v0
+            const-string v1, "$EMOJI_DRAWER_ANCHOR"
+            return-void
+        """.trimIndent())))
+        assertEquals(setOf("LX/8zO;->A01()Z", "LX/8zO;->A03()Z"), found(listOf(getters, renderer)))
+        assertEquals(1, assertEmojiDrawerInjected(second, "second flag"))
+        // Without the renderer that throws the anchor, neither one is the drawer's.
+        assertTrue(found(listOf(getters)).isEmpty())
     }
 
     @Test fun everyFlagReadPassesThroughTheExtension() {

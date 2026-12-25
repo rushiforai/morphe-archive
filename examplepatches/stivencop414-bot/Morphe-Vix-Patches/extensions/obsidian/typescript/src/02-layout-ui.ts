@@ -1,5 +1,6 @@
 namespace PatchLab.Layout {
   let promoObserver: MutationObserver | null = null;
+  let promoScanTimer: any = null;
 
   export function applyAll(): void {
     applyAmoledTheme();
@@ -50,6 +51,7 @@ namespace PatchLab.Layout {
     document.body.classList.toggle("patchlab-hide-promos", enabled);
     if (!enabled) {
       if (promoObserver) { promoObserver.disconnect(); promoObserver = null; }
+      if (promoScanTimer) { clearTimeout(promoScanTimer); promoScanTimer = null; }
       return;
     }
     const scan = () => {
@@ -70,7 +72,13 @@ namespace PatchLab.Layout {
     };
     scan();
     if (!promoObserver) {
-      promoObserver = new MutationObserver(() => scan());
+      promoObserver = new MutationObserver(() => {
+        if (promoScanTimer) return;
+        promoScanTimer = setTimeout(() => {
+          promoScanTimer = null;
+          scan();
+        }, 180);
+      });
       promoObserver.observe(document.body, { childList: true, subtree: true });
     }
   }

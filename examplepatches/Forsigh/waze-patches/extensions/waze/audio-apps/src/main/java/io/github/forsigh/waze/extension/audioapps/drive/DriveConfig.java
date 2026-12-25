@@ -25,6 +25,8 @@ public final class DriveConfig {
     public static final String RAD_CARD_POS = "rad_card_pos";        // 0 left, 1 right, 2 top (classic)
     public static final String SECTION = "drv_section";
     public static final String CAM_BEEP = "drv_cam_beep";           // camera / section beeps (default on)
+    public static final String CAM_ALWAYS = "drv_cam_always";       // a reminder at 500 m, under the limit too
+    public static final String CAM_VOL = "drv_cam_vol";             // camera beeps: 0 = 100 %, 75, 50, 25
 
     // speed
     public static final String SPEED_OFFSET = "drv_speed_offset";    // display units, -10..+10

@@ -1,6 +1,5 @@
 package app.hushmessenger.extension;
 
-import java.util.HashSet;
 import java.util.Set;
 import org.junit.After;
 import org.junit.Before;
@@ -20,10 +19,7 @@ public class QuickReactionTest {
     @Before public void reset() {
         Settings.initialize(RuntimeEnvironment.getApplication());
         shipped = Settings.installed;
-        // The switch ships with its hook, so the preview manifest doesn't list it yet.
-        Set<String> installed = new HashSet<>(shipped);
-        installed.add(QuickReaction.KEY);
-        Settings.installed = installed;
+        assertTrue("The manifest lists the switch", shipped.contains(QuickReaction.KEY));
         Settings.preferences.edit().clear().commit();
         Settings.activeAt.clear();
         Settings.hookErrors.clear();

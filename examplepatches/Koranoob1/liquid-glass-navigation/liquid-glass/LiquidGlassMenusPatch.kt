@@ -4,11 +4,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.util.setExtensionIsPatchIncluded
 
-/** Default-selected, independently deselectable enhancement of the official Glass menus patch. */
+/** Enhancement of the official Glass menus patch. Not shown in Manager: part of the "Liquid Glass UI" patch. */
 val liquidGlassMenusPatch = patch(
-    name = "Liquid Glass menus",
-    description = "Adds V11.1 clearer convex glass, rounded corners and a directional rim to eligible Morphe glass menus. Requires the standard Glass menus setting. Android 13+ for refraction. Preserves original menu behavior and blur fallback.",
-    default = true
+    description = "Adds clearer convex glass with rounded corners and a directional rim to the Morphe glass menus."
 ) {
     dependsOn(glassMenusPatch)
     compatibleWith(COMPATIBILITY_YOUTUBE)

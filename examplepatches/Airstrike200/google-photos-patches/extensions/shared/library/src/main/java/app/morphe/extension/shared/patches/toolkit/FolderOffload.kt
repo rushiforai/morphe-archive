@@ -1,112 +1,135 @@
 package app.morphe.extension.shared.patches.toolkit
 
-import android.content.Context
 import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
+import app.morphe.extension.shared.patches.toolkit.source.ItemFilter
+import app.morphe.extension.shared.patches.toolkit.source.Purpose
+import app.morphe.extension.shared.patches.toolkit.source.Sources
 import java.io.File
 import java.io.IOException
 
 /**
- * Safe Offload for files already in a folder: stamps each one whose cloud original still uses
- * storage and hands it to the verifier, which requests its re-upload within its upload window and
- * trashes the original once the re-upload is confirmed free.
+ * The cloud items behind a phone folder's files, ready for the same Safe Offload run an album
+ * gets. The files are read here because Photos' own list of a folder can lag behind it. Nothing in
+ * the folder is changed: Photos does not take up a file that is rewritten in place.
  */
-internal class FolderOffload(
-    private val context: Context,
-    private val ledger: ExportSessionLedger,
-    private val verifier: SafeOffloadVerifier,
-    private val busy: () -> Boolean,
-    private val begin: () -> Unit,
-    private val requestSync: (StorageScanner.AccountInfo) -> Unit,
-) {
+internal object FolderOffload {
+    private const val LOGGED_FILES = 20
+
+    class Result(
+        /** Items that use storage; each one's source is the file in the folder, not a download. */
+        val items: List<MediaItem>,
+        /** Upload requests of an older version to withdraw once the new run starts. */
+        val leftoverKeys: Set<String>,
+        val alreadyFreeCount: Int,
+        /** Files with a cloud original using storage that the filter left out. */
+        val filteredOutCount: Int,
+    )
+
+    /** Reads every file of [folder], so call it off the main thread. */
     @Throws(IOException::class)
-    fun offload(
-        account: StorageScanner.AccountInfo,
+    fun find(
+        account: AccountInfo,
         folder: File,
+        filter: ItemFilter,
         progress: (String) -> Unit,
-    ): Int {
-        check(!busy()) { "Finish the current export before offloading a folder" }
-        val files = folder.listFiles() ?: throw IOException("Not a readable folder: $folder")
-        val byKey = files.filter(File::isFile).associateBy(BackupFolderEnforcer::dedupKeyOf)
-        val originals =
-            BackupFolderEnforcer.cloudOriginals(account, byKey.keys, byKey.mapValues { it.value.name })
-        Logger.printInfo {
-            "Folder offload of ${folder.name}: ${byKey.size} files, ${originals.size} with a " +
-                "cloud original using storage"
-        }
-        byKey
-            .filterKeys { it !in originals }
-            .values
-            .take(LOGGED_FILES)
-            .forEach {
-                Logger.printInfo {
-                    "Folder offload skipped ${it.name}: no active cloud original using storage " +
-                        "has its content"
-                }
+    ): Result {
+        val listed = folder.listFiles() ?: throw IOException("Not a readable folder: $folder")
+        val files = listed.filter { it.isFile && FolderPlan.isCandidate(it.name) }
+        val read =
+            files.mapIndexedNotNull { index, file ->
+                progress("Reading ${index + 1} of ${files.size} files in ${folder.name}…")
+                read(file)
             }
-        begin()
-        ledger.attachAccount(account)
-        BackupFolderEnforcer.keepOutOfAutoBackup(context)
-        var offloaded = 0
-        val stamped = ArrayList<File>()
-        for ((key, item) in originals) {
-            val file = byKey[key]
-            val entry = file?.let { stampForReupload(account, it, item) }
-            if (entry != null && file != null) {
-                stamped.add(file)
-                offloaded++
-                Logger.printInfo { "Folder offload queued ${entry.sanitizedFilename}" }
-                if (verifier.enqueue(entry)) {
-                    ledger.save(true)
-                    progress("Queued $offloaded of ${originals.size}...")
-                }
-            }
-        }
-        ledger.save(true)
-        // Only the files that changed; every verify pass scans the ones Photos has not picked up.
-        BackupFolderEnforcer.rescanFiles(context, stamped, force = true)
-        Logger.printInfo { "Folder offload queued $offloaded of ${originals.size}" }
-        progress("Queued $offloaded of ${originals.size}. Waiting for re-uploads to verify...")
-        verifier.finish()
-        return offloaded
-    }
+        val keys = read.flatMapTo(LinkedHashSet()) { listOfNotNull(it.key, it.keyBeforeStamp) }
+        val free = BackupFolderEnforcer.verifiedWithoutQuota(account, read.map(FolderFile::key))
+        val all = charged(account, keys, ItemFilter.NONE)
+        val whole = FolderPlan.of(read, keysOf(all), free)
+        log(folder, read, whole)
+        if (!filter.isSet) return result(all, whole, whole)
 
-    private fun stampForReupload(
-        account: StorageScanner.AccountInfo,
-        file: File,
-        item: StorageScanner.MediaItem,
-    ): ExportSessionLedger.Entry? {
-        // Copies exported by older builds were dated with their download time; give them back the
-        // date Photos shows before they are re-uploaded: its modified time is set, and an embedded
-        // date is written when the file has none. A file with an embedded date keeps its bytes.
-        if (item.captureTimestamp > 0L) {
-            val capture =
-                CaptureTimeReader.read(account.dbPath, item.dedupKey, item.captureTimestamp)
-            MediaDateStamper.stampIfMissing(
-                file,
-                item.mimeType,
-                capture.utcMillis,
-                capture.offsetMillis,
-            )
-        }
-        // Null when the file cannot be stamped, or stamping left its key unchanged.
-        val stamped = ExportStamp.stampFile(file, "${ItemPipeline.STAMP_PREFIX}${item.dedupKey}")
-        val reuploadKey = if (stamped) BackupFolderEnforcer.dedupKeyOf(file) else item.dedupKey
-        if (reuploadKey == item.dedupKey) {
+        // The limits count files that will run, so they come after the ones left out already.
+        val allowed = charged(account, keys, filter.withoutLimits())
+        val wanted = filter.arrange(allowed.filter { it.dedupKey in whole.sources })
+        return result(wanted, FolderPlan.of(read, keysOf(wanted), free), whole).also {
             Logger.printInfo {
-                "Folder offload skipped ${file.name}: " +
-                    if (stamped) "stamping left its content unchanged" else "its type cannot be stamped"
+                "Folder source ${folder.name}: the filters left out ${it.filteredOutCount} files"
             }
-            return null
         }
-        val entry = ExportSessionLedger.Entry(item, item.dedupKey)
-        entry.start()
-        entry.published(PublishedCopy.Original(reuploadKey), file.length(), file)
-        ledger.addEntries(listOf(entry))
-        requestSync(account)
-        return entry
     }
 
-    private companion object {
-        const val LOGGED_FILES = 20
+    private fun charged(
+        account: AccountInfo,
+        keys: Set<String>,
+        filter: ItemFilter,
+    ): List<MediaItem> =
+        Sources.itemsWithKeys(account, keys, Purpose.OFFLOAD, filter)
+            ?: throw IOException("Photos' library could not be read")
+
+    private fun keysOf(items: List<MediaItem>): Set<String> =
+        items.mapTo(LinkedHashSet()) { it.dedupKey }
+
+    /** [plan] is the run's; [whole] is the one without a filter. */
+    private fun result(items: List<MediaItem>, plan: FolderPlan, whole: FolderPlan): Result =
+        Result(
+            items.mapNotNull { item -> plan.sources[item.dedupKey]?.let { fromFile(item, it) } },
+            plan.leftoverKeys,
+            whole.alreadyFree.size,
+            whole.sources.size - plan.sources.size,
+        )
+
+    private fun read(file: File): FolderFile? =
+        runCatching {
+                FolderFile(
+                    file,
+                    BackupFolderEnforcer.dedupKeyOf(file),
+                    InPlaceStamp.originalKeyOf(file),
+                )
+            }
+            .onFailure { Logger.printException({ "Folder source could not read $file" }, it) }
+            .getOrNull()
+
+    // A local path as the item's source makes the pipeline copy that file instead of downloading.
+    private fun fromFile(item: MediaItem, file: File): MediaItem =
+        MediaItem(
+            item.dedupKey,
+            item.mediaKey,
+            file.name,
+            item.sizeBytes,
+            item.quotaBytes,
+            item.captureTimestamp,
+            file.absolutePath,
+            item.trashTimestamp,
+            item.width,
+            item.height,
+            item.duration,
+            item.isArchived,
+            item.isFavorite,
+            item.isMicroVideo,
+            item.mimeType,
+            item.latitude,
+            item.longitude,
+            item.caption,
+        )
+
+    private fun log(folder: File, read: List<FolderFile>, plan: FolderPlan) {
+        Logger.printInfo {
+            "Folder source ${folder.name}: ${read.size} files, ${plan.sources.size} with a cloud " +
+                "original using storage, ${plan.leftoverKeys.size} changed in place by an older " +
+                "version, ${plan.alreadyFree.size} already re-uploaded free"
+        }
+        plan.unmatched.take(LOGGED_FILES).forEach {
+            Logger.printInfo {
+                "Folder source skipped ${it.name}: no active cloud original using storage has " +
+                    "its content"
+            }
+        }
+        plan.alreadyFree.take(LOGGED_FILES).forEach {
+            Logger.printInfo {
+                "Folder source skipped ${it.name}: already uploaded free, but its cloud original " +
+                    "still uses storage"
+            }
+        }
     }
 }

@@ -35,7 +35,9 @@ ui() {
   STRICT=1 node tests/ui/shot.cjs --all test &&
   STRICT=1 node tests/ui/shot.cjs --all test-light theme=light &&
   STRICT=1 node tests/ui/shot.cjs --scenes test &&
-  WIDTH=360 STRICT=1 node tests/ui/shot.cjs --scenes test-narrow lang=de
+  WIDTH=360 STRICT=1 node tests/ui/shot.cjs --scenes test-narrow lang=de &&
+  # No text cut off at 360 px in the languages that grow the most (tests/ui/overflow.sh does every language).
+  WIDTH=360 CLIP=1 STRICT=1 node tests/ui/shot.cjs --languages de
 }
 verify() {
   # Patch the real APKM with every patch, run tests/native/VerifyApk.kt, then the full dalvik verifier sweep

@@ -79,9 +79,19 @@ public final class RamblerEnhancementsSettings {
     public static final String PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK = "pref_rambler_custom_instruction_fallback_ce";
     public static final String PREF_KEY_UPDATE_API_ETAG = "pref_rambler_update_api_etag";
     public static final String PREF_KEY_VOICE_TYPING_MODE = "pref_rambler_voice_typing_mode";
+    public static final String PREF_KEY_BANGLA_KEYBOARD_STANDARD_VOICE = "pref_rambler_bangla_keyboard_standard_voice";
+    public static final String PREF_KEY_VOICE_MODE_OVERRIDE_BANGLA = "pref_rambler_voice_mode_override_bangla";
+    public static final String PREF_KEY_VOICE_MODE_OVERRIDE_MIXED = "pref_rambler_voice_mode_override_mixed";
+    public static final String PREF_KEY_VOICE_MODE_OVERRIDE_ENGLISH = "pref_rambler_voice_mode_override_english";
+    public static final String VOICE_MODE_OVERRIDE_DEFAULT = "";
     public static final String VOICE_MODE_RAMBLER_PLUS = "rambler_plus";
     public static final String VOICE_MODE_STANDARD = "standard";
     public static final String VOICE_MODE_OFFLINE = "offline";
+    private static volatile String lastAppliedEffectiveVoiceMode = "";
+    public static final String PREF_KEY_STANDARD_VOICE_DELIVERY_MODE = "pref_rambler_standard_voice_delivery_mode";
+    public static final String STANDARD_DELIVERY_LIVE = "live";
+    public static final String STANDARD_DELIVERY_ON_STOP = "on_stop";
+    public static final String DEFAULT_STANDARD_VOICE_DELIVERY_MODE = STANDARD_DELIVERY_LIVE;
     /** Public availability gate for Offline Voice mode; enabled in v42.0.0 after full Android 15 KVM & real-device verification. */
     public static final String PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED = "pref_rambler_offline_voice_dev_unlocked";
     public static final boolean OFFLINE_VOICE_MODE_PUBLIC = true;
@@ -934,26 +944,110 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeVoiceTypingMode(Context ctx, String mode) {
         String norm = normalizeVoiceTypingMode(ctx, mode);
-        boolean ok = putStr(ctx, PREF_KEY_VOICE_TYPING_MODE, norm), isStandard = VOICE_MODE_STANDARD.equals(norm);
+        boolean ok = putStr(ctx, PREF_KEY_VOICE_TYPING_MODE, norm);
+        applyEffectiveVoiceBackend(ctx, true);
+        return ok;
+    }
+
+    public static boolean readBanglaKeyboardStandardVoice(Context ctx) { return getBool(ctx, PREF_KEY_BANGLA_KEYBOARD_STANDARD_VOICE, false); }
+    public static boolean writeBanglaKeyboardStandardVoice(Context ctx, boolean enabled) {
+        boolean ok = putBool(ctx, PREF_KEY_BANGLA_KEYBOARD_STANDARD_VOICE, enabled);
+        applyEffectiveVoiceBackend(ctx, true);
+        return ok;
+    }
+
+    public static String normalizeVoiceModeOverride(Context ctx, String raw) {
+        if (raw == null) return VOICE_MODE_OVERRIDE_DEFAULT;
+        return switch (raw.trim().toLowerCase(Locale.US)) {
+            case "", "default", "global", "auto" -> VOICE_MODE_OVERRIDE_DEFAULT;
+            case VOICE_MODE_STANDARD, "traditional", "basic" -> VOICE_MODE_STANDARD;
+            case VOICE_MODE_RAMBLER_PLUS, "rambler", "jetson" -> VOICE_MODE_RAMBLER_PLUS;
+            case VOICE_MODE_OFFLINE, "hex" -> isOfflineVoiceAvailable(ctx) ? VOICE_MODE_OFFLINE : VOICE_MODE_OVERRIDE_DEFAULT;
+            default -> VOICE_MODE_OVERRIDE_DEFAULT;
+        };
+    }
+
+    public static String readVoiceModeOverrideBangla(Context ctx) { return normalizeVoiceModeOverride(ctx, getStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_BANGLA, VOICE_MODE_OVERRIDE_DEFAULT)); }
+    public static boolean writeVoiceModeOverrideBangla(Context ctx, String mode) {
+        boolean ok = putStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_BANGLA, normalizeVoiceModeOverride(ctx, mode));
+        applyEffectiveVoiceBackend(ctx, true);
+        return ok;
+    }
+    public static String readVoiceModeOverrideMixed(Context ctx) { return normalizeVoiceModeOverride(ctx, getStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_MIXED, VOICE_MODE_OVERRIDE_DEFAULT)); }
+    public static boolean writeVoiceModeOverrideMixed(Context ctx, String mode) {
+        boolean ok = putStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_MIXED, normalizeVoiceModeOverride(ctx, mode));
+        applyEffectiveVoiceBackend(ctx, true);
+        return ok;
+    }
+    public static String readVoiceModeOverrideEnglish(Context ctx) { return normalizeVoiceModeOverride(ctx, getStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_ENGLISH, VOICE_MODE_OVERRIDE_DEFAULT)); }
+    public static boolean writeVoiceModeOverrideEnglish(Context ctx, String mode) {
+        boolean ok = putStr(ctx, PREF_KEY_VOICE_MODE_OVERRIDE_ENGLISH, normalizeVoiceModeOverride(ctx, mode));
+        applyEffectiveVoiceBackend(ctx, true);
+        return ok;
+    }
+
+    /** Returns the active voice mode after applying opt-in per-language routing (defaults to global mode). */
+    public static String readEffectiveVoiceTypingMode(Context ctx) {
+        String saved = readVoiceTypingMode(ctx);
+        if (!com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.hasExplicitActiveKeyboard()) return saved;
+        int layout = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3();
+        String override = switch (layout) {
+            case 1 -> readVoiceModeOverrideBangla(ctx);
+            case 2 -> readVoiceModeOverrideMixed(ctx);
+            case 3 -> readVoiceModeOverrideEnglish(ctx);
+            default -> VOICE_MODE_OVERRIDE_DEFAULT;
+        };
+        if (!override.isEmpty()) return override;
+        if (VOICE_MODE_RAMBLER_PLUS.equals(saved) && readBanglaKeyboardStandardVoice(ctx) && (layout == 1 || layout == 2)) {
+            return VOICE_MODE_STANDARD;
+        }
+        return saved;
+    }
+
+    public static void applyEffectiveVoiceBackend(Context ctx) { applyEffectiveVoiceBackend(ctx, true); }
+
+    public static void applyEffectiveVoiceBackend(Context ctx, boolean force) {
+        if (ctx == null) return;
+        String effectiveMode = readEffectiveVoiceTypingMode(ctx);
+        boolean isStandard = VOICE_MODE_STANDARD.equals(effectiveMode);
         try {
-            SharedPreferences gb = ctx == null ? null : ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
+            SharedPreferences gb = ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
             if (gb != null) {
                 String backend = isStandard ? "advanced" : "rambler";
+                boolean already = gb.contains("pref_advanced_voice_typing_enabled")
+                        && gb.getBoolean("pref_advanced_voice_typing_enabled", true) == !isStandard
+                        && backend.equals(gb.getString("pref_advanced_voice_backend", ""))
+                        && gb.contains("gbpatches_advanced_voice_enabled")
+                        && gb.getBoolean("gbpatches_advanced_voice_enabled", true) == !isStandard
+                        && backend.equals(gb.getString("gbpatches_advanced_voice_backend", ""));
+                if (!force && already && effectiveMode.equals(lastAppliedEffectiveVoiceMode)) return;
                 gb.edit().putBoolean("pref_advanced_voice_typing_enabled", !isStandard).putString("pref_advanced_voice_backend", backend)
                         .putBoolean("gbpatches_advanced_voice_enabled", !isStandard).putString("gbpatches_advanced_voice_backend", backend).commit();
             }
         } catch (Throwable ignored) {}
-        ClassLoader cl = ctx != null ? ctx.getClassLoader() : RamblerEnhancementsSettings.class.getClassLoader();
+        lastAppliedEffectiveVoiceMode = effectiveMode;
+        ClassLoader cl = ctx.getClassLoader() != null ? ctx.getClassLoader() : RamblerEnhancementsSettings.class.getClassLoader();
         RamblerReflect.invokeStatic(RamblerReflect.classOrNull(ADV_VOICE_CLS, cl), "invalidateCachedSnapshot", null);
         RamblerReflect.invokeStatic(RamblerReflect.classOrNull(OFFICIAL_VOICE_CLS, cl), "updateOfficialSelection", new Class<?>[]{boolean.class}, Boolean.valueOf(!isStandard));
-        if (ctx != null) writeGboardBoolean(ctx, "enable_jetson", !isStandard);
+        writeGboardBoolean(ctx, "enable_jetson", !isStandard);
         try { RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon(); } catch (Throwable ignored) {}
-        return ok;
     }
 
-    public static boolean isOfflineVoiceMode(Context ctx) { return isOfflineVoiceAvailable(ctx) && VOICE_MODE_OFFLINE.equals(readVoiceTypingMode(ctx)); }
-    public static boolean isStandardVoiceMode(Context ctx) { return VOICE_MODE_STANDARD.equals(readVoiceTypingMode(ctx)); }
-    public static boolean isRamblerPlusVoiceMode(Context ctx) { return VOICE_MODE_RAMBLER_PLUS.equals(readVoiceTypingMode(ctx)); }
+    public static boolean isOfflineVoiceMode(Context ctx) { return isOfflineVoiceAvailable(ctx) && VOICE_MODE_OFFLINE.equals(readEffectiveVoiceTypingMode(ctx)); }
+    public static boolean isStandardVoiceMode(Context ctx) { return VOICE_MODE_STANDARD.equals(readEffectiveVoiceTypingMode(ctx)); }
+    public static boolean isRamblerPlusVoiceMode(Context ctx) { return VOICE_MODE_RAMBLER_PLUS.equals(readEffectiveVoiceTypingMode(ctx)); }
+    public static String normalizeStandardVoiceDeliveryMode(String raw) {
+        return normalizeOneOf(raw, DEFAULT_STANDARD_VOICE_DELIVERY_MODE, true, STANDARD_DELIVERY_LIVE, STANDARD_DELIVERY_ON_STOP);
+    }
+    public static String readStandardVoiceDeliveryMode(Context ctx) {
+        return normalizeStandardVoiceDeliveryMode(getStr(ctx, PREF_KEY_STANDARD_VOICE_DELIVERY_MODE, DEFAULT_STANDARD_VOICE_DELIVERY_MODE));
+    }
+    public static boolean writeStandardVoiceDeliveryMode(Context ctx, String mode) {
+        return putStr(ctx, PREF_KEY_STANDARD_VOICE_DELIVERY_MODE, normalizeStandardVoiceDeliveryMode(mode));
+    }
+    public static boolean isStandardVoiceBufferedMode(Context ctx) {
+        return STANDARD_DELIVERY_ON_STOP.equals(readStandardVoiceDeliveryMode(ctx));
+    }
     public static boolean clearSeededContacts(Context ctx) { return commitEdit(preferencesCredentialOnlyOrNull(ctx), ed -> ed.remove(PREF_KEY_SEEDED_CONTACTS), "Failed to clear seeded contact history"); }
 
     static Handler mainHandler() {

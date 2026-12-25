@@ -344,9 +344,9 @@ public class SearchSectionsTest {
 
     @Test public void theSwitchesSitWithSearchAndMetaAiAndStartOff() {
         String[][] expected = {
-            {SearchSections.SUGGESTED, "Hide Suggested in search", "inbox"},
-            {SearchSections.REELS, "Hide recent reels in search", "inbox"},
-            {SearchSections.STRANGERS, "Hide people you don't know in search", "inbox"},
+            {SearchSections.SUGGESTED, "Hide Suggested in search", "search"},
+            {SearchSections.REELS, "Hide recent reels in search", "search"},
+            {SearchSections.STRANGERS, "Hide people you don't know in search", "search"},
             {SearchSections.AI_CHATS, "Block Meta AI chats", "navigation"},
         };
         for (String[] want : expected) {

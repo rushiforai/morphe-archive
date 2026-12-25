@@ -219,6 +219,30 @@ public class StoryRowSizeTest {
         assertTrue(Settings.hookErrors.toString(), Settings.hookErrors.isEmpty());
     }
 
+    /** #240: Litho mounts a tile's parts from its visible rect, so a tile of the row drawn at 75% has to read as whole. */
+    @Test public void aTileOfTheRowDrawnSmallerReadsAsWholeOnScreen() {
+        on();
+        level("75");
+        open();
+        StoryRowSize.resumed(activity);
+        settle();
+        assertSized("75");
+        View tile = tray.getChildAt(1);
+        android.graphics.Rect stock = new android.graphics.Rect();
+        assertTrue(tile.getLocalVisibleRect(stock));
+        assertEquals("Android's answer keeps the row's scale, which left the names unmounted", 75, stock.height());
+        android.graphics.Rect read = new android.graphics.Rect();
+        assertTrue(StoryRowSize.visibleRect(tile, read));
+        assertEquals(new android.graphics.Rect(0, 0, TILE, TILE), read);
+        View elsewhere = chats.getChildAt(0);
+        elsewhere.setScaleY(0.5f);
+        android.graphics.Rect asAndroidSays = new android.graphics.Rect(), outside = new android.graphics.Rect();
+        elsewhere.getLocalVisibleRect(asAndroidSays);
+        StoryRowSize.visibleRect(elsewhere, outside);
+        assertEquals("a view outside the row keeps Android's answer", asAndroidSays, outside);
+        assertTrue(Settings.hookErrors.toString(), Settings.hookErrors.isEmpty());
+    }
+
     @Test public void aTapLandsOnTheTileDrawnUnderTheFinger() {
         on();
         open();

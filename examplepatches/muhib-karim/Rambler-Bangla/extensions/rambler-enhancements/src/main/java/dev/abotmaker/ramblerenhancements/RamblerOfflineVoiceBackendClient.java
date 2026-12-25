@@ -9,6 +9,8 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.*;
 import android.os.*;
 import android.util.Log;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
@@ -18,7 +20,7 @@ public final class RamblerOfflineVoiceBackendClient
         implements RamblerOfflineVoiceController.OfflineSpeechBackend, RamblerVoiceTranslateEngine.OfflineTranslatorBackend {
     private static final String TAG = "RamblerOfflineClient";
     private static final RamblerOfflineVoiceBackendClient INSTANCE = new RamblerOfflineVoiceBackendClient();
-    private static final long BIND_TIMEOUT_MS = 5_000L, LLM_TIMEOUT_MS = 150_000L;
+    private static final long BIND_TIMEOUT_MS = 5_000L, LLM_TIMEOUT_MS = 150_000L, PREWARM_CACHE_TTL_MS = 30_000L;
     private static final int MAX_VOCAB_PROMPT_CHARS = 400;
 
     private interface BinderCall<T> { T run(IBinder binder) throws RemoteException; }
@@ -26,6 +28,8 @@ public final class RamblerOfflineVoiceBackendClient
 
     private final Object bindLock = new Object(), fallbackLock = new Object();
     private final AtomicBoolean prewarmInFlight = new AtomicBoolean(false);
+    private volatile String lastPrewarmedKey = "";
+    private volatile long lastPrewarmedAtMs;
     private final AtomicInteger inFlightCalls = new AtomicInteger(0);
     private volatile Context boundAppContext;
     private volatile IBinder remoteBinder;
@@ -36,13 +40,64 @@ public final class RamblerOfflineVoiceBackendClient
     private RamblerOfflineVoiceBackendClient() {}
     public static RamblerOfflineVoiceBackendClient getInstance() { return INSTANCE; }
 
+    private static final class ResolvedPackLang {
+        final RamblerDirectAsrModelManager.ModelPackDescriptor pack;
+        final String ipcLang;
+        final boolean mixMode;
+        ResolvedPackLang(RamblerDirectAsrModelManager.ModelPackDescriptor p, String l, boolean m) {
+            pack = p; ipcLang = l; mixMode = m;
+        }
+    }
+
+    private static ResolvedPackLang resolvePackAndIpcLang(Context app, String eng, String lang, boolean partial, int layout3) {
+        RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerOfflineModelCatalog.resolveInstalledPackFor(app, eng, lang);
+        if (pack == null) return null;
+        String rawEng = HexOfflineSettings.normalizeEngine(eng), normLang = HexOfflineSettings.normalizeLanguage(lang);
+        boolean isBnPack = RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN_V2.equals(pack.id)
+                || RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN.equals(pack.id);
+        RamblerDirectAsrModelManager.ModelPackDescriptor enPack =
+                RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
+        boolean dualEnabled = !partial && isBnPack
+                && (HexOfflineSettings.ENGINE_AUTO.equals(rawEng) || HexOfflineSettings.ENGINE_ZIPFORMER_BN.equals(rawEng))
+                && ("bn".equals(normLang) || normLang.startsWith("bn-") || ("auto".equals(normLang) && (layout3 == 1 || layout3 == 2)))
+                && enPack != null && RamblerDirectAsrModelManager.isPackInstalled(app, enPack);
+        boolean mixMode = layout3 == 2;
+        String ipcLang = dualEnabled
+                ? (mixMode ? RamblerBilingualFusionEngine.IPC_LANG_BN_MIX : RamblerBilingualFusionEngine.IPC_LANG_BN_DUAL)
+                : lang;
+        return new ResolvedPackLang(pack, ipcLang, mixMode);
+    }
+
     public static void prewarmAsync(Context ctx) {
         if (ctx == null) return;
         Context app = appContextOf(ctx);
         if (!RamblerOfflineNativeLoader.isUserUnlockedSafely(app)) return;
+        HexOfflineSettings.Snapshot cfg = HexOfflineSettings.snapshot(app);
+        prewarmForSessionAsync(app, cfg.engine, cfg.language);
+    }
+
+    public static void prewarmForSessionAsync(Context ctx, String eng, String lang) {
+        if (ctx == null) return;
+        Context app = appContextOf(ctx);
+        if (!RamblerOfflineNativeLoader.isUserUnlockedSafely(app)) return;
         IBinder ex = INSTANCE.remoteBinder;
-        if ((ex != null && ex.isBinderAlive()) || !INSTANCE.prewarmInFlight.compareAndSet(false, true)) return;
-        Thread t = new Thread(() -> { try { INSTANCE.ensureBound(app); } catch (Throwable ignored) {} finally { INSTANCE.prewarmInFlight.set(false); } }, "rambler-offline-prewarm");
+        ResolvedPackLang resolved = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(app)
+                ? resolvePackAndIpcLang(app, eng, lang, false, GboardRamblerScriptFix.currentLayout3()) : null;
+        String key = resolved == null ? "" : (resolved.pack.id + "|" + resolved.ipcLang);
+        boolean binderReady = ex != null && ex.isBinderAlive();
+        long ageMs = SystemClock.uptimeMillis() - INSTANCE.lastPrewarmedAtMs;
+        if (binderReady && (key.isEmpty() || (key.equals(INSTANCE.lastPrewarmedKey) && ageMs >= 0L && ageMs < PREWARM_CACHE_TTL_MS))) return;
+        if (!INSTANCE.prewarmInFlight.compareAndSet(false, true)) return;
+        Thread t = new Thread(() -> {
+            try {
+                IBinder b = INSTANCE.ensureBound(app);
+                if (b != null && b.isBinderAlive() && resolved != null
+                        && RamblerOfflineIpc.prewarmPack(b, resolved.pack.id, resolved.ipcLang)) {
+                    INSTANCE.lastPrewarmedKey = key;
+                    INSTANCE.lastPrewarmedAtMs = SystemClock.uptimeMillis();
+                }
+            } catch (Throwable ignored) {} finally { INSTANCE.prewarmInFlight.set(false); }
+        }, "rambler-offline-prewarm");
         t.setDaemon(true); t.start();
     }
 
@@ -65,13 +120,16 @@ public final class RamblerOfflineVoiceBackendClient
         return transcribePartial(ctx, pcm16, cnt, eng, lang, buildVocabPrompt(ctx));
     }
     public String transcribePartial(Context ctx, short[] pcm16, int cnt, String eng, String lang, String prompt) throws Exception {
-        return executeTranscription(ctx, pcm16, cnt, eng, lang, true, prompt);
+        return executeTranscription(ctx, pcm16, cnt, eng, lang, true, prompt, 0);
     }
     @Override public String transcribeFinal(Context ctx, short[] pcm16, int cnt, String eng, String lang) throws Exception {
         return transcribeFinal(ctx, pcm16, cnt, eng, lang, buildVocabPrompt(ctx));
     }
     public String transcribeFinal(Context ctx, short[] pcm16, int cnt, String eng, String lang, String prompt) throws Exception {
-        return executeTranscription(ctx, pcm16, cnt, eng, lang, false, prompt);
+        return executeTranscription(ctx, pcm16, cnt, eng, lang, false, prompt, GboardRamblerScriptFix.currentLayout3());
+    }
+    @Override public String transcribeFinal(Context ctx, short[] pcm16, int cnt, String eng, String lang, int layout) throws Exception {
+        return executeTranscription(ctx, pcm16, cnt, eng, lang, false, buildVocabPrompt(ctx), layout);
     }
 
     public String pingIsolatedService(Context ctx) throws Exception {
@@ -160,36 +218,27 @@ public final class RamblerOfflineVoiceBackendClient
         } finally { inFlightCalls.decrementAndGet(); }
     }
 
-    private String executeTranscription(Context ctx, short[] pcm16, int cnt, String eng, String lang, boolean partial, String prompt) throws Exception {
+    private String executeTranscription(Context ctx, short[] pcm16, int cnt, String eng, String lang, boolean partial, String prompt, int layout) throws Exception {
         if (ctx == null || pcm16 == null || cnt <= 0) return "";
         Context app = appContextOf(ctx);
-        RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerOfflineModelCatalog.resolveInstalledPackFor(app, eng, lang);
-        if (pack == null) throw new IllegalStateException(getMissingModelMessage(app, eng, lang));
+        ResolvedPackLang resolved = resolvePackAndIpcLang(app, eng, lang, partial, layout);
+        if (resolved == null) throw new IllegalStateException(getMissingModelMessage(app, eng, lang));
+        RamblerDirectAsrModelManager.ModelPackDescriptor pack = resolved.pack;
         if (partial && !RamblerOfflineModelCatalog.supportsStreamingPartials(pack)) return "";
         String safePrompt = RamblerHexWhisperEngine.sanitizePrompt(prompt);
-        String rawEng = HexOfflineSettings.normalizeEngine(eng), normLang = HexOfflineSettings.normalizeLanguage(lang);
-        int layout3 = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3();
-        boolean isBnPack = RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN_V2.equals(pack.id)
-                || RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN.equals(pack.id);
-        RamblerDirectAsrModelManager.ModelPackDescriptor enPack =
-                RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
-        boolean dualEnabled = !partial && isBnPack
-                && (HexOfflineSettings.ENGINE_AUTO.equals(rawEng) || HexOfflineSettings.ENGINE_ZIPFORMER_BN.equals(rawEng))
-                && ("bn".equals(normLang) || ("auto".equals(normLang) && (layout3 == 1 || layout3 == 2)))
-                && enPack != null && RamblerDirectAsrModelManager.isPackInstalled(app, enPack);
-        boolean mixMode = layout3 == 2;
-        String ipcLang = dualEnabled
-                ? (mixMode ? RamblerBilingualFusionEngine.IPC_LANG_BN_MIX : RamblerBilingualFusionEngine.IPC_LANG_BN_DUAL)
-                : lang;
+        boolean mixMode = resolved.mixMode;
+        String ipcLang = resolved.ipcLang;
         inFlightCalls.incrementAndGet();
         try {
             String raw = callWithBinderRetry(app, b -> transcribeViaBinder(b, pack.id, ipcLang, pcm16, cnt, partial, safePrompt),
                     () -> getFallbackService().transcribeBufferedShorts(app, pack.id, ipcLang, pcm16, cnt, partial, !partial, safePrompt));
             if (raw != null && raw.startsWith(RamblerBilingualFusionEngine.DUAL_PAYLOAD_PREFIX)) {
                 RamblerBilingualFusionEngine.TimedPair pair = RamblerBilingualFusionEngine.parseDualPayload(raw);
-                return pair == null ? "" : RamblerBilingualFusionEngine.fuse(pair.bn, pair.en, mixMode);
+                if (pair == null) return "";
+                raw = RamblerBilingualFusionEngine.fuse(pair.bn, pair.en, mixMode);
             }
-            return raw;
+            return mixMode && raw != null && RamblerBilingualFusionEngine.IPC_LANG_BN_MIX.equals(ipcLang)
+                    ? GboardRamblerLoanSpell.restoreOfflineMixedLoans(raw) : raw;
         } finally { inFlightCalls.decrementAndGet(); }
     }
 
@@ -297,7 +346,7 @@ public final class RamblerOfflineVoiceBackendClient
     private static Context appContextOf(Context ctx) { Context a = ctx.getApplicationContext(); return a != null ? a : ctx; }
 
     void resetBindingForTesting(Context ctx) {
-        prewarmInFlight.set(false);
+        prewarmInFlight.set(false); lastPrewarmedKey = "";
         synchronized (bindLock) { resetBinderLocked(ctx != null ? ctx : boundAppContext); boundAppContext = null; }
         synchronized (fallbackLock) { if (fallbackService != null) { fallbackService.unloadAllEngines(); fallbackService = null; } }
     }

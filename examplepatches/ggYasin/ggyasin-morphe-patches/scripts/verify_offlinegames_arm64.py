@@ -15,7 +15,7 @@ from verify_offlinegames import original_library, check, MANIFEST
 LIBRARY = 'lib/arm64-v8a/libil2cpp.so'
 HASH = '80dbeb4bd8f5cd8e1f5c2590c410ac4a49defd56a5cd64a11dc455c18947d74e'
 EDITS = {0x2AA08A0: '3e000014', 0x258DDDC: 'c0035fd6', 0x28EC630: 'e1031f2a',
-         0x28EC64C: '21008052', 0x28ECE4C: 'e8031f2a', 0x28ECD60: 'c0035fd6'}
+         0x28EC64C: '21008052', 0x28ECE4C: 'e8031f2a', 0x28ECD60: 'eeffff17'}
 STARTUP = {0x257631C: '08000014', 0x2576C48: 'd6000014', 0x2577360: '1f2003d5'}
 
 
@@ -84,10 +84,11 @@ def execute(original, patched, startup):
     u.reg_write(UC_ARM64_REG_X19, state)
     u.emu_start(0x28F0EAC, 0x28F0F68, count=40)
     check(u.reg_read(UC_ARM64_REG_PC) == 0x28F0F68, 'ARM64 normal coroutine reaches finished block')
-    for address in (0x28F0D60, 0x2591DDC):
-        u.reg_write(UC_ARM64_REG_LR, 0x10008000)
-        u.emu_start(address, 0x10008000, count=1)
-        check(u.reg_read(UC_ARM64_REG_PC) == 0x10008000, f'ARM64 {address:#x} returns before side effects')
+    u.emu_start(0x28F0D60, 0x28F0D18, count=1)
+    check(u.reg_read(UC_ARM64_REG_PC) == 0x28F0D18, 'ARM64 ad tap enters ClosePressed')
+    u.reg_write(UC_ARM64_REG_LR, 0x10008000)
+    u.emu_start(0x2591DDC, 0x10008000, count=1)
+    check(u.reg_read(UC_ARM64_REG_PC) == 0x10008000, 'ARM64 rewarded download returns')
     for ready in (0, 1):
         u.reg_write(UC_ARM64_REG_X0, ready)
         u.emu_start(0x2AA48A0, 0x2AA4998, count=1)

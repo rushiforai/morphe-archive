@@ -63,11 +63,11 @@ class AttributionUploadsTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(ATTRIBUTION_UPLOADS).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(ATTRIBUTION_UPLOADS).map { it.hookId() }
 
     @Test fun theWorkerIsFoundByTheSessionAndBothRoutesItNames() {
         assertEquals(listOf(ATTRIBUTION_WORKER), found(attributionUploadFixture()))
-        validateControls(mirroredControls(attributionUploadFixture()), setOf(ATTRIBUTION_UPLOADS))
+        validateControls(findControls(attributionUploadFixture()), setOf(ATTRIBUTION_UPLOADS))
     }
 
     @Test fun aStaticWorkerOnAnyClassIsFoundToo() {
@@ -83,7 +83,7 @@ class AttributionUploadsTest {
         }
         for ((profile, method) in listOf(SYNTHETIC_PROFILE to worker(), BASE_PROFILE to worker(id = STEP_WORKER, registers = 4, flags = STATIC))) {
             activeProfile = profile
-            validateControls(mirroredControls(attributionUploadFixture(method)), setOf(ATTRIBUTION_UPLOADS))
+            validateControls(findControls(attributionUploadFixture(method)), setOf(ATTRIBUTION_UPLOADS))
         }
     }
 
@@ -99,7 +99,7 @@ class AttributionUploadsTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(ATTRIBUTION_UPLOADS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(ATTRIBUTION_UPLOADS)) }
         }
     }
 

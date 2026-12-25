@@ -37,7 +37,6 @@ public final class CompactBottomBar {
     private int nextVisibility;
     private int playMargin;
     private CompactBarLayout frame;
-    private LiquidGlass.Backdrop glass;
     private GlassPlayerTransition nativeTransition;
     private boolean transitionPending;
     private float previousAlpha;
@@ -94,12 +93,17 @@ public final class CompactBottomBar {
             } else {
                 circle = new GlassDrawable(button,
                         buttonTarget == null ? null : LiquidGlass.backdrop(buttonTarget, button));
-                // An alpha layer bounded by the button would clip the glass shadow.
-                if (circle.backdrop != null) button.forceHasOverlappingRendering(false);
+                if (circle.backdrop != null) {
+                    // An alpha layer bounded by the button would clip the glass shadow.
+                    button.forceHasOverlappingRendering(false);
+                    button.setClipToOutline(false);
+                    button.setElevation(0f);
+                    button.setOutlineProvider(null);
+                }
                 button.setBackground(circle);
             }
             circle.dark = material.dark;
-            circle.setAlpha(buttonTarget == null ? 255 : 0);
+            circle.setAlpha(255);
         } else {
             int drawable = root.getResources().getIdentifier("bg_apple_material", "drawable", root.getContext().getPackageName());
             if (drawable != 0) button.setBackgroundResource(drawable);
@@ -163,13 +167,12 @@ public final class CompactBottomBar {
         if (spare < 0) return false;
         tabLabel = GlassController.visibleLabel(left);
         tabColors = tabLabel == null ? null : tabLabel.getTextColors();
-        glass = backdrop;
         frame = new CompactBarLayout(content.getWidth(), size, gap, Math.min(dp(7), spare / 2), showSearch);
         mini = content;
         parent.getDrawingRect(parentBounds);
         root.offsetDescendantRectToMyCoords(parent, parentBounds);
         saveBounds(mini, miniBounds);
-        miniBlur = glass == null ? LiquidGlass.find(root, "mini_player_blur") : null;
+        miniBlur = backdrop == null ? LiquidGlass.find(root, "mini_player_blur") : null;
         if (miniBlur != null) saveBounds(miniBlur, blurBounds);
         previous = LiquidGlass.find(mini, "mini_player_back_btn");
         next = LiquidGlass.find(mini, "mini_player_next_btn");
@@ -237,24 +240,36 @@ public final class CompactBottomBar {
     }
 
     private void showButton(ImageButton button, int left, int top) {
+        boolean moved = button.getX() != left || button.getY() != top || button.getScaleX() != frame.buttonScale;
         button.setX(left);
         button.setY(top);
         button.setScaleX(frame.buttonScale);
         button.setScaleY(frame.buttonScale);
         fadeButton(button);
+        if (moved && button.isShown()) button.invalidate();
     }
 
     private void fadeButton(ImageButton button) {
         float alpha = frame.sideAlpha(slide);
-        if (glass != null && button.getBackground() instanceof GlassDrawable circle) {
-            // The mini-player draws both circles in its single pass until the sheet takes over.
-            boolean draw = frame.drawsSideGlass(slide);
-            circle.setAlpha(draw ? 255 : 0);
-            if (draw && circle.backdrop != null && alpha < 1f) button.invalidate();
+        if (button.getBackground() instanceof GlassDrawable circle) {
+            circle.setAlpha(255);
+            if (circle.backdrop != null && alpha > 0f && alpha < 1f) button.invalidate();
         }
         button.setAlpha(alpha);
         button.setVisibility(alpha > 0f ? View.VISIBLE : View.INVISIBLE);
         button.setEnabled(slide == 0f);
+    }
+
+    public void refreshGlass() {
+        refreshGlass(leftButton);
+        if (frame != null && frame.search) refreshGlass(searchButton);
+    }
+
+    private static void refreshGlass(ImageButton button) {
+        if (button.isShown() && button.getAlpha() > 0f
+                && button.getBackground() instanceof GlassDrawable circle && circle.backdrop != null) {
+            circle.backdrop.refreshIfDirty();
+        }
     }
 
     public float slideProgress() { return slide; }
@@ -297,9 +312,8 @@ public final class CompactBottomBar {
     public void layout(float progress) {
         if (mini == null) return;
         int rowTop = navigation.getTop() + (navigation.getHeight() - size) / 2;
-        boolean changed = frame.update(progress, rowTop - parentBounds.top - miniBounds.top);
+        frame.update(progress, rowTop - parentBounds.top - miniBounds.top);
         int left = miniBounds.left + frame.left;
-        if (changed && glass != null) glass.setCompactRow(frame);
         compactControls(progress);
         // Move the sheet's touch boundary too. The list must receive touches in the
         // space that the full-width mini-player used to occupy.
@@ -327,8 +341,6 @@ public final class CompactBottomBar {
         }
         transitionPending = false;
         if (mini == null) return;
-        if (glass != null) glass.setCompactRow(null);
-        glass = null;
         frame = null;
         // Apple Music independently moves the coordinator offscreen when the queue disappears.
         if (coordinator.getTranslationY() == appliedOffset) coordinator.setTranslationY(playerOffset);

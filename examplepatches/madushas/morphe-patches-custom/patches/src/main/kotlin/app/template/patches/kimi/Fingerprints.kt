@@ -204,32 +204,40 @@ internal val kimiMainActivityOnCreate = Fingerprint(
     parameters = listOf("Landroid/os/Bundle;"),
 )
 
-/** One handler is constructed per hub row while the hub composes. */
+/** One handler is constructed per hub row while the hub composes (3.2.3: p50/u1; 3.2.5: p50/t1;). */
 internal val kimiHubRowHandler = Fingerprint(
-    definingClass = "Lp50/u1;",
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf("Lka/b0;", "I"),
+    custom = { method, classDef ->
+        (classDef.type == "Lp50/u1;" || classDef.type == "Lp50/t1;") &&
+            method.name == "<init>" && method.returnType == "V" &&
+            method.parameterTypes.map { it.toString() } == listOf("Lka/b0;", "I")
+    },
 )
 
-/** Kimi's own navigator: destination transitions (push/pop/replace). */
+/** Kimi's own navigator: destination transitions (push/pop/replace). 3.2.5 flattened the owner to Lkao;. */
+internal fun matchesKimiNav(classType: String, methodName: String, returnType: String, parameters: List<String>): Boolean =
+    (classType == "Lka/o;" || classType == "Lkao;") && methodName in setOf("a", "c", "f") &&
+        returnType == "V" && parameters == listOf("Lka/l;")
+
 internal val kimiNavPush = Fingerprint(
-    definingClass = "Lka/o;",
-    name = "a",
-    returnType = "V",
-    parameters = listOf("Lka/l;"),
+    custom = { method, classDef ->
+        (classDef.type == "Lka/o;" || classDef.type == "Lkao;") &&
+            method.name == "a" && method.returnType == "V" &&
+            method.parameterTypes.map { it.toString() } == listOf("Lka/l;")
+    },
 )
 
 internal val kimiNavPop = Fingerprint(
-    definingClass = "Lka/o;",
-    name = "c",
-    returnType = "V",
-    parameters = listOf("Lka/l;"),
+    custom = { method, classDef ->
+        (classDef.type == "Lka/o;" || classDef.type == "Lkao;") &&
+            method.name == "c" && method.returnType == "V" &&
+            method.parameterTypes.map { it.toString() } == listOf("Lka/l;")
+    },
 )
 
 internal val kimiNavReplace = Fingerprint(
-    definingClass = "Lka/o;",
-    name = "f",
-    returnType = "V",
-    parameters = listOf("Lka/l;"),
+    custom = { method, classDef ->
+        (classDef.type == "Lka/o;" || classDef.type == "Lkao;") &&
+            method.name == "f" && method.returnType == "V" &&
+            method.parameterTypes.map { it.toString() } == listOf("Lka/l;")
+    },
 )

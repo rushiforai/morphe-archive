@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -113,7 +113,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -138,6 +140,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -304,6 +318,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -343,6 +366,15 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -403,6 +435,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -480,6 +521,16 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -498,7 +549,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -523,6 +576,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -715,7 +780,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -740,6 +807,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1494,6 +1573,18 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2063,6 +2154,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -2169,6 +2269,18 @@
                 "ARMEABI_V7A": 400426001,
                 "X86_64": 400426001,
                 "X86": 400426001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2441,6 +2553,18 @@
                 "ARMEABI_V7A": 400426001,
                 "X86_64": 400426001,
                 "X86": 400426001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2759,6 +2883,15 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": null
+            },
+            {
+              "version": "34.7.441218006",
+              "versionCodes": {
+                "ARM64_V8A": 441218006
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
             }
           ]
         }
@@ -2831,6 +2964,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -2870,6 +3012,15 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2913,6 +3064,18 @@
                 "ARMEABI_V7A": 400426001,
                 "X86_64": 400426001,
                 "X86": 400426001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2995,6 +3158,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -3064,6 +3236,16 @@
               "versionCodes": {
                 "ARM64_V8A": 205,
                 "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3270,7 +3452,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -3295,6 +3479,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3609,6 +3805,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -3739,6 +3944,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -3767,6 +3981,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4398,7 +4621,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -4423,6 +4648,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4488,7 +4725,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -4513,6 +4752,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4664,6 +4915,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -4704,6 +4964,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -4732,6 +5001,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5227,6 +5505,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -5268,6 +5555,16 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -5286,7 +5583,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -5311,6 +5610,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5489,6 +5800,15 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": null
+            },
+            {
+              "version": "34.7.441218006",
+              "versionCodes": {
+                "ARM64_V8A": 441218006
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
             }
           ]
         }
@@ -5557,6 +5877,15 @@
               "version": "2.10.4",
               "versionCodes": {
                 "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -5647,6 +5976,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -5720,6 +6058,18 @@
                 "ARMEABI_V7A": 400426001,
                 "X86_64": 400426001,
                 "X86": 400426001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -5802,6 +6152,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -5871,6 +6230,16 @@
               "versionCodes": {
                 "ARM64_V8A": 205,
                 "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -6431,6 +6800,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -6459,6 +6837,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -6650,7 +7037,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -6675,6 +7064,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6839,7 +7240,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -6864,6 +7267,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6883,7 +7298,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -6908,6 +7325,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7040,7 +7469,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -7065,6 +7496,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7221,6 +7664,15 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": null
+            },
+            {
+              "version": "34.7.441218006",
+              "versionCodes": {
+                "ARM64_V8A": 441218006
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
             }
           ]
         }
@@ -7313,6 +7765,18 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            },
+            {
+              "version": "5.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 400540001,
+                "ARMEABI_V7A": 400540001,
+                "X86_64": 400540001,
+                "X86": 400540001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7396,6 +7860,16 @@
               "versionCodes": {
                 "ARM64_V8A": 205,
                 "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7494,7 +7968,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -7519,6 +7995,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8245,6 +8733,15 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -8345,6 +8842,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -8416,6 +8922,15 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": null
+            },
+            {
+              "version": "34.7.441218006",
+              "versionCodes": {
+                "ARM64_V8A": 441218006
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
             }
           ]
         }
@@ -8478,6 +8993,15 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": null
+            },
+            {
+              "version": "34.7.441218006",
+              "versionCodes": {
+                "ARM64_V8A": 441218006
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
             }
           ]
         }
@@ -8510,7 +9034,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -8535,6 +9061,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8585,7 +9123,9 @@
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": null,
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -8610,6 +9150,18 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.144.0",
+              "versionCodes": {
+                "ARM64_V8A": 2793,
+                "ARMEABI_V7A": 2793,
+                "X86_64": 2793,
+                "X86": 2793
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8821,6 +9373,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -8995,6 +9556,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -9035,6 +9605,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -9063,6 +9642,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -9222,6 +9810,15 @@
               "version": "3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 397
               },
               "isExperimental": false,
               "minSdk": 26,

@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.4-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i '/^distributionUrl=/s#services\.gradle\.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
       - name: Generate and submit dependency graph
         uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
@@ -92,3 +92,46 @@ jobs:
           assert required <= seen, required - seen
           print("Verified resolved JUnit Platform 6.1.3:", sorted(seen))
           PY
+
+      - name: Compare resolved graph with official Maven registries
+        run: |
+          python3 - <<'PY'
+          import json,csv,urllib.request,xml.etree.ElementTree as ET,re
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          coords=set()
+          for p in Path('dependency-graph-reports').glob('*.json'):
+              for m in json.loads(p.read_text())['manifests'].values():
+                  for x in m['resolved'].values():
+                      u=x.get('package_url','')
+                      if u.startswith('pkg:maven/'):
+                          from urllib.parse import unquote
+                          ga,v=unquote(u[10:]).split('@',1)
+                          g,a=ga.split('/',1)
+                          coords.add((g,a,v.split('?')[0]))
+          assert coords, 'No Maven coordinates resolved'
+          def check(c):
+              g,a,v=c
+              errors=[]
+              for base in ('https://repo.maven.apache.org/maven2','https://dl.google.com/dl/android/maven2'):
+                  url=f'{base}/{g.replace(".","/")}/{a}/maven-metadata.xml'
+                  try:
+                      with urllib.request.urlopen(url,timeout=12) as f: root=ET.fromstring(f.read())
+                      stable=[e.text for e in root.findall('./versioning/versions/version') if e.text and not re.search(r'(?i)(alpha|beta|rc|snapshot|preview|milestone|dev|[-.]m[0-9])',e.text)]
+                      release=root.findtext('./versioning/release')
+                      latest=release if release in stable else (stable[-1] if stable else '')
+                      if latest:return (*c,latest,url,'')
+                  except Exception as e: errors.append(str(e))
+              return (*c,'','','; '.join(errors))
+          with ThreadPoolExecutor(max_workers=8) as pool: rows=list(pool.map(check,sorted(coords)))
+          with open('dependency-graph-reports/maven-version-audit.csv','w',newline='') as f:
+              w=csv.writer(f);w.writerow(['group','artifact','resolved','latest_stable_candidate','source','error']);w.writerows(rows)
+          print('Resolved coordinates:',len(rows),'Metadata found:',sum(bool(r[3]) for r in rows))
+          PY
+      - name: Save Maven version audit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven-version-audit
+          path: dependency-graph-reports/maven-version-audit.csv
+          if-no-files-found: error
+          retention-days: 3

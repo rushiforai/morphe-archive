@@ -4,14 +4,7 @@
  */
 package app.zaxor.extension.zalo.chat;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -20,12 +13,10 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
-import java.util.Locale;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
-import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
  * Device-local scheduled message queue &amp; birthday/reminder auto-dispatch store.
@@ -43,7 +34,7 @@ public final class ZaloScheduledMessages {
     public static final String STATUS_SENT = "SENT";
     public static final String STATUS_CANCELLED = "CANCELLED";
 
-    private static final long DAY_MS = 86_400_000L;
+
 
     private ZaloScheduledMessages() { }
 
@@ -137,7 +128,16 @@ public final class ZaloScheduledMessages {
 
     private static String escapeJson(String s) {
         if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 32) out.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c));
+            else {
+                if (c == '\\' || c == '"') out.append('\\');
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     public static List<Entry> dueEntries(List<Entry> entries, long nowEpochMs) {
@@ -183,16 +183,10 @@ public final class ZaloScheduledMessages {
                 continue;
             }
             if (REPEAT_DAILY.equals(e.repeatMode)) {
-                long next = e.triggerEpochMs + DAY_MS;
-                while (next <= nowEpochMs) next += DAY_MS;
+                long next = nextTrigger(e, nowEpochMs);
                 updated.add(new Entry(e.id, e.threadId, e.threadName, e.message, next, e.repeatMode, STATUS_PENDING));
             } else if (REPEAT_YEARLY.equals(e.repeatMode)) {
-                Calendar cal = Calendar.getInstance();
-                cal.setTimeInMillis(e.triggerEpochMs);
-                do {
-                    cal.add(Calendar.YEAR, 1);
-                } while (cal.getTimeInMillis() <= nowEpochMs);
-                updated.add(new Entry(e.id, e.threadId, e.threadName, e.message, cal.getTimeInMillis(), e.repeatMode, STATUS_PENDING));
+                updated.add(new Entry(e.id, e.threadId, e.threadName, e.message, nextTrigger(e, nowEpochMs), e.repeatMode, STATUS_PENDING));
             } else {
                 updated.add(new Entry(e.id, e.threadId, e.threadName, e.message, e.triggerEpochMs, e.repeatMode, STATUS_SENT));
             }
@@ -219,68 +213,25 @@ public final class ZaloScheduledMessages {
             && ZaxorPrefs.bool(context, ZaxorPrefs.SCHEDULED_MESSAGES_ENABLED, false);
     }
 
-    public static int pendingCount(Context context) {
-        if (context == null) return 0;
-        String raw = ZaxorPrefs.of(context).getString(ZaxorPrefs.SCHEDULED_MESSAGES_JSON, "[]");
-        int count = 0;
-        for (Entry e : parseQueue(raw)) {
-            if (STATUS_PENDING.equals(e.status)) count++;
+
+    public static long nextTrigger(Entry entry, long now) {
+        if (REPEAT_ONCE.equals(entry.repeatMode) || entry.triggerEpochMs <= 0) return 0;
+        Calendar original = Calendar.getInstance();
+        original.setTimeInMillis(entry.triggerEpochMs);
+        if (entry.triggerEpochMs > now) return entry.triggerEpochMs;
+        Calendar next = Calendar.getInstance();
+        next.setTimeInMillis(now);
+        boolean yearly = REPEAT_YEARLY.equals(entry.repeatMode);
+        if (yearly) {
+            next.set(Calendar.DAY_OF_MONTH, 1);
+            next.set(Calendar.MONTH, original.get(Calendar.MONTH));
+            next.set(Calendar.DAY_OF_MONTH, Math.min(original.get(Calendar.DAY_OF_MONTH), next.getActualMaximum(Calendar.DAY_OF_MONTH)));
         }
-        return count;
-    }
-
-    public static void openStudioDialog(Activity activity, boolean darkMode) {
-        if (activity == null) return;
-        boolean vi = Locale.getDefault().getLanguage().startsWith("vi");
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(16f * activity.getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad, pad, pad);
-        scroll.addView(box);
-
-        EditText targetInput = new EditText(activity);
-        targetInput.setHint(vi ? "Tên / UID người nhận" : "Recipient name or UID");
-        box.addView(targetInput);
-
-        EditText msgInput = new EditText(activity);
-        msgInput.setHint(vi ? "Nội dung tin nhắn hẹn giờ" : "Scheduled message text");
-        box.addView(msgInput);
-
-        EditText minsInput = new EditText(activity);
-        minsInput.setHint(vi ? "Gửi sau (phút, mặc định 30)" : "Delay in minutes (default 30)");
-        box.addView(minsInput);
-
-        String raw = ZaxorPrefs.of(activity).getString(ZaxorPrefs.SCHEDULED_MESSAGES_JSON, "[]");
-        List<Entry> entries = parseQueue(raw);
-        TextView listTv = new TextView(activity);
-        StringBuilder sb = new StringBuilder();
-        sb.append(vi ? "\nHàng đợi hiện tại (" : "\nCurrent queue (").append(entries.size()).append("):\n");
-        for (Entry e : entries) {
-            sb.append("• [").append(e.status).append("] ").append(e.threadName).append(": ").append(e.message).append("\n");
-        }
-        listTv.setText(sb.toString());
-        box.addView(listTv);
-
-        new AlertDialog.Builder(activity)
-            .setTitle(vi ? "Hẹn Giờ Gửi Tin Nhắn" : "Scheduled Message Queue")
-            .setView(scroll)
-            .setPositiveButton(vi ? "Thêm vào hàng đợi" : "Queue Message", (d, w) -> {
-                String msg = msgInput.getText().toString().trim();
-                if (msg.isEmpty()) return;
-                String target = targetInput.getText().toString().trim();
-                int mins = 30;
-                try {
-                    String mStr = minsInput.getText().toString().trim();
-                    if (!mStr.isEmpty()) mins = Math.max(1, Integer.parseInt(mStr));
-                } catch (NumberFormatException ignored) { }
-                long triggerAt = System.currentTimeMillis() + mins * 60_000L;
-                String cur = ZaxorPrefs.of(activity).getString(ZaxorPrefs.SCHEDULED_MESSAGES_JSON, "[]");
-                String next = scheduleInJson(cur, null, target, target.isEmpty() ? "Default" : target, msg, triggerAt, REPEAT_ONCE);
-                ZaxorPrefs.of(activity).edit().putString(ZaxorPrefs.SCHEDULED_MESSAGES_JSON, next).apply();
-                Toast.makeText(activity, vi ? "Đã thêm tin nhắn hẹn giờ" : "Message scheduled", Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton(vi ? "Đóng" : "Close", null)
-            .show();
+        next.set(Calendar.HOUR_OF_DAY, original.get(Calendar.HOUR_OF_DAY));
+        next.set(Calendar.MINUTE, original.get(Calendar.MINUTE));
+        next.set(Calendar.SECOND, original.get(Calendar.SECOND));
+        next.set(Calendar.MILLISECOND, original.get(Calendar.MILLISECOND));
+        if (next.getTimeInMillis() <= now) next.add(yearly ? Calendar.YEAR : Calendar.DAY_OF_MONTH, 1);
+        return next.getTimeInMillis() > now ? next.getTimeInMillis() : 0;
     }
 }

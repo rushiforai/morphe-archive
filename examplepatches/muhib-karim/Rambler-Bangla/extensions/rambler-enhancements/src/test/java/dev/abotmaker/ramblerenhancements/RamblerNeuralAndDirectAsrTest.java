@@ -126,7 +126,8 @@ public final class RamblerNeuralAndDirectAsrTest {
         View host = new View(app); RecInputConn matchIc = new RecInputConn(host, "হ্যালো আমি বাসাই যাচ্ছি");
         assertTrue(RamblerByokCleanupEngine.applyAtomicPostCommitReplacement(matchIc, "আমি বাসাই যাচ্ছি", "আমি বাসায় যাচ্ছি।"));
         assertEquals("হ্যালো আমি বাসায় যাচ্ছি।", matchIc.getText());
-        assertEquals(Arrays.asList("beginBatch", "delete(16,0)", "commit", "endBatch"), matchIc.ops);
+        assertEquals(Arrays.asList("beginBatch", "select(7,23)", "commit", "endBatch"), matchIc.ops);
+        assertEquals(0, matchIc.deleteCalls);
 
         RecInputConn movedIc = new RecInputConn(host, "হ্যালো আমি বাসাই যাচ্ছি!");
         assertFalse(RamblerByokCleanupEngine.applyAtomicPostCommitReplacement(movedIc, "আমি বাসাই যাচ্ছি", "আমি বাসায় যাচ্ছি।"));

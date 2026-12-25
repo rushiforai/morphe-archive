@@ -16,6 +16,7 @@ internal val COMPATIBILITY_TIDAL = Compatibility(
 internal const val EXTENSION_PATH = "extensions/tidal.mpe"
 
 internal const val MATERIAL_YOU_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/theme/MaterialYouConfig;"
+internal const val LOADING_INDICATOR_CLASS = "Ldev/materialtidal/extension/tidal/theme/ExpressiveLoadingIndicatorDrawable;"
 internal const val MATERIAL_YOU_ENGINE_CLASS = "Ldev/materialtidal/extension/tidal/theme/MaterialYouColorEngine;"
 internal const val EXPRESSIVE_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/navbar/ExpressiveScaffoldBridge;"
 internal const val EXPRESSIVE_FACTORY_CLASS = "Ldev/materialtidal/extension/tidal/navbar/ExpressiveViewFactory;"

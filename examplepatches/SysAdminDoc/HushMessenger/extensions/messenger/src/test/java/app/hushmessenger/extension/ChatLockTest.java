@@ -1,0 +1,144 @@
+package app.hushmessenger.extension;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.Person;
+import android.content.Context;
+import android.view.View;
+import android.widget.FrameLayout;
+import com.facebook.messaging.model.threadkey.ThreadKey;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+
+/** Lock chosen chats (#372): a locked chat stays blank until the phone's lock says yes, and its notifications lose their words. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 28)
+public class ChatLockTest {
+    /** Stands in for Messenger's chat fragment, which holds the chat's ThreadKey once it's made. */
+    static final class FakeChatFragment {
+        final ThreadKey thread;
+
+        FakeChatFragment(ThreadKey thread) {
+            this.thread = thread;
+        }
+    }
+
+    private Context context;
+    private final ThreadKey sam = new ThreadKey(TimeUnit.SECONDS, 100);
+    private final ThreadKey alex = new ThreadKey(TimeUnit.SECONDS, 200);
+    private final List<Runnable[]> asked = new ArrayList<>();
+
+    @Before public void reset() throws Exception {
+        context = RuntimeEnvironment.getApplication();
+        Settings.initialize(context);
+        Settings.activeAt.clear();
+        Settings.hookErrors.clear();
+        CrashGuard.resetForTests();
+        QuietMode.resetForTests();
+        SpecialContacts.resetForTests();
+        NotificationChatList.resetForTests();
+        ChatLock.resetForTests();
+        File folder = context.getDatabasePath(ChatLock.KEY).getParentFile();
+        folder.mkdirs();
+        for (File old : folder.listFiles()) old.delete();
+        assertTrue(new File(folder, "msys_database_100").createNewFile());
+        // Sam's chat was locked under its name; Alex's wasn't.
+        Settings.preferences.edit().clear().putBoolean(ChatLock.KEY, true)
+            .putString(ChatLock.SAVED + "100", String.valueOf(sam) + "\tSam").commit();
+        ChatLock.canAsk = c -> true;
+        ChatLock.asker = (c, title, yes, no) -> asked.add(new Runnable[] {yes, no});
+    }
+
+    @After public void restore() {
+        ChatLock.resetForTests();
+    }
+
+    private Notification message(String from, String words) {
+        Person person = new Person.Builder().setName(from).build();
+        return new Notification.Builder(context, "messenger_orca_749_messages@test")
+            .setSmallIcon(android.R.drawable.sym_action_chat)
+            .setContentTitle(from)
+            .setContentText(words)
+            .setStyle(new Notification.MessagingStyle(new Person.Builder().setName("Me").build())
+                .addMessage(words, 1_000L, person))
+            .build();
+    }
+
+    private static boolean says(Notification notification, String words) {
+        for (String key : notification.extras.keySet()) {
+            Object value = notification.extras.get(key);
+            if (value != null && String.valueOf(value).contains(words)) return true;
+            if (value instanceof android.os.Parcelable[]) {
+                for (android.os.Parcelable item : (android.os.Parcelable[]) value) if (String.valueOf(item).contains(words)) return true;
+            }
+        }
+        return notification.tickerText != null && notification.tickerText.toString().contains(words);
+    }
+
+    @Test public void aLockedChatsNotificationGoesUpWithoutItsWordsWhileOthersStayAsTheyWere() {
+        Notification fromSam = message("Sam", "meet me at 9 by the pier");
+        Notification hidden = QuietMode.message(fromSam);
+        assertNotSame(fromSam, hidden);
+        assertEquals("Locked chat", String.valueOf(hidden.extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("New message", String.valueOf(hidden.extras.getCharSequence(Notification.EXTRA_TEXT)));
+        assertFalse("Not a word of the message is left in it", says(hidden, "pier"));
+        assertFalse("Nor who sent it", says(hidden, "Sam"));
+        assertNull(hidden.extras.getParcelableArray(Notification.EXTRA_MESSAGES));
+        assertNull(hidden.publicVersion);
+        assertTrue(hidden.extras.getBoolean(ChatLock.HIDDEN_MARK));
+        assertTrue("Messenger keeps the notification it built", says(fromSam, "pier"));
+        assertTrue(Settings.lastActive(ChatLock.KEY) > 0);
+
+        Notification fromAlex = message("Alex", "lunch?");
+        assertSame("Another chat's notification goes up as Messenger built it", fromAlex, QuietMode.message(fromAlex));
+
+        Settings.preferences.edit().putBoolean(ChatLock.KEY, false).commit();
+        assertSame("Off, a locked chat's notification goes up as it was", fromSam, QuietMode.message(fromSam));
+    }
+
+    @Test public void aLockedChatStaysBlankUntilThePhonesLockSaysYesAndANoBacksOutOfIt() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout screen = new FrameLayout(activity);
+        activity.setContentView(screen);
+
+        View chat = new FrameLayout(activity);
+        ChatJump.chatShown(new FakeChatFragment(sam), chat);
+        assertEquals("Blank before Messenger draws anything", View.INVISIBLE, chat.getVisibility());
+        assertTrue("Nothing is asked before the chat is on screen", asked.isEmpty());
+        screen.addView(chat);
+        assertEquals(1, asked.size());
+        asked.get(0)[0].run();
+        assertEquals(View.VISIBLE, chat.getVisibility());
+
+        View other = new FrameLayout(activity);
+        ChatJump.chatShown(new FakeChatFragment(alex), other);
+        screen.addView(other);
+        assertEquals("A chat that isn't locked opens as it always did", View.VISIBLE, other.getVisibility());
+        assertEquals(1, asked.size());
+
+        screen.removeView(chat);
+        View again = new FrameLayout(activity);
+        ChatJump.chatShown(new FakeChatFragment(sam), again);
+        screen.addView(again);
+        assertEquals("Opening it again asks again", 2, asked.size());
+        asked.get(1)[1].run();
+        assertEquals(View.INVISIBLE, again.getVisibility());
+        assertTrue("A no backs out of the chat", activity.isFinishing());
+
+        Settings.preferences.edit().putBoolean(ChatLock.KEY, false).commit();
+        View off = new FrameLayout(activity);
+        ChatJump.chatShown(new FakeChatFragment(sam), off);
+        assertEquals("Off, a locked chat opens as it always did", View.VISIBLE, off.getVisibility());
+    }
+}

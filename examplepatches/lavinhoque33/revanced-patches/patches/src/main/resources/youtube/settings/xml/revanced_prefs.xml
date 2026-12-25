@@ -849,7 +849,10 @@
         <!-- SETTINGS: SHOW_FULL_FEED_TITLES
         <SwitchPreference android:key="morphe_show_full_feed_titles"
             android:title="@string/morphe_show_full_feed_titles_title"
-            android:summary="@string/morphe_show_full_feed_titles_summary" />SETTINGS: SHOW_FULL_FEED_TITLES -->
+            android:summary="@string/morphe_show_full_feed_titles_summary" />
+        <SwitchPreference android:key="morphe_hide_playlist_shorts_hashtags"
+            android:title="@string/morphe_hide_playlist_shorts_hashtags_title"
+            android:summary="@string/morphe_hide_playlist_shorts_hashtags_summary" />SETTINGS: SHOW_FULL_FEED_TITLES -->
         <!-- SETTINGS: FEED_VIDEO_ACTIONS
         <SwitchPreference android:title="@string/morphe_feed_long_press_menu_title" android:key="morphe_feed_long_press_menu" android:summary="@string/morphe_feed_long_press_menu_summary" />
         <SwitchPreference android:title="@string/morphe_feed_watch_later_button_title" android:key="morphe_feed_watch_later_button" android:summary="@string/morphe_feed_watch_later_button_summary" />

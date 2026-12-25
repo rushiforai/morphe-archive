@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.misc.smali.descriptor
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 
 // Residuos de telemetria/ads que o network_security_config nao para de discar
 // (gate de trafego 2026-12-12, modo Pcapdroid: PASS do classificador, mas dois

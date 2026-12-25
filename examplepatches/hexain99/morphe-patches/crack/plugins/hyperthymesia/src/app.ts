@@ -19,6 +19,7 @@ import type { Learner } from './learn/learner.ts';
 import { createRanker } from './learn/relevance.ts';
 import type { ChatNotice } from './platform/crack.ts';
 import type { HistoryReader } from './platform/history.ts';
+import type { MessageLists } from './platform/messages.ts';
 import type { StoryWiki, WikiReader } from '../../lib/story-wiki.ts';
 import { createRoomChoices, everyRoomChoices } from './room/choice.ts';
 import type { RoomChoices } from './room/choice.ts';
@@ -32,11 +33,13 @@ import { createLearning } from './room/learning.ts';
 import type { Learning } from './room/learning.ts';
 import { createSessions } from './room/session.ts';
 import type { ChatReader, Sessions } from './room/session.ts';
+import { createTimeline } from './room/timeline.ts';
+import type { Timeline } from './room/timeline.ts';
 import { createDeliveryLog } from './store/delivery.ts';
 import type { DeliveryLog } from './store/delivery.ts';
 import { exportMemories, importMemories, readMemoryFile, writeMemoryFile } from './store/backup.ts';
 import type { FileBinary, MemoryFile } from './store/backup.ts';
-import { readChangelog } from './store/changelog.ts';
+import { readChangelog, readUnlearned } from './store/changelog.ts';
 import type { Changelog } from './store/changelog.ts';
 import { createFacts } from './store/facts.ts';
 import type { Amendment, Cited, PlayerCause } from './store/facts.ts';
@@ -129,7 +132,8 @@ export interface App {
   cited(chatId: string, revisions: ReadonlyArray<number>): Promise<Map<number, Cited>>;
   /**
    * Adds the player's changes to what the room learned, as one step of its chain: a rewind to an
-   * earlier checkpoint takes them back with what was learned after it.
+   * earlier checkpoint takes them back with what was learned after it. Rejects with a changed memory
+   * (`isChangedMemory`), storing nothing, when an entry is no longer what the change was made from.
    */
   amend(chatId: string, changes: ReadonlyArray<Amendment>, cause: PlayerCause): Promise<void>;
   /**
@@ -146,8 +150,10 @@ export interface App {
   storedChats(): Promise<Array<StoredChat>>;
   /** What the chats are called. */
   names: ChatNames;
-  /** The newest `limit` steps of the room's change history, from its chain. */
-  changelog(chatId: string, limit: number): Promise<Changelog>;
+  /** The newest `limit` steps of the room's change history, from its chain, or with `only` just the step of that checkpoint. */
+  changelog(chatId: string, limit: number, only?: number): Promise<Changelog>;
+  /** The steps of that history but the learning runs, by the message of the chat each belongs after. */
+  timeline: Timeline;
   /**
    * What a send in the chat waits for before it goes out: the recall still pending for its draft,
    * for at most SEND_WAIT_MS. Null in a chat whose messages carry no reminders.
@@ -241,6 +247,8 @@ export interface Platform {
   agent?: Agent;
   /** Crack's stored history of a chat. Without it nothing is learned from a chat. */
   history?: HistoryReader;
+  /** The messages the chats' screens have loaded. Without them no change to the memories shows in a chat. */
+  lists?: MessageLists;
   /** The wikis of stories. Without it no rules are imported from one. */
   wiki?: WikiReader;
   /** Android's notification of the chats learning or being indexed, which keeps the app running while they are. Without it none shows. */
@@ -290,6 +298,18 @@ export function createApp(
   const uses = (chatId: string) => choices.uses(chatId) === true;
   const graph = createGraph(db, orm);
   const facts = createFacts(db, orm);
+  const changelogDeps = {
+    graph,
+    same: (pairs: ReadonlyArray<readonly [number, number]>) => facts.same(pairs),
+  };
+  const timeline = createTimeline({
+    lists: platform.lists ?? { data: () => undefined, onChange: () => () => {} },
+    async read(chatId, since, known) {
+      await ready;
+      return uses(chatId) ? readUnlearned(changelogDeps, chatId, since, known) : [];
+    },
+    warn,
+  });
 
   async function view(chatId: string): Promise<RoomView> {
     await ready;
@@ -468,6 +488,7 @@ export function createApp(
       semantic?.index(chatId, held.entries);
     }
     composer.refresh(chatId);
+    timeline.changed(chatId);
   });
   const unwatchSemantic = semantic?.onIndexed((chatId) => composer.refresh(chatId));
   const unwatchLearning = learning.onChange((chatId) => {
@@ -498,6 +519,7 @@ export function createApp(
   });
   // A room that stopped using the plugin keeps its graph and loses what its composer held.
   const unwatchChoices = choices.onChange((chatId) => {
+    timeline.changed(chatId);
     if (chatId === null || uses(chatId)) {
       return;
     }
@@ -653,18 +675,11 @@ export function createApp(
       return listed;
     },
     names,
-    async changelog(chatId, limit) {
+    async changelog(chatId, limit, only) {
       await ready;
-      return readChangelog(
-        {
-          graph,
-          attached: (revisions, head) => facts.attached(revisions, head),
-          same: (pairs) => facts.same(pairs),
-        },
-        chatId,
-        limit,
-      );
+      return readChangelog(changelogDeps, chatId, limit, only);
     },
+    timeline,
     recalling: (chatId) => (reminds(chatId) ? composer.recalled(chatId) : null),
     choosing: (chatId, text) => (reminds(chatId) ? composer.choose(chatId, text) : null),
     pin,
@@ -730,6 +745,7 @@ export function createApp(
       unwatchDecider();
       unwatchPrompts();
       unwatchChoices();
+      timeline.stop();
     },
   };
 }

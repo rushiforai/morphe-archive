@@ -18,6 +18,8 @@
  */
 package me.toidicakhia.extension.locket.privacy;
 
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.toast;
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.dp;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Application;
@@ -970,21 +972,12 @@ public final class LocketGhostMode {
         }
     }
 
-    private static void toast(Context ctx, String msg) {
-        try {
-            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException ignored) {
-        }
-    }
 
     private static float density(Context ctx) {
         float d = ctx.getResources().getDisplayMetrics().density;
         return d > 0f ? d : 1f;
     }
 
-    private static int dp(float d, float v) {
-        return Math.round(v * d);
-    }
 
     private static boolean isAlive(Activity a) {
         return a != null && !a.isFinishing() && !a.isDestroyed();

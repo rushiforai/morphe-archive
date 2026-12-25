@@ -1,0 +1,17 @@
+{
+  "patch": "Locket Widget Image Styling",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "note": "Legacy requirements #6 and #28 and a single Android RemoteViews bitmap assignment located in the known 688 APK by signature and two strings. The historic implementation was not consulted for the new source."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Android BitmapShader, Canvas and the existing project activation controls. Host-supplied bitmap stays unchanged. Code checkpoint 8034f39058f1389004bcd2c439d676bfb68698a2",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

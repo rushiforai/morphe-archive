@@ -8,22 +8,22 @@
 // Character chats are left alone.
 //
 // In Crack:
-//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8135) is the react-query hook behind a
+//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8131) is the react-query hook behind a
 //     story chat's message list. Its data is the loaded messages, flattened from pages of 10. A Plot
 //     event's direction message (kind "eventDirection") has the story's role, "assistant", like a
 //     reply, and its entry message has kind "eventEntry".
-//   - getChatMessageList (module 4653) fetches one page of /v3/chats/<chatId>/messages:
+//   - getChatMessageList (module 4986) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
-//   - Footer (module 8181) is the bottom row of every message, in both the novel and bubble layouts.
-//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7170's
+//   - Footer (module 8177) is the bottom row of every message, in both the novel and bubble layouts.
+//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7167's
 //     default export, KeyboardAvoidingView, also has a Footer: a layout slot, not a message's.
 //   - While a direction message follows the latest reply, or the player is offered to enter an event,
 //     the reply's own Footer is deferred (isFooterDeferred): it draws the continue button at most.
-//     EpisodeChatMessageFooter (module 8146) then draws a second Footer for the same reply apart
+//     EpisodeChatMessageFooter (module 8142) then draws a second Footer for the same reply apart
 //     from it, below the direction message or the offer, in a message context of its own with
 //     isMostRecentMessage and either isFollowedByDirection or hostsEntryChoice set. A direction
-//     message's own row (PlotDirectionMessage, module 8147) has no Footer.
-//   - useEpisodeChatMessageState (module 8148) gives the message being drawn, as `message`, and those
+//     message's own row (PlotDirectionMessage, module 8143) has no Footer.
+//   - useEpisodeChatMessageState (module 8144) gives the message being drawn, as `message`, and those
 //     flags.
 //
 // A chat opens on its newest messages, and the API gives no turn count, so the plugin reads the whole
@@ -41,14 +41,16 @@
 //
 // A switch in a story chat's settings screen turns the label off for that chat, which also stops the
 // requests for it.
+import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { defines } from '../../lib/modules.ts';
 import { Fragment, h, useSyncExternalStore } from '../../lib/react.ts';
-import type { Component, Node } from '../../lib/react.ts';
+import type { Node } from '../../lib/react.ts';
 import { registerChatSettingRow, STORY_ADVANCED_SETTINGS_TITLE } from '../../lib/chat-screen.ts';
-import { crackIcon } from '../../lib/crack.ts';
+import { crackIcon, findDesignSystem } from '../../lib/crack.ts';
 import { createCrackChat, nativeCrackRequest } from '../../lib/crack-chat.ts';
 import { openDatabase } from '../../lib/database.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
+import { createSettingsStore } from '../../lib/settings.ts';
 import { cursorTrail, errorMessage, formatCount, isFunction, isRecord } from '../../lib/util.ts';
 import { costFinder, pricedReplies, startedAt, usageHistory } from './costs.ts';
 import { migrations } from './migrations.ts';
@@ -58,17 +60,7 @@ import { eq } from 'drizzle-orm/sql';
 const TITLE = '답변 정보';
 const SWITCH = '이 채팅에서 답변 정보 보기';
 
-/** Crack's InformationCircleStroke icon. */
-const SwitchIcon = crackIcon([
-  '0 0 24 24',
-  [
-    ['M11.21 6.51v2h1.6v-2zM14.01 17.1H10.3v-1.6h1.07v-4.02h-.7v-1.6h2.3v5.62h1.04z'],
-    [
-      'M12.01 1.99c-5.534 0-10.02 4.486-10.02 10.02s4.486 10.02 10.02 10.02 10.02-4.486 10.02-10.02S17.544 1.99 12.01 1.99M3.59 12.01a8.42 8.42 0 1 1 16.84 0 8.42 8.42 0 0 1-16.84 0',
-      true,
-    ],
-  ],
-]);
+const SwitchIcon = crackIcon('informationCircleStroke');
 
 /** A message of a chat, as far as numbering reads it. */
 interface Message {
@@ -98,7 +90,7 @@ type GetChatMessageList = (params: {
 }) => Promise<MessagePage | null | undefined>;
 
 /** Crack's hook for a story chat's messages. */
-type UseMessageList = (chatId?: string) => { data?: Array<Message | null> } | null | undefined;
+type UseMessageList = (chatId?: string) => UseInfiniteQueryResult<Array<Message | null>>;
 
 /** Crack's hook for the message being drawn. */
 type UseMessageState = () => {
@@ -133,18 +125,6 @@ interface ChatState {
   lookups: Map<string, number>;
   pricing: boolean;
   pricingFailedAt: number;
-}
-
-/** Crack's design system, as far as the label uses it. */
-interface DesignSystem {
-  View: Component<{ ph: number; pt: number; children?: Node }>;
-  Typo: Component<{
-    size: 'xs';
-    weight: 'medium';
-    leading: 'none';
-    fontColor: 'lineGray2';
-    children?: Node;
-  }>;
 }
 
 function isReply(message: Message | null | undefined): message is Reply {
@@ -185,12 +165,10 @@ function labelText(message: Reply, turn: number | undefined, cost: number | unde
     .join(' · ');
 }
 
-/** The chats a stored settings document turns the label off in. */
-function readOff(text: string | null): Array<string> {
-  const settings: unknown = text === null ? null : JSON.parse(text);
-  return isRecord(settings) && Array.isArray(settings.off)
-    ? settings.off.filter((id): id is string => typeof id === 'string')
-    : [];
+/** The chats the stored settings turn the label off in. */
+function readOff(stored: unknown): { off: ReadonlyArray<string> } {
+  const off = isRecord(stored) && Array.isArray(stored.off) ? stored.off : [];
+  return { off: off.filter((id): id is string => typeof id === 'string') };
 }
 
 /** The costs a chat's stored document holds, by reply ID. */
@@ -205,7 +183,7 @@ palace.plugin({
   name: 'Reply details',
 
   init({ onCleanup, db, logger }) {
-    const { getModules, withProps } = palace.modules;
+    const { getModules } = palace.modules;
     const { after, instead } = palace.patcher;
 
     const PAGE_SIZE = 20;
@@ -247,43 +225,25 @@ palace.plugin({
     let getChatMessageList: GetChatMessageList | undefined;
     const chats = new Map<string, ChatState>();
 
-    const documents = pluginDocuments(db, migrations);
+    const settings = createSettingsStore({
+      documents: pluginDocuments(db, migrations),
+      parse: readOff,
+      report: (message) => logger.error(message),
+    });
     const { orm, ready } = openDatabase(db, migrations);
-    // The chats the label is turned off in. Undefined until they are read, when no chat shows it.
-    let off: Set<string> | undefined;
-    let writing: Promise<unknown> = Promise.resolve();
-    const isOn = (chatId: string) => off !== undefined && !off.has(chatId);
-    void documents
-      .read('settings')
-      .then(readOff)
-      .catch((error: unknown) => {
-        logger.error(`Cannot read the settings: ${errorMessage(error)}`);
-        return [];
-      })
-      .then((chatIds) => {
-        off = new Set(chatIds);
-        chats.forEach((chat, chatId) => follow(chatId, chat));
-        notify();
-      });
-
-    function toggle(chatId: string) {
-      if (!off) {
-        return;
-      }
-      if (!off.delete(chatId)) {
-        off.add(chatId);
-      }
-      const chat = chats.get(chatId);
-      if (chat) {
-        follow(chatId, chat);
-      }
+    const isSwitchedOn = (chatId: string) => !settings.get().off.includes(chatId);
+    // No chat shows the label until the settings are read, since it may be off in that chat.
+    const isOn = (chatId: string) => settings.isLoaded() && isSwitchedOn(chatId);
+    settings.subscribe(() => {
+      chats.forEach((chat, chatId) => follow(chatId, chat));
       notify();
-      const text = JSON.stringify({ off: [...off] });
-      writing = writing
-        .then(() => documents.write('settings', text))
-        .catch((error: unknown) =>
-          logger.error(`Cannot save the settings: ${errorMessage(error)}`),
-        );
+    });
+
+    function switchOn(chatId: string, on: boolean) {
+      settings.change(({ off }) => {
+        const others = off.filter((id) => id !== chatId);
+        return { off: on ? others : [...others, chatId] };
+      });
     }
 
     onCleanup(
@@ -293,8 +253,8 @@ palace.plugin({
         shows: (chat) => chat.kind === 'episode',
         title: SWITCH,
         icon: SwitchIcon,
-        value: (chat) => isOn(chat.chatId),
-        onPress: (chat) => toggle(chat.chatId),
+        value: (chat) => isSwitchedOn(chat.chatId),
+        onPress: (chat) => switchOn(chat.chatId, !isSwitchedOn(chat.chatId)),
       }),
     );
 
@@ -565,7 +525,7 @@ palace.plugin({
           onCleanup(
             after(exports, 'useGetEpisodeChatMessageList', (result, args) => {
               const chatId = args[0];
-              const data = result?.data;
+              const { data } = result;
               if (typeof chatId !== 'string' || !chatId || !Array.isArray(data)) {
                 return;
               }
@@ -575,19 +535,6 @@ palace.plugin({
             }),
           );
           logger.log(`Counting story chat turns in module ${id}`);
-        },
-        { max: 1 },
-      ),
-    );
-
-    // Crack's design system, which draws the label so it follows the app's theme. Crack's chat screens
-    // draw with it, so it has loaded before a reply renders.
-    let designSystem: DesignSystem | undefined;
-    onCleanup(
-      getModules(
-        withProps<DesignSystem>('NavigationHeader', 'Typo', 'Button', 'showDialog'),
-        (exports) => {
-          designSystem = exports;
         },
         { max: 1 },
       ),
@@ -620,6 +567,7 @@ palace.plugin({
     // Inside the footer's 16-point side padding, lines up with the story text's 20. The text is styled
     // like the reroll counter in the footer (RerollStatus), one size smaller.
     function ReplyLabel({ text }: { text: string }) {
+      const designSystem = findDesignSystem();
       if (!designSystem) {
         return null;
       }
@@ -638,7 +586,7 @@ palace.plugin({
     // Crack draws apart from its reply gets none: the reply's own, deferred footer has it. Wraps the
     // footer component itself, so its hooks and these run as one component. Only a module's own export
     // matches: finders also try default exports, and compound components such as KeyboardAvoidingView
-    // (module 7170), the default export there, carry a Footer slot that draws outside any message.
+    // (module 7167), the default export there, carry a Footer slot that draws outside any message.
     const definesFooter = defines<{ Footer: (...args: Array<unknown>) => Node }>({
       Footer: isFunction,
     });

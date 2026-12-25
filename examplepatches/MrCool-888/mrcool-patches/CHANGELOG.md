@@ -1,3 +1,15 @@
+## [1.12.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.11.0...v1.12.0) (2026-12-24)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 033 ([10da929](https://github.com/MrCool-888/mrcool-patches/commit/10da92973dc12cd43d02fc5025ad7fcf5ff2bd85))
+
+## [1.12.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 033 ([10da929](https://github.com/MrCool-888/mrcool-patches/commit/10da92973dc12cd43d02fc5025ad7fcf5ff2bd85))
+
 ## [1.11.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0...v1.11.0) (2026-12-23)
 
 ### ✨ New Features

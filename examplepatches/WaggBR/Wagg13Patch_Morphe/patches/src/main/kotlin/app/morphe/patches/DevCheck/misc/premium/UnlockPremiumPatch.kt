@@ -17,8 +17,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.devcheck.DEVCHECK_COMPATIBILITY
 import app.morphe.patches.devcheck.misc.pairip.restoreVirtualizedMethodsPatch
 import app.morphe.patches.shared.misc.smali.allocateRegisters
-import app.morphe.util.getReference
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.security.MessageDigest

@@ -43,6 +43,6 @@ val noGoogleAssistantPatch = bytecodePatch(
             "CONFIG_VALUE_GOOGLE_ASSISTANT_OPT_IN_FLOW_ENABLED",
             "CONFIG_VALUE_GOOGLE_ASSISTANT_MIC_ON_MAP",
         )
-        println("noGoogleAssistantPatch: 3 Google Assistant keys recorded (starts off in Forsigh Patches)")
+        patchLog("noGoogleAssistantPatch: 3 Google Assistant keys recorded (starts off in Forsigh Patches)")
     }
 }

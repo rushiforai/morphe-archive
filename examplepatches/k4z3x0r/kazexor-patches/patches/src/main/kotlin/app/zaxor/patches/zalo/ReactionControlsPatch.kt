@@ -6,7 +6,6 @@ package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -15,6 +14,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -135,7 +135,6 @@ internal val reactionControlsPatch = patch {
         bakeStringStub(REACTION_CONTROLS, "bakedPickerSourceField", pickerSourceField)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerSendMethod", sendMethod.name)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerDismissMethod", dismissMethod)
-        bakeStringStub(REACTION_CONTROLS, "bakedListenerExpandMethod", expandMethod)
 
         // Hook ReactionPickerContainerView's hit-test method so tapping the "+ Emoji bất kỳ" button
         // below the reaction bubble is NOT treated as an outside tap that immediately dismisses the picker.
@@ -249,39 +248,48 @@ internal val reactionControlsPatch = patch {
             registeredHooks.add(expandGateMethod)
         }
 
-        // Redirect native '+' expand-reaction listener calls inside ReactionPickerView through
-        // ReactionControls.onNativeExpandListenerCall(listener, source) with zero extra registers
-        // so tapping '+' opens Aurora's free arbitrary emoji picker instead of hitting Zalo's
-        // server-side zStyle paywall/no-op gate.
-        if (expandMethod.isNotEmpty()) {
-            for (m in pickerMutableCls.methods) {
-                val insns = m.implementation?.instructions?.toList() ?: continue
-                var patched = false
-                for (idx in insns.indices) {
-                    val ins = insns[idx]
-                    if (ins.opcode != Opcode.INVOKE_INTERFACE && ins.opcode != Opcode.INVOKE_INTERFACE_RANGE &&
-                        ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE
-                    ) continue
-                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                    if (ref.definingClass != listenerType || ref.name != expandMethod ||
-                        ref.returnType != "V" || ref.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;")
-                    ) continue
-                    val call = when (ins) {
-                        is FiveRegisterInstruction -> "invoke-static {v${ins.registerC}, v${ins.registerD}}"
-                        is RegisterRangeInstruction -> "invoke-static/range {v${ins.startRegister} .. v${ins.startRegister + 1}}"
-                        else -> continue
-                    }
-                    m.replaceInstruction(
-                        idx,
-                        "$call, $REACTION_CONTROLS->onNativeExpandListenerCall(Ljava/lang/Object;Ljava/lang/String;)V",
-                    )
-                    patched = true
-                }
-                if (patched && m !in registeredHooks) {
-                    registeredHooks.add(m)
-                }
-            }
+        // #399: intercept before the listener dismisses the very view that owns our dialog.
+        // Leave both native calls intact when the extension declines the tap.
+        val touch = pickerMutableCls.methods.single {
+            it.name == "onTouchEvent" && it.returnType == "Z" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;")
         }
+        val body = checkNotNull(touch.implementation)
+        val code = body.instructions.toList()
+        fun receiver(index: Int): Int? = when (val ins = code[index]) {
+            is FiveRegisterInstruction -> ins.registerC
+            is RegisterRangeInstruction -> ins.startRegister
+            else -> null
+        }
+        val dismissIndex = (1 until code.lastIndex).single { i ->
+            val close = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@single false
+            val open = (code[i + 1] as? ReferenceInstruction)?.reference as? MethodReference ?: return@single false
+            close.definingClass == listenerType && close.name == dismissMethod && close.parameterTypes.isEmpty() &&
+                close.returnType == "V" && open.definingClass == listenerType && open.name == expandMethod &&
+                open.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && open.returnType == "V" &&
+                receiver(i) != null && receiver(i) == receiver(i + 1) && code[i - 1].opcode == Opcode.IF_NEZ
+        }
+        // The preceding if-nez guarantees zero on fallthrough. A false result restores that exact value.
+        val result = (code[dismissIndex - 1] as OneRegisterInstruction).registerA
+        val read = code[dismissIndex - 2]
+        check(read.opcode == Opcode.IGET_BOOLEAN)
+        val flag = read as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+        val owner = flag.registerB
+        check(flag.registerA == result && owner == body.registerCount - 2)
+        check(((read as ReferenceInstruction).reference as FieldReference).definingClass == ZALO_REACTION_PICKER_VIEW)
+        val listener = checkNotNull(receiver(dismissIndex))
+        check(owner in 0..15 && listener in 0..15 && result != owner && result != listener)
+        touch.addInstructionsWithLabels(
+            dismissIndex,
+            """
+                invoke-static {v$owner, v$listener}, $REACTION_CONTROLS->tryOpenNativeEmoji(Landroid/view/ViewGroup;Ljava/lang/Object;)Z
+                move-result v$result
+                if-eqz v$result, :zaxor_native_reaction_pair
+                return v$result
+            """.trimIndent(),
+            ExternalLabel("zaxor_native_reaction_pair", code[dismissIndex]),
+        )
+        registeredHooks.add(touch)
 
         registerHooks(PatchId.REACTION_CONTROLS, *registeredHooks.toTypedArray())
         attachZaxorSettings("attachReactionControls")

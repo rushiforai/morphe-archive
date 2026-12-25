@@ -74,7 +74,7 @@ class TextStyleTest {
     private fun Element.children(tag: String) = (0 until childNodes.length)
         .mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == tag }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(TEXT_STYLE).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(TEXT_STYLE).map { it.hookId() }.toSet()
 
     @Test fun theMenuEntriesStartDisabledAndOpenTheStyleScreen() {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
@@ -122,7 +122,7 @@ class TextStyleTest {
             assertEquals(1, profile.hooks.getValue(TEXT_STYLE).size)
             assertTrue(profile.hooks.getValue(TEXT_STYLE).single().endsWith(";->onSelectionChanged(II)V"))
         }
-        validateControls(mirroredControls(textFieldFixture()), setOf(TEXT_STYLE))
+        validateControls(findControls(textFieldFixture()), setOf(TEXT_STYLE))
     }
 
     @Tag("native") @Test fun nothingUnlessThereIsExactlyOneOfEach() {
@@ -142,7 +142,7 @@ class TextStyleTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TEXT_STYLE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TEXT_STYLE)) }
         }
     }
 
@@ -165,7 +165,7 @@ class TextStyleTest {
 
     @Test fun familyBsOnTextChangedNamesTheRemeasureThroughTheSpecsStaticHelper() {
         assertEquals(setOf(SYNTHETIC_TEXT_FIELD_SELECTION), found(outlinedFixture()))
-        validateControls(mirroredControls(outlinedFixture()), setOf(TEXT_STYLE))
+        validateControls(findControls(outlinedFixture()), setOf(TEXT_STYLE))
         val second = fixtureClass("LX/Zq2;", listOf(fixtureMethod("LX/Zq2;->onTextChanged(Ljava/lang/CharSequence;III)V",
             "const/4 v0, 0x0\ninvoke-static {v0}, LX/5R9;->A08(LX/1Vm;)V\nreturn-void", registers = 6)), superclass = EDIT_TEXT)
         for ((case, classes) in mapOf(
@@ -173,7 +173,7 @@ class TextStyleTest {
             "two EditTexts call it" to outlinedFixture(extra = listOf(second)),
         )) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TEXT_STYLE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TEXT_STYLE)) }
         }
     }
 

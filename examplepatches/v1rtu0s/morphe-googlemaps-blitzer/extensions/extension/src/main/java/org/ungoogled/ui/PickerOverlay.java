@@ -304,7 +304,7 @@ public final class PickerOverlay extends View implements Runnable {
         measure = null;
         total = sum;
         injected = injectedObj;
-        if (!complete) Toast.makeText(getContext(), "Some parts could not be sized", Toast.LENGTH_SHORT).show();
+        if (!complete) Toast.makeText(getContext(), I18n.tr("Some parts could not be sized", "Einige Bereiche konnten nicht berechnet werden"), Toast.LENGTH_SHORT).show();
         invalidate();
     }
 
@@ -528,7 +528,7 @@ public final class PickerOverlay extends View implements Runnable {
                 if (pill.contains(e.getX(), e.getY())) {
                     level = level >= 2 ? 0 : level + 1;
                     recount();
-                    Toast.makeText(getContext(), cols + " x " + rows + " maps", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), cols + " x " + rows + I18n.tr(" maps", " Karten"), Toast.LENGTH_SHORT).show();
                     scheduleRecompute(0L);
                     invalidate();
                     return true;

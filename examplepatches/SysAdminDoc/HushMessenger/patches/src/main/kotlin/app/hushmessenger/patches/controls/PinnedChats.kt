@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -32,9 +33,12 @@ internal const val PIN_ASK = "pin_ask"
 internal const val PIN_DROP = "pin_drop"
 internal const val PIN_FULL = "pin_full"
 internal const val PIN_LIST = "pin_list"
+/** The chat list's time, which the hook only reads: its summary field goes into the pinned chat route (#422). */
+internal const val PIN_TIME = "pin_time"
 
 internal const val PIN_MENU_ITEM = "Lcom/facebook/messaging/threadlist/threaditemmenu/plugins/core/pinmenuitem/PinMenuItemImplementation;"
 internal const val UNPIN_MENU_ITEM = "Lcom/facebook/messaging/threadlist/threaditemmenu/plugins/core/unpinmenuitem/UnpinMenuItemImplementation;"
+internal const val THREAD_TIMESTAMP = "Lcom/facebook/messaging/threadlist/plugins/messengerui/threadtimestamp/MessengerThreadListTimestamp;"
 internal const val LOCAL_PINS = "Lapp/hushmessenger/extension/LocalPins;"
 internal const val PIN_ROW_CALL = "$LOCAL_PINS->pinRow(ZLjava/lang/Object;)Z"
 internal const val UNPIN_ROW_CALL = "$LOCAL_PINS->unpinRow(ZLjava/lang/Object;)Z"
@@ -137,6 +141,7 @@ internal fun findPinnedChats(classes: Iterable<ClassDef>): Map<String, List<Meth
         PIN_DROP to listOfNotNull(classOf(owner)?.methods?.filter { it.isPinDrop() }?.singleOrNull()),
         PIN_FULL to listOfNotNull(classOf(result)?.methods?.filter { method -> method.pinFullSite()?.let { it.owner == owner } == true }?.singleOrNull()),
         PIN_ROWS to if (null in rows) emptyList() else rows.filterNotNull(),
+        PIN_TIME to listOfNotNull(classOf(THREAD_TIMESTAMP)?.methods?.filter { it.pinTimeField() != null }?.singleOrNull()),
     )
 }
 
@@ -351,16 +356,63 @@ internal fun MutableMethod.injectPinList() {
     addInstructions(trace + 1, "invoke-static/range {p0 .. p0}, $PIN_ARRANGE_CALL")
 }
 
-/** What the extension reads and writes by reflection: "key|flag|otherFlag|list|subscribe|listed". */
-internal data class PinnedChatRoute(val key: String, val flag: String, val otherFlag: String, val list: String, val refresh: InboxRefreshRoute) {
-    override fun toString() = "$key|$flag|$otherFlag|$list|$refresh"
+private val WIDE_ZEROS = setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16)
+
+/**
+ * The summary's last activity, the time the chat list shows beside a chat: the one long the chat list's timestamp reads
+ * off its summary parameter. It shows nothing unless that long is above zero, and otherwise hands the pair to a static
+ * (Object, J) String formatter, so zero or less means Messenger has no time for the chat.
+ */
+internal fun Method.pinTimeField(): String? {
+    val impl = implementation ?: return null
+    if (definingClass != THREAD_TIMESTAMP || isStatic() || returnType != "Ljava/lang/String;" ||
+        parameterTypes.map { it.toString() } != listOf(THREAD_SUMMARY)) return null
+    val code = impl.instructions.toList()
+    val at = code.indices.filter { i ->
+        code[i].opcode == Opcode.IGET_WIDE && ((code[i] as ReferenceInstruction).reference as FieldReference).definingClass == THREAD_SUMMARY
+    }.singleOrNull() ?: return null
+    val field = (code[at] as ReferenceInstruction).reference as FieldReference
+    val read = code[at] as TwoRegisterInstruction
+    val summary = impl.registerCount - 1
+    if (field.type != "J" || read.registerB != summary || code.take(at).any { it.writesRegister(summary) }) return null
+    val time = read.registerA
+    val zero = code.getOrNull(at + 1) as? WideLiteralInstruction
+    val compare = code.getOrNull(at + 2) as? ThreeRegisterInstruction
+    val branch = code.getOrNull(at + 3) as? OneRegisterInstruction
+    if (zero == null || code[at + 1].opcode !in WIDE_ZEROS || zero.wideLiteral != 0L || compare == null || code[at + 2].opcode != Opcode.CMP_LONG ||
+        compare.registerB != time || compare.registerC != (zero as OneRegisterInstruction).registerA || branch == null ||
+        code[at + 3].opcode != Opcode.IF_LEZ || branch.registerA != compare.registerA) return null
+    val shown = code.drop(at + 4).any { i ->
+        val call = (i as? ReferenceInstruction)?.reference as? MethodReference
+        i.opcode == Opcode.INVOKE_STATIC && call != null && call.returnType == "Ljava/lang/String;" &&
+            call.parameterTypes.map { it.toString() }.let { it.size == 2 && it[1] == "J" } &&
+            (i as FiveRegisterInstruction).registerCount == 3 && i.registerD == time && i.registerE == time + 1
+    }
+    return if (shown) field.toString() else null
+}
+
+/** What the extension reads and writes by reflection: "key|flag|otherFlag|list|subscribe|listed|time". */
+internal data class PinnedChatRoute(val key: String, val flag: String, val otherFlag: String, val list: String, val refresh: InboxRefreshRoute,
+    val time: String) {
+    override fun toString() = "$key|$flag|$otherFlag|$list|$refresh|$time"
 }
 
 /** Proved on the stock classes before any edit. */
-internal fun resolvePinnedChatRoute(row: Method, items: Method, classOf: (String) -> ClassDef?): PinnedChatRoute {
+internal fun resolvePinnedChatRoute(row: Method, items: Method, time: Method, classOf: (String) -> ClassDef?): PinnedChatRoute {
     val fields = row.pinFields(classOf) ?: pinRouteChanged()
     val list = items.pinListField() ?: pinRouteChanged()
-    return PinnedChatRoute(fields.key ?: pinRouteChanged(), fields.flag, fields.otherFlag, list, resolveInboxRefresh(items, classOf))
+    val activity = time.pinTimeField() ?: pinRouteChanged()
+    return PinnedChatRoute(fields.key ?: pinRouteChanged(), fields.flag, fields.otherFlag, list, resolveInboxRefresh(items, classOf), activity)
+}
+
+/**
+ * Pin more chats' route from what discovery found, with the stub it goes into, both proved before any edit. Outside
+ * controlPatch's execute, which is already past the size FinderMethodSizeTest allows.
+ */
+internal fun provePinnedChatRoute(found: Map<String, List<Method>>): Pair<PinnedChatRoute, MutableMethod> {
+    val row = found.getValue(PIN_ROWS).first { it.definingClass == PIN_MENU_ITEM }
+    return resolvePinnedChatRoute(row, found.getValue(PIN_LIST).single(), found.getValue(PIN_TIME).single()) { classDefByOrNull(it) } to
+        pinnedChatStub()
 }
 
 /** Checks the extension's half before any edit and returns the stub the route goes into. */

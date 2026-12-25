@@ -110,6 +110,24 @@ public class MarkReadButtonTest {
         assertFalse(Settings.hookErrors.containsKey("hide_read_receipts"));
     }
 
+    /** #365: Stay unseen when I react keeps the held Seen through a reaction from either sender, for the button. */
+    @Test public void stayUnseenWhenIReactKeepsTheHeldSeen() {
+        on(true, false);
+        Settings.preferences.edit().putBoolean(Settings.KEEP_SEEN_REACT, true).commit();
+        com.facebook.messaging.model.threadkey.ThreadKey chat = new com.facebook.messaging.model.threadkey.ThreadKey(null, 1);
+        SeenHandler.open(session, new SeenHandler(chat), "message-1");
+        Settings.reactionSent(chat);
+        Settings.reactionSentBy(new ReactionSender(new ThreadHolder(chat)));
+        ShadowLooper.idleMainLooper();
+        assertTrue(SeenHandler.sent.isEmpty());
+        assertFalse(MarkReadButton.held.isEmpty());
+        // Off again, the next reaction lets it out.
+        Settings.preferences.edit().putBoolean(Settings.KEEP_SEEN_REACT, false).commit();
+        Settings.reactionSent(chat);
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("message-1"), SeenHandler.sent);
+    }
+
     /**
      * #287: most reactions leave through the Mailbox SDK, past the mutation sender reactionSent sits in. The chat's
      * reaction bar sender keeps the chat in a holder of its own, as 588's 6FY keeps 5tN, and that chat's Seen goes out.
@@ -174,6 +192,23 @@ public class MarkReadButtonTest {
         assertTrue(MarkReadButton.clicked(MarkReadButton.tag(session, new ThreadKey("another-chat")), null));
         assertTrue(SeenHandler.sent.isEmpty());
         assertEquals("Nothing new to mark as read", lastToast());
+    }
+
+    @Test public void theButtonIsBuiltOnlyInChatsHideReadReceiptsKeepsUnseen() {
+        // Both top bars' generated button() asks tag() first and builds nothing for null. The older bar's add() gets
+        // only the plugin socket, so this is where Chats to keep unseen reaches its button too (#365).
+        on(true, true);
+        ThreadKey picked = new ThreadKey("picked");
+        Settings.preferences.edit().putString(ReadReceiptChats.SCOPE, ReadReceiptChats.ONLY)
+            .putBoolean(ReadReceiptChats.CHAT_PREFIX + picked, true).commit();
+        assertNotNull(MarkReadButton.tag(session, picked));
+        assertNull(MarkReadButton.tag(session, thread));
+        Settings.preferences.edit().putString(ReadReceiptChats.SCOPE, ReadReceiptChats.EXCEPT).commit();
+        assertNull(MarkReadButton.tag(session, picked));
+        assertNotNull(MarkReadButton.tag(session, thread));
+        Settings.preferences.edit().putString(ReadReceiptChats.SCOPE, ReadReceiptChats.ALL).commit();
+        assertNotNull(MarkReadButton.tag(session, picked));
+        assertNotNull(MarkReadButton.tag(session, thread));
     }
 
     @Test public void messengersOwnButtonsGoOnAsBefore() {
@@ -427,5 +462,8 @@ public class MarkReadButtonTest {
         }
 
         @Override public int hashCode() { return id.hashCode(); }
+
+        /** The chat's key as Hide read receipts' per-chat switches spell it, like Messenger's own ThreadKey. */
+        @Override public String toString() { return id; }
     }
 }

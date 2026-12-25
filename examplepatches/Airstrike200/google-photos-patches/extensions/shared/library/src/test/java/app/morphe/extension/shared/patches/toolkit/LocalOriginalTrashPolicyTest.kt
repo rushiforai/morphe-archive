@@ -50,4 +50,19 @@ class LocalOriginalTrashPolicyTest {
     fun theSettingIsCheckedFirst() {
         assertEquals(Decision.OFF, decide(enabled = false, location = null, copyOnDevice = false))
     }
+
+    @Test
+    fun aTrashedFileIsFoundUnderTheNameAndroidGivesIt() {
+        val at = "/storage/emulated/0/Pictures/Test 2/IMG_1.heic"
+        val folder = "/storage/emulated/0/Pictures/Test 2"
+        assertEquals("$folder/.trashed-%-IMG_1.heic", LocalOriginalTrashPolicy.trashedPattern(at))
+        val takes = { path: String -> LocalOriginalTrashPolicy.isTrashedNameOf(at, path) }
+        assertEquals(true, takes("$folder/.trashed-1800532903-IMG_1.heic"))
+        // Another file, another folder, a copy of the file, and the file itself.
+        assertEquals(false, takes("$folder/.trashed-1800532903-IMGx1.heic"))
+        assertEquals(false, takes("$folder/.trashed-1800532903-old-IMG_1.heic"))
+        assertEquals(false, takes("/storage/emulated/0/DCIM/.trashed-1800532903-IMG_1.heic"))
+        assertEquals(false, takes("$folder/.trashed-1800532903-IMG_1_ab12.heic"))
+        assertEquals(false, takes(at))
+    }
 }

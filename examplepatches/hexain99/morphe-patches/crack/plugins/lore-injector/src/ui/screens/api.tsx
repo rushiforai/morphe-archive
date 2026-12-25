@@ -14,6 +14,7 @@ import {
   embeddingChoice,
   generationFallbackModel,
   providerOf,
+  usesGeminiModels,
 } from '../../providers/generate.ts';
 import type { ModelSetting } from '../../providers/generate.ts';
 import {
@@ -125,16 +126,10 @@ function apiSections(
   const apiType = config.autoExtApiType || 'key';
   const provider = providerOf(apiType);
   const openAI = apiType === 'openai';
+  const deepSeek = apiType === 'deepseek';
   /** OpenAI, Codex, and OpenRouter take a reasoning effort, Claude its effort, and Antigravity its thinking tier in the same setting. */
   const antigravity = apiType === 'antigravity';
-  const openAIReasoning =
-    openAI ||
-    apiType === 'openai-api' ||
-    apiType === 'openrouter' ||
-    apiType === 'codex' ||
-    apiType === 'anthropic' ||
-    antigravity;
-  const deepSeek = apiType === 'deepseek';
+  const openAIReasoning = !deepSeek && !usesGeminiModels(apiType);
   /** The connection the calls go to, filled in or not. None when the stored choice was removed or is another provider's. */
   const chosen =
     provider &&

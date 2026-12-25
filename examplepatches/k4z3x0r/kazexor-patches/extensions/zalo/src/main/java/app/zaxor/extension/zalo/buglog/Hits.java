@@ -638,4 +638,28 @@ public final class Hits {
     public static void hiddenChatShield() {
         ZaxorLog.hit(Patch.HIDDEN_CHAT_SHIELD);
     }
+
+    public static void accessibleShareActions() {
+        ZaxorLog.hit(Patch.ACCESSIBLE_SHARE_ACTIONS);
+    }
+
+    public static void compactCloseFriendBirthdayCards() {
+        ZaxorLog.hit(Patch.COMPACT_CLOSE_FRIEND_BIRTHDAY_CARDS);
+    }
+
+    public static void quietReactionPicker() {
+        ZaxorLog.hit(Patch.QUIET_REACTION_PICKER);
+    }
+
+    public static void readableChatResumeButton() {
+        ZaxorLog.hit(Patch.READABLE_CHAT_RESUME_BUTTON);
+    }
+
+    public static void readableMentionJumpButtons() {
+        ZaxorLog.hit(Patch.READABLE_MENTION_JUMP_BUTTONS);
+    }
+
+    public static void readablePhotoSelectionCount() {
+        ZaxorLog.hit(Patch.READABLE_PHOTO_SELECTION_COUNT);
+    }
 }

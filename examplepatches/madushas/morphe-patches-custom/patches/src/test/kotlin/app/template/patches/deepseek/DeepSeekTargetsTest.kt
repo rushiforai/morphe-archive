@@ -25,7 +25,7 @@ class DeepSeekTargetsTest {
         assertEquals("com.deepseek.chat", DEEPSEEK_COMPATIBILITY.packageName)
         assertEquals(ApkFileType.APKS, DEEPSEEK_COMPATIBILITY.apkFileType)
         val targets = DEEPSEEK_COMPATIBILITY.targets.associateBy { it.version }
-        assertEquals(setOf("2.10.0", "2.10.4"), targets.keys)
+        assertEquals(setOf("2.10.0", "2.10.4", "2.11.1"), targets.keys)
         assertEquals(24, targets.getValue("2.10.0").minSdk)
         assertEquals(
             302,
@@ -35,6 +35,11 @@ class DeepSeekTargetsTest {
         assertEquals(
             310,
             targets.getValue("2.10.4").versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
+        )
+        assertEquals(29, targets.getValue("2.11.1").minSdk)
+        assertEquals(
+            314,
+            targets.getValue("2.11.1").versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
         )
         assertEquals(2, DEEPSEEK_COMPATIBILITY.signatures.orEmpty().size)
     }

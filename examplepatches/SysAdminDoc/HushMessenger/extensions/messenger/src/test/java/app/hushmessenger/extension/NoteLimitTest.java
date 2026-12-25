@@ -59,6 +59,16 @@ public class NoteLimitTest {
     }
 
     /** #233: Facebook refused notes of 609, 625, 750, 1,000 and 2,000 characters on the S22 and shared 601. */
+    @Test public void theStatusScreenGetsTheNoteLimitOnlyWithTheSwitch() {
+        assertEquals(STOCK, NoteLimit.status(STOCK));
+        assertEquals(0, Settings.lastActive(KEY));
+        turnOn();
+        assertEquals(NoteLimit.LIMIT, NoteLimit.status(STOCK));
+        assertEquals("A copy of the screen state keeps the raised number", NoteLimit.LIMIT, NoteLimit.status(NoteLimit.LIMIT));
+        assertTrue(Settings.lastActive(KEY) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
     @Test public void theBoxStopsAtTheLongestNoteFacebookShares() {
         turnOn();
         NoteFilter filter = new NoteFilter(STOCK);

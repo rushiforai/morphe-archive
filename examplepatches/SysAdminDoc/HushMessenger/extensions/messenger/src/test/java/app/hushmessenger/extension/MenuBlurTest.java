@@ -282,12 +282,13 @@ public class MenuBlurTest {
             Settings.hookErrors.containsKey(MenuBlur.KEY));
     }
 
-    @Test public void theSwitchSitsUnderThemeStartsOffAndIsExperimental() {
+    /** Checked on the S22 on 591 (2026-12-24), so it lost its Experimental badge. */
+    @Test public void theSwitchSitsUnderThemeStartsOffAndIsNoLongerExperimental() {
         assertTrue(Settings.installed.contains(MenuBlur.KEY));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals(MenuBlur.KEY)).findFirst().orElseThrow();
         assertEquals("Blur behind menus", row[1]);
         assertEquals("theme", row[3]);
-        assertTrue(SettingsActivity.EXPERIMENTAL.contains(MenuBlur.KEY));
+        assertFalse(SettingsActivity.EXPERIMENTAL.contains(MenuBlur.KEY));
         assertFalse(Settings.preferences.contains(MenuBlur.KEY));
         assertFalse(Settings.wouldUse(MenuBlur.KEY));
     }

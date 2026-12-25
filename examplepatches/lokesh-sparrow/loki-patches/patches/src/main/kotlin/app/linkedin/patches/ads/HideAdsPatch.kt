@@ -20,6 +20,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 
 private const val COLLECTION = "Lcom/linkedin/android/pegasus/gen/collection/CollectionTemplate;"
 
+private const val CLASSIC_FEED = "Lcom/linkedin/android/feed/pages/main/MainFeedFragment;"
+
 /** Drop-in for `copyWithNewElements`: same collection without the promoted items. */
 private const val FILTERED_COPY =
     "$EXTENSION_PACKAGE/HideAdsPatch;->copyWithoutSponsored(Ljava/lang/Object;Ljava/util/List;)Ljava/lang/Object;"
@@ -41,8 +43,11 @@ val hideAdsPatch = bytecodePatch(
     execute {
         markIncluded("isHideAdsIncluded")
 
-        // The classic RecyclerView feed; the server driven feed goes through the SDUI filter instead.
-        sponsoredDuplicatesFilter.let { fingerprint ->
+        // The classic RecyclerView feed; the server driven feed goes through the SDUI filter instead. LinkedIn removed
+        // the classic feed in 4.1.1288, so its filter may be missing only when the feed's own fragment is gone too.
+        var classicFeed = false
+        classDefForEach { if (it.type == CLASSIC_FEED) classicFeed = true }
+        if (classicFeed) sponsoredDuplicatesFilter.let { fingerprint ->
             val method = fingerprint.method
             val at = fingerprint.instructionMatches.last().index
             val copy = method.getInstruction(at)

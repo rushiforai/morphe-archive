@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.patch
 
 internal val scheduledMessagesPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, bugLogPatch)
+    dependsOn(nativeSignaturePatch, bugLogPatch, confirmSendGuardPatch, localMessageReminderPatch)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         registerApplied(PatchId.SCHEDULED_MESSAGES, selfReportedHook = true)
@@ -26,12 +26,14 @@ internal val callAutomationPatch = patch {
     execute {
         registerApplied(PatchId.CALL_AUTOMATION, selfReportedHook = true)
         attachZaxorSettings("attachCallAutomation")
+        val route = resolveMuteBinding()
+        if (route.isNotEmpty()) bakeStringStub("Lapp/zaxor/extension/zalo/call/CallMute;", "binding", route)
     }
 }
 
 internal val voiceNoteDspPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, bugLogPatch, highQualityVoiceMessagesPatch)
+    dependsOn(nativeSignaturePatch, bugLogPatch, highQualityVoiceMessagesPatch, voiceNoteToolsPatch)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         registerApplied(PatchId.VOICE_NOTE_DSP, selfReportedHook = true)
@@ -51,7 +53,7 @@ internal val mediaAutoPurgePatch = patch {
 
 internal val hiddenChatShieldPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, bugLogPatch, biometricAppLockPatch)
+    dependsOn(nativeSignaturePatch, bugLogPatch, biometricAppLockPatch, messageBookmarksPatch, recentSearchFilterPatch)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         registerApplied(PatchId.HIDDEN_CHAT_SHIELD, selfReportedHook = true)

@@ -23,15 +23,31 @@ private fun postDisplayItemsBuilderMethod(firstParameter: String) = Fingerprint(
     returnType = "V"
 )
 
-// PostDisplayItemsBuilder.g (static helper returning ArrayList)
+// PostDisplayItemsBuilder.g (static helper returning ArrayList); VK 10.3 adds extra trailing params
 internal object PostDisplayItemsBuilderGFingerprint : Fingerprint(
-    custom = { _, classDef -> classDef.sourceFile == "PostDisplayItemsBuilder.kt" },
-    returnType = "Ljava/util/ArrayList;",
-    parameters = listOf("L", NEWS_ENTRY, "L", "Ljava/lang/String;", "Ljava/lang/String;")
+    custom = { method, classDef ->
+        classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
+            method.parameterTypes.size >= 5 &&
+            method.parameterTypes[0].toString() == classDef.type &&
+            method.parameterTypes[1].toString() == NEWS_ENTRY &&
+            method.parameterTypes[3].toString() == "Ljava/lang/String;" &&
+            method.parameterTypes[4].toString() == "Ljava/lang/String;"
+    },
+    returnType = "Ljava/util/ArrayList;"
 )
 
-// PostDisplayItemsBuilder.f (main entry point for building display items); its sibling with
-// the same shape takes PostInteract instead of the last two helpers
+// PostDisplayItemsBuilder.f (main entry point for building display items) in VK 8.x;
+// in VK 10.3 this method (renamed to g) takes an extra trailing parameter
+internal object PostDisplayItemsBuilderFV103Fingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
+            method.parameterTypes.none { it.toString() == POST_INTERACT }
+    },
+    returnType = "V",
+    parameters = listOf(NEWS_ENTRY, "L", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/ArrayList;", "L", "L", "L")
+)
+
+// Sibling with the same 7-param shape takes PostInteract instead of the last two helpers
 internal object PostDisplayItemsBuilderFFingerprint : Fingerprint(
     custom = { method, classDef ->
         classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
@@ -79,18 +95,27 @@ internal val PostDisplayItemsBuilderOFingerprint =
 internal val PostDisplayItemsBuilderPFingerprint =
     postDisplayItemsBuilderMethod("Lcom/vk/feed/core/models/dzen/DzenStory;")
 
-// PostDisplayItemsBuilder.a (Carousel recommendations builder)
+// PostDisplayItemsBuilder.a (Carousel recommendations builder; Carousel moved packages in VK 10.3)
 internal object PostDisplayItemsBuilderAFingerprint : Fingerprint(
-    custom = { _, classDef -> classDef.sourceFile == "PostDisplayItemsBuilder.kt" },
-    returnType = "V",
-    parameters = listOf("Ljava/util/ArrayList;", "Lcom/vk/dto/discover/carousel/Carousel;")
+    custom = { method, classDef ->
+        classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
+            method.parameterTypes.size == 2 &&
+            method.parameterTypes[0].toString() == "Ljava/util/ArrayList;" &&
+            method.parameterTypes[1].toString().endsWith("/Carousel;")
+    },
+    returnType = "V"
 )
 
-// PostDisplayItemsBuilder.k (Carousel recommendations builder)
+// PostDisplayItemsBuilder.k (Carousel recommendations builder; Carousel moved packages in VK 10.3)
 internal object PostDisplayItemsBuilderKFingerprint : Fingerprint(
-    custom = { _, classDef -> classDef.sourceFile == "PostDisplayItemsBuilder.kt" },
-    returnType = "V",
-    parameters = listOf("Z", "Lcom/vk/dto/discover/carousel/Carousel;", "Ljava/util/ArrayList;")
+    custom = { method, classDef ->
+        classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
+            method.parameterTypes.size == 3 &&
+            method.parameterTypes[0].toString() == "Z" &&
+            method.parameterTypes[1].toString().endsWith("/Carousel;") &&
+            method.parameterTypes[2].toString() == "Ljava/util/ArrayList;"
+    },
+    returnType = "V"
 )
 
 // NewsfeedItemAdsBlockDtoToNewsEntryMapper.a
@@ -263,7 +288,7 @@ val feedAdsPatch = bytecodePatch(
         }
 
         // Modern MVI newsfeed: PostDisplayItemsBuilder.f suppresses ad item dispatch and sanitizes attachments
-        PostDisplayItemsBuilderFFingerprint.method.apply {
+        (PostDisplayItemsBuilderFV103Fingerprint.methodOrNull ?: PostDisplayItemsBuilderFFingerprint.method).apply {
             addInstructions(
                 0,
                 """
@@ -312,8 +337,8 @@ val feedAdsPatch = bytecodePatch(
             )
         }
 
-        // Modern MVI newsfeed: suppress ChannelsRecommendations
-        PostDisplayItemsBuilderLFingerprint.method.apply {
+        // Modern MVI newsfeed: suppress ChannelsRecommendations (removed in VK 10.3)
+        PostDisplayItemsBuilderLFingerprint.methodOrNull?.apply {
             addInstructions(
                 0,
                 """
@@ -322,8 +347,8 @@ val feedAdsPatch = bytecodePatch(
             )
         }
 
-        // Modern MVI newsfeed: suppress GroupsSuggestions
-        PostDisplayItemsBuilderRFingerprint.method.apply {
+        // Modern MVI newsfeed: suppress GroupsSuggestions (removed in VK 10.3)
+        PostDisplayItemsBuilderRFingerprint.methodOrNull?.apply {
             addInstructions(
                 0,
                 """
@@ -424,8 +449,8 @@ val feedAdsPatch = bytecodePatch(
             )
         }
 
-        // Suppress VideoSnippetAttachment item display (ad card under videos)
-        PostDisplayItemListExtKFingerprint.method.apply {
+        // Suppress VideoSnippetAttachment item display (ad card under videos; removed from PostDisplayItemListExt in VK 10.3)
+        PostDisplayItemListExtKFingerprint.methodOrNull?.apply {
             addInstructions(
                 0,
                 """

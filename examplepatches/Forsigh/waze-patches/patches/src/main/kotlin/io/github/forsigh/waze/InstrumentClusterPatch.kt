@@ -41,6 +41,6 @@ val instrumentClusterPatch = bytecodePatch(
             "CONFIG_VALUE_CAR_LIB_INSTRUMENT_CLUSTER_MAP_POIS_ENABLED",
         )
         if (large == true) recordBoolean("clu", true, "CONFIG_VALUE_AAOS_LCV_SUPPORT_ENABLED")
-        println("instrumentClusterPatch: cluster map, alerts, instructions/ETA and map POIs forced on, large = ${if (large == true) "on" else "stock"}")
+        patchLog("instrumentClusterPatch: cluster map, alerts, instructions/ETA and map POIs forced on, large = ${if (large == true) "on" else "stock"}")
     }
 }

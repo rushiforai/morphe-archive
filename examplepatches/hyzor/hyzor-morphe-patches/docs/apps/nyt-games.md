@@ -220,6 +220,20 @@ Sign-in is only needed for the stats and archive checks, and it is started from 
 patched build does not sign in on the user's behalf. Cold start with a session already
 established goes straight to the home screen.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, every public patch depends on it.
+Checked statically on 6.53.0 (2026-12-24): the default patch set applies with `--validate` and
+the stock SHA-1 is in the patched DEX.
+
+Device A/B on the Pixel 9 emulator (Android 16, 2026-12-24), both builds of 6.52.0 signed with the
+project key and updated in place: the build without the fix logged `403 Forbidden`
+(`PERMISSION_DENIED`, reason `ACCESS_DENIED`) from `firebaseinstallations.googleapis.com` on
+every launch; with the fix, two launches logged no refusal. 6.52.0 is the
+version that was installed, not the current target. Delivery of an actual push was not tested.
+
 ## On-device verification
 
 ### 6.53.0

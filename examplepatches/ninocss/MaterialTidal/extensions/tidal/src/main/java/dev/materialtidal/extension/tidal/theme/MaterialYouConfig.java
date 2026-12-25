@@ -217,6 +217,15 @@ public final class MaterialYouConfig {
                 && PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN, defaultExpressiveCoverSpinEnabled());
     }
 
+    public static boolean defaultExpressiveLoadingIndicatorsEnabled() {
+        return true;
+    }
+
+    public static boolean isExpressiveLoadingIndicatorsEnabled() {
+        return PatchSettingsPrefs.getBoolean(
+                PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS, defaultExpressiveLoadingIndicatorsEnabled());
+    }
+
     public static boolean defaultExpressiveBlurEnabled() {
         return true;
     }

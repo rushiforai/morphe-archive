@@ -178,7 +178,7 @@ public final class DiscordOAuth {
             if ("scope_error".equals(status(prefs, id))) return;
             long due = desired.equals(sent) && grant.has("session") ? renewAt : nextWrite;
             if (now < due) { later(due - now); return; }
-            JSONObject body = new JSONObject().put("activities", new JSONArray().put(headlessActivity(id, desired)));
+            JSONObject body = new JSONObject().put("activities", new JSONArray().put(DiscordActivity.headlessActivity(id, desired)));
             if (grant.has("session")) body.put("token", grant.getString("session"));
             JSONObject response = DiscordHttp.session(access(grant), body, false);
             grant.put("session", response.getString("token")).put("session_until", System.currentTimeMillis() + SESSION_MS);
@@ -216,16 +216,5 @@ public final class DiscordOAuth {
         nextWrite = SystemClock.elapsedRealtime() + Math.max(minimum, retryMs);
         later(Math.max(minimum, retryMs));
         retryMs = Math.min(60_000, retryMs * 2);
-    }
-
-    static JSONObject headlessActivity(String id, String ipc) throws JSONException {
-        JSONObject activity = new JSONObject(ipc).put("application_id", id).put("platform", "android");
-        JSONObject timestamps = activity.optJSONObject("timestamps");
-        if (timestamps != null) {
-            for (String key : new String[]{"start", "end"}) {
-                if (timestamps.has(key)) timestamps.put(key, timestamps.getLong(key) * 1000L);
-            }
-        }
-        return activity;
     }
 }

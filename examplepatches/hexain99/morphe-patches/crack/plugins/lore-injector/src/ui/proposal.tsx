@@ -1,11 +1,11 @@
 // The question the refiner asks before it changes a reply, when it is not set to apply corrections
 // by itself: why the reply should change, and the corrected reply, which the user may edit before
 // accepting it. It is one of Crack's bottom sheets, laid out like Crack's own sheet with a text box
-// (RerollInstructionBottomSheet, module 8304): a title, the box, and two buttons
+// (RerollInstructionBottomSheet, module 8300): a title, the box, and two buttons
 // side by side.
 //
-// A sheet draws into the nearest BottomSheetModalProvider, Crack's root's, above every screen, also
-// the settings' screens. Like Crack's dialog hosts, the host mounted last draws the proposal.
+// A sheet draws above every screen, also the settings' screens. Like Crack's dialog layers, the host
+// mounted last draws the proposal.
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { BlurEvent, FocusEvent } from 'react-native';
 import type { App } from '../app.ts';
@@ -57,7 +57,8 @@ function ProposalForm(props: {
 }) {
   const { Button, TextField, Typo, View } = crack();
   const [text, setText] = useState(props.proposal.text);
-  // A text box tells the sheet it has focus, so the sheet moves up with the keyboard, as Crack's own do.
+  // A text box tells the sheet it has focus, so the sheet moves up with the keyboard. Crack's own
+  // sheets use BottomSheetTextField, which does this itself; the TextField drawn here does not.
   const { animatedKeyboardState } = props.sheet.useBottomSheetInternal();
   const textInputProps = {
     accessibilityLabel: '수정된 응답',

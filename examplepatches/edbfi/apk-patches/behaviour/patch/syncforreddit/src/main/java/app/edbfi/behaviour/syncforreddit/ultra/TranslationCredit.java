@@ -12,7 +12,7 @@ import java.util.List;
 public final class TranslationCredit {
     private TranslationCredit() {}
 
-    public static final String BADGE_SERVER = "https://todo.syncforreddit.com/";
+    private static final String BADGE_SERVER = "https://todo.syncforreddit.com/";
     public static final List<String> BADGES = Collections.unmodifiableList(
             Arrays.asList(BADGE_SERVER + "translate_white.png", BADGE_SERVER + "translate_grey.png"));
 

@@ -225,6 +225,9 @@ def validate_selftest_result(label: str, data: dict, mode: str) -> None:
         raise AssertionError(f"[{label}] selftest failed: ok={data.get('ok')!r} error={data.get('error')!r}")
 
     transcript = str(data.get("formattedTranscript") or data.get("rawTranscript") or data.get("transcript") or "").strip()
+    if label.startswith("dual_"):
+        if data.get("engine") != "auto" or data.get("packId") != "zipformer-bn-v2-int8":
+            raise AssertionError(f"[{label}] expected Auto with Zipformer primary, got {data.get('engine')}/{data.get('packId')}")
     if mode == "en":
         low = transcript.lower()
         hits = [w for w in EN_KEYWORDS if w in low]
@@ -257,6 +260,11 @@ def validate_selftest_result(label: str, data: dict, mode: str) -> None:
             raise AssertionError(
                 f"[{label}] Mix BN+EN fusion must contain both Bengali and English words (bn_chars={len(bn_chars)}, en_words={en_words}): {transcript!r}"
             )
+        # A bilingual-looking result can still drop a whole word at a switch.
+        if label == "dual_mix_bn_en" and not re.search(r"আজকে.*office.*নতুন.*project.*নিয়ে.*meeting.*আছে.*final\s+file\s*টা.*email.*করে.*দিও", transcript, re.I):
+            raise AssertionError(f"[{label}] missing or reordered mixed words: {transcript!r}")
+        if label == "dual_switch" and not re.search(r"আমি.*আজকে.*office.*যাব.*তারপর.*online.*meeting.*কর", transcript, re.I):
+            raise AssertionError(f"[{label}] native words lost around switches: {transcript!r}")
     elif mode == "bn_phonetic":
         bn_chars = re.findall(r"[\u0980-\u09FF]", transcript)
         if len(bn_chars) < 4:
@@ -443,9 +451,10 @@ class OfflineVoiceAiDriver:
         self.results["screenshots"].append(fname)
         return png
 
-    def snap(self, name: str) -> tuple[str, list[dict]]:
+    def snap(self, name: str, *, return_xml: bool = False) -> tuple[str, list[dict]]:
         png = self.capture_screencap_only(name)
-        return png, common.parse_nodes(common.dump_uiautomator_xml(remote="/sdcard/ov_dump.xml", adb_fn=self.adb))
+        xml = common.dump_uiautomator_xml(remote="/sdcard/ov_dump.xml", adb_fn=self.adb)
+        return (xml if return_xml else png), common.parse_nodes(xml)
 
     def tap(self, x: int, y: int, wait: float = 1.1) -> None:
         common.tap(x, y, wait=wait, adb_fn=self.adb)
@@ -744,9 +753,14 @@ class OfflineVoiceAiDriver:
             self._run_engine_selftest(label, engine_id, lang, wav_name, mode, t_src, t_dst, timeout_s=timeout_s)
         # Ensure Parakeet English is installed so interactive English QWERTY mic testing and dual-engine fusion work.
         self._ensure_studio_pack_installed("Parakeet English", is_nmt=False, timeout_s=300.0)
-        if os.path.isfile(os.path.join(self.audio_dir, "mix_test.wav")):
-            self._push_selftest_audio("mix_test.wav")
-            self._run_engine_selftest("dual_mix_bn_en", "auto", "bn-mix", "mix_test.wav", "bn_mix", None, None, timeout_s=180.0)
+        self._push_selftest_audio("mix_test.wav")
+        self._push_selftest_audio("switch_test.wav")
+        self._run_engine_selftest("dual_mix_bn_en", "auto", "bn-mix", "mix_test.wav", "bn_mix")
+        self._run_engine_selftest("dual_switch", "auto", "bn-mix", "switch_test.wav", "bn_mix")
+        self._run_engine_selftest("dual_mix_english", "auto", "bn-mix", "en_test.wav", "en")
+        self._run_engine_selftest("dual_mix_bangla", "auto", "bn-mix", "bn_test.wav", "bn")
+        self._run_engine_selftest("auto_en", "auto", "en", "en_test.wav", "en")
+        self._run_engine_selftest("dual_bn", "auto", "bn-dual", "bn_test.wav", "bn")
         self._run_engine_selftest("dual_en_on_bangla", "auto", "bn-dual", "en_test.wav", "bn_phonetic", None, None, timeout_s=180.0)
 
     def _wait_offline_process(self, timeout_s: float = 2.0) -> bool:
@@ -1294,7 +1308,7 @@ class OfflineVoiceAiDriver:
         if rc != 0 or "Success" not in out:
             self.fail(f"Failed installing main coexistence APK: rc={rc} out={out.strip()[:200]} err={err.strip()[:200]}")
         pkgs = self.adb("shell pm list packages")
-        both_ok = (f"package:{MAIN_PKG}" in pkgs) and (f"package:{self.pkg}" in pkgs)
+        both_ok = {f"package:{MAIN_PKG}", f"package:{self.pkg}"}.issubset(pkgs.splitlines())
         if not both_ok:
             self.fail(f"Expected both {MAIN_PKG} and {self.pkg} installed side by side")
         if not common.wait_and_enable_ime(pkg=MAIN_PKG, retries=20, interval=2.0, clear_logcat=False, post_set_sleep=1.5):
@@ -1345,11 +1359,76 @@ class OfflineVoiceAiDriver:
                 "dev_unlocked": True,
             }
 
+    def check_currency_keys(self, nodes: list[dict], panel: str, symbols: str) -> list[dict]:
+        labels = {(n.get(field) or "").strip() for n in nodes if n.get("pkg") == self.pkg for field in ("text", "desc")}
+        if "₹" in labels or not set(symbols).issubset(labels):
+            self.fail(f"{panel} must show {symbols} and no ₹: {sorted(labels)}")
+        for symbol in symbols:
+            key = common.find_node(nodes, rf"^\s*{re.escape(symbol)}\s*$", ("text", "desc"), self.pkg)
+            if not key:
+                self.fail(f"{panel} missing key {symbol!r}")
+            before = common.read_first_edit_text(nodes, pkg=self.pkg)
+            self.tap_node(key, wait=0.5)
+            nodes = self.snap(f"{panel}-typed-{ord(symbol)}")[1]
+            after = common.read_first_edit_text(nodes, pkg=self.pkg)
+            # The first keystroke may replace a field hint rather than append to it.
+            replaced_hint = panel == "bn-BD-primary" and after == symbol and before != after
+            if not replaced_hint and after != before + symbol:
+                self.fail(f"{panel} tapping {symbol!r} did not commit the expected character")
+        return nodes
+
     def verify_bangla_localized_keypad(self) -> None:
         _, _, err = common.open_gboard_bangla_layouts(self.pkg, lambda name, _anr=None: self.snap(name)[1], prefix="bn-keypad-lang")
         if err:
             self.fail(f"Failed opening Bangla (Bangladesh) layouts for keypad check: {err}")
-        done = common.find_node(self.snap("bn-keypad-layout-done")[1], r"^Done$", ("text", "desc"))
+        layout_xml, layout_nodes = self.snap("bn-keypad-layout-done", return_xml=True)
+        def find_translit_card(xml_txt: str) -> dict | None:
+            if not xml_txt or "<hierarchy" not in xml_txt:
+                return None
+            import xml.etree.ElementTree as ET
+            sub = xml_txt[xml_txt.index("<"):]
+            end = sub.rfind(">")
+            if end < 0:
+                return None
+            root = ET.fromstring(sub[: end + 1])
+            parent_of = {c: p for p in root.iter() for c in p}
+            pat = re.compile(r"abc\s*→\s*বাংলা|abc\s*->\s*বাংলা|Transliteration", re.I)
+            for el in root.iter("node"):
+                lbl = (el.get("text") or el.get("content-desc") or "").strip()
+                if not lbl or not pat.search(lbl):
+                    continue
+                nums = [int(x) for x in re.findall(r"-?\d+", el.get("bounds", ""))]
+                if len(nums) != 4:
+                    continue
+                card = cur = el
+                for _ in range(5):
+                    p = parent_of.get(cur)
+                    if p is None or p.tag != "node":
+                        break
+                    pb = [int(x) for x in re.findall(r"-?\d+", p.get("bounds", ""))]
+                    if len(pb) != 4 or (pb[2] - pb[0]) >= int(self.screen_w * 0.72):
+                        break
+                    card = cur = p
+                active = any(n.get("checked") == "true" or n.get("selected") == "true" for n in card.iter("node"))
+                return {"label": lbl, "active": active, "cx": (nums[0] + nums[2]) // 2, "cy": (nums[1] + nums[3]) // 2}
+            return None
+        translit = find_translit_card(layout_xml)
+        if not translit:
+            for _ in range(2):
+                common.fast_drag(int(self.screen_w * 0.85), int(self.screen_h * 0.28), int(self.screen_w * 0.15), int(self.screen_h * 0.28), duration_ms=300, wait=0.9)
+                layout_xml, layout_nodes = self.snap("bn-keypad-layout-scroll", return_xml=True)
+                translit = find_translit_card(layout_xml)
+                if translit:
+                    break
+        if not translit:
+            self.fail("Missing abc → বাংলা layout; cannot verify bn-XU currency keys")
+        if not translit["active"]:
+            self.tap_node(translit, wait=0.9)
+            layout_xml, layout_nodes = self.snap("bn-keypad-layout-after-xu", return_xml=True)
+            translit = find_translit_card(layout_xml)
+            if not translit or not translit["active"]:
+                self.fail("abc → বাংলা layout was not selected after tapping its card")
+        done = common.find_node(layout_nodes, r"^Done$", ("text", "desc"))
         if done:
             self.tap_node(done, wait=1.2)
         if not common.open_text_field(pkg=self.pkg, attempts=8, sleep_s=2.2, clear_task=True, tap_wait=1.8, snap_fn=lambda n: self.snap(f"bn-keypad-open-{n}")[1]):
@@ -1365,10 +1444,25 @@ class OfflineVoiceAiDriver:
                 for n in cur_nodes
             )
 
+        def has_pure_bangla_prime(cur_nodes: list[dict]) -> bool:
+            return any(
+                n.get("pkg") == self.pkg and (n.get("text") or "").strip() in ("ক", "আ", "ধ", "র")
+                for n in cur_nodes
+            )
+
+        def has_bn_xu_prime(cur_nodes: list[dict]) -> bool:
+            # count_qwerty_keys also counts Bengali letters, so it can't distinguish these layouts.
+            latin = {(n.get(field) or "").strip().lower() for n in cur_nodes if n.get("pkg") == self.pkg
+                     for field in ("text", "desc")} & common.QWERTY_LETTERS
+            return len(latin) >= 15 and any(
+                n.get("pkg") == self.pkg and ("?১২৩" in (n.get("text") or "") or "?১২৩" in (n.get("desc") or ""))
+                for n in cur_nodes
+            )
+
         if common.count_qwerty_keys(nodes, pkg=self.pkg) < 15 and not has_bangla_prime(nodes):
             self.fail("Keyboard did not open to either QWERTY or Bangla layout for keypad verification")
 
-        if not has_bangla_prime(nodes):
+        if not has_pure_bangla_prime(nodes):
             for idx in range(6):
                 lb = (
                     common.find_node(nodes, r"key_pos_switch_to_next_language", ("res",), self.pkg)
@@ -1378,10 +1472,10 @@ class OfflineVoiceAiDriver:
                     break
                 self.tap_node(lb, wait=1.1)
                 nodes = self.snap(f"bn-keypad-lang-cycle-{idx}")[1]
-                if has_bangla_prime(nodes):
+                if has_pure_bangla_prime(nodes):
                     break
 
-        if not has_bangla_prime(nodes):
+        if not has_pure_bangla_prime(nodes):
             space = find_spacebar_node(nodes, self.screen_w, self.screen_h, self.pkg)
             if space:
                 self.adb(f"shell input swipe {space['cx']} {space['cy']} {space['cx']} {space['cy']} 900")
@@ -1391,7 +1485,7 @@ class OfflineVoiceAiDriver:
                     self.tap_node(item, wait=1.3)
                     nodes = self.snap("bn-keypad-after-pick")[1]
 
-        if not has_bangla_prime(nodes):
+        if not has_pure_bangla_prime(nodes):
             self.fail("Could not switch keyboard to Bangla (bn-BD) to verify localized keypad")
         self.snap("bangla-prime-switch-key")
         sym_key = common.find_node(nodes, r"\?১২৩", ("text", "desc"), self.pkg)
@@ -1404,8 +1498,18 @@ class OfflineVoiceAiDriver:
         missing_sym_digits = [d for d in BN_DIGITS if d not in sym_labels]
         if missing_sym_digits:
             self.fail(f"Bangla Symbols panel missing Bengali digits: {missing_sym_digits}")
-        if "৳" not in sym_labels:
-            self.fail("Bangla Symbols panel missing Taka '৳' key")
+        sym_nodes = self.check_currency_keys(sym_nodes, "bn-BD-primary", "৳")
+        sec_key = common.find_node(sym_nodes, r"^=\\<$", ("text", "desc"), self.pkg)
+        if not sec_key:
+            self.fail("Bangla Symbols panel missing '=\\<' secondary switch key")
+        self.tap_node(sec_key, wait=0.9)
+        sym2_nodes = self.snap("bangla-symbols-secondary")[1]
+        sym2_nodes = self.check_currency_keys(sym2_nodes, "bn-BD-secondary", "৳$")
+        back_sym1 = common.find_node(sym2_nodes, r"\?১২৩|\?123", ("text", "desc"), self.pkg)
+        if not back_sym1:
+            self.fail("Bangla secondary Symbols panel missing '?১২৩' return key")
+        self.tap_node(back_sym1, wait=0.9)
+        sym_nodes = self.snap("bangla-symbols-panel-return")[1]
 
         digit_btn = (
             common.find_node(sym_nodes, r"(?:^(?:1234|১২৩৪|Numbers|Number pad|Digits|Numeric|সংখ্যা)|switch to digits|number pad)", ("desc", "text"), self.pkg)
@@ -1449,20 +1553,50 @@ class OfflineVoiceAiDriver:
             self.fail(f"Expected typed Bengali digits {committed!r} in EditText")
 
         abc_back = common.find_node(after_type, r"^(?:কখগ|ABC|abc)$", ("text", "desc"), self.pkg)
-        if abc_back:
-            self.tap_node(abc_back, wait=0.7)
-            en_nodes = self.snap("bn-keypad-back-prime")[1]
-            for idx in range(6):
-                if common.count_qwerty_keys(en_nodes, pkg=self.pkg) >= 15 and not has_bangla_prime(en_nodes):
-                    break
-                lb = (
-                    common.find_node(en_nodes, r"key_pos_switch_to_next_language", ("res",), self.pkg)
-                    or common.find_node(en_nodes, r"switch to next language|next language", ("desc",), self.pkg)
-                )
-                if not lb:
-                    break
-                self.tap_node(lb, wait=0.8)
-                en_nodes = self.snap(f"bn-keypad-return-en-{idx}")[1]
+        if not abc_back:
+            self.fail("Cannot leave Bangla digit keypad to check bn-XU currency keys")
+        self.tap_node(abc_back, wait=0.7)
+        cur_nodes = self.snap("bn-keypad-back-prime")[1]
+        for idx in range(6):
+            if has_bn_xu_prime(cur_nodes):
+                break
+            lb = (
+                common.find_node(cur_nodes, r"key_pos_switch_to_next_language", ("res",), self.pkg)
+                or common.find_node(cur_nodes, r"switch to next language|next language", ("desc",), self.pkg)
+            )
+            if not lb:
+                break
+            self.tap_node(lb, wait=0.9)
+            cur_nodes = self.snap(f"bn-xu-lang-cycle-{idx}")[1]
+        if not has_bn_xu_prime(cur_nodes):
+            self.fail("Could not switch keyboard to abc -> Bangla (bn-XU) to verify currency keys")
+        xu_sym_key = common.find_node(cur_nodes, r"\?১২৩", ("text", "desc"), self.pkg)
+        if not xu_sym_key:
+            self.fail("bn-XU keyboard missing '?১২৩' switch key")
+        self.tap_node(xu_sym_key, wait=0.9)
+        xu_sym1 = self.check_currency_keys(self.snap("bn-xu-symbols-primary")[1], "bn-XU-primary", "৳")
+        xu_sec_key = common.find_node(xu_sym1, r"^=\\<$", ("text", "desc"), self.pkg)
+        if not xu_sec_key:
+            self.fail("bn-XU Symbols panel missing '=\\<' secondary switch key")
+        self.tap_node(xu_sec_key, wait=0.9)
+        xu_sym2 = self.check_currency_keys(self.snap("bn-xu-symbols-secondary")[1], "bn-XU-secondary", "৳$")
+        self.results["checks"]["bn_xu_currency_verified"] = True
+        xu_abc = common.find_node(xu_sym2, r"^(?:ABC|abc|কখগ)$", ("text", "desc"), self.pkg)
+        if not xu_abc:
+            self.fail("Cannot return from the bn-XU Symbols panel")
+        self.tap_node(xu_abc, wait=0.7)
+        en_nodes = self.snap("bn-xu-back-prime")[1]
+        for idx in range(6):
+            if common.count_qwerty_keys(en_nodes, pkg=self.pkg) >= 15 and not has_bangla_prime(en_nodes):
+                break
+            lb = (
+                common.find_node(en_nodes, r"key_pos_switch_to_next_language", ("res",), self.pkg)
+                or common.find_node(en_nodes, r"switch to next language|next language", ("desc",), self.pkg)
+            )
+            if not lb:
+                break
+            self.tap_node(lb, wait=0.8)
+            en_nodes = self.snap(f"bn-keypad-return-en-{idx}")[1]
         self.results["checks"]["bangla_localized_keypad_verified"] = True
         guard_lc = getattr(self, "_xml_cache_guard_log", "") or self.adb("shell logcat -d -s RamblerXmlCacheGuard:I")
         guard_ok = bool(re.search(r"RamblerXmlCacheGuard.*Purged stale Gboard XML caches for\s+\S+", guard_lc))

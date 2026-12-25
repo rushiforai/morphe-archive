@@ -33,9 +33,18 @@ final class SettingsReopen {
 
     private SettingsReopen() { }
 
-    /** One of the settings screen's two pages. Anything else is the first one. */
+    /**
+     * A settings page by id: "home" for the main page, or a category like "privacy". Anything that can't be an id is the
+     * main page, and so are the old tab names a marker from before the categories can still carry.
+     */
     static String page(String requested) {
-        return "app".equals(requested) ? "app" : "controls";
+        if (requested == null || requested.isEmpty() || requested.length() > 40 || "app".equals(requested) || "controls".equals(requested))
+            return "home";
+        for (int i = 0; i < requested.length(); i++) {
+            char letter = requested.charAt(i);
+            if ((letter < 'a' || letter > 'z') && letter != '_') return "home";
+        }
+        return requested;
     }
 
     /**

@@ -41,11 +41,13 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 
 ## Settings
 
-Long-press Messenger's icon on your home screen and tap **Patch controls**. The **HushMessenger** row in Messenger's Menu tab opens the same screen, and so does a long press on the Messenger logo at the top of Chats or the **HushMessenger settings** icon in your app drawer. The App tab can turn any of those ways in off, as long as one stays on.
+Long-press Messenger's icon on your home screen and tap **Patch controls**. The **HushMessenger** row in Messenger's Menu tab opens the same screen, and so does a long press on the Messenger logo at the top of Chats or the **HushMessenger settings** icon in your app drawer. **Quick access** under App can turn any of those ways in off, as long as one stays on.
 
-Each switch says what it does right under its name, and the search box at the top finds it by any word in that text. Some switches need **Restart Messenger**, and a bar at the top of settings has the button when one is waiting. **Pause all changes** turns everything off at once without forgetting your choices. If Messenger crashes three times near startup, safe mode pauses the controls until you open settings and tap **Resume**.
+The main page lists the categories in groups (Privacy, Content, Media and storage, Look, App). Tap one to open its page, where chips across the top hop to the others. **Search settings** finds a switch on any page by its name or by what it does, and **Show all settings as a list** puts every page on one long list if you'd rather scroll. **Show categories as a grid** turns the groups into tiles. Tap the **?** after a switch's name to read what it does. The ones that change how Messenger looks show an Off and On picture there too. A red ! marks a switch Meta can see.
 
-The **App** tab has **Quick setups** (Quiet, Privacy, iPhone look or Back to defaults in one tap), **Save choices to a file** and **Restore choices from a file** for moving your setup to a new install, and **Report a problem**, which opens a GitHub issue with your versions, phone model and the switches that are on already filled in, marking any switch that hasn't done anything yet or stopped with an error. Issues are public, so look it over before you send it. **Check for updates** is off by default.
+When a change needs a restart, a green **Tap to apply changes** button shows at the bottom of settings. **Pause all changes**, the first row under App, turns everything off at once without forgetting your choices. If Messenger crashes three times near startup, safe mode pauses the controls until you open settings and tap **Resume**.
+
+**Report a problem** at the bottom of the main page opens a GitHub issue with your versions, phone model and the switches that are on already filled in, marking any switch that hasn't done anything yet or stopped with an error. Issues are public, so look it over before you send it. **Copy choices** and **Paste choices** next to it move your setup to another install as text, and **Your choices** under App saves it to a file and restores it. **Lock these settings** puts a PIN or password on this screen. **Check for updates**, under About HushMessenger, is off by default.
 
 These screenshots come from the code on this page, so they can be a step ahead of the release you have installed.
 
@@ -74,7 +76,7 @@ These start unselected:
 - **Spoof package version** gives Messenger a very high version code so the Play Store stops offering updates. Keep it selected with the same number every time you patch, since Android won't install a lower code over a higher one.
 - **Custom new-message sound** plays a sound file you pick at patch time (.ogg, .mp3, .m4a or .wav, 1 MB or less).
 - **Custom chat sounds** does the same for the sounds as you send a message, once it has gone through, and for a new message while Messenger is open. Pick a file for any of the three.
-- **Custom launcher icon** makes the home screen icon white on black or black on white.
+- **Custom launcher icon** makes the home screen icon white on black or black on white, or a square .png or .jpg of your own (1 MB or less).
 - **GmsCore support** is only for phones that run [microG-RE](https://github.com/MorpheApp/MicroG-RE) instead of Google Play services. Leave it out on a phone with Play services, or Messenger gets no notifications.
 
 ## Help
@@ -92,7 +94,7 @@ These start unselected:
 - **`INSTALL_FAILED_VERSION_DOWNGRADE ... older than current 2147483647`.** Another patch set raised Messenger's version code to Android's maximum. Don't uninstall or clear data to get past it. Patch with **Spoof package version** selected at that number and the same signing key.
 - **`INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected on app uninstalled with DELETE_KEEP_DATA`.** A Messenger was uninstalled with its data kept (or Android archived it), and Android won't put a lower version or another key over it. Select **Clone install under another package name** to install next to it. If you don't need what that copy kept, uninstall it in Settings > Apps or with `adb uninstall com.facebook.orca` first.
 - **Root Mount crashes when chat heads or other screens open.** The patched build has to match the Messenger Android already has, down to the version code. Settings warns about it under the name and says which build Android has, so patch that exact one.
-- **Messages or calls stop popping up.** Check that `Quiet incoming calls` is off and **Allow chat bubbles** is on Stock. A reinstall resets Android's notification permissions, and Xiaomi, Redmi and POCO phones also want **Floating notifications** on for each Messenger category. **App > Report a problem** lists any notification channel that still can't pop up.
+- **Messages or calls stop popping up.** Check that `Quiet incoming calls` is off and **Allow chat bubbles** is on Stock. A reinstall resets Android's notification permissions, and Xiaomi, Redmi and POCO phones also want **Floating notifications** on for each Messenger category. **Report a problem** at the bottom of settings lists any notification channel that still can't pop up.
 - **Every chat and call notifies twice.** The second one comes from the Facebook app. In [Hushfacebook](https://github.com/SysAdminDoc/Hushfacebook) turn on **Leave calls and chats to Messenger**, or with regular Facebook turn off its chat and call notifications in Android's settings.
 - **Restoring chats ends in an error.** The Google Drive restore only works in Meta's own signed Messenger. Use your PIN or a one-time code from another device you're signed in on.
 - **Login gets past the password, then loops on a browser check.** Turn on **Skip passkey sign-in** under Privacy (a long press on Messenger's home screen icon gets you there without signing in), and Facebook asks you to approve the login from another device instead. Turn it back off once you're in.

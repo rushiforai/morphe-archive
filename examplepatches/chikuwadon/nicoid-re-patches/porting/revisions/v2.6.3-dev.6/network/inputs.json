@@ -1,0 +1,22 @@
+[
+  {
+    "group": "androidx.annotation",
+    "module": "annotation-jvm",
+    "version": "1.11.0",
+    "artifact": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.11.0/annotation-jvm-1.11.0.jar",
+    "variant": "jvmRuntimeElements-published",
+    "sha256": "a83b827cc17fd6b41c7bf5e7a2a2b40a0895b00b3e30fdfdb820b49dc7b667f3",
+    "publisher_checksum": "sha256:a83b827cc17fd6b41c7bf5e7a2a2b40a0895b00b3e30fdfdb820b49dc7b667f3",
+    "bytes": 62221
+  },
+  {
+    "group": "org.jetbrains.kotlin",
+    "module": "kotlin-stdlib",
+    "version": "2.5.0",
+    "artifact": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar",
+    "variant": "jvmRuntimeElements",
+    "sha256": "6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7",
+    "publisher_checksum": "sha256:6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7",
+    "bytes": 1906666
+  }
+]

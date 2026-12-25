@@ -99,7 +99,10 @@ val devCheckAmoledThemePatch = resourcePatch(
         fun colorFor(pair: Pair<String, String>) = if (pure) pair.first else pair.second
 
         val appColorsFound = mutableSetOf<String>()
-        val valuesDirs = get("res", false).listFiles { file ->
+        // Morphe 2.9.0: um diretório só contém os arquivos decodificados até
+        // aqui; é preciso decodificar antes de listar res/.
+        decode("res/**")
+        val valuesDirs = get("res").listFiles { file ->
             file.isDirectory && file.name.startsWith("values") && file.resolve("colors.xml").isFile
         }.orEmpty()
 
@@ -120,7 +123,7 @@ val devCheckAmoledThemePatch = resourcePatch(
         if (missing.isNotEmpty()) {
             throw PatchException(
                 "DevCheck: cores do tema escuro não encontradas em res/values/colors.xml: " +
-                    "${missing.joinToString()} (versão diferente da 6.68?)",
+                    "${missing.joinToString()} (versão diferente das suportadas?)",
             )
         }
     }

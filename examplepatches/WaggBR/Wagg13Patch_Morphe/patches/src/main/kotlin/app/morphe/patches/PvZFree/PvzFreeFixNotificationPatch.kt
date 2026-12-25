@@ -1,7 +1,7 @@
 package app.morphe.patches.pvzfree
 
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 
 // Sem `name`: fix essencial oculto. Todo patch visível do PvZFree faz dependsOn nele,
 // então ele é aplicado sempre (AGENTS.md, "Patch selection").

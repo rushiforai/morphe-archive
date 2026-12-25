@@ -1,6 +1,6 @@
 """Device -> analysed source tree, in one command.
 
-    python tools/intake.py --package np.com.nepalipatro
+    python tools/intake.py --package com.example.app
     python tools/intake.py --package com.hamropatro --census-only
     python tools/intake.py --package com.hamropatro --skip-pull
 
@@ -26,8 +26,10 @@ Output layout (all gitignored):
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -36,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (
     APKS_DIR,
     EXTRACTED_DIR,
+    REPO_ROOT,
     Adb,
     ToolError,
     aot_magic_offset,
@@ -85,6 +88,72 @@ AD_SDK_DIRS = {
 }
 
 FLUTTER_NATIVES = ("libapp.so", "libflutter.so")
+
+
+def recon_apk(apk_path: Path, out_dir: Path | None = None, app_key: str | None = None) -> dict:
+    """In-memory zipfile central-directory recon; writes workspace/<app>/recon.json."""
+    t0 = time.perf_counter()
+    if not apk_path.is_file():
+        raise ToolError(f"APK not found: {apk_path}")
+
+    key = app_key or apk_path.stem
+    target_dir = out_dir or (REPO_ROOT / "workspace" / key)
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    has_manifest = False
+    native_libs: list[str] = []
+    abis: set[str] = set()
+    flutter_assets: list[str] = []
+    react_native_bundle: str | None = None
+    dex_files: list[dict[str, int | str]] = []
+
+    with zipfile.ZipFile(apk_path, "r") as z:
+        for zi in z.infolist():
+            name = zi.filename
+            if name == "AndroidManifest.xml":
+                has_manifest = True
+            elif name.startswith("lib/") and name.endswith(".so"):
+                native_libs.append(name)
+                parts = name.split("/")
+                if len(parts) >= 3:
+                    abis.add(parts[1])
+            elif name.startswith("assets/flutter_assets/"):
+                flutter_assets.append(name)
+            elif name == "assets/index.android.bundle" or name.endswith("/index.android.bundle"):
+                react_native_bundle = name
+            elif name.startswith("classes") and name.endswith(".dex"):
+                dex_files.append({
+                    "name": name,
+                    "size": zi.file_size,
+                    "compressed_size": zi.compress_size,
+                })
+
+    dex_files.sort(key=lambda d: str(d["name"]))
+    is_flutter = bool(flutter_assets) or any(
+        lib.endswith("/libflutter.so") or lib.endswith("/libapp.so") for lib in native_libs
+    )
+    is_rn = react_native_bundle is not None
+    runtime = "flutter" if is_flutter else ("react-native" if is_rn else ("native" if native_libs else "dalvik/art"))
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    result = {
+        "app": key,
+        "apk": str(apk_path),
+        "has_manifest": has_manifest,
+        "runtime": runtime,
+        "is_flutter": is_flutter,
+        "is_react_native": is_rn,
+        "react_native_bundle": react_native_bundle,
+        "abis": sorted(abis),
+        "native_libs": sorted(native_libs),
+        "flutter_assets_count": len(flutter_assets),
+        "dex_files": dex_files,
+        "elapsed_ms": elapsed_ms,
+    }
+    recon_file = target_dir / "recon.json"
+    recon_file.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    ok(f"recon written to {rel(recon_file)} in {elapsed_ms} ms ({runtime}, {len(dex_files)} dex, {len(native_libs)} .so)")
+    return result
 
 
 def census(extracted: Path) -> None:
@@ -221,13 +290,20 @@ def resolve_key(package: str, explicit: str | None = None) -> str:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--package", required=True, help="package name, e.g. np.com.nepalipatro")
+    ap.add_argument("--package", help="package name, e.g. com.example.app")
+    ap.add_argument("--recon", type=Path, help="fast in-memory zipfile recon on an APK, writes workspace/<app>/recon.json")
     ap.add_argument("--key", help="directory key (default: taken from tools/appdata)")
     ap.add_argument("--serial", help="device serial")
     ap.add_argument("--skip-apktool", action="store_true")
     ap.add_argument("--skip-pull", action="store_true", help="reuse apks/<key>/ if present")
     ap.add_argument("--census-only", action="store_true", help="only run the ad census")
     args = ap.parse_args(argv[1:])
+
+    if args.recon is not None:
+        recon_apk(args.recon, app_key=args.key)
+        return 0
+    if not args.package:
+        ap.error("--package is required unless --recon is specified")
 
     key = resolve_key(args.package, args.key)
     apk_dir = APKS_DIR / key

@@ -24,25 +24,10 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.net.HttpURLConnection;
-import java.net.SocketTimeoutException;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -53,7 +38,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -93,15 +77,25 @@ public final class MobileSpeedCameras {
     public static final String KEY_RENDER_MODE = "mobile_speed_cameras_render_mode";
     public static final String KEY_MARKER_SIZE = "mobile_speed_cameras_marker_size";
     public static final String KEY_ICON_STYLE = "mobile_speed_cameras_icon_style";
+    public static final String KEY_CUSTOM_ICON_PREFIX = "mobile_speed_cameras_custom_icon_";
 
     /** Map marker rendering styles: native Google Maps GL location markers vs classic 2D overlay badges. */
     public static final int RENDER_NATIVE = 0;
     public static final int RENDER_OVERLAY = 1;
 
     public static final String[] RENDER_MODE_LABELS = {
-            "Native map markers (recommended)",
-            "Overlay badges (classic)",
+            "Native map pins (Google Maps · emoji only)",
+            "Vector road-sign pins (custom icons, no emojis)",
     };
+
+    private static final String[] RENDER_MODE_LABELS_DE = {
+            "Native Karten-Pins (Google Maps · nur Emoji)",
+            "Vektor-Verkehrsschild-Pins (eigene Symbole, ohne Emojis)",
+    };
+
+    static String[] renderModeLabels() {
+        return I18n.isGerman() ? RENDER_MODE_LABELS_DE : RENDER_MODE_LABELS;
+    }
 
     /** Marker size & label density presets (applies to native label footprint and overlay badge scale). */
     public static final int MARKER_SIZE_MINIMAL = 0;
@@ -116,6 +110,17 @@ public final class MobileSpeedCameras {
             "Large · Full callout (big)",
     };
 
+    private static final String[] MARKER_SIZE_LABELS_DE = {
+            "Minimal · Nur Symbol (klein)",
+            "Kompakt · Nur Tempolimit",
+            "Standard · Tempo & Typ",
+            "Gro\u00DF · Vollst\u00E4ndige Anzeige",
+    };
+
+    static String[] markerSizeLabels() {
+        return I18n.isGerman() ? MARKER_SIZE_LABELS_DE : MARKER_SIZE_LABELS;
+    }
+
     /** Four varied, high-contrast native map pin icon sets. */
     public static final int ICON_STYLE_BOLD = 0;
     public static final int ICON_STYLE_ALERT = 1;
@@ -123,11 +128,22 @@ public final class MobileSpeedCameras {
     public static final int ICON_STYLE_MINIMAL = 3;
 
     public static final String[] ICON_STYLE_LABELS = {
-            "Color signs (recommended) · \uD83D\uDD34 \uD83D\uDFE7 \uD83D\uDED1 \uD83D\uDFE1 \uD83D\uDD35 \u26D4",
-            "Sirens & flashes · \uD83D\uDEA8 \uD83D\uDCA5 \uD83D\uDEA6 \u26A1 \uD83D\uDE94 \u2757",
-            "Cameras & vehicles · \uD83D\uDCF8 \uD83D\uDE9A \uD83D\uDEA6 \u23F1\uFE0F \uD83D\uDC6E \uD83D\uDCF7",
-            "Minimal hazard marks · \u2757 \u26A0\uFE0F \uD83D\uDD3A \uD83D\uDCCF \uD83D\uDEE1\uFE0F \u274C",
+            "Tactical symbols (recommended) · \u26A1 \uD83D\uDE90 \uD83D\uDEA6 \uD83D\uDCCF \uD83D\uDE93 \uD83D\uDCF8",
+            "Signal beacons · \uD83D\uDEA8 \uD83D\uDE9A \uD83D\uDEA6 \u23F1\uFE0F \uD83D\uDC6E \uD83C\uDFA5",
+            "Geometric tags · \uD83D\uDD3A \uD83D\uDD36 \uD83D\uDEA6 \u2194\uFE0F \uD83D\uDD37 \uD83D\uDCF9",
+            "Compact clarity · \u2757 \uD83D\uDCE6 \uD83D\uDEA5 \u23F3 \uD83D\uDEE1\uFE0F \uD83D\uDD2D",
     };
+
+    private static final String[] ICON_STYLE_LABELS_DE = {
+            "Taktische Symbole (empfohlen) · \u26A1 \uD83D\uDE90 \uD83D\uDEA6 \uD83D\uDCCF \uD83D\uDE93 \uD83D\uDCF8",
+            "Signalleuchten · \uD83D\uDEA8 \uD83D\uDE9A \uD83D\uDEA6 \u23F1\uFE0F \uD83D\uDC6E \uD83C\uDFA5",
+            "Geometrische Marken · \uD83D\uDD3A \uD83D\uDD36 \uD83D\uDEA6 \u2194\uFE0F \uD83D\uDD37 \uD83D\uDCF9",
+            "Kompakte Klarheit · \u2757 \uD83D\uDCE6 \uD83D\uDEA5 \u23F3 \uD83D\uDEE1\uFE0F \uD83D\uDD2D",
+    };
+
+    static String[] iconStyleLabels() {
+        return I18n.isGerman() ? ICON_STYLE_LABELS_DE : ICON_STYLE_LABELS;
+    }
 
     /** Per-category icon slots shared with fixed cameras and Flock plate readers. */
     static final int ICON_SLOT_MOBILE = 0;
@@ -138,6 +154,33 @@ public final class MobileSpeedCameras {
     static final int ICON_SLOT_FIXED = 5;
     static final int ICON_SLOT_FLOCK = 6;
     static final int ICON_SLOT_STOP = 7;
+    static final int ICON_SLOT_COUNT = 8;
+
+    public static final String[] ICON_SLOT_LABELS = {
+            "Mobile speed trap",
+            "Enforcement trailer",
+            "Red-light camera",
+            "Distance camera",
+            "Police & checks",
+            "Fixed speed camera",
+            "Flock plate reader",
+            "Stop-sign camera",
+    };
+
+    private static final String[] ICON_SLOT_LABELS_DE = {
+            "Mobiler Blitzer",
+            "Blitzer-Anh\u00E4nger",
+            "Ampelblitzer",
+            "Abstandsblitzer",
+            "Polizei & Kontrollen",
+            "Fester Blitzer",
+            "Flock-Kennzeichenscanner",
+            "Stoppschild-Blitzer",
+    };
+
+    static String[] iconSlotLabels() {
+        return I18n.isGerman() ? ICON_SLOT_LABELS_DE : ICON_SLOT_LABELS;
+    }
 
     private static final float[] OVERLAY_MARKER_SCALES = {0.78f, 0.90f, 1.00f, 1.30f};
 
@@ -157,6 +200,17 @@ public final class MobileSpeedCameras {
             "Minimal · 10 min in nav, 30 min on map",
     };
 
+    private static final String[] PROFILE_LABELS_DE = {
+            "Ausgewogen · 2 Min. Navigation, 5 Min. Karte",
+            "H\u00E4ufig · 30 s Navigation, 90 s Karte",
+            "Entspannt · 5 Min. Navigation, 15 Min. Karte",
+            "Minimal · 10 Min. Navigation, 30 Min. Karte",
+    };
+
+    static String[] profileLabels() {
+        return I18n.isGerman() ? PROFILE_LABELS_DE : PROFILE_LABELS;
+    }
+
     /** Selectable camera data source modes. */
     public static final int SOURCE_BLITZER_MOBILE = 0;
     public static final int SOURCE_BLITZER_ALL = 1;
@@ -168,11 +222,31 @@ public final class MobileSpeedCameras {
             "All sources · Blitzer.de, OpenStreetMap & Waze",
     };
 
+    private static final String[] SOURCE_LABELS_DE = {
+            "Blitzer.de · Mobil & Anh\u00E4nger",
+            "Blitzer.de · Mobil, Anh\u00E4nger & fest",
+            "Alle Quellen · Blitzer.de, OpenStreetMap & Waze",
+    };
+
+    static String[] sourceLabels() {
+        return I18n.isGerman() ? SOURCE_LABELS_DE : SOURCE_LABELS;
+    }
+
     public static final String[] CONFIRM_LABELS = {
             "All reports (0+ confirmations)",
             "Confirmed reports (1+)",
             "High confidence only (3+)",
     };
+
+    private static final String[] CONFIRM_LABELS_DE = {
+            "Alle Meldungen (ab 0 Best\u00E4tigungen)",
+            "Best\u00E4tigte Meldungen (ab 1)",
+            "Nur hohe Zuverl\u00E4ssigkeit (ab 3)",
+    };
+
+    static String[] confirmLabels() {
+        return I18n.isGerman() ? CONFIRM_LABELS_DE : CONFIRM_LABELS;
+    }
     private static final int[] CONFIRM_THRESHOLDS = {0, 1, 3};
 
     /** Normalized enforcement camera kinds. */
@@ -190,46 +264,13 @@ public final class MobileSpeedCameras {
 
     private static final String FUSED_PROVIDER_NAME = "fused";
 
-    private static final int MAX_NORMAL_PINS = 400;
-    private static final int MAX_NAV_PINS = 36;
-    private static final int MAX_CACHED_CAMERAS = 1600;
-    private static final int MAX_COVERED_REGIONS = 36;
-    private static final long CACHE_RETENTION_MS = 4L * 60 * 60 * 1000L; // 4h memory retention across regions
-    private static final long MIN_WARM_CACHE_MS = 45L * 60 * 1000L;      // 45m warm disk cache across restarts
-    private static final long MIN_MAP_REGION_TTL_MS = 15L * 60 * 1000L;  // 15m aggressive regional cache on main map
+    static final int MAX_NORMAL_PINS = 2400;
+    private static final int MAX_NAV_PINS = 48;
+    /** Minimum Google Maps zoom required for passive auto-loading of new regions (lower zoom = zoomed out farther). */
+    static final float AUTO_LOAD_MIN_ZOOM = 9.5f;
+    static final float AUTO_LOAD_ROUTE_PREVIEW_MIN_ZOOM = 6.0f;
     private static final long GPS_FRESH_NS = 45_000_000_000L;
     private static final long GPS_FRESH_NAV_NS = 2_000_000_000L;
-    private static final double DEDUPE_METERS = 55.0;
-
-    /**
-     * Regional overview box (~31 km x 33 km, matching Blitzer.de Pro's regional feed) plus
-     * tight unclustered drill-down boxes (L1: ~8.4 km, L2: ~3.2 km) to unpack every type=1000 cluster.
-     */
-    private static final double REGIONAL_HALF_LAT = 0.140;
-    private static final double REGIONAL_MAX_HALF_LNG = 0.240;
-    private static final double DRILL_L1_HALF_LAT = 0.038;
-    private static final double DRILL_L1_MAX_HALF_LNG = 0.062;
-    private static final double DRILL_L2_HALF_LAT = 0.015;
-    private static final double DRILL_L2_MAX_HALF_LNG = 0.024;
-    private static final int MAX_L1_CLUSTER_DRILLS = 12;
-    private static final int MAX_L2_CLUSTER_DRILLS = 6;
-
-    private static final String BLITZER_BASE = "https://www.blitzer.de";
-    private static final String[] OVERPASS_SERVERS = {
-            "https://lz4.overpass-api.de/api/interpreter",
-            "https://z.overpass-api.de/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter",
-            "https://overpass-api.de/api/interpreter",
-    };
-
-    private static volatile long blitzerRestUntilMs;
-    private static final long REST_ERR_MS = 45_000L;
-    private static final long REST_RATE_MS = 180_000L;
-    private static final String USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36";
-    private static final String REFERER = "https://www.blitzer.de/karte/";
-    private static final String OSM_AGENT = "Ungoogled-Maps-speed-cameras/1.0";
-    private static final String CACHE_FILE = "mobile_cameras_cache_v3.json";
 
     static final class MobileCamera {
         final String id;
@@ -345,29 +386,6 @@ public final class MobileSpeedCameras {
         }
     }
 
-    private static final class ClusterPoint {
-        final double lat, lng;
-        final int count;
-
-        ClusterPoint(double lat, double lng, int count) {
-            this.lat = lat;
-            this.lng = lng;
-            this.count = count;
-        }
-    }
-
-    private static final class AtudoParseResult {
-        final List<MobileCamera> cameras;
-        final List<ClusterPoint> clusters;
-        final boolean poisNull;
-
-        AtudoParseResult(List<MobileCamera> cameras, List<ClusterPoint> clusters, boolean poisNull) {
-            this.cameras = cameras;
-            this.clusters = clusters;
-            this.poisNull = poisNull;
-        }
-    }
-
     static final class FetchedRegion {
         final double centerLat, centerLng;
         final double halfLat, halfLng;
@@ -393,18 +411,12 @@ public final class MobileSpeedCameras {
     static volatile int RENDER_MODE = RENDER_NATIVE;
     static volatile int MARKER_SIZE = MARKER_SIZE_STANDARD;
     static volatile int ICON_STYLE = ICON_STYLE_BOLD;
+    private static final String[] CUSTOM_ICON_OVERRIDES = new String[ICON_SLOT_COUNT];
+    private static volatile int ICON_OVERRIDE_GEN = 0;
 
-    private static volatile List<MobileCamera> cached = Collections.emptyList();
-    private static volatile List<FetchedRegion> coveredRegions = Collections.emptyList();
-    private static volatile double fetchedLat = Double.NaN, fetchedLng = Double.NaN;
-    private static volatile double fetchedHalfLat, fetchedHalfLng;
     private static volatile double spotlightFocusLat = Double.NaN, spotlightFocusLng = Double.NaN;
     static volatile double lastScannedCenterLat = Double.NaN, lastScannedCenterLng = Double.NaN;
     static volatile double lastScannedHalfLat = 0.0, lastScannedHalfLng = 0.0;
-    private static volatile long fetchedAtElapsed;
-    private static volatile long fetchedAtWall;
-    private static volatile String lastHost = "blitzer.de";
-    private static volatile String lastError;
     private static volatile String lastCoordSource = "";
     private static volatile String lastCorridorDigest = "";
     private static volatile String lastMapPinDigest = "";
@@ -423,16 +435,10 @@ public final class MobileSpeedCameras {
     private static volatile boolean busy;
     private static volatile boolean pendingForcePoll;
     private static volatile boolean diskLoaded;
-    private static volatile long retryAtElapsed;
-    private static int failures;
 
-    private static volatile long lastOsmFetchWallMs;
-    private static volatile double lastOsmLat = Double.NaN, lastOsmLng = Double.NaN;
-    private static volatile List<MobileCamera> directOsmCached = Collections.emptyList();
-
-    private static final Map<String, Long> audioAlerted = new HashMap<>();
-    private static final Map<String, Long> watcherAlerted = new ConcurrentHashMap<>();
-    private static final Map<String, ApproachState> approaches = new HashMap<>();
+    static final Map<String, Long> audioAlerted = new HashMap<>();
+    static final Map<String, Long> watcherAlerted = new ConcurrentHashMap<>();
+    static final Map<String, ApproachState> approaches = new HashMap<>();
 
     private static volatile MobileCamera watcherWakeCam;
     private static volatile double watcherWakeDistM;
@@ -442,23 +448,13 @@ public final class MobileSpeedCameras {
     private static volatile long watcherLastTriggerElapsed;
     private static volatile long lastFastDriveElapsed;
 
-    // Recent GPS driving breadcrumbs (zero-allocation ring) + cached OSM drivable road-network tile
-    private static final int DRIVE_TRACK_CAP = 14;
-    private static final TrackFix[] driveTrack = new TrackFix[DRIVE_TRACK_CAP];
-    private static int driveTrackHead = 0;
-    private static int driveTrackCount = 0;
-    private static volatile RoadTile cachedRoadTile;
-    private static volatile boolean roadTileBusy = false;
-    private static volatile long lastRoadTileAttemptElapsed = 0L;
-
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(new WorkerThreadFactory());
-    private static final ExecutorService ROAD_NET = Executors.newSingleThreadExecutor(new RoadThreadFactory());
 
-    private static volatile Location lastLocation;
-    private static Location previousFix;
-    private static float currentHeading = Float.NaN;
-    private static float currentSpeedMs = 0f;
+    static volatile Location lastLocation;
+    static Location previousFix;
+    static float currentHeading = Float.NaN;
+    static float currentSpeedMs = 0f;
     private static double smoothedYawRateDegPerSec = 0.0;
     private static float prevHeadingForYaw = Float.NaN;
     private static long prevHeadingNanos = 0L;
@@ -478,7 +474,7 @@ public final class MobileSpeedCameras {
 
     private static long lastCorridorCheckElapsed;
     private static double lastDrawnLat = Double.NaN, lastDrawnLng = Double.NaN;
-    private static volatile boolean navigating;
+    static volatile boolean navigating;
     private static boolean listening, tracking;
     private static volatile int listenMode = LISTEN_OFF;
     private static volatile boolean listenBatterySaver = false;
@@ -488,19 +484,19 @@ public final class MobileSpeedCameras {
     private static long watcherAnchorElapsed = 0L;
     private static long lastNearTrapCheckElapsed = 0L;
     private static volatile boolean sigMotionArmed = false;
-    private static final SignificantMotionListener SIG_MOTION = new SignificantMotionListener();
+    private static SignificantMotionListener sigMotionListener;
     private static final WatcherWakeRunnable WATCHER_WAKE_RUNNABLE = new WatcherWakeRunnable();
     private static int resumed;
 
     // Active navigation HUD tracking (audio cooldown is kept strictly separate in audioAlerted)
-    private static MobileCamera activeWarnCam;
-    private static double activeWarnMinDistM = Double.MAX_VALUE;
-    private static double activeWarnLastDistM = 0.0;
-    private static long activeWarnLastDistElapsed = 0L;
+    static MobileCamera activeWarnCam;
+    static double activeWarnMinDistM = Double.MAX_VALUE;
+    static double activeWarnLastDistM = 0.0;
+    static long activeWarnLastDistElapsed = 0L;
     private static double activeWarnRailScaleM = 1000.0;
-    private static boolean activeWarnApproaching = true;
+    static boolean activeWarnApproaching = true;
     private static boolean activeWarnOnRouteLock = false;
-    private static long activeWarnPassedAtElapsed = 0L;
+    static long activeWarnPassedAtElapsed = 0L;
     private static int activeWarnOffRouteTicks = 0;
     private static double activeWarnJumpDistM = Double.NaN;
     private static int activeWarnJumpStreak = 0;
@@ -512,12 +508,12 @@ public final class MobileSpeedCameras {
     private static double lastReturnedSmoothedDistM = 0.0;
 
     // Directions route polylines captured via Steer.response
-    private static volatile List<RouteGeometry> candidateRoutes = Collections.emptyList();
-    private static volatile boolean candidateRoutesFromSession = false;
-    private static volatile long candidateRoutesUpdatedElapsed = 0L;
-    private static int lockedRouteIdx = -1;
-    private static double lockedRouteAlongM = 0.0;
-    private static int routeLostStreak = 0;
+    static volatile List<RouteGeometry> candidateRoutes = Collections.emptyList();
+    static volatile boolean candidateRoutesFromSession = false;
+    static volatile long candidateRoutesUpdatedElapsed = 0L;
+    static int lockedRouteIdx = -1;
+    static double lockedRouteAlongM = 0.0;
+    static int routeLostStreak = 0;
     private static int routeSwitchCandIdx = -1;
     private static int routeSwitchStreak = 0;
 
@@ -526,138 +522,64 @@ public final class MobileSpeedCameras {
     private static volatile long navGoogleProgressAtElapsed = 0L;
     private static volatile int navMetersToNextStep = -1;
 
-    // Live Google Maps camera reader:
-    //  1. Authoritative: Lblyw;->d (Optional<bjow> refreshed from nativeGetCameraAnimatedPosition) +
-    //     Laoqa; screen RectF -> LatLngBounds converter + main-map camera getter.
-    //  2. Fallback: 4-slot ring buffer fed by post-iput CameraPosition (Lbjow;-><init>).
-    private static final Object[] recentCamPositions = new Object[4];
-    private static final long[] recentCamWrittenElapsed = new long[4];
-    private static volatile int recentCamWriteIdx = 0;
-    private static volatile Object latestVerifiedCamPos = null;
     private static volatile boolean initialCamPollScheduled = false;
-    private static volatile double lastLiveCamLat = Double.NaN, lastLiveCamLng = Double.NaN;
-    private static volatile float lastLiveCamZoom = Float.NaN, lastLiveCamBearing = 0f, lastLiveCamTilt = 0f;
-    private static volatile long lastLiveCamAtElapsed = 0L;
-    private static volatile long navEndedAtElapsed = 0L;
 
-    private static volatile WeakReference<Object> sharedCameraRef = new WeakReference<>(null);
-    private static volatile WeakReference<Object> cameraReaderRef = new WeakReference<>(null);
-    private static volatile WeakReference<Object> boundsConverterRef = new WeakReference<>(null);
-    private static volatile WeakReference<Object> mapCameraRef = new WeakReference<>(null);
-    private static volatile WeakReference<Object> verifiedMapCameraRef = new WeakReference<>(null);
-    private static final int MAX_CAM_SLOTS = 12;
-    private static final WeakReference<?>[] camSlotRefs = new WeakReference<?>[MAX_CAM_SLOTS];
-    private static final long[] camSlotElapsed = new long[MAX_CAM_SLOTS];
-    private static final boolean[] camSlotNav = new boolean[MAX_CAM_SLOTS];
-    private static final boolean[] camSlotFromAoqa = new boolean[MAX_CAM_SLOTS];
-    private static final boolean[] camSlotActuallyMoved = new boolean[MAX_CAM_SLOTS];
-    private static final long[] camSlotChangedElapsed = new long[MAX_CAM_SLOTS];
-    private static final double[] camSlotLastLat = new double[MAX_CAM_SLOTS];
-    private static final double[] camSlotLastLng = new double[MAX_CAM_SLOTS];
-    private static final float[] camSlotLastZoom = new float[MAX_CAM_SLOTS];
-    private static final float[] camSlotLastBearing = new float[MAX_CAM_SLOTS];
-    private static final float[] camSlotLastTilt = new float[MAX_CAM_SLOTS];
-    private static final ConcurrentHashMap<Class<?>, Method> mapCamPosMethods = new ConcurrentHashMap<>();
-
-    private static volatile long lastSlotPollElapsed = 0L;
-    private static volatile double readerLastLat = Double.NaN, readerLastLng = Double.NaN;
-    private static volatile float readerLastZoom = Float.NaN, readerLastBearing = 0f, readerLastTilt = 0f;
-    private static volatile long readerChangedElapsed = 0L;
-    private static volatile long bestCamSlotChangedElapsed = 0L;
-    private static volatile long bestGenuineSlotMovedElapsed = 0L;
-    private static volatile long lastRecentCamChangedElapsed = 0L;
-    private static volatile float lastMeasuredScaleRatio = 1.0f;
-    private static volatile double recentLastLat = Double.NaN, recentLastLng = Double.NaN;
-    private static volatile float recentLastZoom = Float.NaN, recentLastBearing = 0f, recentLastTilt = 0f;
-
-    private static volatile Object synthesizedBoundsConverter = null;
-    private static volatile boolean boundsConverterInitTried = false;
-    private static volatile boolean synthesizedBoundsBroken = false;
-    private static Method boundsRectMethod;
-    private static Field boundsSwField, boundsNeField;
-    private static Field boundsLatField, boundsLngField;
-
-    private static boolean nativeGtsCoordInitTried = false;
-    private static Class<?> nativeGtsLatLngClass;
-    private static Constructor<?> nativeGtsLatLngCtor;
-    private static Method nativeGtsLatLngFactory;
-    private static Class<?> nativeGtsPointClass;
-    private static Constructor<?> nativeGtsPointCtor;
-    private static Method nativeGtsPointFactory;
-    private static String nativeGtsMethodName = "";
-    private static final ConcurrentHashMap<Class<?>, Method> nativeGtsMethodsByClass = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, List<Method>> nativeGtsAllMethodsByClass = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Boolean> nativeGtsClassMisses = new ConcurrentHashMap<>();
-    private static volatile int nativeGtsOffsetX = 0;
-    private static volatile int nativeGtsOffsetY = 0;
-    private static volatile int nativeGtsVerifiedCamHash = 0;
-
-    private static boolean nativeStgInitTried = false;
-    private static String nativeStgMethodName = "";
-    private static final ConcurrentHashMap<Class<?>, List<Method>> nativeStgMethodsByClass = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Boolean> nativeStgClassMisses = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Method> mapCamBoundsMethods = new ConcurrentHashMap<>();
-
-    // Cached 3D planar projective homography from 4+1 verified Laoqa screen probes
-    private static final double[] cachedHomParams = new double[11];
-    private static boolean cachedHomValid = false;
-    private static int cachedHomCamHash = 0;
-    private static int cachedHomW = 0, cachedHomH = 0;
-    private static double cachedHomLat = Double.NaN, cachedHomLng = Double.NaN;
-    private static float cachedHomZoom = Float.NaN, cachedHomBearing = 0f, cachedHomTilt = 0f;
-    private static long cachedHomElapsed = 0L;
-    private static volatile float navPivotYFrac = 0.72f;
-
-    // Debug / Test Live Navigation View simulator & projection telemetry
+    // Real-pipeline virtual Test Drive simulator & projection telemetry
     static volatile boolean debugNavActive = false;
     private static volatile boolean pendingStartDebugNav = false;
     private static volatile boolean debugNavPaused = false;
-    private static volatile int debugNavScenarioIdx = 0; // 0=nearest real/synth 50, 1=synth 50 mobile, 2=synth 70 trailer, 3=synth 100 fixed
+    private static volatile boolean debugFreeSteer = false;
+    private static volatile boolean debugUsingLiveTraps = false;
+    private static volatile int debugNavScenarioIdx = 0; // 0 = live nearby traps (fallback demo), 1 = mixed demo loop
+    private static volatile int debugNextJumpIdx = 0;
     private static volatile double debugStartLat = Double.NaN, debugStartLng = Double.NaN;
     private static volatile double debugUserLat = Double.NaN, debugUserLng = Double.NaN;
-    private static volatile float debugHeadingDeg = 28f;
+    private static volatile float debugHeadingDeg = 0f;
     private static volatile float debugSpeedKmh = 72f;
-    private static volatile double debugRemainingM = 740.0;
+    private static volatile double debugAlongM = 0.0;
     private static volatile double debugInitialDistM = 740.0;
     private static volatile long debugLastStepMs = 0L;
+    private static volatile long debugLastEvalMs = 0L;
     private static volatile long debugNavStartedElapsed = 0L;
-    private static volatile boolean debugPassedShown = false;
+    private static volatile RouteGeometry debugRoute = null;
+    private static volatile List<MobileCamera> debugDemoCams = Collections.emptyList();
+    private static volatile List<MobileCamera> debugRouteTraps = Collections.emptyList();
     private static volatile MobileCamera debugPrimaryCam = null;
     private static volatile MobileCamera debugSecondaryCam = null;
 
-    private static volatile String diagActiveTier = "";
-    private static volatile String diagVpSrc = "";
-    private static volatile float diagPivotX = 0f, diagPivotY = 0f;
-    private static volatile long diagLastLogMs = 0L;
+    // Pre-test snapshot so exiting Test Drive restores 100% of real state cleanly
+    private static volatile boolean debugStateSaved = false;
+    private static volatile List<RouteGeometry> savedRealCandidateRoutes = Collections.emptyList();
+    private static volatile boolean savedRealRoutesFromSession = false;
+    private static volatile int savedRealLockedRouteIdx = -1;
+    private static volatile double savedRealLockedRouteAlongM = 0.0;
+    private static volatile int savedRealRouteLostStreak = 0;
+    private static volatile Location savedRealLastLocation = null;
+    private static volatile float savedRealCurrentHeading = Float.NaN;
+    private static volatile float savedRealCurrentSpeedMs = 0f;
+    private static Map<String, ApproachState> savedRealApproaches = null;
+    private static Map<String, Long> savedRealAudioAlerted = null;
 
-    private static boolean camIntrospected;
-    private static Field camReaderField;      // blyz.x
-    private static Field camOptionalField;    // blyw.d
-    private static Method optIsPresentMethod;
-    private static Method optGetMethod;
-    private static Field posZoomField;        // bjow.q
-    private static Field posBearingField;
-    private static Field posTiltField;
-    private static Field posTargetField;
-    private static Method posTargetMethod;
+    static final class PlaceTrapMatch {
+        final String title;
+        final String subtitle;
+        final MobileCamera cam;
+        final double lat;
+        final double lng;
 
-    private static final int TARGET_NONE = 0;
-    private static final int TARGET_LATLNG_FIELDS = 1;
-    private static final int TARGET_POINT_METHODS = 2;
-    private static final int TARGET_NESTED_METHOD_LATLNG = 3;
-    private static final int TARGET_NESTED_METHOD_POINT = 4;
-    private static final int TARGET_NESTED_FIELD_LATLNG = 5;
-    private static final int TARGET_NESTED_FIELD_POINT = 6;
-    private static final int TARGET_TOSTRING = 7;
-    private static int targetMode = TARGET_NONE;
-    private static Method pointLatMethod, pointLngMethod;
-    private static Field latLngLatField, latLngLngField;
-    private static Method nestedUnwrapMethod;
-    private static Field nestedUnwrapField;
+        PlaceTrapMatch(String title, String subtitle, MobileCamera cam, double lat, double lng) {
+            this.title = title;
+            this.subtitle = subtitle;
+            this.cam = cam;
+            this.lat = lat;
+            this.lng = lng;
+        }
+    }
 
     // Place Sheet ($placeType / PlacemarkPlaceSummaryViewModel / PlaceSheetHeader) resolution state
     private static volatile WeakReference<Object> lastPlaceObjRef = new WeakReference<>(null);
     private static volatile MobileCamera lastPlaceCam = null;
+    private static volatile PlaceTrapMatch lastPlaceMatch = null;
     private static volatile long lastPlaceLookupElapsed = 0L;
     private static Method placePosGetter;
     private static Method placeFidGetter;
@@ -670,14 +592,20 @@ public final class MobileSpeedCameras {
         return "";
     }
 
+    static boolean isPlaceSheetResolutionEnabled() {
+        return ON
+                || (Shapes.speedCamerasPatched() && (SpeedCameras.ON || SpeedCameras.FLOCK))
+                || (Shapes.wazeAlertsPatched() && WazeAlerts.ON);
+    }
+
     /**
      * Called from SaveButtonIconFingerprint stateClass.<init> when a Place Sheet is opened on the map.
      */
     public static void onPlaceSheetShown(Object place) {
-        if (!ON || place == null) return;
+        if (!isPlaceSheetResolutionEnabled() || place == null) return;
         try {
-            MobileCamera cam = matchCameraForPlaceObject(place);
-            if (cam != null) {
+            PlaceTrapMatch matched = matchTrapForPlaceObject(place);
+            if (matched != null) {
                 MobileCameraOverlay.onPlaceSheetUpdated();
             }
         } catch (Throwable ignored) {}
@@ -687,54 +615,60 @@ public final class MobileSpeedCameras {
      * Called at entry of $placeType getters, PlacemarkPlaceSummaryViewModel, and PlaceSheetHeader methods.
      */
     public static void onPlaceRead(Object place) {
-        if (!ON || place == null) return;
+        if (!isPlaceSheetResolutionEnabled() || place == null) return;
         try {
             Object prev = lastPlaceObjRef.get();
-            if (prev == place && (SystemClock.elapsedRealtime() - lastPlaceLookupElapsed) < 4_000L) {
+            if (prev == place && lastPlaceMatch != null
+                    && (SystemClock.elapsedRealtime() - lastPlaceLookupElapsed) < 4_000L) {
                 return;
             }
-            matchCameraForPlaceObject(place);
+            matchTrapForPlaceObject(place);
         } catch (Throwable ignored) {}
     }
 
     /**
-     * Called at RETURN_OBJECT of $placeType->nameGetter()Ljava/lang/String;.
-     * Replaces raw DMS/decimal coordinates or dropped-pin names with the exact camera type,
+     * Called at RETURN_OBJECT of $placeType display-name getters.
+     * Replaces raw DMS/decimal coordinates or dropped-pin names with the exact trap type,
      * speed limit, and confirmation count.
      */
     public static String resolvePlaceName(String original) {
-        if (!ON) return original;
+        if (!isPlaceSheetResolutionEnabled()) return original;
         try {
             if (original != null && !original.isEmpty()) {
-                MobileCamera byCoord = matchCameraForCoordinateText(original);
+                PlaceTrapMatch byCoord = matchTrapForCoordinateText(original);
                 if (byCoord != null) {
-                    lastPlaceCam = byCoord;
+                    lastPlaceMatch = byCoord;
+                    lastPlaceCam = byCoord.cam;
                     lastPlaceLookupElapsed = SystemClock.elapsedRealtime();
-                    return label(byCoord);
+                    return byCoord.title;
                 }
             }
-            MobileCamera active = activePlaceSheetCamera();
+            PlaceTrapMatch active = activePlaceSheetMatch();
             if (active != null && (original == null || original.trim().isEmpty()
                     || isCoordinateOrGenericPinTitle(original)
-                    || isShortNativePinTitle(original, active))) {
-                return label(active);
+                    || isShortNativePinTitle(original, active.cam))) {
+                return active.title;
             }
         } catch (Throwable ignored) {}
         return original;
     }
 
     private static boolean isShortNativePinTitle(String original, MobileCamera cam) {
-        if (original == null || cam == null) return false;
+        if (original == null) return false;
         String t = original.trim();
         if (t.isEmpty()) return true;
         if (t.length() <= 34) {
-            if (!cam.vmax.isEmpty() && (t.startsWith(cam.vmax) || t.equals(cam.badgeGlyph))) return true;
-            if (t.startsWith("\uD83D\uDEA8") || t.startsWith("\u26A0")) return true;
+            if (cam != null && !cam.vmax.isEmpty() && (t.startsWith(cam.vmax) || t.equals(cam.badgeGlyph))) return true;
+            if (t.startsWith("\uD83D\uDEA8") || t.startsWith("\u26A0") || t.startsWith("\u26A1")
+                    || t.startsWith("\uD83D\uDCF8")) return true;
             String low = t.toLowerCase(Locale.ROOT);
-            if (low.contains("km/h") || low.contains("mobile") || low.contains("fixed")
+            if (low.contains("km/h") || low.contains("mph") || low.contains("mobile") || low.contains("fixed")
                     || low.contains("trailer") || low.contains("red light") || low.contains("distance")
                     || low.contains("police") || low.contains("on route") || low.contains("blitzer")
-                    || low.endsWith("cam")) {
+                    || low.contains("ampel") || low.contains("anh\u00E4nger") || low.contains("abstand")
+                    || low.contains("polizei") || low.contains("fest") || low.contains("mobil")
+                    || low.contains("auf route") || low.contains("stopp")
+                    || "flock".equals(low) || "stop cam".equals(low) || low.endsWith("cam")) {
                 return true;
             }
         }
@@ -746,17 +680,18 @@ public final class MobileSpeedCameras {
      * Supplies the street, confirmation count, and report age when the Place Sheet category is coordinates or generic pin text.
      */
     public static String resolvePlaceCategory(String original) {
-        if (!ON || original == null || original.isEmpty()) return original;
+        if (!isPlaceSheetResolutionEnabled() || original == null || original.isEmpty()) return original;
         try {
-            MobileCamera byCoord = matchCameraForCoordinateText(original);
+            PlaceTrapMatch byCoord = matchTrapForCoordinateText(original);
             if (byCoord != null) {
-                lastPlaceCam = byCoord;
+                lastPlaceMatch = byCoord;
+                lastPlaceCam = byCoord.cam;
                 lastPlaceLookupElapsed = SystemClock.elapsedRealtime();
-                return subtitle(byCoord, System.currentTimeMillis());
+                return byCoord.subtitle;
             }
-            MobileCamera active = activePlaceSheetCamera();
+            PlaceTrapMatch active = activePlaceSheetMatch();
             if (active != null && isCoordinateOrGenericPinTitle(original)) {
-                return subtitle(active, System.currentTimeMillis());
+                return active.subtitle;
             }
         } catch (Throwable ignored) {}
         return original;
@@ -766,23 +701,26 @@ public final class MobileSpeedCameras {
      * Kept for ABI compatibility with patch bytecode helpers.
      */
     public static String resolvePlaceString(String original) {
-        if (!ON || original == null || original.isEmpty()) return original;
+        if (!isPlaceSheetResolutionEnabled() || original == null || original.isEmpty()) return original;
         try {
-            MobileCamera byCoord = matchCameraForCoordinateText(original);
+            PlaceTrapMatch byCoord = matchTrapForCoordinateText(original);
             if (byCoord != null) {
-                lastPlaceCam = byCoord;
+                lastPlaceMatch = byCoord;
+                lastPlaceCam = byCoord.cam;
                 lastPlaceLookupElapsed = SystemClock.elapsedRealtime();
-                return label(byCoord);
+                return byCoord.title;
             }
-            MobileCamera active = activePlaceSheetCamera();
+            PlaceTrapMatch active = activePlaceSheetMatch();
             if (active != null && isCoordinateOrGenericPinTitle(original)) {
-                return label(active);
+                return active.title;
             }
         } catch (Throwable ignored) {}
         return original;
     }
 
     static MobileCamera activePlaceSheetCamera() {
+        PlaceTrapMatch m = activePlaceSheetMatch();
+        if (m != null && m.cam != null) return m.cam;
         MobileCamera cam = lastPlaceCam;
         if (cam != null && (SystemClock.elapsedRealtime() - lastPlaceLookupElapsed) <= 15_000L) {
             return cam;
@@ -790,15 +728,16 @@ public final class MobileSpeedCameras {
         return null;
     }
 
-    private static boolean hasLatLngDoubleFields(Class<?> c) {
-        if (c == null || c.isPrimitive() || c == String.class) return false;
-        try {
-            Field fa = findDeclaredFieldRecursive(c, "a");
-            Field fb = findDeclaredFieldRecursive(c, "b");
-            return fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class;
-        } catch (Throwable ignored) {
-            return false;
+    static PlaceTrapMatch activePlaceSheetMatch() {
+        PlaceTrapMatch m = lastPlaceMatch;
+        if (m != null && (SystemClock.elapsedRealtime() - lastPlaceLookupElapsed) <= 15_000L) {
+            return m;
         }
+        MobileCamera cam = lastPlaceCam;
+        if (cam != null && (SystemClock.elapsedRealtime() - lastPlaceLookupElapsed) <= 15_000L) {
+            return new PlaceTrapMatch(label(cam), subtitle(cam, System.currentTimeMillis()), cam, cam.lat, cam.lng);
+        }
+        return null;
     }
 
     private static synchronized void bindPlaceMethodsIfNeeded(Class<?> placeCls) {
@@ -807,21 +746,21 @@ public final class MobileSpeedCameras {
         }
         try {
             String spec = cameraSpec();
-            String pmName = parseSpecValue(spec, "pm");
-            String fmName = parseSpecValue(spec, "fm");
+            String pmName = MapsCameraBridge.parseSpecValue(spec, "pm");
+            String fmName = MapsCameraBridge.parseSpecValue(spec, "fm");
 
             if (!pmName.isEmpty()) {
-                placePosGetter = findNoArgMethodRecursive(placeCls, pmName);
+                placePosGetter = MapsCameraBridge.findNoArgMethodRecursive(placeCls, pmName);
             }
             if (!fmName.isEmpty()) {
-                placeFidGetter = findNoArgMethodRecursive(placeCls, fmName);
+                placeFidGetter = MapsCameraBridge.findNoArgMethodRecursive(placeCls, fmName);
             }
             if (placePosGetter == null) {
                 for (Method m : placeCls.getDeclaredMethods()) {
                     if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.getParameterTypes().length != 0) continue;
                     Class<?> rtCls = m.getReturnType();
                     String rt = rtCls.getName();
-                    if ("bjaw".equals(rt) || "bjbd".equals(rt) || hasLatLngDoubleFields(rtCls)) {
+                    if ("bjaw".equals(rt) || "bjbd".equals(rt) || MapsCameraBridge.hasLatLngDoubleFields(rtCls)) {
                         m.setAccessible(true);
                         placePosGetter = m;
                         break;
@@ -832,7 +771,7 @@ public final class MobileSpeedCameras {
         placeMethodsBound = true;
     }
 
-    private static MobileCamera matchCameraForPlaceObject(Object place) {
+    private static PlaceTrapMatch matchTrapForPlaceObject(Object place) {
         if (place == null) return null;
         try {
             Class<?> cls = place.getClass();
@@ -844,7 +783,7 @@ public final class MobileSpeedCameras {
             }
             if (posObj == null) return null;
 
-            double[] latLng = extractLatLngFromAnyObject(posObj);
+            double[] latLng = MapsCameraBridge.extractLatLngFromAnyObject(posObj);
             if (latLng == null || !isValidNonZeroLatLng(latLng[0], latLng[1])) return null;
 
             boolean isCoordFeatureId = true;
@@ -858,41 +797,48 @@ public final class MobileSpeedCameras {
                 } catch (Throwable ignored) {}
             }
 
-            double maxRadiusM = isCoordFeatureId ? 75.0 : 28.0;
-            MobileCamera cam = findNearestCamera(latLng[0], latLng[1], maxRadiusM);
+            double maxRadiusM = isCoordFeatureId ? 115.0 : 55.0;
+            PlaceTrapMatch match = findNearestTrapMatch(latLng[0], latLng[1], maxRadiusM, isCoordFeatureId);
             lastPlaceObjRef = new WeakReference<>(place);
-            lastPlaceCam = cam;
-            lastPlaceLookupElapsed = cam != null ? SystemClock.elapsedRealtime() : 0L;
-            return cam;
+            lastPlaceMatch = match;
+            lastPlaceCam = match != null ? match.cam : null;
+            lastPlaceLookupElapsed = match != null ? SystemClock.elapsedRealtime() : 0L;
+            return match;
         } catch (Throwable ignored) {
             return null;
         }
     }
 
-    private static double[] extractLatLngFromAnyObject(Object obj) {
-        if (obj == null) return null;
-        try {
-            Class<?> tc = obj.getClass();
-            Field fa = findDeclaredFieldRecursive(tc, "a");
-            Field fb = findDeclaredFieldRecursive(tc, "b");
-            if (fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class) {
-                double la = fa.getDouble(obj);
-                double lo = fb.getDouble(obj);
-                if (isValidNonZeroLatLng(la, lo)) return new double[]{la, lo};
+    static PlaceTrapMatch findNearestTrapMatch(double lat, double lng, double maxDistMeters, boolean allowUnfilteredFallback) {
+        if (!isValidNonZeroLatLng(lat, lng)) return null;
+        MobileCamera cam = findNearestCamera(lat, lng, maxDistMeters);
+        if (cam == null && allowUnfilteredFallback && ON) {
+            List<MobileCamera> raw = BlitzerApiClient.cached;
+            double bestD = maxDistMeters;
+            for (int i = 0; i < raw.size(); i++) {
+                MobileCamera c = raw.get(i);
+                double d = distMeters(lat, lng, c.lat, c.lng);
+                if (d <= bestD) {
+                    bestD = d;
+                    cam = c;
+                }
             }
-            Method mb = findNoArgDoubleMethod(tc, "b");
-            Method md = findNoArgDoubleMethod(tc, "d");
-            if (mb != null && md != null) {
-                double la = ((Number) mb.invoke(obj)).doubleValue();
-                double lo = ((Number) md.invoke(obj)).doubleValue();
-                if (isValidNonZeroLatLng(la, lo)) return new double[]{la, lo};
+        }
+        if (cam != null) {
+            return new PlaceTrapMatch(label(cam), subtitle(cam, System.currentTimeMillis()), cam, cam.lat, cam.lng);
+        }
+        if (Shapes.speedCamerasPatched()) {
+            String[] sc = SpeedCameras.findNearestTrapText(lat, lng, maxDistMeters);
+            if (sc != null && sc.length >= 2) {
+                return new PlaceTrapMatch(sc[0], sc[1], null, lat, lng);
             }
-            String s = obj.toString();
-            if (s != null && s.indexOf("lat/lng") >= 0) {
-                double[] parsed = parseLatLngString(s);
-                if (parsed != null && isValidNonZeroLatLng(parsed[0], parsed[1])) return parsed;
+        }
+        if (Shapes.wazeAlertsPatched()) {
+            String[] wz = WazeAlerts.findNearestAlertText(lat, lng, maxDistMeters);
+            if (wz != null && wz.length >= 2) {
+                return new PlaceTrapMatch(wz[0], wz[1], null, lat, lng);
             }
-        } catch (Throwable ignored) {}
+        }
         return null;
     }
 
@@ -913,7 +859,7 @@ public final class MobileSpeedCameras {
         if (best != null) return best;
 
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
-        List<MobileCamera> all = withLiveExternalSources(cached, lat, lng);
+        List<MobileCamera> all = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         for (int i = 0; i < all.size(); i++) {
             MobileCamera c = all.get(i);
             if (!passesTypeAndConfirmFilter(c, minConfs, FILTER_REDLIGHT, POLICE)) continue;
@@ -928,23 +874,67 @@ public final class MobileSpeedCameras {
 
     static boolean isCoordinateOrGenericPinTitle(String s) {
         if (s == null) return false;
-        String t = s.trim();
+        String t = normalizeCoordNoise(s).trim();
         if (t.isEmpty()) return false;
         if (parseCoordinatesFromText(t) != null) return true;
-        String low = t.toLowerCase(Locale.ROOT);
+        int nl = t.indexOf('\n');
+        String firstLine = nl > 0 ? t.substring(0, nl).trim() : t;
+        String low = firstLine.toLowerCase(Locale.ROOT);
         return "dropped pin".equals(low)
                 || "gesetzte markierung".equals(low)
                 || "markierung".equals(low)
                 || "selected pin".equals(low)
-                || "repère placé".equals(low)
+                || "selected location".equals(low)
+                || "marked location".equals(low)
+                || "unnamed road".equals(low)
+                || "unbenannte stra\u00DFe".equals(low)
+                || "rep\u00E8re plac\u00E9".equals(low)
                 || "chincheta colocada".equals(low)
                 || "segnaposto inserito".equals(low);
+    }
+
+    static PlaceTrapMatch matchTrapForCoordinateText(String text) {
+        if (text == null || text.isEmpty()) return null;
+        double[] pair = parseCoordinatesFromText(text);
+        if (pair != null) {
+            double v1 = pair[0], v2 = pair[1];
+            double[][] combos = {
+                    {v1, v2}, {v1, -v2}, {-v1, v2}, {-v1, -v2},
+                    {v2, v1}, {v2, -v1}, {-v2, v1}, {-v2, -v1}
+            };
+            PlaceTrapMatch best = null;
+            double bestDist = 115.0;
+            for (int i = 0; i < combos.length; i++) {
+                double la = combos[i][0], lo = combos[i][1];
+                if (!isValidNonZeroLatLng(la, lo)) continue;
+                PlaceTrapMatch cand = findNearestTrapMatch(la, lo, bestDist, true);
+                if (cand != null) {
+                    double d = distMeters(la, lo, cand.lat, cand.lng);
+                    if (d <= bestDist) {
+                        bestDist = d;
+                        best = cand;
+                    }
+                }
+            }
+            if (best != null) return best;
+
+            PlaceTrapMatch active = activePlaceSheetMatch();
+            if (active != null) {
+                for (int i = 0; i < combos.length; i++) {
+                    double la = combos[i][0], lo = combos[i][1];
+                    if (isValidNonZeroLatLng(la, lo) && distMeters(la, lo, active.lat, active.lng) <= 180.0) {
+                        return active;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /**
      * Checks whether [text] is a DMS or decimal coordinate string (or generic "Dropped pin" /
      * "Gesetzte Markierung" while a speed trap Place Sheet is active) and returns the matching
-     * MobileCamera if within 85m.
+     * MobileCamera if within 115m.
      */
     static MobileCamera matchCameraForCoordinateText(String text) {
         if (text == null || text.isEmpty()) return null;
@@ -956,7 +946,7 @@ public final class MobileSpeedCameras {
                     {v2, v1}, {v2, -v1}, {-v2, v1}, {-v2, -v1}
             };
             MobileCamera best = null;
-            double bestDist = 85.0;
+            double bestDist = 115.0;
             for (int i = 0; i < combos.length; i++) {
                 double la = combos[i][0], lo = combos[i][1];
                 if (!isValidNonZeroLatLng(la, lo)) continue;
@@ -972,18 +962,38 @@ public final class MobileSpeedCameras {
             if (best != null) return best;
 
             // If user just tapped a speed trap pin and Google Maps reverse-geocoded/snapped the
-            // coordinate within 160m of that trap, still match it!
+            // coordinate within 180m of that trap, still match it!
             MobileCamera active = activePlaceSheetCamera();
             if (active != null) {
                 for (int i = 0; i < combos.length; i++) {
                     double la = combos[i][0], lo = combos[i][1];
-                    if (isValidNonZeroLatLng(la, lo) && distMeters(la, lo, active.lat, active.lng) <= 160.0) {
+                    if (isValidNonZeroLatLng(la, lo) && distMeters(la, lo, active.lat, active.lng) <= 180.0) {
                         return active;
                     }
                 }
             }
         }
         return null;
+    }
+
+    private static String normalizeCoordNoise(String text) {
+        if (text == null || text.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\u200E' || c == '\u200F' || (c >= '\u202A' && c <= '\u202E')
+                    || (c >= '\u2066' && c <= '\u2069') || c == '\uFEFF') {
+                continue;
+            }
+            if (c == '\u00A0' || c == '\u2007' || c == '\u2009' || c == '\u202F') {
+                sb.append(' ');
+            } else if (c == '\u2212' || c == '\u2013') {
+                sb.append('-');
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     /**
@@ -993,9 +1003,27 @@ public final class MobileSpeedCameras {
      */
     static double[] parseCoordinatesFromText(String text) {
         if (text == null) return null;
-        String s = text.trim();
+        String norm = normalizeCoordNoise(text).trim();
+        if (norm.isEmpty()) return null;
+
+        int nl = norm.indexOf('\n');
+        if (nl >= 0) {
+            String first = norm.substring(0, nl).trim();
+            double[] r1 = parseCoordinatesFromText(first);
+            if (r1 != null) return r1;
+            String rest = norm.substring(nl + 1).trim();
+            return parseCoordinatesFromText(rest);
+        }
+
+        int sep = norm.indexOf(" \u00B7 ");
+        if (sep < 0) sep = norm.indexOf('\u00B7');
+        if (sep > 6) {
+            norm = norm.substring(0, sep).trim();
+        }
+
+        String s = norm.trim();
         int len = s.length();
-        if (len < 7 || len > 68) return null;
+        if (len < 7 || len > 96) return null;
 
         boolean hasDeg = s.indexOf('\u00B0') >= 0 || s.indexOf('\u02DA') >= 0;
         if (hasDeg) {
@@ -1097,60 +1125,12 @@ public final class MobileSpeedCameras {
      * have been initialized.
      */
     public static void onCameraPosition(Object camPos) {
-        if (camPos == null) return;
-        long now = SystemClock.elapsedRealtime();
-        int next = (recentCamWriteIdx + 1) & 3;
-        recentCamPositions[next] = camPos;
-        recentCamWrittenElapsed[next] = now;
-        recentCamWriteIdx = next;
-        try {
-            MapViewport vp = extractViewportFromPos(camPos, 1080, 2200, 2.625f, "bjow");
-            if (vp != null) {
-                boolean changed = Double.isNaN(recentLastLat)
-                        || Math.abs(vp.lat - recentLastLat) > 1.5e-6
-                        || Math.abs(vp.lng - recentLastLng) > 1.5e-6
-                        || Math.abs(vp.zoom - recentLastZoom) > 0.004f
-                        || Math.abs(vp.bearing - recentLastBearing) > 0.15f
-                        || Math.abs(vp.tilt - recentLastTilt) > 0.15f;
-                if (changed) {
-                    recentLastLat = vp.lat;
-                    recentLastLng = vp.lng;
-                    recentLastZoom = vp.zoom;
-                    recentLastBearing = vp.bearing;
-                    recentLastTilt = vp.tilt;
-                    lastRecentCamChangedElapsed = now;
-                    MobileCameraOverlay.notifyCameraActivity();
-                }
-            }
-        } catch (Throwable ignored) {}
-        if (ON && fetchedAtElapsed == 0L && !busy && !initialCamPollScheduled) {
-            initialCamPollScheduled = true;
-            MAIN.postDelayed(INITIAL_CAMERA_POLL, 950L);
-        }
+        MapsCameraBridge.onCameraPosition(camPos);
     }
 
     /** Called from SharedCameraControllerImpl.<init> (Lblyz;) after its fields (including x: Lblyw;) are initialized. */
     public static void onSharedCamera(Object controller) {
-        if (controller != null) {
-            sharedCameraRef = new WeakReference<>(controller);
-            try {
-                if (camReaderField == null) {
-                    String rxName = parseSpecValue(cameraSpec(), "crx");
-                    if (rxName.isEmpty()) rxName = "x";
-                    Field fx = controller.getClass().getDeclaredField(rxName);
-                    fx.setAccessible(true);
-                    camReaderField = fx;
-                }
-                Object r = camReaderField.get(controller);
-                if (r != null) {
-                    onCameraReader(r);
-                }
-            } catch (Throwable ignored) {}
-            if (ON && fetchedAtElapsed == 0L && !busy && !initialCamPollScheduled) {
-                initialCamPollScheduled = true;
-                MAIN.postDelayed(INITIAL_CAMERA_POLL, 900L);
-            }
-        }
+        MapsCameraBridge.onSharedCamera(controller);
     }
 
     /**
@@ -1158,97 +1138,37 @@ public final class MobileSpeedCameras {
      * refreshed every frame from nativeGetCameraAnimatedPosition).
      */
     public static void onCameraReader(Object reader) {
-        if (reader == null) return;
-        cameraReaderRef = new WeakReference<>(reader);
-        try {
-            if (camOptionalField == null) {
-                String optName = parseSpecValue(cameraSpec(), "crd");
-                if (optName.isEmpty()) optName = "d";
-                Field fd = reader.getClass().getDeclaredField(optName);
-                fd.setAccessible(true);
-                camOptionalField = fd;
-            }
-            Object opt = camOptionalField.get(reader);
-            if (opt != null) {
-                if (optIsPresentMethod == null) {
-                    optIsPresentMethod = opt.getClass().getMethod("isPresent");
-                    optGetMethod = opt.getClass().getMethod("get");
-                }
-                if (Boolean.TRUE.equals(optIsPresentMethod.invoke(opt))) {
-                    Object pos = optGetMethod.invoke(opt);
-                    if (pos != null) {
-                        latestVerifiedCamPos = pos;
-                        updateReaderChangeClockIfMoved(pos);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
+        MapsCameraBridge.onCameraReader(reader);
     }
 
     /** Called from Laoqa;-><init> (Google Maps' screen RectF -> LatLngBounds converter). */
     public static void onBoundsConverter(Object conv) {
-        if (conv != null) {
-            boundsConverterRef = new WeakReference<>(conv);
-        }
+        MapsCameraBridge.onBoundsConverter(conv);
     }
 
     /** Called from Laoqa;->rectMethod(cam, RectF) to tag the primary main-map camera instance. */
     public static void onAoqaCamera(Object cam) {
-        recordCameraSlot(cam, true);
+        MapsCameraBridge.onAoqaCamera(cam);
     }
 
     /** Called from Google Maps' live main-map camera controller (<init> and camera/bounds getters). */
     public static void onMapCamera(Object cam) {
-        recordCameraSlot(cam, false);
+        MapsCameraBridge.onMapCamera(cam);
     }
 
-    private static void recordCameraSlot(Object cam, boolean fromAoqa) {
-        if (cam == null) return;
-        mapCameraRef = new WeakReference<>(cam);
-        long now = SystemClock.elapsedRealtime();
-        boolean nav = navigating;
-        synchronized (camSlotRefs) {
-            int match = -1;
-            int oldestIdx = 0;
-            long oldestTs = Long.MAX_VALUE;
-            for (int i = 0; i < MAX_CAM_SLOTS; i++) {
-                Object existing = camSlotRefs[i] != null ? camSlotRefs[i].get() : null;
-                if (existing == cam) {
-                    match = i;
-                    break;
-                }
-                if (existing == null) {
-                    match = i;
-                    break;
-                }
-                if (camSlotElapsed[i] < oldestTs) {
-                    oldestTs = camSlotElapsed[i];
-                    oldestIdx = i;
-                }
-            }
-            int idx = match >= 0 ? match : oldestIdx;
-            boolean isNewSlot = (camSlotRefs[idx] == null || camSlotRefs[idx].get() != cam);
-            camSlotRefs[idx] = new WeakReference<>(cam);
-            camSlotElapsed[idx] = now;
-            camSlotNav[idx] = nav;
-            if (isNewSlot) {
-                camSlotFromAoqa[idx] = fromAoqa;
-                camSlotActuallyMoved[idx] = false;
-                camSlotChangedElapsed[idx] = now;
-                camSlotLastLat[idx] = Double.NaN;
-                camSlotLastLng[idx] = Double.NaN;
-                camSlotLastZoom[idx] = Float.NaN;
-                camSlotLastBearing[idx] = 0f;
-                camSlotLastTilt[idx] = 0f;
-            } else if (fromAoqa) {
-                camSlotFromAoqa[idx] = true;
-            }
-        }
-        if (ON && fetchedAtElapsed == 0L && !busy && !initialCamPollScheduled) {
+    static void triggerInitialCamPollIfNeeded(long delayMs) {
+        if (ON && BlitzerApiClient.fetchedAtElapsed == 0L && !busy && !initialCamPollScheduled) {
             initialCamPollScheduled = true;
-            MAIN.postDelayed(INITIAL_CAMERA_POLL, 900L);
+            MAIN.postDelayed(INITIAL_CAMERA_POLL, delayMs);
         }
     }
+
+    static boolean isNavigatingSnapshot() { return navigating; }
+    static Location lastLocationSnapshot() { return lastLocation; }
+    static float currentHeadingSnapshot() { return currentHeading; }
+    static double fetchedLatSnapshot() { return BlitzerApiClient.fetchedLat; }
+    static double fetchedLngSnapshot() { return BlitzerApiClient.fetchedLng; }
+    static List<MobileCamera> cachedSnapshot() { return BlitzerApiClient.cached; }
 
     /** Called from PowerSaving.toNextStep() with Google Maps' own guided on-route signal. */
     public static void onNavRouteProgress(int meters, boolean onRoute) {
@@ -1347,8 +1267,8 @@ public final class MobileSpeedCameras {
                 }
             }
 
-            List<TrackFix> track = snapshotRecentDriveTrack(nowElapsed);
-            double hd = computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading, track);
+            List<OsmRoadMatcher.TrackFix> track = OsmRoadMatcher.snapshotRecentDriveTrack(nowElapsed);
+            double hd = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading, track);
             boolean checkHd = !Double.isNaN(hd) && currentSpeedMs >= 2.0f;
             double prevEndLat = prevLockedRg != null ? prevLockedRg.pts[(prevLockedRg.n - 1) * 2] : Double.NaN;
             double prevEndLng = prevLockedRg != null ? prevLockedRg.pts[(prevLockedRg.n - 1) * 2 + 1] : Double.NaN;
@@ -1383,7 +1303,7 @@ public final class MobileSpeedCameras {
                             int samples = Math.min(3, track.size());
                             double trackSum = 0.0;
                             for (int k = track.size() - samples; k < track.size(); k++) {
-                                TrackFix tf = track.get(k);
+                                OsmRoadMatcher.TrackFix tf = track.get(k);
                                 RouteProjection tp = rg.projectAhead(tf.lat, tf.lng,
                                         Math.max(0.0, along - 260.0), along + 80.0);
                                 trackSum += (tp != null) ? Math.min(45.0, tp.crossTrackM) : 45.0;
@@ -1529,7 +1449,7 @@ public final class MobileSpeedCameras {
         boolean wasFiltered = FILTER_REDLIGHT;
         prefs(c).edit().putBoolean(KEY_FILTER_REDLIGHT, filterOut).commit();
         if (wasFiltered && !filterOut) {
-            clearSpatialCoverageCache();
+            BlitzerApiClient.clearSpatialCoverageCache();
         }
         invalidateMemoizedLists();
         if (filterOut && activeWarnCam != null && activeWarnCam.kind == KIND_MOBILE_REDLIGHT) {
@@ -1546,8 +1466,8 @@ public final class MobileSpeedCameras {
     public static void setSourceMode(Context c, int s) {
         int clamped = Math.max(0, Math.min(SOURCE_LABELS.length - 1, s));
         prefs(c).edit().putInt(KEY_SOURCES, clamped).commit();
-        clearSpatialCoverageCache();
-        lastOsmFetchWallMs = 0L;
+        BlitzerApiClient.clearSpatialCoverageCache();
+        BlitzerApiClient.lastOsmFetchWallMs = 0L;
         changedSettings(c, true);
     }
 
@@ -1559,7 +1479,7 @@ public final class MobileSpeedCameras {
 
     public static void setIncludePolice(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_POLICE, on).commit();
-        clearSpatialCoverageCache();
+        BlitzerApiClient.clearSpatialCoverageCache();
         changedSettings(c, true);
     }
 
@@ -1586,7 +1506,7 @@ public final class MobileSpeedCameras {
         } else {
             Location l = lastLocation;
             if (l != null) {
-                maybeFetchRoadTileAsync(l.getLatitude(), l.getLongitude());
+                OsmRoadMatcher.maybeFetchRoadTileAsync(l.getLatitude(), l.getLongitude());
             }
         }
         changedSettings(c, false);
@@ -1607,17 +1527,19 @@ public final class MobileSpeedCameras {
         MobileCamera testCam = new MobileCamera(
                 "debug:aa_test",
                 0.0, 0.0, KIND_MOBILE_SPEED, "50 km/h", 50,
-                "Test Road (Android Auto preview)", 5,
+                I18n.tr("Test Road (Android Auto preview)", "Teststra\u00DFe (Android-Auto-Vorschau)"), 5,
                 nowWall - 5 * 60_000L, nowWall - 60_000L,
-                "Preview", ORIGIN_BLITZER, nowWall);
+                I18n.tr("Preview", "Vorschau"), ORIGIN_BLITZER, nowWall);
         Chime.mobileCamera(true);
-        return MobileWatcherService.postAaAlert(c, testCam, 350.0, "ROAD AHEAD");
+        return MobileWatcherService.postAaAlert(c, testCam, 350.0, I18n.tr("ROAD AHEAD", "VORAUS"));
     }
 
     public static void setBatterySaver(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_BATTERY_SAVER, on).commit();
         BATTERY_SAVER = on;
         changedSettings(c, false);
+        if (Shapes.speedCamerasPatched()) SpeedCameras.onBatterySaverChanged();
+        if (Shapes.wazeAlertsPatched()) WazeAlerts.onBatterySaverChanged();
     }
 
     public static void setRenderMode(Context c, int mode) {
@@ -1647,8 +1569,91 @@ public final class MobileSpeedCameras {
         MobileCameraOverlay.onSettingsOrStateChanged();
     }
 
-    /** Fast non-Context lookup for map rendering. */
+    private static void loadCustomIcons(Context c) {
+        SharedPreferences p = prefs(c);
+        for (int i = 0; i < ICON_SLOT_COUNT; i++) {
+            String v = p.getString(KEY_CUSTOM_ICON_PREFIX + i, "");
+            CUSTOM_ICON_OVERRIDES[i] = (v != null && !v.isEmpty()) ? v : null;
+        }
+        ICON_OVERRIDE_GEN++;
+    }
+
+    public static String customIcon(Context c, int slot) {
+        if (slot < 0 || slot >= ICON_SLOT_COUNT) return "";
+        String v = prefs(c).getString(KEY_CUSTOM_ICON_PREFIX + slot, "");
+        return v != null ? v : "";
+    }
+
+    public static boolean hasCustomIcons(Context c) {
+        SharedPreferences p = prefs(c);
+        for (int i = 0; i < ICON_SLOT_COUNT; i++) {
+            String v = p.getString(KEY_CUSTOM_ICON_PREFIX + i, "");
+            if (v != null && !v.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    public static void setCustomIcon(Context c, int slot, String glyph) {
+        if (slot < 0 || slot >= ICON_SLOT_COUNT) return;
+        String cleaned = glyph != null ? glyph.trim() : "";
+        SharedPreferences.Editor ed = prefs(c).edit();
+        if (cleaned.isEmpty()) {
+            ed.remove(KEY_CUSTOM_ICON_PREFIX + slot);
+            CUSTOM_ICON_OVERRIDES[slot] = null;
+        } else {
+            ed.putString(KEY_CUSTOM_ICON_PREFIX + slot, cleaned);
+            CUSTOM_ICON_OVERRIDES[slot] = cleaned;
+        }
+        ed.commit();
+        ICON_OVERRIDE_GEN++;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
+    }
+
+    public static void clearCustomIcons(Context c) {
+        SharedPreferences.Editor ed = prefs(c).edit();
+        for (int i = 0; i < ICON_SLOT_COUNT; i++) {
+            ed.remove(KEY_CUSTOM_ICON_PREFIX + i);
+            CUSTOM_ICON_OVERRIDES[i] = null;
+        }
+        ed.commit();
+        ICON_OVERRIDE_GEN++;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
+    }
+
+    public static String effectiveIconSummary(Context c) {
+        int style = iconStyle(c);
+        SharedPreferences p = prefs(c);
+        StringBuilder sb = new StringBuilder();
+        boolean anyCustom = false;
+        int[] previewSlots = {
+                ICON_SLOT_MOBILE, ICON_SLOT_TRAILER, ICON_SLOT_REDLIGHT,
+                ICON_SLOT_DISTANCE, ICON_SLOT_POLICE, ICON_SLOT_FIXED
+        };
+        for (int i = 0; i < previewSlots.length; i++) {
+            int s = previewSlots[i];
+            String ov = p.getString(KEY_CUSTOM_ICON_PREFIX + s, "");
+            if (ov != null && !ov.isEmpty()) {
+                sb.append(ov);
+                anyCustom = true;
+            } else {
+                sb.append(presetEmojiForSlot(style, s));
+            }
+            if (i + 1 < previewSlots.length) sb.append(' ');
+        }
+        if (anyCustom) sb.append(I18n.tr(" · custom", " · benutzerdefiniert"));
+        return sb.toString();
+    }
+
+    /** Fast non-Context lookup for map rendering (custom override first, else active preset). */
     static String iconForSlot(int slot) {
+        if (slot >= 0 && slot < ICON_SLOT_COUNT) {
+            String ov = CUSTOM_ICON_OVERRIDES[slot];
+            if (ov != null && !ov.isEmpty()) return ov;
+        }
         return presetEmojiForSlot(ICON_STYLE, slot);
     }
 
@@ -1656,10 +1661,10 @@ public final class MobileSpeedCameras {
     static int badgeRingColor(int kind) {
         switch (kind) {
             case KIND_TRAILER: return 0xFFEF6C00;         // vivid deep orange
-            case KIND_MOBILE_REDLIGHT: return 0xFFC2185B; // ruby crimson
+            case KIND_MOBILE_REDLIGHT: return 0xFF8E24AA; // vivid purple (distinct from mobile red)
             case KIND_MOBILE_DISTANCE: return 0xFFE69F00; // high-contrast amber-gold
             case KIND_POLICE: return 0xFF1A73E8;          // Google blue
-            case KIND_FIXED_SPEED: return 0xFFB71C1C;     // deep brick red
+            case KIND_FIXED_SPEED: return 0xFF455A64;     // cool slate camera steel
             default: return 0xFFD93025;                   // vivid red
         }
     }
@@ -1677,49 +1682,49 @@ public final class MobileSpeedCameras {
 
     static String presetEmojiForSlot(int style, int slot) {
         switch (style) {
-            case ICON_STYLE_ALERT:
+            case ICON_STYLE_ALERT: // Signal beacons
                 switch (slot) {
-                    case ICON_SLOT_TRAILER: return "\uD83D\uDCA5";
-                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6";
-                    case ICON_SLOT_DISTANCE: return "\u26A1";
-                    case ICON_SLOT_POLICE: return "\uD83D\uDE94";
-                    case ICON_SLOT_FIXED: return "\u2757";
-                    case ICON_SLOT_FLOCK: return "\uD83D\uDC41\uFE0F";
-                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
-                    default: return "\uD83D\uDEA8";
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDE9A";  // enforcement truck/trailer
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6"; // vertical traffic light
+                    case ICON_SLOT_DISTANCE: return "\u23F1\uFE0F"; // stopwatch
+                    case ICON_SLOT_POLICE: return "\uD83D\uDC6E";   // police officer
+                    case ICON_SLOT_FIXED: return "\uD83C\uDFA5";    // mounted camera silhouette
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDC41\uFE0F"; // eye
+                    case ICON_SLOT_STOP: return "\u270B";           // raised hand
+                    default: return "\uD83D\uDEA8";                 // siren beacon
                 }
-            case ICON_STYLE_CLASSIC:
+            case ICON_STYLE_CLASSIC: // Geometric tags
                 switch (slot) {
-                    case ICON_SLOT_TRAILER: return "\uD83D\uDE9A";
-                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6";
-                    case ICON_SLOT_DISTANCE: return "\u23F1\uFE0F";
-                    case ICON_SLOT_POLICE: return "\uD83D\uDC6E";
-                    case ICON_SLOT_FIXED: return "\uD83D\uDCF7";
-                    case ICON_SLOT_FLOCK: return "\uD83D\uDCF9";
-                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
-                    default: return "\uD83D\uDCF8";
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDD36";  // orange diamond
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6"; // vertical traffic light
+                    case ICON_SLOT_DISTANCE: return "\u2194\uFE0F"; // horizontal gap arrow
+                    case ICON_SLOT_POLICE: return "\uD83D\uDD37";   // blue diamond
+                    case ICON_SLOT_FIXED: return "\uD83D\uDCF9";    // mounted camcorder
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDD0D";    // scanner lens
+                    case ICON_SLOT_STOP: return "\u26A0\uFE0F";     // warning triangle
+                    default: return "\uD83D\uDD3A";                 // red triangle
                 }
-            case ICON_STYLE_MINIMAL:
+            case ICON_STYLE_MINIMAL: // Compact clarity
                 switch (slot) {
-                    case ICON_SLOT_TRAILER: return "\u26A0\uFE0F";
-                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDD3A";
-                    case ICON_SLOT_DISTANCE: return "\uD83D\uDCCF";
-                    case ICON_SLOT_POLICE: return "\uD83D\uDEE1\uFE0F";
-                    case ICON_SLOT_FIXED: return "\u274C";
-                    case ICON_SLOT_FLOCK: return "\uD83D\uDCE1";
-                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
-                    default: return "\u2757";
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDCE6";  // roadside box
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA5"; // horizontal traffic light
+                    case ICON_SLOT_DISTANCE: return "\u23F3";       // hourglass timer
+                    case ICON_SLOT_POLICE: return "\uD83D\uDEE1\uFE0F"; // shield
+                    case ICON_SLOT_FIXED: return "\uD83D\uDD2D";    // optical speed scope
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDD0E";    // reader lens
+                    case ICON_SLOT_STOP: return "\u270B";           // raised hand
+                    default: return "\u2757";                       // bold exclamation
                 }
-            default: // ICON_STYLE_BOLD (color signs)
+            default: // ICON_STYLE_BOLD (Tactical symbols)
                 switch (slot) {
-                    case ICON_SLOT_TRAILER: return "\uD83D\uDFE7";
-                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDED1";
-                    case ICON_SLOT_DISTANCE: return "\uD83D\uDFE1";
-                    case ICON_SLOT_POLICE: return "\uD83D\uDD35";
-                    case ICON_SLOT_FIXED: return "\u26D4";
-                    case ICON_SLOT_FLOCK: return "\uD83D\uDFE3";
-                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
-                    default: return "\uD83D\uDD34";
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDE90";  // enforcement van/trailer
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6"; // vertical traffic light
+                    case ICON_SLOT_DISTANCE: return "\uD83D\uDCCF"; // distance gauge / ruler
+                    case ICON_SLOT_POLICE: return "\uD83D\uDE93";   // patrol car
+                    case ICON_SLOT_FIXED: return "\uD83D\uDCF8";    // camera with yellow flash burst
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDCE1";    // ALPR radar dish
+                    case ICON_SLOT_STOP: return "\u26A0\uFE0F";     // warning triangle
+                    default: return "\u26A1";                       // high-contrast lightning flash
                 }
         }
     }
@@ -1728,8 +1733,6 @@ public final class MobileSpeedCameras {
         if (Steer.isNonDrivingNavSuppressed()) {
             resetActiveNavAlert();
         } else {
-            nativePanAnchorLat = Double.NaN;
-            nativePanAnchorLng = Double.NaN;
             if (!navigating && !debugNavActive && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
                     && ON && (MAP || NAV || WATCHER)) {
                 MAIN.removeCallbacks(DIRECTIONS_UPDATED_RUNNABLE);
@@ -1742,7 +1745,7 @@ public final class MobileSpeedCameras {
     }
 
     static int cachedCount() {
-        return cached.size();
+        return BlitzerApiClient.cached.size();
     }
 
     static double watcherLookaheadMeters(float speedMs) {
@@ -1783,7 +1786,6 @@ public final class MobileSpeedCameras {
     }
 
     static String activeNavAlertReason() {
-        if (debugNavActive) return "ON ROUTE";
         return activeWarnReason != null ? activeWarnReason : "";
     }
 
@@ -1845,11 +1847,32 @@ public final class MobileSpeedCameras {
         MAIN.post(new BootstrapRunnable());
     }
 
-    private static void invalidateMemoizedLists() {
+    static void invalidateMemoizedLists() {
         lastCorridorDigest = "";
         lastMapPinDigest = "";
         memoizedMapItemsKey = "";
         memoizedSpotlightKey = "";
+    }
+
+    static void updateLastDrawnFromLastLocation() {
+        Location cur = lastLocation;
+        if (cur != null) {
+            lastDrawnLat = cur.getLatitude();
+            lastDrawnLng = cur.getLongitude();
+        }
+    }
+
+    static double[] aheadTargetForRoadTile(double lat, double lng) {
+        RouteMatch rm = matchUserToRoutes(lat, lng, currentHeading);
+        if (rm != null) {
+            double[] ahead = rm.route.pointAtAlong(Math.min(rm.route.totalLengthM, rm.alongM + 450.0));
+            if (ahead != null) {
+                return ahead;
+            }
+        } else if (!Float.isNaN(currentHeading) && currentSpeedMs >= 2.0f) {
+            return offsetGeo(lat, lng, currentHeading, 450.0);
+        }
+        return null;
     }
 
     static void invalidateAndRefreshMapPins() {
@@ -1864,12 +1887,6 @@ public final class MobileSpeedCameras {
             invalidateMemoizedLists();
             SavedOnMap.refresh();
         }
-    }
-
-    private static void clearSpatialCoverageCache() {
-        fetchedAtElapsed = 0L;
-        coveredRegions = Collections.emptyList();
-        invalidateMemoizedLists();
     }
 
     private static void changedSettings(Context c, boolean forceFetch) {
@@ -1935,6 +1952,7 @@ public final class MobileSpeedCameras {
         RENDER_MODE = renderMode(c);
         MARKER_SIZE = markerSize(c);
         ICON_STYLE = iconStyle(c);
+        loadCustomIcons(c);
         if (ON && MOBILE_SOUND == Chime.SOUND_VOICE_BLITZER) {
             Chime.warmUpVoice(c);
         }
@@ -1965,7 +1983,7 @@ public final class MobileSpeedCameras {
     }
 
     static String lastError() {
-        return lastError;
+        return BlitzerApiClient.lastError;
     }
 
     static void navigating(final boolean on) {
@@ -1973,54 +1991,17 @@ public final class MobileSpeedCameras {
         MAIN.post(new NavStateRunnable(on));
     }
 
-    private static void applyNavigatingState(boolean on) {
+    static void applyNavigatingState(boolean on) {
         if (navigating == on) return;
         navigating = on;
         Steer.navigation(on);
         if (on && debugNavActive) {
-            debugNavActive = false;
-            debugPrimaryCam = null;
-            debugSecondaryCam = null;
+            stopDebugNav();
         }
         invalidateMemoizedLists();
         approaches.clear();
-        // Flush cross-mode camera snapshots so 3D tilted navigation camera never contaminates
-        // main-map scanning/spotlight, and stale main-map camera never contaminates nav markers.
-        latestVerifiedCamPos = null;
-        verifiedMapCameraRef = new WeakReference<>(null);
-        cachedHomValid = false;
-        cachedHomCamHash = 0;
-        nativeGtsVerifiedCamHash = 0;
-        nativeGtsOffsetX = 0;
-        nativeGtsOffsetY = 0;
-        lastSlotPollElapsed = 0L;
-        readerChangedElapsed = 0L;
-        bestCamSlotChangedElapsed = 0L;
-        bestGenuineSlotMovedElapsed = 0L;
-        lastRecentCamChangedElapsed = 0L;
-        lastMeasuredScaleRatio = 1.0f;
-        navPivotYFrac = 0.72f;
-        synchronized (camSlotRefs) {
-            for (int i = 0; i < MAX_CAM_SLOTS; i++) {
-                camSlotActuallyMoved[i] = false;
-                camSlotChangedElapsed[i] = 0L;
-                camSlotLastLat[i] = Double.NaN;
-                camSlotLastLng[i] = Double.NaN;
-                camSlotLastZoom[i] = Float.NaN;
-            }
-        }
-        for (int i = 0; i < recentCamPositions.length; i++) {
-            recentCamPositions[i] = null;
-            recentCamWrittenElapsed[i] = 0L;
-        }
-        lastLiveCamLat = Double.NaN;
-        lastLiveCamLng = Double.NaN;
-        lastLiveCamZoom = Float.NaN;
-        lastLiveCamBearing = 0f;
-        lastLiveCamTilt = 0f;
-        lastLiveCamAtElapsed = 0L;
+        MapsCameraBridge.flushForNavTransition(on);
         if (!on) {
-            navEndedAtElapsed = SystemClock.elapsedRealtime();
             navGoogleOnRoute = true;
             navGoogleProgressAtElapsed = 0L;
             navMetersToNextStep = -1;
@@ -2041,12 +2022,12 @@ public final class MobileSpeedCameras {
             MobileCameraOverlay.onEnteredNavigation();
         }
         listen();
-        if (ON) schedulePoll(on && fetchedAtElapsed == 0L);
+        if (ON) schedulePoll(on && BlitzerApiClient.fetchedAtElapsed == 0L);
         if (on && ON && NAV) {
             rescheduleNavHeartbeat();
             Location cur = lastLocation;
             if (cur != null) {
-                maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
+                OsmRoadMatcher.maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
                 prefetchAlongNavRouteOrHeading(cur);
                 evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
             }
@@ -2061,11 +2042,11 @@ public final class MobileSpeedCameras {
     }
 
     public static void retryNow() {
-        blitzerRestUntilMs = 0L;
-        failures = 0;
-        retryAtElapsed = 0L;
-        clearSpatialCoverageCache();
-        lastOsmFetchWallMs = 0L;
+        BlitzerApiClient.blitzerRestUntilMs = 0L;
+        BlitzerApiClient.failures = 0;
+        BlitzerApiClient.retryAtElapsed = 0L;
+        BlitzerApiClient.clearSpatialCoverageCache();
+        BlitzerApiClient.lastOsmFetchWallMs = 0L;
         ensureLifecycleTracking(null);
         MAIN.post(RETRY_NOW_RUNNABLE);
     }
@@ -2115,147 +2096,53 @@ public final class MobileSpeedCameras {
      * Regional cache TTL for main-map scrolling/browsing: at least 15 minutes on the main map
      * (or up to 30 min in Minimal profile) so panning around a fetched city is 100% served from cache.
      */
-    static long regionalCacheTtlMs() {
-        return navigating ? currentIntervalMs() : Math.max(currentIntervalMs(), MIN_MAP_REGION_TTL_MS);
-    }
-
-    /**
-     * Checks whether (lat, lng) lies inside the inner core (78% radius, ~25 km x 27 km) of any
-     * FetchedRegion younger than ttlMs.
-     */
-    static boolean isPointCoveredByFreshRegion(double lat, double lng, long ttlMs) {
-        if (Double.isNaN(lat) || Double.isNaN(lng) || cached.isEmpty()) return false;
-        long now = SystemClock.elapsedRealtime();
-        List<FetchedRegion> regions = coveredRegions;
-        for (int i = 0; i < regions.size(); i++) {
-            FetchedRegion r = regions.get(i);
-            long age = now - r.fetchedElapsed;
-            if (age < 0L || age >= ttlMs) continue;
-            if (Math.abs(lat - r.centerLat) <= r.halfLat * 0.78
-                    && Math.abs(lng - r.centerLng) <= r.halfLng * 0.78) {
-                return true;
-            }
+    private static void computeViewportHalfSpans(MapViewport vp, boolean accountForBearing, double[] outHalfLatLng) {
+        double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
+        double degLngPerPx = 360.0 / worldPx;
+        double cosLat = Math.max(0.20, Math.cos(Math.toRadians(vp.lat)));
+        double degLatPerPx = degLngPerPx * cosLat;
+        double effW = vp.widthPx;
+        double effH = vp.heightPx;
+        if (accountForBearing && vp.bearing != 0f) {
+            double rad = Math.toRadians(vp.bearing);
+            double absCos = Math.abs(Math.cos(rad)), absSin = Math.abs(Math.sin(rad));
+            effW = vp.widthPx * absCos + vp.heightPx * absSin;
+            effH = vp.widthPx * absSin + vp.heightPx * absCos;
         }
-        return false;
-    }
-
-    /**
-     * Checks whether a map viewport centered at (centerLat, centerLng) is already covered by our
-     * in-memory multi-region cache (either within a single FetchedRegion's core or across adjacent
-     * FetchedRegions).
-     */
-    static boolean isViewportCoveredByCache(double centerLat, double centerLng,
-                                            double visHalfLat, double visHalfLng) {
-        return isViewportCoveredByCache(centerLat, centerLng, visHalfLat, visHalfLng, regionalCacheTtlMs());
-    }
-
-    static boolean isViewportCoveredByCache(double centerLat, double centerLng,
-                                            double visHalfLat, double visHalfLng,
-                                            long ttlMs) {
-        if (Double.isNaN(centerLat) || Double.isNaN(centerLng) || cached.isEmpty()) return false;
-        long now = SystemClock.elapsedRealtime();
-        List<FetchedRegion> regions = coveredRegions;
-        if (regions.isEmpty()) return false;
-
-        // 1. Fast path: center is inside the 78% core (~25 km x 27 km) of any fresh region
-        for (int i = 0; i < regions.size(); i++) {
-            FetchedRegion r = regions.get(i);
-            long age = now - r.fetchedElapsed;
-            if (age < 0L || age >= ttlMs) continue;
-            if (Math.abs(centerLat - r.centerLat) <= r.halfLat * 0.78
-                    && Math.abs(centerLng - r.centerLng) <= r.halfLng * 0.78) {
-                return true;
-            }
-        }
-
-        // 2. Seam path: check if center + 4 inner quadrant points are covered by union of fresh regions
-        double checkLat = Math.max(0.015, Math.min(0.065, visHalfLat * 0.45));
-        double checkLng = Math.max(0.020, Math.min(0.095, visHalfLng * 0.45));
-        double[] sampleLats = {
-                centerLat,
-                centerLat - checkLat, centerLat - checkLat,
-                centerLat + checkLat, centerLat + checkLat
-        };
-        double[] sampleLngs = {
-                centerLng,
-                centerLng - checkLng, centerLng + checkLng,
-                centerLng - checkLng, centerLng + checkLng
-        };
-        for (int s = 0; s < sampleLats.length; s++) {
-            double sLat = sampleLats[s], sLng = sampleLngs[s];
-            boolean ptCovered = false;
-            for (int i = 0; i < regions.size(); i++) {
-                FetchedRegion r = regions.get(i);
-                long age = now - r.fetchedElapsed;
-                if (age < 0L || age >= ttlMs) continue;
-                if (Math.abs(sLat - r.centerLat) <= r.halfLat * 0.94
-                        && Math.abs(sLng - r.centerLng) <= r.halfLng * 0.94) {
-                    ptCovered = true;
-                    break;
-                }
-            }
-            if (!ptCovered) return false;
-        }
-        return true;
+        outHalfLatLng[0] = Math.max(0.018, Math.min(0.28, (effH * 0.52) * degLatPerPx));
+        outHalfLatLng[1] = Math.max(0.025, Math.min(0.32, (effW * 0.52) * degLngPerPx));
     }
 
     static boolean isViewportRecentlyScanned(ViewGroup decor, long maxAgeMs) {
-        if (!ON || cached.isEmpty()) return false;
+        if (!ON || BlitzerApiClient.cached.isEmpty()) return false;
         MapViewport vp = readMapViewport(decor);
         double centerLat, centerLng;
-        double visHalfLat = REGIONAL_HALF_LAT;
-        double visHalfLng = REGIONAL_MAX_HALF_LNG;
+        double visHalfLat = BlitzerApiClient.REGIONAL_HALF_LAT;
+        double visHalfLng = BlitzerApiClient.REGIONAL_MAX_HALF_LNG;
         if (vp != null) {
             centerLat = vp.lat;
             centerLng = vp.lng;
-            double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
-            double degLngPerPx = 360.0 / worldPx;
-            double cosLat = Math.max(0.20, Math.cos(Math.toRadians(vp.lat)));
-            double degLatPerPx = degLngPerPx * cosLat;
-            double rad = Math.toRadians(vp.bearing);
-            double absCos = Math.abs(Math.cos(rad)), absSin = Math.abs(Math.sin(rad));
-            double effW = vp.widthPx * absCos + vp.heightPx * absSin;
-            double effH = vp.widthPx * absSin + vp.heightPx * absCos;
-            visHalfLng = Math.max(0.025, Math.min(0.32, (effW * 0.52) * degLngPerPx));
-            visHalfLat = Math.max(0.018, Math.min(0.28, (effH * 0.52) * degLatPerPx));
+            double[] spans = new double[2];
+            computeViewportHalfSpans(vp, true, spans);
+            visHalfLat = spans[0];
+            visHalfLng = spans[1];
         } else {
             double[] fb = resolveQueryCoords(false);
             if (fb == null) return false;
             centerLat = fb[0];
             centerLng = fb[1];
         }
-        return isViewportCoveredByCache(centerLat, centerLng, visHalfLat, visHalfLng, maxAgeMs);
-    }
-
-    private static void recordFetchedRegion(double centerLat, double centerLng,
-                                            double halfLat, double halfLng,
-                                            long elapsed, long wallMs) {
-        double effHalfLat = Math.max(REGIONAL_HALF_LAT, halfLat);
-        double effHalfLng = Math.max(REGIONAL_MAX_HALF_LNG, halfLng);
-        List<FetchedRegion> cur = coveredRegions;
-        List<FetchedRegion> next = new ArrayList<>(Math.min(MAX_COVERED_REGIONS, cur.size() + 1));
-        next.add(new FetchedRegion(centerLat, centerLng, effHalfLat, effHalfLng, elapsed, wallMs));
-        for (int i = 0; i < cur.size() && next.size() < MAX_COVERED_REGIONS; i++) {
-            FetchedRegion old = cur.get(i);
-            if (wallMs - old.fetchedWallMs > CACHE_RETENTION_MS) continue;
-            if (distMeters(centerLat, centerLng, old.centerLat, old.centerLng) <= 6_500.0
-                    && old.halfLat <= effHalfLat * 1.05
-                    && old.halfLng <= effHalfLng * 1.05) {
-                continue;
-            }
-            next.add(old);
-        }
-        coveredRegions = Collections.unmodifiableList(next);
+        return BlitzerApiClient.isViewportCoveredByCache(centerLat, centerLng, visHalfLat, visHalfLng, maxAgeMs);
     }
 
     private static void rescheduleTick() {
         MAIN.removeCallbacks(POLL_TICK);
         if (ON && (isAppForeground() || WATCHER)) {
-            if (!navigating && watcherSleeping && fetchedAtElapsed > 0L) {
+            if (!navigating && watcherSleeping && BlitzerApiClient.fetchedAtElapsed > 0L) {
                 return;
             }
             long waitMs;
-            if (fetchedAtElapsed == 0L) {
+            if (BlitzerApiClient.fetchedAtElapsed == 0L) {
                 waitMs = 4_000L;
             } else if (!isAppForeground() && WATCHER) {
                 waitMs = Math.max(90_000L, currentIntervalMs());
@@ -2289,9 +2176,10 @@ public final class MobileSpeedCameras {
             lastCoordSource = l.getProvider() != null ? l.getProvider() : "gps";
             return new double[]{l.getLatitude(), l.getLongitude()};
         }
-        if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng) && !preferMapOnManualRetry) {
+        if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)
+                && !preferMapOnManualRetry) {
             lastCoordSource = "cached";
-            return new double[]{fetchedLat, fetchedLng};
+            return new double[]{BlitzerApiClient.fetchedLat, BlitzerApiClient.fetchedLng};
         }
         if (vp != null) {
             lastCoordSource = "map";
@@ -2301,9 +2189,9 @@ public final class MobileSpeedCameras {
             lastCoordSource = "spotlight";
             return new double[]{spotlightFocusLat, spotlightFocusLng};
         }
-        if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng)) {
+        if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)) {
             lastCoordSource = "cached";
-            return new double[]{fetchedLat, fetchedLng};
+            return new double[]{BlitzerApiClient.fetchedLat, BlitzerApiClient.fetchedLng};
         }
         return null;
     }
@@ -2315,7 +2203,7 @@ public final class MobileSpeedCameras {
             return;
         }
         if (!force && !isAppForeground() && !WATCHER) return;
-        if (!force && !navigating && watcherSleeping && fetchedAtElapsed > 0L) return;
+        if (!force && !navigating && watcherSleeping && BlitzerApiClient.fetchedAtElapsed > 0L) return;
 
         // Ensure location providers & lastKnownLocation were checked at least once
         if (lastLocation == null && !listening) {
@@ -2327,22 +2215,26 @@ public final class MobileSpeedCameras {
         if (anchor == null) return;
 
         long now = SystemClock.elapsedRealtime();
-        if (!force && retryAtElapsed > now) return;
+        if (!force && BlitzerApiClient.retryAtElapsed > now) return;
 
         if (!force) {
-            long ttlMs = navigating ? currentIntervalMs() : regionalCacheTtlMs();
-            if (isPointCoveredByFreshRegion(anchor[0], anchor[1], ttlMs)) {
+            long ttlMs = navigating ? currentIntervalMs() : BlitzerApiClient.regionalCacheTtlMs();
+            if (BlitzerApiClient.isPointCoveredByFreshRegion(anchor[0], anchor[1], ttlMs)) {
                 return;
             }
         }
 
-        boolean expired = fetchedAtElapsed == 0L || (now - fetchedAtElapsed) >= currentIntervalMs();
+        boolean expired = BlitzerApiClient.fetchedAtElapsed == 0L
+                || (now - BlitzerApiClient.fetchedAtElapsed) >= currentIntervalMs();
         boolean drifted = false;
-        if (fetchedAtElapsed > 0L && !isPointCoveredByFreshRegion(anchor[0], anchor[1], regionalCacheTtlMs())) {
-            if (fetchedHalfLat > 0 && fetchedHalfLng > 0 && !Double.isNaN(fetchedLat)) {
-                double dLat = Math.abs(anchor[0] - fetchedLat);
-                double dLng = Math.abs(anchor[1] - fetchedLng);
-                drifted = dLat > fetchedHalfLat * 0.75 || dLng > fetchedHalfLng * 0.75;
+        if (BlitzerApiClient.fetchedAtElapsed > 0L
+                && !BlitzerApiClient.isPointCoveredByFreshRegion(anchor[0], anchor[1], BlitzerApiClient.regionalCacheTtlMs())) {
+            if (BlitzerApiClient.fetchedHalfLat > 0 && BlitzerApiClient.fetchedHalfLng > 0
+                    && !Double.isNaN(BlitzerApiClient.fetchedLat)) {
+                double dLat = Math.abs(anchor[0] - BlitzerApiClient.fetchedLat);
+                double dLng = Math.abs(anchor[1] - BlitzerApiClient.fetchedLng);
+                drifted = dLat > BlitzerApiClient.fetchedHalfLat * 0.75
+                        || dLng > BlitzerApiClient.fetchedHalfLng * 0.75;
             }
         }
         if (!force && !expired && !drifted) return;
@@ -2379,22 +2271,16 @@ public final class MobileSpeedCameras {
         }
         MapViewport vp = readMapViewport(decor);
         double centerLat, centerLng;
-        double visHalfLat = REGIONAL_HALF_LAT;
-        double visHalfLng = REGIONAL_MAX_HALF_LNG;
+        double visHalfLat = BlitzerApiClient.REGIONAL_HALF_LAT;
+        double visHalfLng = BlitzerApiClient.REGIONAL_MAX_HALF_LNG;
 
         if (vp != null) {
             centerLat = vp.lat;
             centerLng = vp.lng;
-            double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
-            double degLngPerPx = 360.0 / worldPx;
-            double cosLat = Math.max(0.20, Math.cos(Math.toRadians(vp.lat)));
-            double degLatPerPx = degLngPerPx * cosLat;
-            double rad = Math.toRadians(vp.bearing);
-            double absCos = Math.abs(Math.cos(rad)), absSin = Math.abs(Math.sin(rad));
-            double effW = vp.widthPx * absCos + vp.heightPx * absSin;
-            double effH = vp.widthPx * absSin + vp.heightPx * absCos;
-            visHalfLng = Math.max(0.025, Math.min(0.32, (effW * 0.52) * degLngPerPx));
-            visHalfLat = Math.max(0.018, Math.min(0.28, (effH * 0.52) * degLatPerPx));
+            double[] spans = new double[2];
+            computeViewportHalfSpans(vp, true, spans);
+            visHalfLat = spans[0];
+            visHalfLng = spans[1];
             lastCoordSource = "map";
         } else {
             double[] fallback = resolveQueryCoords(false);
@@ -2411,8 +2297,8 @@ public final class MobileSpeedCameras {
         spotlightFocusLng = centerLng;
         lastScannedCenterLat = centerLat;
         lastScannedCenterLng = centerLng;
-        lastScannedHalfLat = Math.max(REGIONAL_HALF_LAT, visHalfLat);
-        lastScannedHalfLng = Math.max(REGIONAL_MAX_HALF_LNG, visHalfLng);
+        lastScannedHalfLat = Math.max(BlitzerApiClient.REGIONAL_HALF_LAT, visHalfLat);
+        lastScannedHalfLng = Math.max(BlitzerApiClient.REGIONAL_MAX_HALF_LNG, visHalfLng);
         mapAnchorEpoch++;
         invalidateMemoizedLists();
         SavedOnMap.refreshNow();
@@ -2421,17 +2307,25 @@ public final class MobileSpeedCameras {
                 "scanVisibleMap: force=%s center=%.5f,%.5f z=%.2f brg=%.1f tilt=%.1f src=%s cached=%d regions=%d",
                 forceNetwork, centerLat, centerLng,
                 vp != null ? vp.zoom : -1f, vp != null ? vp.bearing : 0f, vp != null ? vp.tilt : 0f,
-                vp != null ? vp.source : "fallback", cached.size(), coveredRegions.size()));
+                vp != null ? vp.source : "fallback",
+                BlitzerApiClient.cached.size(), BlitzerApiClient.coveredRegions.size()));
 
+        // Cap passive/automatic loading when zoomed out too far while keeping all already-loaded pins visible
+        boolean routePreview = !navigating && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
+        float passiveMinZoom = routePreview ? AUTO_LOAD_ROUTE_PREVIEW_MIN_ZOOM : AUTO_LOAD_MIN_ZOOM;
+        if (!forceNetwork && vp != null && vp.isLiveCamera && vp.zoom < passiveMinZoom) {
+            MobileCameraOverlay.notifyScanCacheHit();
+            return;
+        }
         // Aggressive spatial cache hit: ONLY skip network on passive/non-manual triggers.
         // Tapping the Radar FAB passes forceNetwork=true so the user always gets a fresh live update!
-        if (!forceNetwork && isViewportCoveredByCache(centerLat, centerLng, visHalfLat, visHalfLng)) {
+        if (!forceNetwork && BlitzerApiClient.isViewportCoveredByCache(centerLat, centerLng, visHalfLat, visHalfLng)) {
             MobileCameraOverlay.notifyScanCacheHit();
             return;
         }
 
-        blitzerRestUntilMs = 0L;
-        retryAtElapsed = 0L;
+        BlitzerApiClient.blitzerRestUntilMs = 0L;
+        BlitzerApiClient.retryAtElapsed = 0L;
         MobileCameraOverlay.notifyScanStarted();
 
         if (busy) {
@@ -2448,10 +2342,6 @@ public final class MobileSpeedCameras {
     private static long autoPanStableAtElapsed;
     private static long lastAutoPrefetchElapsed;
 
-    private static double nativePanAnchorLat = Double.NaN;
-    private static double nativePanAnchorLng = Double.NaN;
-    private static long lastNativePanRefreshElapsed;
-
     /**
      * Silently prefetches an uncovered regional tile once the user pans outside cached coverage
      * and rests for >= 1.5s (12s cooldown), so speed traps stay populated wherever the map scrolls.
@@ -2463,35 +2353,20 @@ public final class MobileSpeedCameras {
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
         MapViewport vp = readMapViewportOnly(decor);
-        float minZoom = routePreview ? 4.5f : 7.5f;
+        // Stop auto-loading new tiles when zoomed out too far; already-loaded pins remain visible at exact locations.
+        float minZoom = routePreview ? AUTO_LOAD_ROUTE_PREVIEW_MIN_ZOOM : AUTO_LOAD_MIN_ZOOM;
         if (vp == null || !vp.isLiveCamera || vp.zoom < minZoom) return;
-
-        // Re-center native map markers smoothly when panning across already-cached areas (zero network calls)
-        if (!navigating && !cached.isEmpty() && (now - lastNativePanRefreshElapsed) >= 1_200L) {
-            if (Double.isNaN(nativePanAnchorLat)
-                    || distMeters(nativePanAnchorLat, nativePanAnchorLng, vp.lat, vp.lng) > 2_200.0) {
-                nativePanAnchorLat = vp.lat;
-                nativePanAnchorLng = vp.lng;
-                lastNativePanRefreshElapsed = now;
-                spotlightFocusLat = vp.lat;
-                spotlightFocusLng = vp.lng;
-                mapAnchorEpoch++;
-                SavedOnMap.refresh();
-            }
-        }
 
         if (busy) return;
         if (BATTERY_SAVER && !routePreview) return;
-        if (retryAtElapsed > now || (now - lastAutoPrefetchElapsed) < 12_000L) return;
+        if (BlitzerApiClient.retryAtElapsed > now || (now - lastAutoPrefetchElapsed) < 12_000L) return;
 
-        double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
-        double degLngPerPx = 360.0 / worldPx;
-        double cosLat = Math.max(0.20, Math.cos(Math.toRadians(vp.lat)));
-        double degLatPerPx = degLngPerPx * cosLat;
-        double visHalfLng = Math.max(0.025, Math.min(0.32, (vp.widthPx * 0.52) * degLngPerPx));
-        double visHalfLat = Math.max(0.018, Math.min(0.28, (vp.heightPx * 0.52) * degLatPerPx));
+        double[] spans = new double[2];
+        computeViewportHalfSpans(vp, false, spans);
+        double visHalfLat = spans[0];
+        double visHalfLng = spans[1];
 
-        if (isViewportCoveredByCache(vp.lat, vp.lng, visHalfLat, visHalfLng)) {
+        if (BlitzerApiClient.isViewportCoveredByCache(vp.lat, vp.lng, visHalfLat, visHalfLng)) {
             autoPanStableAtElapsed = 0L;
             return;
         }
@@ -2509,8 +2384,8 @@ public final class MobileSpeedCameras {
         spotlightFocusLng = vp.lng;
         lastScannedCenterLat = vp.lat;
         lastScannedCenterLng = vp.lng;
-        lastScannedHalfLat = Math.max(REGIONAL_HALF_LAT, visHalfLat);
-        lastScannedHalfLng = Math.max(REGIONAL_MAX_HALF_LNG, visHalfLng);
+        lastScannedHalfLat = Math.max(BlitzerApiClient.REGIONAL_HALF_LAT, visHalfLat);
+        lastScannedHalfLng = Math.max(BlitzerApiClient.REGIONAL_MAX_HALF_LNG, visHalfLng);
         mapAnchorEpoch++;
         busy = true;
         pendingForcePoll = false;
@@ -2519,9 +2394,9 @@ public final class MobileSpeedCameras {
 
     static List<MobileCamera> spotlightCameras(MapViewport vp) {
         if (!ON) return Collections.emptyList();
-        double refLat = vp != null ? vp.lat : (!Double.isNaN(fetchedLat) ? fetchedLat : 0.0);
-        double refLng = vp != null ? vp.lng : (!Double.isNaN(fetchedLng) ? fetchedLng : 0.0);
-        List<MobileCamera> base = cached;
+        double refLat = vp != null ? vp.lat : (!Double.isNaN(BlitzerApiClient.fetchedLat) ? BlitzerApiClient.fetchedLat : 0.0);
+        double refLng = vp != null ? vp.lng : (!Double.isNaN(BlitzerApiClient.fetchedLng) ? BlitzerApiClient.fetchedLng : 0.0);
+        List<MobileCamera> base = BlitzerApiClient.cached;
         List<WazeAlerts.Alert> waze = WazeAlerts.activeAlertsSnapshot();
         long qLat = Math.round(refLat * 8.0);
         long qLng = Math.round(refLng * 8.0);
@@ -2532,7 +2407,7 @@ public final class MobileSpeedCameras {
             return memoizedSpotlightCams;
         }
 
-        List<MobileCamera> snap = withLiveExternalSources(base, refLat, refLng);
+        List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(base, refLat, refLng);
         if (snap.isEmpty()) {
             memoizedSpotlightCams = Collections.emptyList();
             memoizedSpotlightKey = key;
@@ -2551,2795 +2426,21 @@ public final class MobileSpeedCameras {
         return unmod;
     }
 
-    private static void executeViewportScan(double centerLat, double centerLng, double visHalfLat, double visHalfLng) {
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(centerLat)));
-        List<double[]> overviewBoxes = new ArrayList<>(4);
-        double covHalfLat = Math.max(REGIONAL_HALF_LAT, visHalfLat);
-        double covHalfLng = Math.max(REGIONAL_MAX_HALF_LNG, Math.min(0.295, Math.max(visHalfLng, covHalfLat / cosLat)));
-
-        if (visHalfLat <= 0.175 && visHalfLng <= 0.295) {
-            // Always fetch at least a full ~32 km x 34 km regional tile so subsequent pans are 100% cached!
-            overviewBoxes.add(new double[]{
-                    centerLat - covHalfLat, centerLng - covHalfLng,
-                    centerLat + covHalfLat, centerLng + covHalfLng
-            });
-        } else {
-            // Wide metro/region view: 2x2 grid of ~31 km regional boxes (covers ~60 km x 66 km)
-            double tileHalfLat = Math.min(0.155, visHalfLat * 0.52);
-            double tileHalfLng = Math.min(0.265, visHalfLng * 0.52);
-            double stepLat = tileHalfLat * 0.94;
-            double stepLng = tileHalfLng * 0.94;
-            covHalfLat = stepLat + tileHalfLat;
-            covHalfLng = stepLng + tileHalfLng;
-            for (int r = -1; r <= 1; r += 2) {
-                for (int c = -1; c <= 1; c += 2) {
-                    double tLat = centerLat + r * stepLat;
-                    double tLng = centerLng + c * stepLng;
-                    overviewBoxes.add(new double[]{
-                            tLat - tileHalfLat, tLng - tileHalfLng,
-                            tLat + tileHalfLat, tLng + tileHalfLng
-                    });
-                }
-            }
-        }
-
-        List<MobileCamera> collected = new ArrayList<>();
-        List<ClusterPoint> allClusters = new ArrayList<>();
-        List<double[]> cleanBoxes = new ArrayList<>();
-        boolean anySuccess = false;
-
-        for (int i = 0; i < overviewBoxes.size(); i++) {
-            if (i > 0) sleepQuietly(55L);
-            double[] bx = overviewBoxes.get(i);
-            AtudoParseResult res = requestAndParseBox(bx[0], bx[1], bx[2], bx[3], 14, false, buildMobileTypeQuery());
-            if (res != null) {
-                anySuccess = true;
-                collected.addAll(res.cameras);
-                allClusters.addAll(res.clusters);
-                if (!res.poisNull && res.clusters.isEmpty() && (!res.cameras.isEmpty() || cached.isEmpty())) {
-                    cleanBoxes.add(bx);
-                }
-            }
-        }
-
-        // Drill down into every type=1000 cluster centroid so 100% of grouped cameras are unpacked
-        if (!allClusters.isEmpty()) {
-            drillDownClusters(allClusters, centerLat, centerLng, cosLat, false,
-                    buildMobileTypeQuery(), collected, cleanBoxes, MAX_L1_CLUSTER_DRILLS + 4);
-        }
-
-        // Fetch semi-stationary (partly_fixed=1) + optional fixed/section cameras
-        fetchFixedAndAdditionalSources(centerLat, centerLng, Math.min(0.14, covHalfLat),
-                Math.min(0.24, covHalfLng), cosLat, collected);
-
-        if (anySuccess || !collected.isEmpty()) {
-            long nowElapsed = SystemClock.elapsedRealtime();
-            long nowWall = System.currentTimeMillis();
-            cached = mergeAndDedupe(collected, cached, cleanBoxes, centerLat, centerLng);
-            fetchedLat = centerLat;
-            fetchedLng = centerLng;
-            fetchedHalfLat = covHalfLat;
-            fetchedHalfLng = covHalfLng;
-            fetchedAtElapsed = nowElapsed;
-            fetchedAtWall = nowWall;
-            lastScannedCenterLat = centerLat;
-            lastScannedCenterLng = centerLng;
-            lastScannedHalfLat = covHalfLat;
-            lastScannedHalfLng = covHalfLng;
-            recordFetchedRegion(centerLat, centerLng, covHalfLat, covHalfLng, nowElapsed, nowWall);
-            invalidateMemoizedLists();
-            saveWarmCache(centerLat, centerLng, covHalfLat, covHalfLng, nowWall, cached);
-            SavedOnMap.refreshNow();
-            refreshMapIfNeeded(false);
-        }
-    }
-
-    // ---- live Google Maps camera reader (Lblyw.d + Laoqa screen probe + bjow fallback) ----
-
-    private static List<Object> orderedCameraCandidates(boolean allowNavTagged) {
-        List<Object> primary = new ArrayList<>(MAX_CAM_SLOTS + 3);
-        List<Object> secondary = new ArrayList<>(MAX_CAM_SLOTS);
-        long cutoff = navEndedAtElapsed;
-        synchronized (camSlotRefs) {
-            int[] idxs = new int[MAX_CAM_SLOTS];
-            for (int i = 0; i < MAX_CAM_SLOTS; i++) idxs[i] = i;
-            // Rank slots by most recent true activity (touched by Maps or observed moving),
-            // tie-breaking within 80ms by Laoqa primary camera and confirmed movement.
-            for (int i = 0; i < MAX_CAM_SLOTS - 1; i++) {
-                for (int j = i + 1; j < MAX_CAM_SLOTS; j++) {
-                    int a = idxs[i], b = idxs[j];
-                    long actA = Math.max(camSlotChangedElapsed[a], camSlotElapsed[a]);
-                    long actB = Math.max(camSlotChangedElapsed[b], camSlotElapsed[b]);
-                    boolean swap = false;
-                    if (Math.abs(actB - actA) > 80L) {
-                        swap = actB > actA;
-                    } else if (camSlotFromAoqa[b] != camSlotFromAoqa[a]) {
-                        swap = camSlotFromAoqa[b];
-                    } else if (camSlotActuallyMoved[b] != camSlotActuallyMoved[a]) {
-                        swap = camSlotActuallyMoved[b];
-                    } else {
-                        swap = actB > actA;
-                    }
-                    if (swap) {
-                        idxs[i] = b;
-                        idxs[j] = a;
-                    }
-                }
-            }
-            for (int k = 0; k < MAX_CAM_SLOTS; k++) {
-                int idx = idxs[k];
-                Object c = camSlotRefs[idx] != null ? camSlotRefs[idx].get() : null;
-                if (c == null) continue;
-                boolean staleNav = !navigating && camSlotNav[idx] && cutoff > 0L && camSlotElapsed[idx] <= cutoff + 250L;
-                if (staleNav) {
-                    if (allowNavTagged) secondary.add(c);
-                } else if (!primary.contains(c)) {
-                    primary.add(c);
-                }
-            }
-        }
-        Object verified = verifiedMapCameraRef.get();
-        if (verified != null && !primary.contains(verified) && !secondary.contains(verified)) {
-            primary.add(verified);
-        }
-        Object direct = mapCameraRef.get();
-        if (direct != null && !primary.contains(direct) && !secondary.contains(direct)) {
-            primary.add(direct);
-        }
-        Object shared = sharedCameraRef.get();
-        if (shared != null && !primary.contains(shared) && !secondary.contains(shared)) {
-            secondary.add(shared);
-        }
-        primary.addAll(secondary);
-        return primary;
-    }
-
-    /**
-     * Orders camera controller candidates by tightest live match against [vp] (so a newly-instantiated
-     * or currently active controller matching the rendered frame always beats any stale/lagging snapshot).
-     */
-    private static List<Object> orderedCameraCandidatesForViewport(MapViewport vp, boolean allowNavTagged, int maxScreenW) {
-        List<Object> base = orderedCameraCandidates(allowNavTagged);
-        if (vp == null || base.size() <= 1) return base;
-
-        int n = base.size();
-        final double[] scores = new double[n];
-        final Integer[] order = new Integer[n];
-        for (int i = 0; i < n; i++) {
-            order[i] = i;
-            scores[i] = scoreCamMatch(base.get(i), vp, maxScreenW);
-        }
-        // Simple insertion sort (n <= ~9) so no lambda/comparator class is needed for D8
-        for (int i = 1; i < n; i++) {
-            int keyIdx = order[i];
-            double keyScore = scores[keyIdx];
-            int j = i - 1;
-            while (j >= 0 && scores[order[j]] > keyScore) {
-                order[j + 1] = order[j];
-                j--;
-            }
-            order[j + 1] = keyIdx;
-        }
-        List<Object> sorted = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
-            sorted.add(base.get(order[i]));
-        }
-        return sorted;
-    }
-
-    private static Object resolveBoundsConverter() {
-        Object conv = boundsConverterRef.get();
-        if (conv != null) return conv;
-        if (synthesizedBoundsBroken) return null;
-        if (synthesizedBoundsConverter != null) return synthesizedBoundsConverter;
-        if (boundsConverterInitTried) return null;
-        boundsConverterInitTried = true;
-        try {
-            ClassLoader cl = null;
-            Object sample = mapCameraRef.get();
-            if (sample == null) sample = sharedCameraRef.get();
-            if (sample == null) sample = cameraReaderRef.get();
-            if (sample == null) sample = latestVerifiedCamPos;
-            if (sample != null) cl = sample.getClass().getClassLoader();
-            if (cl == null) return null;
-
-            Class<?> aoqaCls = Class.forName("aoqa", false, cl);
-            Object instance = null;
-            try {
-                Constructor<?>[] ctors = aoqaCls.getDeclaredConstructors();
-                for (int i = 0; i < ctors.length; i++) {
-                    Class<?>[] pts = ctors[i].getParameterTypes();
-                    if (pts.length == 0) {
-                        ctors[i].setAccessible(true);
-                        instance = ctors[i].newInstance();
-                        break;
-                    } else if (pts.length == 1 && pts[0] == long.class) {
-                        ctors[i].setAccessible(true);
-                        instance = ctors[i].newInstance(Long.MAX_VALUE / 4L);
-                        break;
-                    }
-                }
-            } catch (Throwable ignored) {}
-
-            if (instance == null) {
-                Class<?> unsafeCls = Class.forName("sun.misc.Unsafe");
-                Field theUnsafeField = unsafeCls.getDeclaredField("theUnsafe");
-                theUnsafeField.setAccessible(true);
-                Object unsafe = theUnsafeField.get(null);
-                Method alloc = unsafeCls.getMethod("allocateInstance", Class.class);
-                instance = alloc.invoke(unsafe, aoqaCls);
-            }
-            if (instance != null) {
-                try {
-                    Field fb = aoqaCls.getDeclaredField("b");
-                    fb.setAccessible(true);
-                    if (fb.getType() == long.class) {
-                        fb.setLong(instance, Long.MAX_VALUE / 4L);
-                    }
-                } catch (Throwable ignored) {}
-                synthesizedBoundsConverter = instance;
-                return instance;
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static double[] queryScreenProbeGeoWithCam(Object cam, Object conv, android.graphics.RectF probeRect) {
-        if (cam == null || conv == null || probeRect == null || probeRect.isEmpty()) return null;
-        try {
-            Method m = boundsRectMethod;
-            if (m == null) {
-                for (Method cand : conv.getClass().getDeclaredMethods()) {
-                    Class<?>[] pt = cand.getParameterTypes();
-                    if (pt.length == 2 && pt[1] == android.graphics.RectF.class) {
-                        cand.setAccessible(true);
-                        m = cand;
-                        boundsRectMethod = cand;
-                        break;
-                    }
-                }
-            }
-            if (m == null || !m.getParameterTypes()[0].isInstance(cam)) return null;
-
-            Object bounds = m.invoke(conv, cam, probeRect);
-            if (bounds == null) return null;
-
-            if (boundsSwField == null || boundsNeField == null) {
-                Field fa = bounds.getClass().getDeclaredField("a");
-                Field fb = bounds.getClass().getDeclaredField("b");
-                fa.setAccessible(true);
-                fb.setAccessible(true);
-                boundsSwField = fa;
-                boundsNeField = fb;
-            }
-            Object sw = boundsSwField.get(bounds);
-            Object ne = boundsNeField.get(bounds);
-            if (sw == null || ne == null) return null;
-
-            if (boundsLatField == null || boundsLngField == null) {
-                Field la = sw.getClass().getDeclaredField("a");
-                Field lo = sw.getClass().getDeclaredField("b");
-                la.setAccessible(true);
-                lo.setAccessible(true);
-                boundsLatField = la;
-                boundsLngField = lo;
-            }
-            double latMin = boundsLatField.getDouble(sw);
-            double lngMin = boundsLngField.getDouble(sw);
-            double latMax = boundsLatField.getDouble(ne);
-            double lngMax = boundsLngField.getDouble(ne);
-            if (!isValidNonZeroLatLng(latMin, lngMin) || !isValidNonZeroLatLng(latMax, lngMax)) return null;
-            if (latMax <= latMin || lngMax <= lngMin) return null;
-            return new double[]{latMin, lngMin, latMax, lngMax};
-        } catch (Throwable t) {
-            if (conv == synthesizedBoundsConverter) {
-                synthesizedBoundsBroken = true;
-                synthesizedBoundsConverter = null;
-            }
-            return null;
-        }
-    }
-
-    private static double mercatorYRad(double latDeg) {
-        double clamped = Math.max(-85.0511, Math.min(85.0511, latDeg));
-        return Math.log(Math.tan(Math.PI / 4.0 + Math.toRadians(clamped) * 0.5));
-    }
-
-    private static double normMercU(double lngDeg) {
-        return (lngDeg + 180.0) / 360.0;
-    }
-
-    private static double normMercV(double latDeg) {
-        double clamped = Math.max(-85.0511, Math.min(85.0511, latDeg));
-        return 0.5 - Math.log(Math.tan(Math.PI / 4.0 + Math.toRadians(clamped) * 0.5)) / (2.0 * Math.PI);
-    }
-
-    static float lastMeasuredScaleRatio() {
-        return lastMeasuredScaleRatio;
-    }
-
-    private static MapViewport readCamViewportSafe(Object cam) {
-        if (cam == null) return null;
-        try {
-            Method m = findCamPosMethodForClass(cam.getClass());
-            if (m == null) return null;
-            Object pos = m.invoke(cam);
-            if (pos == null) return null;
-            return extractViewportFromPos(pos, 1080, 2200, 2.625f, "camObj");
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static double scoreCamMatch(Object cam, MapViewport vp, int maxScreenW) {
-        if (cam == null) return Double.MAX_VALUE;
-        if (vp == null) return 0.0;
-        MapViewport camVp = readCamViewportSafe(cam);
-        if (camVp == null) return 10_000.0; // Unverified slot ranks behind verified matches
-        double dz = Math.abs(camVp.zoom - vp.zoom);
-        double db = angleDiff(camVp.bearing, vp.bearing);
-        double dt = Math.abs(camVp.tilt - vp.tilt);
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(vp.lat)));
-        double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, vp.zoom);
-        double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-        double distM = distMeters(camVp.lat, camVp.lng, vp.lat, vp.lng);
-        double distPx = distM / Math.max(1e-4, mpp);
-        return distPx + dz * 450.0 + db * 12.0 + dt * 10.0;
-    }
-
-    static float navPivotYFrac() {
-        return (navigating || debugNavActive) ? navPivotYFrac : 0.50f;
-    }
-
-    private static boolean camMatchesViewport(Object cam, MapViewport vp, int maxScreenW) {
-        if (cam == null || vp == null) return true;
-        MapViewport camVp = readCamViewportSafe(cam);
-        if (camVp == null) return true;
-        boolean navTilted = navigating || vp.tilt >= 1.8f;
-        if (Math.abs(camVp.zoom - vp.zoom) > (navTilted ? 0.65f : 0.35f)) return false;
-        if (angleDiff(camVp.bearing, vp.bearing) > (navTilted ? 22.0 : 8.0)) return false;
-        if (Math.abs(camVp.tilt - vp.tilt) > (navTilted ? 14.0f : 6.0f)) return false;
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(vp.lat)));
-        double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, vp.zoom);
-        double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-        double distFrac = navTilted ? 0.30 : 0.14;
-        double minDistM = navTilted ? 120.0 : 25.0;
-        double maxDistM = Math.max(minDistM, Math.min(18_000.0, mpp * Math.max(400, maxScreenW) * distFrac));
-        return distMeters(camVp.lat, camVp.lng, vp.lat, vp.lng) <= maxDistM;
-    }
-
-    private static boolean camWithinPass1Sanity(Object cam, MapViewport vp, int maxScreenW) {
-        if (cam == null) return false;
-        if (vp == null) return true;
-        MapViewport camVp = readCamViewportSafe(cam);
-        if (camVp == null) return true;
-        // Allow active camera that is 1-3 frames ahead/behind during rapid pan/fling/pinch-zoom,
-        // while rejecting completely unrelated cameras (e.g. different city or world-overview thumbnail).
-        if (Math.abs(camVp.zoom - vp.zoom) > 1.35f) return false;
-        if (angleDiff(camVp.bearing, vp.bearing) > 35.0) return false;
-        if (Math.abs(camVp.tilt - vp.tilt) > 22.0f) return false;
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(vp.lat)));
-        double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, Math.min(vp.zoom, camVp.zoom));
-        double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-        double maxDistM = Math.max(250.0, Math.min(45_000.0, mpp * Math.max(400, maxScreenW) * 0.65));
-        return distMeters(camVp.lat, camVp.lng, vp.lat, vp.lng) <= maxDistM;
-    }
-
-    private static synchronized void initNativeStgIfNeeded() {
-        if (nativeStgInitTried) return;
-        nativeStgInitTried = true;
-        String stg = parseSpecValue(cameraSpec(), "stg");
-        if (stg.isEmpty()) return;
-        String[] parts = stg.split(":");
-        if (parts.length >= 2) {
-            nativeStgMethodName = parts[1];
-        }
-    }
-
-    private static List<Method> findNativeStgMethodsForClass(Class<?> cls) {
-        if (cls == null) return Collections.emptyList();
-        List<Method> cachedList = nativeStgMethodsByClass.get(cls);
-        if (cachedList != null) return cachedList;
-        if (nativeStgClassMisses.containsKey(cls)) return Collections.emptyList();
-
-        initNativeStgIfNeeded();
-        List<Method> preferred = new ArrayList<>(2);
-        List<Method> others = new ArrayList<>(4);
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            for (Method m : cur.getDeclaredMethods()) {
-                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                Class<?> rt = m.getReturnType();
-                String rtName = rt.getName();
-                boolean validRet = "bjaw".equals(rtName) || "bjbd".equals(rtName) || hasLatLngDoubleFields(rt);
-                if (!validRet) continue;
-                Class<?>[] pt = m.getParameterTypes();
-                boolean validParams = (pt.length == 1 && (pt[0] == PointF.class || pt[0] == Point.class))
-                        || (pt.length == 2 && pt[0] == float.class && pt[1] == float.class)
-                        || (pt.length == 3 && pt[0] == float.class && pt[1] == float.class && pt[2] == boolean.class)
-                        || (pt.length == 2 && pt[0] == int.class && pt[1] == int.class);
-                if (!validParams) continue;
-                m.setAccessible(true);
-                if (!nativeStgMethodName.isEmpty() && m.getName().equals(nativeStgMethodName)) {
-                    preferred.add(m);
-                } else {
-                    others.add(m);
-                }
-            }
-            cur = cur.getSuperclass();
-        }
-        preferred.addAll(others);
-        if (preferred.isEmpty()) {
-            nativeStgClassMisses.put(cls, Boolean.TRUE);
-            return Collections.emptyList();
-        }
-        List<Method> unmod = Collections.unmodifiableList(preferred);
-        nativeStgMethodsByClass.put(cls, unmod);
-        return unmod;
-    }
-
-    private static double[] queryScreenPointViaStg(Object cam, float sx, float sy) {
-        if (cam == null) return null;
-        List<Method> methods = findNativeStgMethodsForClass(cam.getClass());
-        for (int i = 0; i < methods.size(); i++) {
-            Method m = methods.get(i);
-            try {
-                Class<?>[] pt = m.getParameterTypes();
-                Object res;
-                if (pt.length == 1 && pt[0] == PointF.class) {
-                    res = m.invoke(cam, new PointF(sx, sy));
-                } else if (pt.length == 1 && pt[0] == Point.class) {
-                    res = m.invoke(cam, new Point(Math.round(sx), Math.round(sy)));
-                } else if (pt.length == 2 && pt[0] == float.class) {
-                    res = m.invoke(cam, sx, sy);
-                } else if (pt.length == 3 && pt[0] == float.class && pt[2] == boolean.class) {
-                    res = m.invoke(cam, sx, sy, Boolean.FALSE);
-                } else {
-                    res = m.invoke(cam, Math.round(sx), Math.round(sy));
-                }
-                double[] ll = extractLatLngFromAnyObject(res);
-                if (ll != null && Math.abs(ll[0]) <= 85.0511) {
-                    return ll;
-                }
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    /**
-     * Exact screen pixel/box geo query using native [stg] first (works even when Laoqa is null)
-     * and falling back to Laoqa small-box RectF probe. Returns {lat, lng}.
-     */
-    private static double[] probeSmallBoxWithCam(Object cam, Object conv, float sx, float sy, float halfBoxPx) {
-        double[] stgPt = queryScreenPointViaStg(cam, sx, sy);
-        if (stgPt != null) return stgPt;
-        if (conv != null) {
-            double[] box = queryScreenProbeGeoWithCam(
-                    cam, conv, new RectF(sx - halfBoxPx, sy - halfBoxPx, sx + halfBoxPx, sy + halfBoxPx));
-            if (box != null) {
-                return new double[]{(box[0] + box[2]) * 0.5, (box[1] + box[3]) * 0.5};
-            }
-        }
-        return null;
-    }
-
-    private static double[] queryScreenBoxViaStgOrConv(Object cam, Object conv, RectF rect) {
-        if (conv != null) {
-            double[] box = queryScreenProbeGeoWithCam(cam, conv, rect);
-            if (box != null) return box;
-        }
-        double[] sw = queryScreenPointViaStg(cam, rect.left, rect.bottom);
-        double[] ne = queryScreenPointViaStg(cam, rect.right, rect.top);
-        if (sw != null && ne != null && ne[0] > sw[0] && ne[1] > sw[1]) {
-            return new double[]{sw[0], sw[1], ne[0], ne[1]};
-        }
-        return null;
-    }
-
-    private static double[] getCamBoundsSafe(Object cam) {
-        if (cam == null) return null;
-        try {
-            Class<?> cls = cam.getClass();
-            Method bm = mapCamBoundsMethods.get(cls);
-            if (bm == null) {
-                Class<?> cur = cls;
-                while (cur != null && cur != Object.class && bm == null) {
-                    for (Method m : cur.getDeclaredMethods()) {
-                        if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                                && m.getParameterTypes().length == 0
-                                && "bjax".equals(m.getReturnType().getName())) {
-                            m.setAccessible(true);
-                            bm = m;
-                            mapCamBoundsMethods.put(cls, m);
-                            break;
-                        }
-                    }
-                    cur = cur.getSuperclass();
-                }
-            }
-            if (bm == null) return null;
-            Object bounds = bm.invoke(cam);
-            if (bounds == null) return null;
-            if (boundsSwField == null || boundsNeField == null) {
-                Field fa = bounds.getClass().getDeclaredField("a");
-                Field fb = bounds.getClass().getDeclaredField("b");
-                fa.setAccessible(true);
-                fb.setAccessible(true);
-                boundsSwField = fa;
-                boundsNeField = fb;
-            }
-            Object sw = boundsSwField.get(bounds);
-            Object ne = boundsNeField.get(bounds);
-            if (sw == null || ne == null) return null;
-            if (boundsLatField == null || boundsLngField == null) {
-                Field la = sw.getClass().getDeclaredField("a");
-                Field lo = sw.getClass().getDeclaredField("b");
-                la.setAccessible(true);
-                lo.setAccessible(true);
-                boundsLatField = la;
-                boundsLngField = lo;
-            }
-            double swLat = boundsLatField.getDouble(sw);
-            double swLng = boundsLngField.getDouble(sw);
-            double neLat = boundsLatField.getDouble(ne);
-            double neLng = boundsLngField.getDouble(ne);
-            if (isValidNonZeroLatLng(swLat, swLng) && isValidNonZeroLatLng(neLat, neLng) && neLat > swLat) {
-                return new double[]{swLat, swLng, neLat, neLng};
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /**
-     * Resolves whether [cam] uses SurfaceView-local coordinates (offset = mapBoundsPx.left/top)
-     * or Decor-window coordinates (offset = 0,0) WITHOUT destructive gts(stg(p)) round-trip cancellation.
-     */
-    private static void resolveCamLocalOffset(Object cam, Object conv, Method gts,
-                                              Rect mapBoundsPx, boolean tilted, int[] outOff) {
-        outOff[0] = 0;
-        outOff[1] = 0;
-        if (cam == null || mapBoundsPx == null) return;
-        if (mapBoundsPx.left == 0 && mapBoundsPx.top == 0) return;
-
-        int mw = mapBoundsPx.width();
-        int mh = mapBoundsPx.height();
-        if (mw <= 0 || mh <= 0) return;
-
-        // Default for Android OpenGL SurfaceView when inset from DecorView is SurfaceView-local.
-        boolean isLocal = true;
-        double[] bds = !tilted ? getCamBoundsSafe(cam) : null;
-        if (bds != null) {
-            boolean decided = false;
-            if (gts != null) {
-                float[] tlPt = new float[2];
-                float[] brPt = new float[2];
-                try {
-                    if (invokeNativeGts(cam, gts, bds[2], bds[1], tlPt)
-                            && invokeNativeGts(cam, gts, bds[0], bds[3], brPt)) {
-                        float errLocal = Math.abs(tlPt[0]) + Math.abs(tlPt[1])
-                                + Math.abs(brPt[0] - mw) + Math.abs(brPt[1] - mh);
-                        float errWin = Math.abs(tlPt[0] - mapBoundsPx.left) + Math.abs(tlPt[1] - mapBoundsPx.top)
-                                + Math.abs(brPt[0] - mapBoundsPx.right) + Math.abs(brPt[1] - mapBoundsPx.bottom);
-                        if (Math.abs(errLocal - errWin) >= 6.0f) {
-                            isLocal = errLocal < errWin;
-                            decided = true;
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-            if (!decided) {
-                double[] pLocalTop = probeSmallBoxWithCam(cam, conv, mw * 0.5f, 6f, 4f);
-                double[] pWinTop = probeSmallBoxWithCam(cam, conv, mapBoundsPx.exactCenterX(), mapBoundsPx.top + 6f, 4f);
-                if (pLocalTop != null && pWinTop != null) {
-                    double dLocal = Math.abs(pLocalTop[0] - bds[2]);
-                    double dWin = Math.abs(pWinTop[0] - bds[2]);
-                    if (Math.abs(dLocal - dWin) > 1e-6) {
-                        isLocal = dLocal < dWin;
-                    }
-                }
-            }
-        }
-
-        if (isLocal) {
-            outOff[0] = mapBoundsPx.left;
-            outOff[1] = mapBoundsPx.top;
-        }
-    }
-
-    /**
-     * Dual-scale linearity & camera-consistency verified screen probe on [mapBoundsPx] (via Laoqa or stg).
-     */
-    static boolean queryVerifiedScreenGeoBox(Rect mapBoundsPx, MapViewport vp, RectF probeRectOut, double[] geoOut) {
-        if (mapBoundsPx == null || probeRectOut == null || geoOut == null || geoOut.length < 4) return false;
-        int mw = mapBoundsPx.width(), mh = mapBoundsPx.height();
-        if (mw < 120 || mh < 120) return false;
-        Object conv = resolveBoundsConverter();
-
-        float mx = mapBoundsPx.exactCenterX();
-        float my = mapBoundsPx.exactCenterY();
-        float pw = Math.max(48f, mw * 0.16f);
-        float ph = Math.max(48f, mh * 0.16f);
-        int[] off = new int[2];
-
-        boolean allowStaleNav = (SystemClock.elapsedRealtime() - navEndedAtElapsed) > 1_200L;
-        List<Object> cams = orderedCameraCandidatesForViewport(vp, allowStaleNav, mw);
-        for (int i = 0; i < cams.size(); i++) {
-            Object cam = cams.get(i);
-            if (!camMatchesViewport(cam, vp, mw)) continue;
-
-            resolveCamLocalOffset(cam, conv, null, mapBoundsPx, vp != null && vp.tilt >= 1.5f, off);
-            float lmx = mx - off[0];
-            float lmy = my - off[1];
-            RectF rSmall = new RectF(lmx - pw * 0.5f, lmy - ph * 0.5f, lmx + pw * 0.5f, lmy + ph * 0.5f);
-            RectF rLarge = new RectF(lmx - pw, lmy - ph, lmx + pw, lmy + ph);
-
-            double[] gSmall = queryScreenBoxViaStgOrConv(cam, conv, rSmall);
-            if (gSmall == null) continue;
-            double[] gLarge = queryScreenBoxViaStgOrConv(cam, conv, rLarge);
-            if (gLarge == null) continue;
-
-            double dLngSmall = gSmall[3] - gSmall[1];
-            double dLngLarge = gLarge[3] - gLarge[1];
-            double dMercSmall = mercatorYRad(gSmall[2]) - mercatorYRad(gSmall[0]);
-            double dMercLarge = mercatorYRad(gLarge[2]) - mercatorYRad(gLarge[0]);
-            if (dLngSmall <= 1e-8 || dMercSmall <= 1e-8 || dLngLarge <= 1e-8 || dMercLarge <= 1e-8) continue;
-
-            double rLng = dLngLarge / dLngSmall;
-            double rMerc = dMercLarge / dMercSmall;
-            if (rLng < 1.88 || rLng > 2.12 || rMerc < 1.88 || rMerc > 2.12) {
-                continue;
-            }
-
-            if (vp != null) {
-                MapViewport camVp = readCamViewportSafe(cam);
-                MapViewport refVp = camVp != null ? camVp : vp;
-                boolean flat = Math.min(refVp.bearing, 360f - refVp.bearing) < 1.5f && refVp.tilt < 1.5f;
-                if (flat) {
-                    float dens = vp.density > 0f ? vp.density : 2.625f;
-                    double expectedWorldPx = 256.0 * dens * Math.pow(2.0, refVp.zoom);
-                    double probeWorldPx = (pw / dLngSmall) * 360.0;
-                    double scaleRatio = probeWorldPx / expectedWorldPx;
-                    if (scaleRatio < 0.42 || scaleRatio > 2.35) {
-                        continue;
-                    }
-                    lastMeasuredScaleRatio = (float) scaleRatio;
-                }
-                double mMinLarge = mercatorYRad(gLarge[0]);
-                double vpx = off[0] + rLarge.left + (refVp.lng - gLarge[1]) / dLngLarge * rLarge.width();
-                double vpy = off[1] + rLarge.bottom - (mercatorYRad(refVp.lat) - mMinLarge) / dMercLarge * rLarge.height();
-                if (vpx < mapBoundsPx.left + mw * 0.08f || vpx > mapBoundsPx.right - mw * 0.08f
-                        || vpy < mapBoundsPx.top + mh * 0.06f || vpy > mapBoundsPx.bottom - mh * 0.06f) {
-                    continue;
-                }
-            }
-
-            verifiedMapCameraRef = new WeakReference<>(cam);
-            probeRectOut.set(rLarge.left + off[0], rLarge.top + off[1], rLarge.right + off[0], rLarge.bottom + off[1]);
-            geoOut[0] = gLarge[0];
-            geoOut[1] = gLarge[1];
-            geoOut[2] = gLarge[2];
-            geoOut[3] = gLarge[3];
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 3-point + midpoint verified screen-to-Mercator affine solver (via native stg or Laoqa)
-     * for flat viewports at any bearing. Output coordinates are always in Decor-window space matching [mapBoundsPx].
-     * outParams: {cx, cy, uC, vC, invA, invB, invC, invD, worldPxRatio}
-     */
-    static boolean queryVerifiedAffineGeoTransform(Rect mapBoundsPx, MapViewport vp, double[] outParams) {
-        if (mapBoundsPx == null || vp == null || outParams == null || outParams.length < 9) return false;
-        if (vp.tilt >= 2.0f) return false;
-        int mw = mapBoundsPx.width(), mh = mapBoundsPx.height();
-        if (mw < 140 || mh < 140) return false;
-        Object conv = resolveBoundsConverter();
-
-        float cx = mapBoundsPx.exactCenterX();
-        float cy = mapBoundsPx.exactCenterY();
-        float hb = Math.max(8f, Math.min(14f, mw * 0.012f));
-        float step = Math.max(72f, Math.min(mw, mh) * 0.16f);
-        float dens = vp.density > 0f ? vp.density : 2.625f;
-        int[] off = new int[2];
-
-        boolean allowStaleNav = (SystemClock.elapsedRealtime() - navEndedAtElapsed) > 1_200L;
-        List<Object> cams = orderedCameraCandidatesForViewport(vp, allowStaleNav, mw);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < cams.size(); i++) {
-                Object cam = cams.get(i);
-                if (pass == 0 && !camMatchesViewport(cam, vp, mw)) continue;
-                if (pass == 1 && (camMatchesViewport(cam, vp, mw) || !camWithinPass1Sanity(cam, vp, mw))) continue;
-
-                MapViewport camVp = readCamViewportSafe(cam);
-                MapViewport refVp = camVp != null ? camVp : vp;
-                if (refVp.tilt >= 2.0f) continue;
-
-                resolveCamLocalOffset(cam, conv, null, mapBoundsPx, false, off);
-                float lcx = cx - off[0];
-                float lcy = cy - off[1];
-
-                double[] pC = probeSmallBoxWithCam(cam, conv, lcx, lcy, hb);
-                if (pC == null) continue;
-                double[] pX = probeSmallBoxWithCam(cam, conv, lcx + step, lcy, hb);
-                if (pX == null) continue;
-                double[] pY = probeSmallBoxWithCam(cam, conv, lcx, lcy + step, hb);
-                if (pY == null) continue;
-                double[] pM = probeSmallBoxWithCam(cam, conv, lcx + step * 0.5f, lcy + step * 0.5f, hb);
-                if (pM == null) continue;
-
-                double uC = normMercU(pC[1]);
-                double vC = normMercV(pC[0]);
-                double uX = normMercU(pX[1]);
-                double vX = normMercV(pX[0]);
-                double uY = normMercU(pY[1]);
-                double vY = normMercV(pY[0]);
-                double uM = normMercU(pM[1]);
-                double vM = normMercV(pM[0]);
-
-                double dUx = uX - uC;
-                if (dUx > 0.5) dUx -= 1.0; else if (dUx < -0.5) dUx += 1.0;
-                double dVx = vX - vC;
-
-                double dUy = uY - uC;
-                if (dUy > 0.5) dUy -= 1.0; else if (dUy < -0.5) dUy += 1.0;
-                double dVy = vY - vC;
-
-                double magX = Math.hypot(dUx, dVx);
-                double magY = Math.hypot(dUy, dVy);
-                if (magX < 1e-10 || magY < 1e-10) continue;
-
-                double isoRatio = magX / magY;
-                if (isoRatio < 0.90 || isoRatio > 1.11) continue;
-
-                // Conformal check: screen +X and +Y axes must map to orthogonal Mercator directions
-                double orthoDot = Math.abs((dUx * dUy + dVx * dVy) / (magX * magY));
-                if (orthoDot > 0.14) continue;
-
-                double expectedWorldPx = 256.0 * dens * Math.pow(2.0, refVp.zoom);
-                double measuredWorldPx = step / magX;
-                double scaleRatio = measuredWorldPx / expectedWorldPx;
-                if (scaleRatio < 0.42 || scaleRatio > 2.35) continue;
-
-                // Verify bearing direction consistency (East = (+1, 0) in Mercator should rotate by -bearing)
-                double expCos = Math.cos(Math.toRadians(refVp.bearing));
-                double expSin = Math.sin(Math.toRadians(refVp.bearing));
-                double brgDot = (dUx / magX) * expCos + (dVx / magX) * expSin;
-                if (brgDot < 0.85) continue;
-
-                double a = dUx / step;
-                double b = dUy / step;
-                double c = dVx / step;
-                double d = dVy / step;
-                double det = a * d - b * c;
-                if (Math.abs(det) < 1e-18) continue;
-
-                double invA = d / det;
-                double invB = -b / det;
-                double invC = -c / det;
-                double invD = a / det;
-
-                // Verify midpoint linearity in pixels (< 4 px error)
-                double predUm = uC + 0.5 * dUx + 0.5 * dUy;
-                double predVm = vC + 0.5 * dVx + 0.5 * dVy;
-                double errU = predUm - uM;
-                if (errU > 0.5) errU -= 1.0; else if (errU < -0.5) errU += 1.0;
-                double errV = predVm - vM;
-                double errPx = Math.hypot(invA * errU + invB * errV, invC * errU + invD * errV);
-                if (errPx > 4.0) continue;
-
-                // Verify camera target lands inside map surface (allowing generous bottom-sheet/search-bar padding)
-                double duVp = normMercU(refVp.lng) - uC;
-                if (duVp > 0.5) duVp -= 1.0; else if (duVp < -0.5) duVp += 1.0;
-                double dvVp = normMercV(refVp.lat) - vC;
-                double vpx = cx + invA * duVp + invB * dvVp;
-                double vpy = cy + invC * duVp + invD * dvVp;
-                if (vpx < mapBoundsPx.left + mw * 0.08f || vpx > mapBoundsPx.right - mw * 0.08f
-                        || vpy < mapBoundsPx.top + mh * 0.06f || vpy > mapBoundsPx.bottom - mh * 0.06f) {
-                    continue;
-                }
-
-                verifiedMapCameraRef = new WeakReference<>(cam);
-                if (refVp.tilt < 1.5f) {
-                    lastMeasuredScaleRatio = (float) scaleRatio;
-                }
-                outParams[0] = cx;
-                outParams[1] = cy;
-                outParams[2] = uC;
-                outParams[3] = vC;
-                outParams[4] = invA;
-                outParams[5] = invB;
-                outParams[6] = invC;
-                outParams[7] = invD;
-                outParams[8] = scaleRatio;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Queries a small centered screen point/rect via verified camera & stg/Laoqa to locate the
-     * exact geo coordinate under the center of [mapBoundsPx] even when tilted or rotated.
-     */
-    static double[] queryCenterPointGeo(Rect mapBoundsPx, float boxPx, MapViewport vp) {
-        if (mapBoundsPx == null || mapBoundsPx.width() <= 0 || mapBoundsPx.height() <= 0) return null;
-        Object conv = resolveBoundsConverter();
-        float halfBox = Math.max(6f, boxPx * 0.5f);
-        float cx = mapBoundsPx.exactCenterX();
-        float cy = mapBoundsPx.exactCenterY();
-        int[] off = new int[2];
-        double maxDistM = 4_500.0;
-        int screenW = Math.max(400, mapBoundsPx.width());
-        if (vp != null) {
-            screenW = Math.max(400, vp.widthPx);
-            double cosLat = Math.max(0.25, Math.cos(Math.toRadians(vp.lat)));
-            double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, vp.zoom);
-            double metersPerPx = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-            double maxDimPx = Math.max(320, Math.max(vp.widthPx, vp.heightPx));
-            maxDistM = Math.max(35.0, Math.min(8_000.0, maxDimPx * metersPerPx * 0.42));
-        }
-
-        Object preferred = verifiedMapCameraRef.get();
-        if (preferred != null && camMatchesViewport(preferred, vp, screenW)) {
-            resolveCamLocalOffset(preferred, conv, null, mapBoundsPx, vp != null && vp.tilt >= 1.5f, off);
-            double[] p = probeSmallBoxWithCam(preferred, conv, cx - off[0], cy - off[1], halfBox);
-            if (p != null && (vp == null || distMeters(p[0], p[1], vp.lat, vp.lng) <= maxDistM)) {
-                return new double[]{p[0], p[1], p[0], p[1]};
-            }
-        }
-        List<Object> cams = orderedCameraCandidatesForViewport(vp, true, screenW);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < cams.size(); i++) {
-                Object cam = cams.get(i);
-                if (pass == 0 && !camMatchesViewport(cam, vp, screenW)) continue;
-                if (pass == 1 && (camMatchesViewport(cam, vp, screenW) || !camWithinPass1Sanity(cam, vp, screenW))) continue;
-                resolveCamLocalOffset(cam, conv, null, mapBoundsPx, vp != null && vp.tilt >= 1.5f, off);
-                double[] p = probeSmallBoxWithCam(cam, conv, cx - off[0], cy - off[1], halfBox);
-                if (p != null && (vp == null || distMeters(p[0], p[1], vp.lat, vp.lng) <= maxDistM)) {
-                    return new double[]{p[0], p[1], p[0], p[1]};
-                }
-            }
-        }
-        return null;
-    }
-
-    static double[] queryCenterPointGeo(float cx, float cy, float boxPx, MapViewport vp) {
-        return queryCenterPointGeo(new Rect(0, 0, Math.round(cx * 2f), Math.round(cy * 2f)), boxPx, vp);
-    }
-
-    private static boolean verifyCoordInstance(Object inst) {
-        if (inst == null) return false;
-        double[] ll = extractLatLngFromAnyObject(inst);
-        return ll != null && Math.abs(ll[0] - 52.5200) < 0.002 && Math.abs(ll[1] - 13.4050) < 0.002;
-    }
-
-    private static void bindVerifiedCoordType(ClassLoader cl, String clsName, boolean isPoint) {
-        try {
-            Class<?> paramCls = Class.forName(clsName, false, cl);
-            Constructor<?> foundCtor = null;
-            Method foundFactory = null;
-            try {
-                Constructor<?> c = paramCls.getDeclaredConstructor(double.class, double.class);
-                c.setAccessible(true);
-                if (verifyCoordInstance(c.newInstance(52.5200, 13.4050))) {
-                    foundCtor = c;
-                }
-            } catch (Throwable ignored) {}
-            if (foundCtor == null) {
-                for (Method fm : paramCls.getDeclaredMethods()) {
-                    if (java.lang.reflect.Modifier.isStatic(fm.getModifiers())
-                            && fm.getReturnType() == paramCls
-                            && fm.getParameterTypes().length == 2
-                            && fm.getParameterTypes()[0] == double.class
-                            && fm.getParameterTypes()[1] == double.class) {
-                        try {
-                            fm.setAccessible(true);
-                            if (verifyCoordInstance(fm.invoke(null, 52.5200, 13.4050))) {
-                                foundFactory = fm;
-                                break;
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            }
-            if (foundCtor != null || foundFactory != null) {
-                if (isPoint) {
-                    nativeGtsPointClass = paramCls;
-                    nativeGtsPointCtor = foundCtor;
-                    nativeGtsPointFactory = foundFactory;
-                } else {
-                    nativeGtsLatLngClass = paramCls;
-                    nativeGtsLatLngCtor = foundCtor;
-                    nativeGtsLatLngFactory = foundFactory;
-                }
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    private static synchronized void initNativeGeoCoordIfNeeded(ClassLoader cl) {
-        if (nativeGtsCoordInitTried || cl == null) return;
-        nativeGtsCoordInitTried = true;
-        String gts = parseSpecValue(cameraSpec(), "gts");
-        if (!gts.isEmpty()) {
-            String[] parts = gts.split(":");
-            if (parts.length >= 2) {
-                nativeGtsMethodName = parts[1];
-            }
-            if (parts.length >= 3) {
-                String paramDesc = parts[2];
-                String paramClsName = paramDesc.startsWith("L") && paramDesc.endsWith(";")
-                        ? paramDesc.substring(1, paramDesc.length() - 1).replace('/', '.')
-                        : paramDesc;
-                if (!"bjaw".equals(paramClsName) && !"bjbd".equals(paramClsName)) {
-                    bindVerifiedCoordType(cl, paramClsName, false);
-                }
-            }
-        }
-        if (nativeGtsLatLngClass == null) {
-            bindVerifiedCoordType(cl, "bjaw", false);
-        }
-        if (nativeGtsPointClass == null) {
-            bindVerifiedCoordType(cl, "bjbd", true);
-        }
-    }
-
-    private static boolean isSupportedCoordParamClass(Class<?> c) {
-        return (nativeGtsLatLngClass != null && c == nativeGtsLatLngClass)
-                || (nativeGtsPointClass != null && c == nativeGtsPointClass);
-    }
-
-    private static List<Method> findAllNativeGtsMethodsForClass(Class<?> cls) {
-        if (cls == null) return Collections.emptyList();
-        List<Method> cachedAll = nativeGtsAllMethodsByClass.get(cls);
-        if (cachedAll != null) return cachedAll;
-        if (nativeGtsClassMisses.containsKey(cls)) return Collections.emptyList();
-
-        if (!nativeGtsCoordInitTried) {
-            initNativeGeoCoordIfNeeded(cls.getClassLoader());
-        }
-        if (nativeGtsLatLngClass == null && nativeGtsPointClass == null) {
-            nativeGtsClassMisses.put(cls, Boolean.TRUE);
-            return Collections.emptyList();
-        }
-
-        List<Method> preferred = new ArrayList<>(2);
-        List<Method> others = new ArrayList<>(6);
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            for (Method m : cur.getDeclaredMethods()) {
-                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                Class<?>[] pt = m.getParameterTypes();
-                Class<?> rt = m.getReturnType();
-                boolean valid1 = pt.length == 1
-                        && isSupportedCoordParamClass(pt[0])
-                        && (rt == PointF.class || rt == Point.class || rt == float[].class);
-                boolean valid2 = pt.length == 2
-                        && isSupportedCoordParamClass(pt[0])
-                        && (pt[1] == PointF.class || pt[1] == Point.class || pt[1] == float[].class)
-                        && (rt == boolean.class || rt == void.class);
-                if (!valid1 && !valid2) continue;
-                m.setAccessible(true);
-                if (!nativeGtsMethodName.isEmpty() && m.getName().equals(nativeGtsMethodName)) {
-                    preferred.add(m);
-                } else {
-                    others.add(m);
-                }
-            }
-            cur = cur.getSuperclass();
-        }
-        preferred.addAll(others);
-        if (preferred.isEmpty()) {
-            nativeGtsClassMisses.put(cls, Boolean.TRUE);
-            return Collections.emptyList();
-        }
-        List<Method> unmod = Collections.unmodifiableList(preferred);
-        nativeGtsAllMethodsByClass.put(cls, unmod);
-        return unmod;
-    }
-
-    private static Method findNativeGtsMethodForClass(Class<?> cls) {
-        if (cls == null) return null;
-        Method cachedM = nativeGtsMethodsByClass.get(cls);
-        if (cachedM != null) return cachedM;
-        List<Method> all = findAllNativeGtsMethodsForClass(cls);
-        if (all.isEmpty()) return null;
-        return all.get(0);
-    }
-
-    private static Object makeNativeCoordForClass(Class<?> paramCls, double lat, double lng) throws Exception {
-        if (paramCls == nativeGtsLatLngClass) {
-            if (nativeGtsLatLngCtor != null) return nativeGtsLatLngCtor.newInstance(lat, lng);
-            if (nativeGtsLatLngFactory != null) return nativeGtsLatLngFactory.invoke(null, lat, lng);
-        }
-        if (paramCls == nativeGtsPointClass) {
-            if (nativeGtsPointCtor != null) return nativeGtsPointCtor.newInstance(lat, lng);
-            if (nativeGtsPointFactory != null) return nativeGtsPointFactory.invoke(null, lat, lng);
-        }
-        return null;
-    }
-
-    private static boolean extractScreenXY(Object res, float[] outXY) {
-        if (res instanceof PointF) {
-            PointF pf = (PointF) res;
-            outXY[0] = pf.x;
-            outXY[1] = pf.y;
-            return !Float.isNaN(pf.x) && !Float.isNaN(pf.y) && !Float.isInfinite(pf.x) && !Float.isInfinite(pf.y);
-        }
-        if (res instanceof Point) {
-            Point p = (Point) res;
-            outXY[0] = p.x;
-            outXY[1] = p.y;
-            return true;
-        }
-        if (res instanceof float[]) {
-            float[] f = (float[]) res;
-            if (f.length >= 2 && !Float.isNaN(f[0]) && !Float.isNaN(f[1]) && !Float.isInfinite(f[0]) && !Float.isInfinite(f[1])) {
-                outXY[0] = f[0];
-                outXY[1] = f[1];
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean invokeNativeGts(Object cam, Method gts, double lat, double lng, float[] outXY) throws Exception {
-        Class<?>[] pt = gts.getParameterTypes();
-        Object arg0 = makeNativeCoordForClass(pt[0], lat, lng);
-        if (arg0 == null) return false;
-        if (pt.length == 1) {
-            return extractScreenXY(gts.invoke(cam, arg0), outXY);
-        }
-        if (pt.length == 2) {
-            Object outBuf;
-            if (pt[1] == PointF.class) outBuf = new PointF();
-            else if (pt[1] == Point.class) outBuf = new Point();
-            else if (pt[1] == float[].class) outBuf = new float[4];
-            else return false;
-            Object ret = gts.invoke(cam, arg0, outBuf);
-            if (gts.getReturnType() == boolean.class && Boolean.FALSE.equals(ret)) {
-                return false;
-            }
-            return extractScreenXY(outBuf, outXY);
-        }
-        return false;
-    }
-
-    /**
-     * Attempts Google Maps' native geo->screen projection per camera subclass, live-verified via
-     * 2D conformal isotropy + bearing + stg inverse check, and calibrated cleanly for SurfaceView origin.
-     */
-    static Object resolveNativeProjector(MapViewport vp, Rect mapBoundsPx) {
-        if (vp == null || mapBoundsPx == null) return null;
-        if ("debugSim".equals(vp.source) || "gpsNav".equals(vp.source)) return null;
-        int mw = mapBoundsPx.width(), mh = mapBoundsPx.height();
-        if (mw < 120 || mh < 120) return null;
-
-        boolean allowStaleNav = navigating || (SystemClock.elapsedRealtime() - navEndedAtElapsed) > 1_200L;
-        List<Object> cams = orderedCameraCandidatesForViewport(vp, allowStaleNav, mw);
-        if (cams.isEmpty()) return null;
-
-        Object conv = resolveBoundsConverter();
-        float[] p0 = new float[2];
-        float[] p1 = new float[2];
-        float[] p2 = new float[2];
-        int[] off = new int[2];
-
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < cams.size(); i++) {
-                Object cam = cams.get(i);
-                if (cam == null) continue;
-                if (pass == 0 && !camMatchesViewport(cam, vp, mw)) continue;
-                if (pass == 1 && (camMatchesViewport(cam, vp, mw) || !camWithinPass1Sanity(cam, vp, mw))) continue;
-                List<Method> gtsCandidates = findAllNativeGtsMethodsForClass(cam.getClass());
-                if (gtsCandidates.isEmpty()) continue;
-
-                MapViewport camVp = readCamViewportSafe(cam);
-                MapViewport refVp = camVp != null ? camVp : vp;
-                boolean tiltedNav = navigating || refVp.tilt > 2.0f || vp.tilt > 2.0f;
-
-                double cosLat = Math.max(0.25, Math.cos(Math.toRadians(refVp.lat)));
-                double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, refVp.zoom);
-                double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-                double dLngStep = Math.max(1e-5, 80.0 / worldPx * 360.0);
-                double dLatStep = dLngStep * cosLat;
-                double expCos = Math.cos(Math.toRadians(refVp.bearing));
-                double expSin = -Math.sin(Math.toRadians(refVp.bearing));
-
-                float minX = mapBoundsPx.left + mw * 0.08f;
-                float maxX = mapBoundsPx.right - mw * 0.08f;
-                float minY = mapBoundsPx.top + mh * 0.06f;
-                float maxY = mapBoundsPx.bottom - mh * 0.06f;
-                double minRatio = tiltedNav ? 0.30 : 0.42;
-                double maxRatio = tiltedNav ? 2.45 : 2.35;
-                double minDot = tiltedNav ? 0.72 : 0.90;
-
-                for (int mIdx = 0; mIdx < gtsCandidates.size(); mIdx++) {
-                    Method gts = gtsCandidates.get(mIdx);
-                    try {
-                        if (!invokeNativeGts(cam, gts, refVp.lat, refVp.lng, p0)) continue;
-                        if (!invokeNativeGts(cam, gts, refVp.lat, refVp.lng + dLngStep, p1)) continue;
-
-                        double dx = p1[0] - p0[0];
-                        double dy = p1[1] - p0[1];
-                        double distPx = Math.hypot(dx, dy);
-                        if (distPx < 4.5) continue;
-                        double ratio = distPx / 80.0;
-                        if (ratio < minRatio || ratio > maxRatio) continue;
-
-                        double dot = (dx / distPx) * expCos + (dy / distPx) * expSin;
-                        if (dot < minDot) continue;
-
-                        // Flat-mode 2D conformal verification: North step (+dLat) must have matching scale & 90° angle
-                        if (!tiltedNav) {
-                            if (!invokeNativeGts(cam, gts, refVp.lat + dLatStep, refVp.lng, p2)) continue;
-                            double dx2 = p2[0] - p0[0];
-                            double dy2 = p2[1] - p0[1];
-                            double distPx2 = Math.hypot(dx2, dy2);
-                            if (distPx2 < 4.5) continue;
-                            double iso = distPx / distPx2;
-                            if (iso < 0.86 || iso > 1.16) continue;
-                            double ortho = Math.abs((dx * dx2 + dy * dy2) / (distPx * distPx2));
-                            if (ortho > 0.16) continue;
-                        }
-
-                        resolveCamLocalOffset(cam, conv, gts, mapBoundsPx, tiltedNav, off);
-                        int offX = off[0];
-                        int offY = off[1];
-
-                        float gx = p0[0] + offX;
-                        float gy = p0[1] + offY;
-                        if (gx < minX || gx > maxX || gy < minY || gy > maxY) {
-                            continue;
-                        }
-
-                        // Inverse cross-check against native stg in raw gts coordinate space
-                        double[] invRaw = queryScreenPointViaStg(cam, p0[0], p0[1]);
-                        double[] invWin = (offX != 0 || offY != 0) ? queryScreenPointViaStg(cam, gx, gy) : null;
-                        if (invRaw != null || invWin != null) {
-                            double errRaw = invRaw != null
-                                    ? Math.min(
-                                        distMeters(invRaw[0], invRaw[1], vp.lat, vp.lng),
-                                        distMeters(invRaw[0], invRaw[1], refVp.lat, refVp.lng)) / Math.max(1e-4, mpp)
-                                    : Double.MAX_VALUE;
-                            double errWin = invWin != null
-                                    ? Math.min(
-                                        distMeters(invWin[0], invWin[1], vp.lat, vp.lng),
-                                        distMeters(invWin[0], invWin[1], refVp.lat, refVp.lng)) / Math.max(1e-4, mpp)
-                                    : Double.MAX_VALUE;
-                            if (Math.min(errRaw, errWin) > (tiltedNav ? 55.0 : 26.0)) {
-                                continue;
-                            }
-                        }
-
-                        if (tiltedNav) {
-                            float frac = (gy - mapBoundsPx.top) / Math.max(1f, (float) mh);
-                            if (frac >= 0.48f && frac <= 0.88f) {
-                                navPivotYFrac = frac;
-                            }
-                        } else if (refVp.tilt < 1.5f) {
-                            // Only record flat conformal scale ratio so tilted foreshortening never poisons fallback scale
-                            lastMeasuredScaleRatio = (float) ratio;
-                        }
-
-                        nativeGtsMethodsByClass.put(cam.getClass(), gts);
-                        nativeGtsOffsetX = offX;
-                        nativeGtsOffsetY = offY;
-                        nativeGtsVerifiedCamHash = System.identityHashCode(cam);
-                        verifiedMapCameraRef = new WeakReference<>(cam);
-                        return cam;
-                    } catch (Throwable ignored) {}
-                }
-            }
-        }
-        return null;
-    }
-
-    static boolean projectNativeGeoToScreen(Object cam, double lat, double lng, float[] outXY) {
-        if (cam == null) return false;
-        Method gts = findNativeGtsMethodForClass(cam.getClass());
-        if (gts == null) return false;
-        try {
-            if (!invokeNativeGts(cam, gts, lat, lng, outXY)) return false;
-            if (System.identityHashCode(cam) == nativeGtsVerifiedCamHash) {
-                outXY[0] += nativeGtsOffsetX;
-                outXY[1] += nativeGtsOffsetY;
-            }
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /**
-     * Exact 5-point verified 2D planar projective homography via native stg or Laoqa for
-     * tilted 3D cameras AND flat padded cameras. Outputs Decor-window coords matching [mapBoundsPx].
-     * outParams[0..7] = H matrix coefficients, [8] = uRef, [9] = vRef, [10] = worldScale.
-     */
-    static boolean queryVerifiedTiltedHomography(Rect mapBoundsPx, MapViewport vp, double[] outParams) {
-        if (mapBoundsPx == null || vp == null || outParams == null || outParams.length < 11) return false;
-        if ("debugSim".equals(vp.source) || "gpsNav".equals(vp.source)) return false;
-        int mw = mapBoundsPx.width(), mh = mapBoundsPx.height();
-        if (mw < 140 || mh < 140) return false;
-
-        long now = SystemClock.elapsedRealtime();
-        if (cachedHomValid
-                && cachedHomW == mw && cachedHomH == mh
-                && (now - cachedHomElapsed) <= (navigating ? 120L : 40L)
-                && !Double.isNaN(cachedHomLat)
-                && distMeters(vp.lat, vp.lng, cachedHomLat, cachedHomLng) <= 0.10
-                && Math.abs(vp.zoom - cachedHomZoom) <= 0.001f
-                && angleDiff(vp.bearing, cachedHomBearing) <= 0.05
-                && Math.abs(vp.tilt - cachedHomTilt) <= 0.05f) {
-            System.arraycopy(cachedHomParams, 0, outParams, 0, 11);
-            return true;
-        }
-
-        Object conv = resolveBoundsConverter();
-
-        // 4 points across the visible mid/lower road plane + 5th center verification point (in Decor-window coords)
-        float hb = Math.max(8f, Math.min(13f, mw * 0.012f));
-        float[] sxPts = {
-                mapBoundsPx.left + mw * 0.28f,
-                mapBoundsPx.left + mw * 0.72f,
-                mapBoundsPx.left + mw * 0.24f,
-                mapBoundsPx.left + mw * 0.76f,
-                mapBoundsPx.left + mw * 0.50f
-        };
-        float[] syPts = {
-                mapBoundsPx.top + mh * 0.44f,
-                mapBoundsPx.top + mh * 0.44f,
-                mapBoundsPx.top + mh * 0.72f,
-                mapBoundsPx.top + mh * 0.72f,
-                mapBoundsPx.top + mh * 0.58f
-        };
-
-        float dens = vp.density > 0f ? vp.density : 2.625f;
-        boolean allowStaleNav = navigating || (now - navEndedAtElapsed) > 1_200L;
-        List<Object> cams = orderedCameraCandidatesForViewport(vp, allowStaleNav, mw);
-
-        double[][] ptsLL = new double[5][];
-        double[] X = new double[5];
-        double[] Y = new double[5];
-        double[][] matA = new double[8][8];
-        double[] vecB = new double[8];
-        double[] hSol = new double[8];
-        double[] candidateOut = new double[11];
-        float[] testXY = new float[2];
-        int[] off = new int[2];
-
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < cams.size(); i++) {
-                Object cam = cams.get(i);
-                if (pass == 0 && !camMatchesViewport(cam, vp, mw)) continue;
-                if (pass == 1 && (camMatchesViewport(cam, vp, mw) || !camWithinPass1Sanity(cam, vp, mw))) continue;
-
-                MapViewport camVp = readCamViewportSafe(cam);
-                MapViewport refVp = camVp != null ? camVp : vp;
-                double worldScale = 256.0 * dens * Math.pow(2.0, refVp.zoom);
-
-                resolveCamLocalOffset(cam, conv, null, mapBoundsPx, refVp.tilt >= 1.5f, off);
-
-                boolean allOk = true;
-                for (int p = 0; p < 5; p++) {
-                    ptsLL[p] = probeSmallBoxWithCam(cam, conv, sxPts[p] - off[0], syPts[p] - off[1], hb);
-                    if (ptsLL[p] == null) {
-                        allOk = false;
-                        break;
-                    }
-                }
-                if (!allOk) continue;
-
-                double uRef = normMercU(ptsLL[4][1]);
-                double vRef = normMercV(ptsLL[4][0]);
-                for (int p = 0; p < 5; p++) {
-                    double u = normMercU(ptsLL[p][1]);
-                    double v = normMercV(ptsLL[p][0]);
-                    double du = u - uRef;
-                    if (du > 0.5) du -= 1.0; else if (du < -0.5) du += 1.0;
-                    double dv = v - vRef;
-                    X[p] = du * worldScale;
-                    Y[p] = dv * worldScale;
-                }
-
-                // Build 8x8 linear system from points 0..3 mapping geo -> Decor-window (sxPts, syPts)
-                for (int r = 0; r < 8; r++) {
-                    for (int c = 0; c < 8; c++) matA[r][c] = 0.0;
-                }
-                for (int p = 0; p < 4; p++) {
-                    double xp = X[p], yp = Y[p], sx = sxPts[p], sy = syPts[p];
-                    int r0 = p * 2;
-                    int r1 = r0 + 1;
-                    matA[r0][0] = xp; matA[r0][1] = yp; matA[r0][2] = 1.0;
-                    matA[r0][6] = -xp * sx; matA[r0][7] = -yp * sx;
-                    vecB[r0] = sx;
-
-                    matA[r1][3] = xp; matA[r1][4] = yp; matA[r1][5] = 1.0;
-                    matA[r1][6] = -xp * sy; matA[r1][7] = -yp * sy;
-                    vecB[r1] = sy;
-                }
-
-                if (!solveLinearSystem(matA, vecB, hSol, 8)) continue;
-
-                for (int k = 0; k < 8; k++) candidateOut[k] = hSol[k];
-                candidateOut[8] = uRef;
-                candidateOut[9] = vRef;
-                candidateOut[10] = worldScale;
-
-                // Verify 5th center point accuracy (< 8 px residual)
-                if (!projectHomography(candidateOut, ptsLL[4][0], ptsLL[4][1], testXY)) continue;
-                if (Math.hypot(testXY[0] - sxPts[4], testXY[1] - syPts[4]) > 8.0) continue;
-
-                // Verify camera target projects inside expanded map viewport
-                if (!projectHomography(candidateOut, refVp.lat, refVp.lng, testXY)) continue;
-                if (testXY[0] < mapBoundsPx.left - mw * 0.18f || testXY[0] > mapBoundsPx.right + mw * 0.18f
-                        || testXY[1] < mapBoundsPx.top - mh * 0.18f || testXY[1] > mapBoundsPx.bottom + mh * 0.30f) {
-                    continue;
-                }
-
-                if (navigating || refVp.tilt >= 1.8f) {
-                    float frac = (testXY[1] - mapBoundsPx.top) / Math.max(1f, (float) mh);
-                    if (frac >= 0.48f && frac <= 0.88f) {
-                        navPivotYFrac = frac;
-                    }
-                }
-
-                verifiedMapCameraRef = new WeakReference<>(cam);
-                System.arraycopy(candidateOut, 0, outParams, 0, 11);
-                System.arraycopy(candidateOut, 0, cachedHomParams, 0, 11);
-                cachedHomCamHash = System.identityHashCode(cam);
-                cachedHomW = mw;
-                cachedHomH = mh;
-                cachedHomLat = refVp.lat;
-                cachedHomLng = refVp.lng;
-                cachedHomZoom = refVp.zoom;
-                cachedHomBearing = refVp.bearing;
-                cachedHomTilt = refVp.tilt;
-                cachedHomElapsed = now;
-                cachedHomValid = true;
-                return true;
-            }
-        }
-
-        // Brief 450ms grace reuse ONLY during active navigation if live camera probe stalls mid-turn
-        // (never reuse stale homography on main-map scroll/zoom where user can pan/pinch rapidly)
-        if (navigating
-                && cachedHomValid
-                && cachedHomW == mw && cachedHomH == mh
-                && (now - cachedHomElapsed) <= 450L
-                && !Double.isNaN(cachedHomLat)
-                && distMeters(vp.lat, vp.lng, cachedHomLat, cachedHomLng) <= 22.0
-                && Math.abs(vp.zoom - cachedHomZoom) <= 0.35f
-                && angleDiff(vp.bearing, cachedHomBearing) <= 10.0) {
-            System.arraycopy(cachedHomParams, 0, outParams, 0, 11);
-            return true;
-        }
-        return false;
-    }
-
-    static boolean projectHomography(double[] h, double lat, double lng, float[] outXY) {
-        if (h == null || h.length < 11) return false;
-        double du = normMercU(lng) - h[8];
-        if (du > 0.5) du -= 1.0; else if (du < -0.5) du += 1.0;
-        double dv = normMercV(lat) - h[9];
-        double x = du * h[10];
-        double y = dv * h[10];
-        double w = h[6] * x + h[7] * y + 1.0;
-        if (w <= 0.08) return false; // at or behind projective horizon
-        float sx = (float) ((h[0] * x + h[1] * y + h[2]) / w);
-        float sy = (float) ((h[3] * x + h[4] * y + h[5]) / w);
-        if (Float.isNaN(sx) || Float.isNaN(sy) || Float.isInfinite(sx) || Float.isInfinite(sy)) return false;
-        outXY[0] = sx;
-        outXY[1] = sy;
-        return true;
-    }
-
-    private static boolean solveLinearSystem(double[][] a, double[] b, double[] x, int n) {
-        for (int col = 0; col < n; col++) {
-            int piv = col;
-            double bestAbs = Math.abs(a[col][col]);
-            for (int r = col + 1; r < n; r++) {
-                double v = Math.abs(a[r][col]);
-                if (v > bestAbs) {
-                    bestAbs = v;
-                    piv = r;
-                }
-            }
-            if (bestAbs < 1e-11) return false;
-            if (piv != col) {
-                double[] tmpR = a[col]; a[col] = a[piv]; a[piv] = tmpR;
-                double tmpB = b[col]; b[col] = b[piv]; b[piv] = tmpB;
-            }
-            double diag = a[col][col];
-            for (int r = col + 1; r < n; r++) {
-                double factor = a[r][col] / diag;
-                if (factor == 0.0) continue;
-                for (int c = col; c < n; c++) {
-                    a[r][c] -= factor * a[col][c];
-                }
-                b[r] -= factor * b[col];
-            }
-        }
-        for (int r = n - 1; r >= 0; r--) {
-            double sum = b[r];
-            for (int c = r + 1; c < n; c++) {
-                sum -= a[r][c] * x[c];
-            }
-            x[r] = sum / a[r][r];
-        }
-        return true;
-    }
-
-    private static void updateReaderChangeClockIfMoved(Object pos) {
-        if (pos == null) return;
-        try {
-            MapViewport vp = extractViewportFromPos(pos, 1080, 2200, 2.625f, "reader");
-            if (vp == null) return;
-            boolean changed = Double.isNaN(readerLastLat)
-                    || Math.abs(vp.lat - readerLastLat) > 1.5e-6
-                    || Math.abs(vp.lng - readerLastLng) > 1.5e-6
-                    || Math.abs(vp.zoom - readerLastZoom) > 0.004f
-                    || Math.abs(vp.bearing - readerLastBearing) > 0.15f
-                    || Math.abs(vp.tilt - readerLastTilt) > 0.15f;
-            if (changed) {
-                readerLastLat = vp.lat;
-                readerLastLng = vp.lng;
-                readerLastZoom = vp.zoom;
-                readerLastBearing = vp.bearing;
-                readerLastTilt = vp.tilt;
-                readerChangedElapsed = SystemClock.elapsedRealtime();
-                MobileCameraOverlay.notifyCameraActivity();
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    private static Object readPosFromCameraReader(Object reader) {
-        if (reader == null) return null;
-        try {
-            if (camOptionalField == null) {
-                String optName = parseSpecValue(cameraSpec(), "crd");
-                if (optName.isEmpty()) optName = "d";
-                Field fd = reader.getClass().getDeclaredField(optName);
-                fd.setAccessible(true);
-                camOptionalField = fd;
-            }
-            Object opt = camOptionalField.get(reader);
-            if (opt != null) {
-                if (optIsPresentMethod == null) {
-                    optIsPresentMethod = opt.getClass().getMethod("isPresent");
-                    optGetMethod = opt.getClass().getMethod("get");
-                }
-                if (Boolean.TRUE.equals(optIsPresentMethod.invoke(opt))) {
-                    Object pos = optGetMethod.invoke(opt);
-                    if (pos != null) {
-                        latestVerifiedCamPos = pos;
-                        updateReaderChangeClockIfMoved(pos);
-                        return pos;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static Object resolveCameraReader() {
-        Object reader = cameraReaderRef.get();
-        if (reader == null) {
-            Object camCtrl = sharedCameraRef.get();
-            if (camCtrl == null) {
-                camCtrl = Shapes.navShared();
-                if (camCtrl != null) sharedCameraRef = new WeakReference<>(camCtrl);
-            }
-            if (camCtrl != null) {
-                try {
-                    if (camReaderField == null) {
-                        String rxName = parseSpecValue(cameraSpec(), "crx");
-                        if (rxName.isEmpty()) rxName = "x";
-                        Field fx = camCtrl.getClass().getDeclaredField(rxName);
-                        fx.setAccessible(true);
-                        camReaderField = fx;
-                    }
-                    reader = camReaderField.get(camCtrl);
-                    if (reader != null) cameraReaderRef = new WeakReference<>(reader);
-                } catch (Throwable ignored) {}
-            }
-        }
-        return reader;
-    }
-
-    private static Method findCamPosMethodForClass(Class<?> cls) {
-        Method cachedM = mapCamPosMethods.get(cls);
-        if (cachedM != null) return cachedM;
-        String cmNames = parseSpecValue(cameraSpec(), "cm");
-        if (!cmNames.isEmpty()) {
-            String[] names = cmNames.split(",");
-            for (int i = 0; i < names.length; i++) {
-                String n = names[i].trim();
-                if (n.isEmpty()) continue;
-                Method cand = findNoArgMethodRecursive(cls, n);
-                if (cand != null && "bjow".equals(cand.getReturnType().getName())) {
-                    mapCamPosMethods.put(cls, cand);
-                    return cand;
-                }
-            }
-        }
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            for (Method m : cur.getDeclaredMethods()) {
-                if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                        && m.getParameterTypes().length == 0
-                        && "bjow".equals(m.getReturnType().getName())) {
-                    m.setAccessible(true);
-                    mapCamPosMethods.put(cls, m);
-                    return m;
-                }
-            }
-            cur = cur.getSuperclass();
-        }
-        return null;
-    }
-
-    private static int findCamSlotIndex(Object cam) {
-        synchronized (camSlotRefs) {
-            for (int i = 0; i < MAX_CAM_SLOTS; i++) {
-                if (camSlotRefs[i] != null && camSlotRefs[i].get() == cam) return i;
-            }
-        }
-        return -1;
-    }
-
-    private static boolean viewportsClose(MapViewport a, MapViewport b, int screenW) {
-        if (a == null || b == null) return false;
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(a.lat)));
-        double wPx = 256.0 * Math.max(1.0f, a.density) * Math.pow(2.0, a.zoom);
-        double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, wPx);
-        double maxMatchM = Math.max(8.0, Math.min(350.0, mpp * Math.max(400, screenW) * 0.035));
-        return distMeters(a.lat, a.lng, b.lat, b.lng) <= maxMatchM
-                && Math.abs(a.zoom - b.zoom) <= 0.06f
-                && angleDiff(a.bearing, b.bearing) <= 1.8
-                && Math.abs(a.tilt - b.tilt) <= 1.8f;
-    }
-
-    private static MapViewport readNewestRecentBjow(int w, int h, float density) {
-        int head = recentCamWriteIdx;
-        for (int off = 0; off < 4; off++) {
-            int idx = (head - off) & 3;
-            Object pos = recentCamPositions[idx];
-            if (pos == null) continue;
-            if (!navigating && navEndedAtElapsed > 0L && recentCamWrittenElapsed[idx] <= navEndedAtElapsed + 450L) {
-                continue;
-            }
-            try {
-                MapViewport vp = extractViewportFromPos(pos, w, h, density, "bjow");
-                if (vp != null) return vp;
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static MapViewport readFromMapCameraController(int w, int h, float density,
-                                                           MapViewport readerVp, MapViewport recentVp) {
-        long now = SystemClock.elapsedRealtime();
-        boolean continuousPoll = (lastSlotPollElapsed > 0L) && (now - lastSlotPollElapsed) <= 250L;
-        lastSlotPollElapsed = now;
-
-        boolean allowNavTagged = navigating || (navEndedAtElapsed > 0L && (now - navEndedAtElapsed) >= 1_200L);
-        List<Object> cams = orderedCameraCandidates(allowNavTagged);
-
-        MapViewport bestVp = null;
-        Object bestCam = null;
-        long bestChanged = -1L;
-        long bestGenuineMoved = 0L;
-        long maxGenuineMoved = 0L;
-        boolean bestIsGenuine = false;
-        boolean bestFromAoqa = false;
-        boolean bestMatchesReader = false;
-        boolean bestMatchesRecent = false;
-
-        for (int i = 0; i < cams.size(); i++) {
-            Object mapCam = cams.get(i);
-            try {
-                Method m = findCamPosMethodForClass(mapCam.getClass());
-                if (m == null) continue;
-                Object pos = m.invoke(mapCam);
-                if (pos == null) continue;
-                MapViewport vp = extractViewportFromPos(pos, w, h, density, "camSlot");
-                if (vp == null) continue;
-
-                int slot = findCamSlotIndex(mapCam);
-                long slotChanged = 0L;
-                boolean fromAoqa = false;
-                boolean genuinelyMoved = false;
-                if (slot >= 0) {
-                    synchronized (camSlotRefs) {
-                        boolean hadPrev = !Double.isNaN(camSlotLastLat[slot]);
-                        boolean moved = !hadPrev
-                                || Math.abs(vp.lat - camSlotLastLat[slot]) > 1.5e-6
-                                || Math.abs(vp.lng - camSlotLastLng[slot]) > 1.5e-6
-                                || Math.abs(vp.zoom - camSlotLastZoom[slot]) > 0.004f
-                                || Math.abs(vp.bearing - camSlotLastBearing[slot]) > 0.15f
-                                || Math.abs(vp.tilt - camSlotLastTilt[slot]) > 0.15f;
-                        if (moved) {
-                            camSlotLastLat[slot] = vp.lat;
-                            camSlotLastLng[slot] = vp.lng;
-                            camSlotLastZoom[slot] = vp.zoom;
-                            camSlotLastBearing[slot] = vp.bearing;
-                            camSlotLastTilt[slot] = vp.tilt;
-                            if (hadPrev) {
-                                camSlotActuallyMoved[slot] = true;
-                                // During continuous 60fps polling, seeing a delta proves live movement right now.
-                                // On a cold poll after >250ms idle (e.g. tapping Scan after scrolling), bound the
-                                // change timestamp by camSlotElapsed (when Maps actually touched this camera) so a
-                                // stale camera never stamps T_tap and falsely beats readerVp!
-                                long changeTs = continuousPoll
-                                        ? now
-                                        : Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
-                                camSlotChangedElapsed[slot] = changeTs;
-                            } else {
-                                camSlotChangedElapsed[slot] = Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
-                            }
-                        }
-                        slotChanged = Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
-                        fromAoqa = camSlotFromAoqa[slot];
-                        genuinelyMoved = camSlotActuallyMoved[slot];
-                    }
-                }
-                if (genuinelyMoved && slotChanged > maxGenuineMoved) {
-                    maxGenuineMoved = slotChanged;
-                }
-
-                boolean matchesReader = viewportsClose(vp, readerVp, w);
-                boolean matchesRecent = recentVp != null
-                        && lastRecentCamChangedElapsed > 0L
-                        && (now - lastRecentCamChangedElapsed) <= 15_000L
-                        && viewportsClose(vp, recentVp, w);
-
-                boolean candBeatsReader = genuinelyMoved && slotChanged > readerChangedElapsed + 150L;
-                boolean bestBeatsReader = bestIsGenuine && bestChanged > readerChangedElapsed + 150L;
-                boolean take = false;
-                if (bestVp == null) {
-                    take = true;
-                } else if (matchesRecent != bestMatchesRecent
-                        && lastRecentCamChangedElapsed >= Math.max(readerChangedElapsed, bestChanged) - 120L) {
-                    take = matchesRecent;
-                } else if (candBeatsReader != bestBeatsReader) {
-                    take = candBeatsReader;
-                } else if (!candBeatsReader && matchesReader != bestMatchesReader) {
-                    take = matchesReader;
-                } else if (slotChanged > bestChanged + 80L) {
-                    take = true;
-                } else if (Math.abs(slotChanged - bestChanged) <= 80L && fromAoqa != bestFromAoqa) {
-                    take = fromAoqa;
-                }
-
-                if (take) {
-                    bestVp = vp;
-                    bestCam = mapCam;
-                    bestChanged = slotChanged;
-                    bestIsGenuine = genuinelyMoved;
-                    bestGenuineMoved = genuinelyMoved ? slotChanged : 0L;
-                    bestFromAoqa = fromAoqa;
-                    bestMatchesReader = matchesReader;
-                    bestMatchesRecent = matchesRecent;
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        if (bestVp != null) {
-            bestCamSlotChangedElapsed = bestChanged > 0L ? bestChanged : 0L;
-            bestGenuineSlotMovedElapsed = Math.max(bestGenuineMoved, maxGenuineMoved);
-            if (!navigating && bestCam != null && (bestMatchesRecent || bestMatchesReader || bestFromAoqa || bestGenuineMoved > 0L)) {
-                verifiedMapCameraRef = new WeakReference<>(bestCam);
-            }
-            return bestVp;
-        }
-        return null;
-    }
-
-    private static MapViewport recordLiveCamera(MapViewport vp) {
-        if (vp != null) {
-            lastLiveCamLat = vp.lat;
-            lastLiveCamLng = vp.lng;
-            lastLiveCamZoom = vp.zoom;
-            lastLiveCamBearing = vp.bearing;
-            lastLiveCamTilt = vp.tilt;
-            lastLiveCamAtElapsed = SystemClock.elapsedRealtime();
-        }
-        return vp;
-    }
+    // ---- live Google Maps camera reader (delegated to MapsCameraBridge) -----------------
 
     static MapViewport readMapViewportOnly(ViewGroup decor) {
-        int w = decor != null && decor.getWidth() > 0 ? decor.getWidth() : 1080;
-        int h = decor != null && decor.getHeight() > 0 ? decor.getHeight() : 2200;
-        float density = 2.625f;
-        if (decor != null) {
-            try { density = decor.getResources().getDisplayMetrics().density; } catch (Throwable ignored) {}
-        } else {
-            Context c = Shapes.appContext();
-            if (c != null) {
-                try { density = c.getResources().getDisplayMetrics().density; } catch (Throwable ignored) {}
-            }
-        }
-
-        if (debugNavActive) {
-            return readDebugNavViewport(w, h, density);
-        }
-
-        if (navigating) {
-            // In active turn-by-turn navigation: Lblyw.d tracks nativeGetCameraAnimatedPosition at 60fps.
-            Object verifiedPos = readPosFromCameraReader(resolveCameraReader());
-            if (verifiedPos == null) verifiedPos = latestVerifiedCamPos;
-            if (verifiedPos != null) {
-                try {
-                    MapViewport vp = extractViewportFromPos(verifiedPos, w, h, density, "reader");
-                    if (vp != null) return recordLiveCamera(vp);
-                } catch (Throwable ignored) {}
-            }
-            MapViewport mapVp = readFromMapCameraController(w, h, density, null, null);
-            if (mapVp != null) return recordLiveCamera(mapVp);
-        } else {
-            long now = SystemClock.elapsedRealtime();
-            long sinceNavEnd = now - navEndedAtElapsed;
-
-            // Read all 3 live main-map camera signals: Lblyw reader, live camSlots, and newest bjow.<init>
-            MapViewport readerVp = null;
-            if (navEndedAtElapsed == 0L || sinceNavEnd >= 900L) {
-                Object verifiedPos = readPosFromCameraReader(resolveCameraReader());
-                if (verifiedPos == null && (now - readerChangedElapsed) < 10_000L) {
-                    verifiedPos = latestVerifiedCamPos;
-                }
-                if (verifiedPos != null) {
-                    try {
-                        readerVp = extractViewportFromPos(verifiedPos, w, h, density, "reader");
-                    } catch (Throwable ignored) {}
-                }
-            }
-            MapViewport recentVp = readNewestRecentBjow(w, h, density);
-            MapViewport slotVp = readFromMapCameraController(w, h, density, readerVp, recentVp);
-
-            boolean recentFresh = recentVp != null
-                    && lastRecentCamChangedElapsed > 0L
-                    && (now - lastRecentCamChangedElapsed) <= 8_000L;
-
-            if (readerVp != null && slotVp != null) {
-                double dist = distMeters(readerVp.lat, readerVp.lng, slotVp.lat, slotVp.lng);
-                double cosLat = Math.max(0.25, Math.cos(Math.toRadians(readerVp.lat)));
-                double wPx = 256.0 * Math.max(1.0f, readerVp.density) * Math.pow(2.0, readerVp.zoom);
-                double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, wPx);
-                double divergeM = Math.max(2.0, Math.min(60.0, mpp * 6.0));
-                boolean diverge = dist > divergeM
-                        || Math.abs(readerVp.zoom - slotVp.zoom) > 0.02f
-                        || angleDiff(readerVp.bearing, slotVp.bearing) > 0.6
-                        || Math.abs(readerVp.tilt - slotVp.tilt) > 0.6f;
-
-                long slotActivityElapsed = Math.max(
-                        bestGenuineSlotMovedElapsed,
-                        bestCamSlotChangedElapsed > 1L ? bestCamSlotChangedElapsed : 0L);
-
-                if (diverge) {
-                    // Use newest bjow.<init> as tie-breaker when readerVp and slotVp disagree during pan/zoom
-                    if (recentFresh) {
-                        boolean slotMatchesRecent = viewportsClose(slotVp, recentVp, w);
-                        boolean readerMatchesRecent = viewportsClose(readerVp, recentVp, w);
-                        if (slotMatchesRecent && !readerMatchesRecent) {
-                            return recordLiveCamera(slotVp);
-                        }
-                        if (readerMatchesRecent && !slotMatchesRecent) {
-                            return recordLiveCamera(readerVp);
-                        }
-                    }
-                    if (slotActivityElapsed > readerChangedElapsed + 120L) {
-                        return recordLiveCamera(slotVp);
-                    }
-                    return recordLiveCamera(readerVp);
-                }
-
-                // readerVp and slotVp agree; only override with recentVp if both have been frozen
-                // while bjow.<init> actively updated much more recently (e.g. manual scroll/zoom)
-                if (recentFresh
-                        && !viewportsClose(readerVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > Math.max(readerChangedElapsed, slotActivityElapsed) + 350L) {
-                    return recordLiveCamera(recentVp);
-                }
-                return recordLiveCamera(readerVp);
-            }
-            if (readerVp != null) {
-                if (recentFresh
-                        && !viewportsClose(readerVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > readerChangedElapsed + 350L) {
-                    return recordLiveCamera(recentVp);
-                }
-                return recordLiveCamera(readerVp);
-            }
-            if (slotVp != null) {
-                long slotActivityElapsed = Math.max(
-                        bestGenuineSlotMovedElapsed,
-                        bestCamSlotChangedElapsed > 1L ? bestCamSlotChangedElapsed : 0L);
-                if (recentFresh
-                        && !viewportsClose(slotVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > slotActivityElapsed + 350L) {
-                    return recordLiveCamera(recentVp);
-                }
-                return recordLiveCamera(slotVp);
-            }
-
-            if (recentVp != null) return recordLiveCamera(recentVp);
-
-            // Fallback: verified linear Laoqa; dual-probe
-            Rect boundsPx = new Rect(0, 0, w, h);
-            RectF probeOut = new RectF();
-            double[] geoOut = new double[4];
-            if (queryVerifiedScreenGeoBox(boundsPx, null, probeOut, geoOut)) {
-                double cLat = (geoOut[0] + geoOut[2]) * 0.5;
-                double cLng = (geoOut[1] + geoOut[3]) * 0.5;
-                double degSpan = Math.max(1e-6, geoOut[3] - geoOut[1]);
-                double worldPx = (probeOut.width() / degSpan) * 360.0;
-                float z = (float) Math.max(2.0, Math.min(21.0, Math.log(worldPx / (256.0 * Math.max(1.0f, density))) / Math.log(2.0)));
-                lastLiveCamLat = cLat;
-                lastLiveCamLng = cLng;
-                lastLiveCamZoom = z;
-                lastLiveCamAtElapsed = SystemClock.elapsedRealtime();
-                return new MapViewport(cLat, cLng, z, lastLiveCamBearing, lastLiveCamTilt, w, h, density, true, "aoqa");
-            }
-        }
-
-        // Fallback: newest post-iput CameraPosition (bjow) created AFTER any nav-exit reset (during nav fallback)
-        int head = recentCamWriteIdx;
-        for (int off = 0; off < 4; off++) {
-            int idx = (head - off) & 3;
-            Object pos = recentCamPositions[idx];
-            if (pos == null) continue;
-            if (!navigating && navEndedAtElapsed > 0L && recentCamWrittenElapsed[idx] <= navEndedAtElapsed + 450L) {
-                continue;
-            }
-            try {
-                MapViewport vp = extractViewportFromPos(pos, w, h, density, "bjow");
-                if (vp != null) return recordLiveCamera(vp);
-            } catch (Throwable ignored) {}
-        }
-
-        if (navigating) {
-            if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng) && !Float.isNaN(lastLiveCamZoom)
-                    && (SystemClock.elapsedRealtime() - lastLiveCamAtElapsed) <= 1_200L) {
-                return new MapViewport(lastLiveCamLat, lastLiveCamLng, lastLiveCamZoom,
-                        lastLiveCamBearing, lastLiveCamTilt, w, h, density, true, "lastCam");
-            }
-            if (lastLocation != null) {
-                Float nz = Shapes.navLiveZoom();
-                float z = nz != null ? nz.floatValue() : 16.5f;
-                float brg = !Float.isNaN(currentHeading) ? currentHeading : lastLiveCamBearing;
-                double[] lookAhead = offsetGeo(lastLocation.getLatitude(), lastLocation.getLongitude(), brg, 65.0);
-                return new MapViewport(lookAhead[0], lookAhead[1], z, brg, 48f, w, h, density, true, "gpsNav");
-            }
-        }
-
-        // Cached last verified live CameraPosition snapshot
-        if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng) && !Float.isNaN(lastLiveCamZoom)) {
-            return new MapViewport(lastLiveCamLat, lastLiveCamLng, lastLiveCamZoom,
-                    lastLiveCamBearing, lastLiveCamTilt, w, h, density, true, "lastCam");
-        }
-        return null;
+        return MapsCameraBridge.readMapViewportOnly(decor);
     }
 
     static MapViewport readMapViewport(ViewGroup decor) {
-        MapViewport live = readMapViewportOnly(decor);
-        if (live != null) return live;
-
-        int w = decor != null && decor.getWidth() > 0 ? decor.getWidth() : 1080;
-        int h = decor != null && decor.getHeight() > 0 ? decor.getHeight() : 2200;
-        float density = 2.625f;
-        Context c = Shapes.appContext();
-        if (c != null) {
-            try { density = c.getResources().getDisplayMetrics().density; } catch (Throwable ignored) {}
-        }
-        Location l = lastLocation;
-        double baseLat = l != null ? l.getLatitude() : fetchedLat;
-        double baseLng = l != null ? l.getLongitude() : fetchedLng;
-        if (!Double.isNaN(baseLat) && !Double.isNaN(baseLng)) {
-            // Adaptive regional zoom (~22 km wide) so fetched regional traps are visible even before first camera frame
-            float fallbackZoom = computeAdaptiveFallbackZoom(baseLat, baseLng, w, h, density);
-            return new MapViewport(baseLat, baseLng, fallbackZoom, 0f, 0f, w, h, density, false);
-        }
-        return null;
-    }
-
-    private static float computeAdaptiveFallbackZoom(double centerLat, double centerLng, int w, int h, float density) {
-        List<MobileCamera> snap = cached;
-        if (snap == null || snap.isEmpty()) return 11.2f;
-        double maxDistM = 3500.0;
-        int inspected = 0;
-        for (int i = 0; i < snap.size() && inspected < 8; i++) {
-            MobileCamera cam = snap.get(i);
-            double dm = distMeters(centerLat, centerLng, cam.lat, cam.lng);
-            if (dm <= 22_000.0) {
-                if (dm > maxDistM) maxDistM = dm;
-                inspected++;
-            }
-        }
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(centerLat)));
-        double halfSpanMeters = Math.max(2500.0, maxDistM * 1.28);
-        double neededMetersAcross = halfSpanMeters * 2.0;
-        double earthMetersAtLat = 40_075_016.686 * cosLat;
-        double minDimPx = Math.max(320.0, Math.min(w, h));
-        double worldPx = (minDimPx / neededMetersAcross) * earthMetersAtLat;
-        double z = Math.log(worldPx / (256.0 * Math.max(1.0f, density))) / Math.log(2.0);
-        return (float) Math.max(9.8, Math.min(13.2, z));
-    }
-
-    private static MapViewport extractViewportFromPos(Object pos, int w, int h, float density, String source) throws Exception {
-        if (!camIntrospected) {
-            introspectCameraPosition(pos);
-        }
-        if (!camIntrospected || posZoomField == null) return null;
-
-        float zoom = posZoomField.getFloat(pos);
-        if (Float.isNaN(zoom) || zoom < 1.8f || zoom > 22.5f) return null;
-
-        float bearing = 0f;
-        if (posBearingField != null) {
-            try {
-                float b = posBearingField.getFloat(pos);
-                if (!Float.isNaN(b) && b >= -360f && b <= 720f) bearing = ((b % 360f) + 360f) % 360f;
-            } catch (Throwable ignored) {}
-        }
-
-        float tilt = 0f;
-        if (posTiltField != null) {
-            try {
-                float t = posTiltField.getFloat(pos);
-                if (!Float.isNaN(t) && t >= 0f && t <= 88f) tilt = t;
-            } catch (Throwable ignored) {}
-        }
-
-        Object targetObj = null;
-        if (posTargetField != null) targetObj = posTargetField.get(pos);
-        else if (posTargetMethod != null) targetObj = posTargetMethod.invoke(pos);
-        if (targetObj == null) return null;
-
-        double[] coords = readLatLngWithBoundMode(targetObj);
-        if (coords == null) return null;
-
-        double lat = coords[0], lng = coords[1];
-        if (!isValidNonZeroLatLng(lat, lng)) return null;
-        return new MapViewport(lat, lng, zoom, bearing, tilt, w, h, density, true, source);
+        return MapsCameraBridge.readMapViewport(decor);
     }
 
     private static boolean isValidNonZeroLatLng(double lat, double lng) {
-        if (Double.isNaN(lat) || Double.isNaN(lng) || Double.isInfinite(lat) || Double.isInfinite(lng)) return false;
-        if (Math.abs(lat) > 85.2 || Math.abs(lng) > 180.0) return false;
-        return !(Math.abs(lat) < 1e-5 && Math.abs(lng) < 1e-5);
+        return MapsCameraBridge.isValidNonZeroLatLng(lat, lng);
     }
 
-    private static double[] readLatLngWithBoundMode(Object targetObj) throws Exception {
-        switch (targetMode) {
-            case TARGET_LATLNG_FIELDS:
-                return new double[]{latLngLatField.getDouble(targetObj), latLngLngField.getDouble(targetObj)};
-            case TARGET_POINT_METHODS:
-                return new double[]{
-                        ((Number) pointLatMethod.invoke(targetObj)).doubleValue(),
-                        ((Number) pointLngMethod.invoke(targetObj)).doubleValue()
-                };
-            case TARGET_NESTED_METHOD_LATLNG: {
-                Object inner = nestedUnwrapMethod.invoke(targetObj);
-                return inner == null ? null : new double[]{latLngLatField.getDouble(inner), latLngLngField.getDouble(inner)};
-            }
-            case TARGET_NESTED_METHOD_POINT: {
-                Object inner = nestedUnwrapMethod.invoke(targetObj);
-                return inner == null ? null : new double[]{
-                        ((Number) pointLatMethod.invoke(inner)).doubleValue(),
-                        ((Number) pointLngMethod.invoke(inner)).doubleValue()
-                };
-            }
-            case TARGET_NESTED_FIELD_LATLNG: {
-                Object inner = nestedUnwrapField.get(targetObj);
-                return inner == null ? null : new double[]{latLngLatField.getDouble(inner), latLngLngField.getDouble(inner)};
-            }
-            case TARGET_NESTED_FIELD_POINT: {
-                Object inner = nestedUnwrapField.get(targetObj);
-                return inner == null ? null : new double[]{
-                        ((Number) pointLatMethod.invoke(inner)).doubleValue(),
-                        ((Number) pointLngMethod.invoke(inner)).doubleValue()
-                };
-            }
-            case TARGET_TOSTRING:
-                return parseLatLngString(targetObj.toString());
-            default:
-                return null;
-        }
-    }
-
-    private static synchronized void introspectCameraPosition(Object pos) {
-        if (camIntrospected || pos == null) return;
-        Class<?> cls = pos.getClass();
-        String spec = cameraSpec();
-        String specZoomField = parseSpecValue(spec, "zf");
-        String specTargetField = parseSpecValue(spec, "tf");
-        String specTargetMethod = parseSpecValue(spec, "tm");
-        String specBearingField = parseSpecValue(spec, "bf");
-        String specTiltField = parseSpecValue(spec, "tlf");
-
-        Field zf = null;
-        if (!specZoomField.isEmpty()) {
-            zf = findDeclaredFieldRecursive(cls, specZoomField);
-        }
-        if (zf == null) {
-            zf = findDeclaredFieldRecursive(cls, "q");
-        }
-        if (zf == null) return;
-        try {
-            float zSample = zf.getFloat(pos);
-            if (Float.isNaN(zSample) || zSample < 1.8f || zSample > 22.5f) {
-                // Constructor on another thread may not have finished writing fields yet; wait for next frame!
-                return;
-            }
-        } catch (Throwable t) {
-            return;
-        }
-        posZoomField = zf;
-
-        if (!specBearingField.isEmpty() && posBearingField == null) {
-            posBearingField = findDeclaredFieldRecursive(cls, specBearingField);
-        }
-        if (!specTiltField.isEmpty() && posTiltField == null) {
-            posTiltField = findDeclaredFieldRecursive(cls, specTiltField);
-        }
-        if (posTiltField == null && posBearingField != null) {
-            for (Field f : cls.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != float.class) continue;
-                if (f.getName().equals(zf.getName())) continue;
-                if (f.getName().equals(posBearingField.getName())) continue;
-                try {
-                    f.setAccessible(true);
-                    float tv = f.getFloat(pos);
-                    if (!Float.isNaN(tv) && tv >= 0f && tv <= 90f) {
-                        posTiltField = f;
-                        break;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        if (!specTargetField.isEmpty()) {
-            Field tf = findDeclaredFieldRecursive(cls, specTargetField);
-            if (tf != null) {
-                try {
-                    Object sample = tf.get(pos);
-                    if (bindTargetAccessor(sample, true)) {
-                        posTargetField = tf;
-                        posTargetMethod = null;
-                        camIntrospected = true;
-                        return;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        if (!specTargetMethod.isEmpty()) {
-            Method tm = findNoArgMethodRecursive(cls, specTargetMethod);
-            if (tm != null) {
-                try {
-                    Object sample = tm.invoke(pos);
-                    if (bindTargetAccessor(sample, true)) {
-                        posTargetMethod = tm;
-                        posTargetField = null;
-                        camIntrospected = true;
-                        return;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        for (Field f : cls.getDeclaredFields()) {
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
-            try {
-                f.setAccessible(true);
-                Object sample = f.get(pos);
-                if (bindTargetAccessor(sample, true)) {
-                    posTargetField = f;
-                    posTargetMethod = null;
-                    camIntrospected = true;
-                    return;
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        for (Method m : cls.getDeclaredMethods()) {
-            if (java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                    || m.getParameterTypes().length != 0
-                    || m.getReturnType().isPrimitive()
-                    || m.getReturnType() == String.class
-                    || m.getReturnType() == Class.class) {
-                continue;
-            }
-            try {
-                m.setAccessible(true);
-                Object sample = m.invoke(pos);
-                if (bindTargetAccessor(sample, true)) {
-                    posTargetMethod = m;
-                    posTargetField = null;
-                    camIntrospected = true;
-                    return;
-                }
-            } catch (Throwable ignored) {}
-        }
-    }
-
-    private static Field findDeclaredFieldRecursive(Class<?> cls, String name) {
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (Throwable ignored) {}
-            cur = cur.getSuperclass();
-        }
-        return null;
-    }
-
-    private static Method findNoArgMethodRecursive(Class<?> cls, String name) {
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            try {
-                Method m = cur.getDeclaredMethod(name);
-                m.setAccessible(true);
-                return m;
-            } catch (Throwable ignored) {}
-            cur = cur.getSuperclass();
-        }
-        return null;
-    }
-
-    private static Method findNoArgDoubleMethod(Class<?> cls, String name) {
-        Method m = findNoArgMethodRecursive(cls, name);
-        return (m != null && m.getReturnType() == double.class) ? m : null;
-    }
-
-    private static boolean bindTargetAccessor(Object sample, boolean allowNested) {
-        if (sample == null) return false;
-        Class<?> tc = sample.getClass();
-        String clsName = tc.getName();
-
-        // Exact match for Point (Lbjbd;) first: double methods b() (lat) and d() (lng)
-        if ("bjbd".equals(clsName)) {
-            Method mb = findNoArgDoubleMethod(tc, "b");
-            Method md = findNoArgDoubleMethod(tc, "d");
-            if (mb != null && md != null) {
-                try {
-                    double la = ((Number) mb.invoke(sample)).doubleValue();
-                    double lo = ((Number) md.invoke(sample)).doubleValue();
-                    if (isValidNonZeroLatLng(la, lo)) {
-                        targetMode = TARGET_POINT_METHODS;
-                        pointLatMethod = mb;
-                        pointLngMethod = md;
-                        return true;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        // 1. LatLng (Lbjaw;) style: double fields a (lat), b (lng)
-        Field fa = findDeclaredFieldRecursive(tc, "a");
-        Field fb = findDeclaredFieldRecursive(tc, "b");
-        if (fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class) {
-            try {
-                double la = fa.getDouble(sample);
-                double lo = fb.getDouble(sample);
-                if (isValidNonZeroLatLng(la, lo)) {
-                    targetMode = TARGET_LATLNG_FIELDS;
-                    latLngLatField = fa;
-                    latLngLngField = fb;
-                    return true;
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        // 2. Point (Lbjbd;) style: double methods b() (lat) and d() (lng)
-        Method mb = findNoArgDoubleMethod(tc, "b");
-        Method md = findNoArgDoubleMethod(tc, "d");
-        if (mb != null && md != null) {
-            try {
-                double la = ((Number) mb.invoke(sample)).doubleValue();
-                double lo = ((Number) md.invoke(sample)).doubleValue();
-                if (isValidNonZeroLatLng(la, lo)) {
-                    targetMode = TARGET_POINT_METHODS;
-                    pointLatMethod = mb;
-                    pointLngMethod = md;
-                    return true;
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        // 3. Nested 1-level unwrap (e.g. wrapper holding Lbjbd; or Lbjaw;)
-        if (allowNested) {
-            for (Field nf : tc.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(nf.getModifiers()) || nf.getType().isPrimitive()) continue;
-                try {
-                    nf.setAccessible(true);
-                    Object inner = nf.get(sample);
-                    if (inner != null && inner != sample && bindTargetAccessor(inner, false)) {
-                        nestedUnwrapField = nf;
-                        targetMode = (targetMode == TARGET_LATLNG_FIELDS)
-                                ? TARGET_NESTED_FIELD_LATLNG : TARGET_NESTED_FIELD_POINT;
-                        return true;
-                    }
-                } catch (Throwable ignored) {}
-            }
-            for (Method nm : tc.getDeclaredMethods()) {
-                if (java.lang.reflect.Modifier.isStatic(nm.getModifiers())
-                        || nm.getParameterTypes().length != 0
-                        || nm.getReturnType().isPrimitive()
-                        || nm.getReturnType() == String.class
-                        || nm.getReturnType() == Class.class) {
-                    continue;
-                }
-                try {
-                    nm.setAccessible(true);
-                    Object inner = nm.invoke(sample);
-                    if (inner != null && inner != sample && bindTargetAccessor(inner, false)) {
-                        nestedUnwrapMethod = nm;
-                        targetMode = (targetMode == TARGET_LATLNG_FIELDS)
-                                ? TARGET_NESTED_METHOD_LATLNG : TARGET_NESTED_METHOD_POINT;
-                        return true;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        // 4. String representation ("lat/lng: (52.5200,13.4050)")
-        try {
-            String s = sample.toString();
-            if (s != null && s.indexOf("lat/lng") >= 0) {
-                double[] parsed = parseLatLngString(s);
-                if (parsed != null && isValidNonZeroLatLng(parsed[0], parsed[1])) {
-                    targetMode = TARGET_TOSTRING;
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        return false;
-    }
-
-    private static double[] parseLatLngString(String s) {
-        if (s == null) return null;
-        int open = s.indexOf('(');
-        int comma = open >= 0 ? s.indexOf(',', open) : -1;
-        int close = comma >= 0 ? s.indexOf(')', comma) : -1;
-        if (open < 0 || comma < 0 || close < 0) return null;
-        try {
-            double lat = Double.parseDouble(s.substring(open + 1, comma).trim());
-            double lng = Double.parseDouble(s.substring(comma + 1, close).trim());
-            return new double[]{lat, lng};
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static String parseSpecValue(String spec, String key) {
-        if (spec == null || spec.isEmpty()) return "";
-        String prefix = key + "=";
-        String[] parts = spec.split(";");
-        for (int i = 0; i < parts.length; i++) {
-            if (parts[i].startsWith(prefix)) return parts[i].substring(prefix.length()).trim();
-        }
-        return "";
-    }
-
-    // ---- HTTP Blitzer.de regional scan + 2-stage cluster drill-down + multi-source -----
-
-    static String buildMobileTypeQuery() {
-        StringBuilder sb = new StringBuilder("ts,0,1,");
-        if (!FILTER_REDLIGHT) sb.append("2,");
-        sb.append("3,4,5,6,7");
-        if (POLICE) sb.append(",vwd");
-        return sb.toString();
-    }
-
-    private static String buildFixedTypeQuery() {
-        if (FILTER_REDLIGHT) {
-            return "101,102,103,104,105,106,108,109,110,112,113,114,115";
-        }
-        return "101,102,103,104,105,106,107,108,109,110,111,112,113,114,115";
-    }
-
-    private static String requestBlitzerMarkers(double lat1, double lng1, double lat2, double lng2,
-                                                int zoom, boolean nav, String types) {
-        if (System.currentTimeMillis() < blitzerRestUntilMs) return null;
-        String box = String.format(Locale.ROOT, "%.5f,%.5f,%.5f,%.5f", lat1, lng1, lat2, lng2);
-        String url = BLITZER_BASE + "/karte/api/markers?type=" + types
-                + "&z=" + zoom + "&box=" + box + (nav ? "&follow=1" : "");
-        try {
-            String body = get(url, 8_500, 10_500);
-            lastHost = "blitzer.de";
-            lastError = null;
-            failures = 0;
-            retryAtElapsed = 0L;
-            blitzerRestUntilMs = 0L;
-            return body;
-        } catch (HttpStatusException hse) {
-            lastError = "HTTP " + hse.code;
-            if (hse.code == 429 || hse.code == 403) {
-                blitzerRestUntilMs = System.currentTimeMillis() + REST_RATE_MS;
-            } else {
-                blitzerRestUntilMs = System.currentTimeMillis() + REST_ERR_MS;
-            }
-        } catch (SocketTimeoutException ste) {
-            lastError = "Timeout";
-        } catch (Throwable t) {
-            lastError = t.getClass().getSimpleName();
-        }
-        return null;
-    }
-
-    private static AtudoParseResult requestAndParseBox(double lat1, double lng1, double lat2, double lng2,
-                                                       int zoom, boolean nav, String types) {
-        boolean includeAllFixed = SOURCE_MODE >= SOURCE_BLITZER_ALL;
-        String body = requestBlitzerMarkers(lat1, lng1, lat2, lng2, zoom, nav, types);
-        if (body == null) return null;
-        try {
-            return parseAtudoResponse(body, includeAllFixed);
-        } catch (Throwable t) {
-            lastError = t.getClass().getSimpleName();
-            return null;
-        }
-    }
-
-    private static void drillDownClusters(List<ClusterPoint> clusters, double refLat, double refLng,
-                                          double cosLat, boolean nav, String types,
-                                          List<MobileCamera> collected, List<double[]> cleanBoxes,
-                                          int maxL1) {
-        if (clusters.isEmpty()) return;
-        Collections.sort(clusters, new ClusterDistanceComparator(refLat, refLng));
-
-        double l1HalfLat = DRILL_L1_HALF_LAT;
-        double l1HalfLng = Math.min(DRILL_L1_MAX_HALF_LNG, l1HalfLat / cosLat);
-        List<double[]> queriedL1 = new ArrayList<>();
-        List<ClusterPoint> remainingL2 = new ArrayList<>();
-
-        int drills = 0;
-        for (int i = 0; i < clusters.size() && drills < maxL1; i++) {
-            ClusterPoint cp = clusters.get(i);
-            if (isCoveredByAnyBox(cp.lat, cp.lng, queriedL1, 0.30)) continue;
-
-            if (drills > 0) sleepQuietly(45L);
-            double[] box = new double[]{
-                    cp.lat - l1HalfLat, cp.lng - l1HalfLng,
-                    cp.lat + l1HalfLat, cp.lng + l1HalfLng
-            };
-            queriedL1.add(box);
-            drills++;
-
-            AtudoParseResult sub = requestAndParseBox(box[0], box[1], box[2], box[3], 15, nav, types);
-            if (sub != null) {
-                collected.addAll(sub.cameras);
-                if (!sub.clusters.isEmpty()) {
-                    remainingL2.addAll(sub.clusters);
-                } else if (!sub.poisNull) {
-                    cleanBoxes.add(box);
-                }
-            }
-        }
-
-        // Second-level precision drill-down if two traps right next to each other stayed clustered
-        if (!remainingL2.isEmpty()) {
-            Collections.sort(remainingL2, new ClusterDistanceComparator(refLat, refLng));
-            double l2HalfLat = DRILL_L2_HALF_LAT;
-            double l2HalfLng = Math.min(DRILL_L2_MAX_HALF_LNG, l2HalfLat / cosLat);
-            List<double[]> queriedL2 = new ArrayList<>();
-            int l2Drills = 0;
-            for (int i = 0; i < remainingL2.size() && l2Drills < MAX_L2_CLUSTER_DRILLS; i++) {
-                ClusterPoint cp = remainingL2.get(i);
-                if (isCoveredByAnyBox(cp.lat, cp.lng, queriedL2, 0.25)) continue;
-
-                sleepQuietly(40L);
-                double[] box = new double[]{
-                        cp.lat - l2HalfLat, cp.lng - l2HalfLng,
-                        cp.lat + l2HalfLat, cp.lng + l2HalfLng
-                };
-                queriedL2.add(box);
-                l2Drills++;
-
-                AtudoParseResult sub2 = requestAndParseBox(box[0], box[1], box[2], box[3], 17, nav, types);
-                if (sub2 != null) {
-                    collected.addAll(sub2.cameras);
-                    if (sub2.clusters.isEmpty() && !sub2.poisNull) {
-                        cleanBoxes.add(box);
-                    }
-                }
-            }
-        }
-    }
-
-    private static boolean isCoveredByAnyBox(double lat, double lng, List<double[]> boxes, double marginFrac) {
-        for (int i = 0; i < boxes.size(); i++) {
-            double[] b = boxes.get(i);
-            double padLat = (b[2] - b[0]) * 0.5 * marginFrac;
-            double padLng = (b[3] - b[1]) * 0.5 * marginFrac;
-            if (lat >= b[0] + padLat && lat <= b[2] - padLat
-                    && lng >= b[1] + padLng && lng <= b[3] - padLng) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void fetchBlitzer(double lat, double lng, float heading, boolean nav) {
-        double cosLat = Math.max(0.25, Math.cos(Math.toRadians(lat)));
-        double regHalfLat = REGIONAL_HALF_LAT;
-        double regHalfLng = Math.min(REGIONAL_MAX_HALF_LNG, regHalfLat / cosLat);
-
-        // During navigation, bias the ~31 km regional window 35% ahead along travel direction
-        double centerLat = lat;
-        double centerLng = lng;
-        if (nav && !Float.isNaN(heading)) {
-            double rad = Math.toRadians(heading);
-            centerLat += Math.cos(rad) * regHalfLat * 0.35;
-            centerLng += Math.sin(rad) * regHalfLng * 0.35;
-        }
-
-        String mobileTypes = buildMobileTypeQuery();
-        List<MobileCamera> collected = new ArrayList<>();
-        List<double[]> cleanBoxes = new ArrayList<>();
-        boolean anyOk = false;
-
-        double[] regBox = new double[]{
-                centerLat - regHalfLat, centerLng - regHalfLng,
-                centerLat + regHalfLat, centerLng + regHalfLng
-        };
-        AtudoParseResult regRes = requestAndParseBox(
-                regBox[0], regBox[1], regBox[2], regBox[3], 14, nav, mobileTypes);
-
-        if (regRes != null && !regRes.poisNull) {
-            anyOk = true;
-            collected.addAll(regRes.cameras);
-            if (regRes.clusters.isEmpty()) {
-                if (!regRes.cameras.isEmpty() || cached.isEmpty()) {
-                    cleanBoxes.add(regBox);
-                }
-            } else {
-                drillDownClusters(regRes.clusters, lat, lng, cosLat, nav,
-                        mobileTypes, collected, cleanBoxes, MAX_L1_CLUSTER_DRILLS);
-            }
-        } else {
-            // Fallback tight unclustered box around user if regional box ever returned pois=null
-            double tightLat = DRILL_L1_HALF_LAT;
-            double tightLng = Math.min(DRILL_L1_MAX_HALF_LNG, tightLat / cosLat);
-            double[] localBox = new double[]{lat - tightLat, lng - tightLng, lat + tightLat, lng + tightLng};
-            AtudoParseResult localRes = requestAndParseBox(
-                    localBox[0], localBox[1], localBox[2], localBox[3], 15, nav, mobileTypes);
-            if (localRes != null) {
-                anyOk = true;
-                collected.addAll(localRes.cameras);
-                if (localRes.clusters.isEmpty() && !localRes.poisNull) {
-                    if (!localRes.cameras.isEmpty() || cached.isEmpty()) {
-                        cleanBoxes.add(localBox);
-                    }
-                } else if (!localRes.clusters.isEmpty()) {
-                    drillDownClusters(localRes.clusters, lat, lng, cosLat, nav,
-                            mobileTypes, collected, cleanBoxes, 6);
-                }
-            }
-        }
-
-        // Fetch semi-stationary (partly_fixed=1) + optional fixed/section & OSM sources
-        fetchFixedAndAdditionalSources(centerLat, centerLng, regHalfLat, regHalfLng, cosLat, collected);
-
-        if (anyOk || !collected.isEmpty()) {
-            long nowElapsed = SystemClock.elapsedRealtime();
-            long nowWall = System.currentTimeMillis();
-            cached = mergeAndDedupe(collected, cached, cleanBoxes, centerLat, centerLng);
-            fetchedLat = centerLat;
-            fetchedLng = centerLng;
-            fetchedHalfLat = regHalfLat;
-            fetchedHalfLng = regHalfLng;
-            fetchedAtElapsed = nowElapsed;
-            fetchedAtWall = nowWall;
-            recordFetchedRegion(centerLat, centerLng, regHalfLat, regHalfLng, nowElapsed, nowWall);
-            invalidateMemoizedLists();
-            Location cur = lastLocation;
-            if (cur != null) {
-                lastDrawnLat = cur.getLatitude();
-                lastDrawnLng = cur.getLongitude();
-            }
-            saveWarmCache(centerLat, centerLng, regHalfLat, regHalfLng, nowWall, cached);
-            refreshMapIfNeeded(nav);
-            return;
-        }
-
-        failures = Math.min(failures + 1, 5);
-        long backoff = Math.min(5 * 60 * 1000L, 20_000L << (failures - 1));
-        retryAtElapsed = SystemClock.elapsedRealtime() + backoff;
-    }
-
-    private static void fetchFixedAndAdditionalSources(double centerLat, double centerLng,
-                                                       double halfLat, double halfLng,
-                                                       double cosLat, List<MobileCamera> out) {
-        // 1. Check Blitzer 101..115 locally:
-        //    - In SOURCE_BLITZER_MOBILE (default), only partly_fixed==1 semi-stationary trailers are kept.
-        //    - In SOURCE_BLITZER_ALL / SOURCE_MULTI_FUSION, fixed & section cameras are also kept.
-        double fixHalfLat = Math.min(0.11, halfLat);
-        double fixHalfLng = Math.min(0.18, fixHalfLat / cosLat);
-        String fixedTypes = buildFixedTypeQuery();
-        AtudoParseResult fixRes = requestAndParseBox(
-                centerLat - fixHalfLat, centerLng - fixHalfLng,
-                centerLat + fixHalfLat, centerLng + fixHalfLng,
-                14, false, fixedTypes);
-        if (fixRes != null) {
-            out.addAll(fixRes.cameras);
-            if (!fixRes.clusters.isEmpty()) {
-                List<double[]> dummy = new ArrayList<>();
-                drillDownClusters(fixRes.clusters, centerLat, centerLng, cosLat, false,
-                        fixedTypes, out, dummy, SOURCE_MODE >= SOURCE_BLITZER_ALL ? 4 : 3);
-            }
-        }
-
-        // 2. OpenStreetMap Overpass fusion when Multi-Source mode is chosen
-        if (SOURCE_MODE == SOURCE_MULTI_FUSION) {
-            List<MobileCamera> osm = collectOsmCameras(centerLat, centerLng, cosLat);
-            if (!osm.isEmpty()) {
-                out.addAll(osm);
-                if (!lastHost.contains("OSM")) lastHost = "blitzer.de + OSM";
-            }
-        }
-    }
-
-    private static List<MobileCamera> collectOsmCameras(double lat, double lng, double cosLat) {
-        long nowWall = System.currentTimeMillis();
-        // First reuse SpeedCameras' existing 1-week tile cache if already populated on device
-        try {
-            List<SpeedCameras.Camera> existing = SpeedCameras.cachedCamerasNear(lat, lng);
-            if (existing != null && !existing.isEmpty()) {
-                List<MobileCamera> mapped = new ArrayList<>(existing.size());
-                for (int i = 0; i < existing.size(); i++) {
-                    SpeedCameras.Camera sc = existing.get(i);
-                    int kind = (sc.kind == SpeedCameras.RED_LIGHT) ? KIND_MOBILE_REDLIGHT : KIND_FIXED_SPEED;
-                    int kmh = parseOsmSpeedKmh(sc.limit);
-                    String vmax = kmh > 0 ? kmh + " km/h" : (sc.limit != null ? sc.limit : "");
-                    mapped.add(new MobileCamera(
-                            "osm:" + sc.id, sc.lat, sc.lng, kind, vmax, kmh,
-                            "OpenStreetMap", 3, nowWall, nowWall, "OSM verified",
-                            ORIGIN_OSM, nowWall));
-                }
-                return mapped;
-            }
-        } catch (Throwable ignored) {}
-
-        // Otherwise query Overpass directly at most once per 15 minutes per ~15 km region
-        if (!directOsmCached.isEmpty() && (nowWall - lastOsmFetchWallMs) < 15 * 60 * 1000L
-                && !Double.isNaN(lastOsmLat) && distMeters(lat, lng, lastOsmLat, lastOsmLng) < 12_000.0) {
-            return directOsmCached;
-        }
-
-        double hLat = 0.12;
-        double hLng = Math.min(0.20, hLat / cosLat);
-        String q = String.format(Locale.ROOT,
-                "[out:json][timeout:12];node[\"highway\"=\"speed_camera\"](%.4f,%.4f,%.4f,%.4f);out body 180;",
-                lat - hLat, lng - hLng, lat + hLat, lng + hLng);
-
-        for (int s = 0; s < OVERPASS_SERVERS.length; s++) {
-            try {
-                String resp = postForm(OVERPASS_SERVERS[s], "data=" + URLEncoder.encode(q, "UTF-8"), 6_500, 10_000);
-                JSONObject root = new JSONObject(resp);
-                JSONArray els = root.optJSONArray("elements");
-                if (els == null) continue;
-                List<MobileCamera> parsed = new ArrayList<>(els.length());
-                for (int i = 0; i < els.length(); i++) {
-                    JSONObject el = els.optJSONObject(i);
-                    if (el == null) continue;
-                    double eLat = el.optDouble("lat", Double.NaN);
-                    double eLng = el.optDouble("lon", Double.NaN);
-                    if (Double.isNaN(eLat) || Double.isNaN(eLng)) continue;
-                    long id = el.optLong("id", i);
-                    JSONObject tags = el.optJSONObject("tags");
-                    String maxspeed = tags != null ? optStr(tags, "maxspeed") : "";
-                    String enf = tags != null ? optStr(tags, "enforcement").toLowerCase(Locale.ROOT) : "";
-                    String street = tags != null ? optStr(tags, "name") : "";
-                    if (street.isEmpty() && tags != null) street = optStr(tags, "ref");
-                    boolean isRed = enf.contains("traffic_signals") || enf.contains("red_light");
-                    int kind = isRed ? KIND_MOBILE_REDLIGHT : KIND_FIXED_SPEED;
-                    int kmh = parseOsmSpeedKmh(maxspeed);
-                    String vmax = kmh > 0 ? kmh + " km/h" : formatVmax(maxspeed);
-                    parsed.add(new MobileCamera(
-                            "osm:" + id, eLat, eLng, kind, vmax, kmh,
-                            street.isEmpty() ? "OpenStreetMap" : street,
-                            3, nowWall, nowWall, "OSM",
-                            ORIGIN_OSM, nowWall));
-                }
-                directOsmCached = Collections.unmodifiableList(parsed);
-                lastOsmFetchWallMs = nowWall;
-                lastOsmLat = lat;
-                lastOsmLng = lng;
-                return directOsmCached;
-            } catch (Throwable ignored) {}
-        }
-        return directOsmCached;
-    }
-
-    private static volatile List<MobileCamera> extMergedBaseRef;
-    private static volatile int extMergedWazeSize = -1;
-    private static volatile String extMergedWazeHead = "";
-    private static volatile int extMergedOsmSize = -1;
-    private static volatile long extMergedQLat = Long.MIN_VALUE;
-    private static volatile long extMergedQLng = Long.MIN_VALUE;
-    private static volatile int extMergedSourceMode = -1;
-    private static volatile boolean extMergedSpeedCamsOn = false;
-    private static volatile long extMergedAtElapsed = 0L;
-    private static volatile List<MobileCamera> extMergedCached = Collections.emptyList();
-
-    private static List<MobileCamera> withLiveExternalSources(List<MobileCamera> base, double refLat, double refLng) {
-        List<WazeAlerts.Alert> wazeList = WazeAlerts.activeAlertsSnapshot();
-        boolean wantSpeedCamsBridge = (SOURCE_MODE == SOURCE_MULTI_FUSION) && Shapes.speedCamerasPatched() && SpeedCameras.ON;
-        int wazeSize = wazeList != null ? wazeList.size() : 0;
-        if (wazeSize == 0 && !wantSpeedCamsBridge) {
-            return base;
-        }
-
-        String wazeHead = wazeSize > 0 ? String.valueOf(wazeList.get(0).id) : "";
-        long qLat = Double.isNaN(refLat) ? Long.MIN_VALUE : Math.round(refLat * 10.0);
-        long qLng = Double.isNaN(refLng) ? Long.MIN_VALUE : Math.round(refLng * 10.0);
-        List<SpeedCameras.Camera> scList = (wantSpeedCamsBridge && !Double.isNaN(refLat))
-                ? SpeedCameras.cachedCamerasNear(refLat, refLng)
-                : null;
-        int scSize = scList != null ? scList.size() : 0;
-        long nowEl = SystemClock.elapsedRealtime();
-
-        if (base == extMergedBaseRef
-                && wazeSize == extMergedWazeSize
-                && scSize == extMergedOsmSize
-                && qLat == extMergedQLat
-                && qLng == extMergedQLng
-                && SOURCE_MODE == extMergedSourceMode
-                && wantSpeedCamsBridge == extMergedSpeedCamsOn
-                && wazeHead.equals(extMergedWazeHead)
-                && (nowEl - extMergedAtElapsed) < 2_500L) {
-            return extMergedCached;
-        }
-
-        long now = System.currentTimeMillis();
-        List<MobileCamera> extra = new ArrayList<>(wazeSize + scSize);
-        if (wazeSize > 0) {
-            for (int i = 0; i < wazeSize; i++) {
-                WazeAlerts.Alert wa = wazeList.get(i);
-                int mappedKind;
-                if (wa.kind == WazeAlerts.CAMERA) mappedKind = KIND_MOBILE_SPEED;
-                else if (wa.kind == WazeAlerts.POLICE) mappedKind = KIND_POLICE;
-                else continue;
-                String street = wa.title != null && !wa.title.isEmpty() ? wa.title : "Waze live report";
-                extra.add(new MobileCamera(
-                        "waze:" + wa.id, wa.lat, wa.lng, mappedKind, "", 0,
-                        street, 2, now, now, "Waze", ORIGIN_WAZE, now));
-            }
-        }
-        if (scList != null && scSize > 0) {
-            for (int i = 0; i < scSize; i++) {
-                SpeedCameras.Camera sc = scList.get(i);
-                int kind = (sc.kind == SpeedCameras.RED_LIGHT) ? KIND_MOBILE_REDLIGHT : KIND_FIXED_SPEED;
-                int kmh = parseOsmSpeedKmh(sc.limit);
-                String vmax = kmh > 0 ? kmh + " km/h" : (sc.limit != null ? sc.limit : "");
-                extra.add(new MobileCamera(
-                        "osm:" + sc.id, sc.lat, sc.lng, kind, vmax, kmh,
-                        "OpenStreetMap", 3, now, now, "OSM", ORIGIN_OSM, now));
-            }
-        }
-        List<MobileCamera> result;
-        if (extra.isEmpty()) {
-            result = base;
-        } else {
-            List<MobileCamera> merged = new ArrayList<>(base.size() + extra.size());
-            merged.addAll(base);
-            double latTol = (DEDUPE_METERS + 12.0) / 111_000.0;
-            double lngTol = latTol * 3.0;
-            for (int i = 0; i < extra.size(); i++) {
-                MobileCamera cand = extra.get(i);
-                boolean dup = false;
-                for (int j = 0; j < merged.size(); j++) {
-                    MobileCamera kept = merged.get(j);
-                    if (Math.abs(kept.lat - cand.lat) > latTol || Math.abs(kept.lng - cand.lng) > lngTol) {
-                        continue;
-                    }
-                    if (distMeters(kept.lat, kept.lng, cand.lat, cand.lng) <= DEDUPE_METERS) {
-                        dup = true;
-                        break;
-                    }
-                }
-                if (!dup) merged.add(cand);
-            }
-            result = Collections.unmodifiableList(merged);
-        }
-
-        extMergedBaseRef = base;
-        extMergedWazeSize = wazeSize;
-        extMergedWazeHead = wazeHead;
-        extMergedOsmSize = scSize;
-        extMergedQLat = qLat;
-        extMergedQLng = qLng;
-        extMergedSourceMode = SOURCE_MODE;
-        extMergedSpeedCamsOn = wantSpeedCamsBridge;
-        extMergedAtElapsed = nowEl;
-        extMergedCached = result;
-        return result;
-    }
-
-    private static List<MobileCamera> mergeAndDedupe(List<MobileCamera> fresh, List<MobileCamera> older,
-                                                     List<double[]> cleanBoxes, double refLat, double refLng) {
-        Set<String> freshIds = new HashSet<>(fresh.size() * 2 + 1);
-        int freshBlitzerInClean = 0;
-        for (int i = 0; i < fresh.size(); i++) {
-            MobileCamera f = fresh.get(i);
-            freshIds.add(f.id);
-            if (f.origin == ORIGIN_BLITZER && isInsideAnyCleanBox(f.lat, f.lng, cleanBoxes)) {
-                freshBlitzerInClean++;
-            }
-        }
-        int olderBlitzerInClean = 0;
-        for (int i = 0; i < older.size(); i++) {
-            MobileCamera o = older.get(i);
-            if (o.origin == ORIGIN_BLITZER && isInsideAnyCleanBox(o.lat, o.lng, cleanBoxes)) {
-                olderBlitzerInClean++;
-            }
-        }
-        // Guard against Blitzer throttling / transient empty responses wiping populated map traps
-        boolean allowCleanEviction = (lastError == null)
-                && (freshBlitzerInClean > 0 || olderBlitzerInClean == 0);
-
-        List<MobileCamera> combined = new ArrayList<>(fresh.size() + older.size());
-        combined.addAll(fresh);
-        long now = System.currentTimeMillis();
-
-        for (int i = 0; i < older.size(); i++) {
-            MobileCamera old = older.get(i);
-            if (freshIds.contains(old.id)) continue;
-            if (now - old.fetchedWallMs > CACHE_RETENTION_MS) continue;
-            if (allowCleanEviction && old.origin == ORIGIN_BLITZER && isInsideAnyCleanBox(old.lat, old.lng, cleanBoxes)) {
-                // Server returned live data for this region and confirmed this trap is gone
-                continue;
-            }
-            if (distMeters(refLat, refLng, old.lat, old.lng) <= 250_000.0) {
-                combined.add(old);
-            }
-        }
-
-        Collections.sort(combined, CameraPriorityComparator.INSTANCE);
-        List<MobileCamera> deduped = new ArrayList<>(combined.size());
-        for (int i = 0; i < combined.size(); i++) {
-            MobileCamera cand = combined.get(i);
-            boolean dup = false;
-            for (int j = 0; j < deduped.size(); j++) {
-                MobileCamera kept = deduped.get(j);
-                boolean sameCategory = (kept.kind == cand.kind)
-                        || (kept.origin != cand.origin && kept.kind != KIND_POLICE && cand.kind != KIND_POLICE);
-                if (sameCategory && distMeters(kept.lat, kept.lng, cand.lat, cand.lng) <= DEDUPE_METERS) {
-                    dup = true;
-                    break;
-                }
-            }
-            if (!dup) {
-                deduped.add(cand);
-            }
-        }
-        if (deduped.size() > MAX_CACHED_CAMERAS) {
-            Collections.sort(deduped, new DistanceSqComparator(refLat, refLng));
-            deduped = new ArrayList<>(deduped.subList(0, MAX_CACHED_CAMERAS));
-        }
-        return Collections.unmodifiableList(deduped);
-    }
-
-    private static boolean isInsideAnyCleanBox(double lat, double lng, List<double[]> cleanBoxes) {
-        if (cleanBoxes == null || cleanBoxes.isEmpty()) return false;
-        for (int i = 0; i < cleanBoxes.size(); i++) {
-            double[] b = cleanBoxes.get(i);
-            double insetLat = (b[2] - b[0]) * 0.04;
-            double insetLng = (b[3] - b[1]) * 0.04;
-            if (lat >= b[0] + insetLat && lat <= b[2] - insetLat
-                    && lng >= b[1] + insetLng && lng <= b[3] - insetLng) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void refreshMapIfNeeded(boolean nav) {
+    static void refreshMapIfNeeded(boolean nav) {
         if (!nav) {
             if (!MAP) return;
             List<MobileCamera> visible = selectVisible(false);
@@ -5371,291 +2472,6 @@ public final class MobileSpeedCameras {
         }
     }
 
-    private static AtudoParseResult parseAtudoResponse(String json, boolean includeFixed) throws Exception {
-        JSONObject root = new JSONObject(json);
-        if (root.isNull("pois")) {
-            return new AtudoParseResult(Collections.<MobileCamera>emptyList(), Collections.<ClusterPoint>emptyList(), true);
-        }
-        JSONArray pois = root.optJSONArray("pois");
-        if (pois == null) {
-            return new AtudoParseResult(Collections.<MobileCamera>emptyList(), Collections.<ClusterPoint>emptyList(), true);
-        }
-
-        long now = System.currentTimeMillis();
-        TimeZone berlin = TimeZone.getTimeZone("Europe/Berlin");
-        SimpleDateFormat fmtDateTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
-        fmtDateTime.setTimeZone(berlin);
-        SimpleDateFormat fmtDateOnly = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
-        fmtDateOnly.setTimeZone(berlin);
-
-        List<MobileCamera> rawList = new ArrayList<>(pois.length());
-        List<ClusterPoint> clusters = new ArrayList<>();
-
-        for (int i = 0; i < pois.length(); i++) {
-            JSONObject p = pois.optJSONObject(i);
-            if (p == null) continue;
-
-            double lat = p.optDouble("lat", Double.NaN);
-            double lng = p.optDouble("lng", Double.NaN);
-            if (Double.isNaN(lat) || Double.isNaN(lng) || (lat == 0.0 && lng == 0.0)) continue;
-
-            String typeStr = optStr(p, "type").trim().toLowerCase(Locale.ROOT);
-            int typeNum = parseInt(typeStr, -1);
-            if (typeNum == 1000 || "1000".equals(typeStr)) {
-                int count = Math.max(1, parseInt(optStr(p, "counter"), 2));
-                clusters.add(new ClusterPoint(lat, lng, count));
-                continue;
-            }
-
-            JSONObject infoObj = optJsonObj(p.opt("info"));
-            boolean partlyFixed = infoObj != null
-                    && ("1".equals(optStr(infoObj, "partly_fixed")) || infoObj.optInt("partly_fixed", 0) == 1);
-            String rawVmax = optStr(p, "vmax");
-            boolean redLightHint = "rot".equalsIgnoreCase(rawVmax)
-                    || typeNum == 2
-                    || typeNum == 107
-                    || typeNum == 111;
-
-            int kind;
-            if ("vwd".equals(typeStr) || "vwda".equals(typeStr)) {
-                kind = KIND_POLICE;
-            } else if ("ts".equals(typeStr) || typeNum == 7 || (partlyFixed && !redLightHint)) {
-                kind = KIND_TRAILER;
-            } else if (redLightHint) {
-                if (typeNum >= 100 && !partlyFixed && !includeFixed) continue;
-                kind = KIND_MOBILE_REDLIGHT;
-            } else if (typeNum == 6) {
-                kind = KIND_MOBILE_DISTANCE;
-            } else if (typeNum >= 0 && typeNum < 20) {
-                kind = KIND_MOBILE_SPEED;
-            } else if (typeNum >= 101 && typeNum <= 115) {
-                if (!includeFixed) continue;
-                kind = (typeNum == 101 || typeNum == 102 || typeNum == 103) ? KIND_MOBILE_DISTANCE : KIND_FIXED_SPEED;
-            } else {
-                continue;
-            }
-
-            String id = optStr(p, "id");
-            if (id.isEmpty()) id = optStr(p, "key");
-            if (id.isEmpty()) id = String.format(Locale.ROOT, "%.5f,%.5f", lat, lng);
-            id = "blz:" + id;
-
-            boolean suppressVmax = (kind == KIND_MOBILE_REDLIGHT
-                    || kind == KIND_MOBILE_DISTANCE
-                    || kind == KIND_POLICE);
-            int speedLimitKmh = suppressVmax ? 0 : parseNumericSpeed(rawVmax);
-            String vmax = suppressVmax ? "" : formatVmax(rawVmax);
-
-            JSONObject addr = p.optJSONObject("address");
-            String street = addr != null ? optStr(addr, "street") : "";
-            if (street.isEmpty()) street = optStr(p, "street");
-            if (street.isEmpty() && addr != null) street = optStr(addr, "city");
-
-            int confirms = Math.max(0, parseInt(optStr(p, "counter"), 0));
-            long created = parseDate(fmtDateTime, fmtDateOnly, optStr(p, "create_date"), now);
-            long confirmed = parseDate(fmtDateTime, fmtDateOnly, optStr(p, "confirm_date"), created);
-
-            String infoNote = buildInfoNote(p, infoObj, kind, typeNum);
-            rawList.add(new MobileCamera(id, lat, lng, kind, vmax, speedLimitKmh,
-                    street, confirms, created, confirmed, infoNote, ORIGIN_BLITZER, now));
-        }
-
-        Collections.sort(rawList, CameraPriorityComparator.INSTANCE);
-        List<MobileCamera> deduped = new ArrayList<>(rawList.size());
-        for (int i = 0; i < rawList.size(); i++) {
-            MobileCamera cand = rawList.get(i);
-            boolean duplicate = false;
-            for (int j = 0; j < deduped.size(); j++) {
-                MobileCamera kept = deduped.get(j);
-                if (kept.kind == cand.kind && distMeters(kept.lat, kept.lng, cand.lat, cand.lng) <= DEDUPE_METERS) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (!duplicate) deduped.add(cand);
-        }
-        return new AtudoParseResult(Collections.unmodifiableList(deduped), clusters, false);
-    }
-
-    private static String optStr(JSONObject o, String key) {
-        if (o == null || o.isNull(key)) return "";
-        Object v = o.opt(key);
-        return v == null || v == JSONObject.NULL ? "" : String.valueOf(v).trim();
-    }
-
-    private static JSONObject optJsonObj(Object raw) {
-        if (raw == null || raw == JSONObject.NULL) return null;
-        if (raw instanceof JSONObject) return (JSONObject) raw;
-        String s = String.valueOf(raw).trim();
-        if (s.startsWith("{")) {
-            try { return new JSONObject(s); } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static String buildInfoNote(JSONObject p, JSONObject infoObj, int kind, int typeNum) {
-        if (kind == KIND_POLICE) {
-            String reason = optStr(p, "reason");
-            if (reason.isEmpty() && infoObj != null) reason = optStr(infoObj, "reason");
-            if (!reason.isEmpty()) {
-                String clean = reason.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
-                return clean.length() > 90 ? clean.substring(0, 87) + "..." : clean;
-            }
-        }
-        if (typeNum == 112) return "Section Control";
-        if (typeNum == 114) return "Tunnel camera";
-        if (infoObj != null) {
-            String lenKm = optStr(infoObj, "length_km");
-            if (!lenKm.isEmpty() && !"0".equals(lenKm)) return lenKm + " km section";
-            String c180 = optStr(infoObj, "count_180d");
-            if (!c180.isEmpty() && !"0".equals(c180)) return c180 + "x in 180d";
-        }
-        return "";
-    }
-
-    // ---- warm-restart cache (serialized resolved cameras) ------------------------------
-
-    private static void saveWarmCache(double lat, double lng, double halfLat, double halfLng,
-                                      long wallMs, List<MobileCamera> items) {
-        Context c = Shapes.appContext();
-        if (c == null) return;
-        try {
-            JSONObject wrap = new JSONObject();
-            wrap.put("lat", lat);
-            wrap.put("lng", lng);
-            wrap.put("halfLat", halfLat);
-            wrap.put("halfLng", halfLng);
-            wrap.put("wallMs", wallMs);
-            wrap.put("sourceMode", SOURCE_MODE);
-            JSONArray regArr = new JSONArray();
-            List<FetchedRegion> regions = coveredRegions;
-            int regLimit = Math.min(regions.size(), 24);
-            for (int i = 0; i < regLimit; i++) {
-                FetchedRegion r = regions.get(i);
-                JSONObject ro = new JSONObject();
-                ro.put("lat", r.centerLat);
-                ro.put("lng", r.centerLng);
-                ro.put("hLat", r.halfLat);
-                ro.put("hLng", r.halfLng);
-                ro.put("wMs", r.fetchedWallMs);
-                regArr.put(ro);
-            }
-            wrap.put("regions", regArr);
-            JSONArray arr = new JSONArray();
-            List<MobileCamera> nearestItems = items;
-            if (items.size() > 800) {
-                nearestItems = new ArrayList<>(items);
-                Collections.sort(nearestItems, new DistanceSqComparator(lat, lng));
-            }
-            int limit = Math.min(nearestItems.size(), 800);
-            for (int i = 0; i < limit; i++) {
-                MobileCamera cam = nearestItems.get(i);
-                JSONObject o = new JSONObject();
-                o.put("id", cam.id);
-                o.put("lat", cam.lat);
-                o.put("lng", cam.lng);
-                o.put("kind", cam.kind);
-                o.put("vmax", cam.vmax);
-                o.put("kmh", cam.speedLimitKmh);
-                o.put("street", cam.street);
-                o.put("conf", cam.confirmations);
-                o.put("cMs", cam.createdAtMs);
-                o.put("fMs", cam.confirmedAtMs);
-                o.put("note", cam.infoNote);
-                o.put("orig", cam.origin);
-                arr.put(o);
-            }
-            wrap.put("items", arr);
-            File f = new File(c.getCacheDir(), CACHE_FILE);
-            try (OutputStream out = new FileOutputStream(f)) {
-                out.write(wrap.toString().getBytes(StandardCharsets.UTF_8));
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    private static void loadWarmCache(Context c) {
-        if (c == null) return;
-        File f = new File(c.getCacheDir(), CACHE_FILE);
-        if (!f.isFile()) return;
-        try (InputStream is = new FileInputStream(f)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-            JSONObject wrap = new JSONObject(out.toString("UTF-8"));
-            long maxAllowed = Math.max(MIN_WARM_CACHE_MS, currentIntervalMs());
-            long nowWall = System.currentTimeMillis();
-            long nowElapsed = SystemClock.elapsedRealtime();
-            long wallMs = wrap.optLong("wallMs", 0L);
-            long age = nowWall - wallMs;
-            if (age < 0 || age > maxAllowed) return;
-            if (wrap.optInt("sourceMode", SOURCE_BLITZER_MOBILE) != SOURCE_MODE) return;
-
-            JSONArray arr = wrap.optJSONArray("items");
-            if (arr == null || arr.length() == 0) return;
-            List<MobileCamera> restored = new ArrayList<>(arr.length());
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                restored.add(new MobileCamera(
-                        optStr(o, "id"),
-                        o.optDouble("lat", 0.0),
-                        o.optDouble("lng", 0.0),
-                        o.optInt("kind", KIND_MOBILE_SPEED),
-                        optStr(o, "vmax"),
-                        o.optInt("kmh", 0),
-                        optStr(o, "street"),
-                        o.optInt("conf", 0),
-                        o.optLong("cMs", wallMs),
-                        o.optLong("fMs", wallMs),
-                        optStr(o, "note"),
-                        o.optInt("orig", ORIGIN_BLITZER),
-                        wallMs));
-            }
-            if (fetchedAtElapsed == 0L && !restored.isEmpty()) {
-                cached = Collections.unmodifiableList(restored);
-                fetchedLat = wrap.getDouble("lat");
-                fetchedLng = wrap.getDouble("lng");
-                fetchedHalfLat = wrap.getDouble("halfLat");
-                fetchedHalfLng = wrap.getDouble("halfLng");
-                fetchedAtWall = wallMs;
-                long baseElapsed = Math.max(1L, nowElapsed - age);
-                fetchedAtElapsed = baseElapsed;
-
-                List<FetchedRegion> restoredRegions = new ArrayList<>();
-                JSONArray regArr = wrap.optJSONArray("regions");
-                if (regArr != null && regArr.length() > 0) {
-                    for (int i = 0; i < regArr.length(); i++) {
-                        JSONObject ro = regArr.optJSONObject(i);
-                        if (ro == null) continue;
-                        long rwMs = ro.optLong("wMs", wallMs);
-                        long rAge = Math.max(0L, nowWall - rwMs);
-                        if (rAge <= maxAllowed) {
-                            restoredRegions.add(new FetchedRegion(
-                                    ro.optDouble("lat", fetchedLat),
-                                    ro.optDouble("lng", fetchedLng),
-                                    ro.optDouble("hLat", Math.max(REGIONAL_HALF_LAT, fetchedHalfLat)),
-                                    ro.optDouble("hLng", Math.max(REGIONAL_MAX_HALF_LNG, fetchedHalfLng)),
-                                    Math.max(1L, nowElapsed - rAge),
-                                    rwMs));
-                        }
-                    }
-                }
-                if (restoredRegions.isEmpty()) {
-                    restoredRegions.add(new FetchedRegion(
-                            fetchedLat, fetchedLng,
-                            Math.max(REGIONAL_HALF_LAT, fetchedHalfLat),
-                            Math.max(REGIONAL_MAX_HALF_LNG, fetchedHalfLng),
-                            baseElapsed, wallMs));
-                }
-                coveredRegions = Collections.unmodifiableList(restoredRegions);
-                invalidateMemoizedLists();
-                SavedOnMap.refresh();
-                MobileCameraOverlay.onSettingsOrStateChanged();
-            }
-        } catch (Throwable ignored) {}
-    }
-
     // ---- normal map view vs navigation rendering ---------------------------------------
 
     static boolean passesTypeAndConfirmFilter(MobileCamera cam, int minConfs,
@@ -5671,6 +2487,15 @@ public final class MobileSpeedCameras {
      * Returns the exact list of speed cameras currently rendered as native Google Maps icons via SavedOnMap,
      * so the temporary pulsing red glow indicator highlights the exact same traps.
      */
+    static boolean hasAnyActiveMapCameras() {
+        if (!ON) return false;
+        if (!memoizedMapCameras.isEmpty()) return true;
+        if (!hasScannedInSession && !MAP && !WATCHER && !navigating && !debugNavActive) {
+            return false;
+        }
+        return !activeMapCameras().isEmpty();
+    }
+
     static List<MobileCamera> activeMapCameras() {
         if (!ON) return Collections.emptyList();
         mapItems();
@@ -5690,39 +2515,42 @@ public final class MobileSpeedCameras {
         if (nav && !NAV && !MAP) return Collections.emptyList();
         if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
 
-        double anchorLat = !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)
-                ? lastLiveCamLat
+        double anchorLat = !Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)
+                ? MapsCameraBridge.lastLiveCamLat
                 : (!Double.isNaN(spotlightFocusLat) ? spotlightFocusLat
-                        : (!Double.isNaN(fetchedLat) ? fetchedLat : (lastLocation != null ? lastLocation.getLatitude() : 0.0)));
-        double anchorLng = !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)
-                ? lastLiveCamLng
+                        : (!Double.isNaN(BlitzerApiClient.fetchedLat) ? BlitzerApiClient.fetchedLat
+                                : (lastLocation != null ? lastLocation.getLatitude() : 0.0)));
+        double anchorLng = !Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)
+                ? MapsCameraBridge.lastLiveCamLng
                 : (!Double.isNaN(spotlightFocusLng) ? spotlightFocusLng
-                        : (!Double.isNaN(fetchedLng) ? fetchedLng : (lastLocation != null ? lastLocation.getLongitude() : 0.0)));
+                        : (!Double.isNaN(BlitzerApiClient.fetchedLng) ? BlitzerApiClient.fetchedLng
+                                : (lastLocation != null ? lastLocation.getLongitude() : 0.0)));
         if (debugNavActive) {
             anchorLat = !Double.isNaN(debugUserLat) ? debugUserLat : debugStartLat;
             anchorLng = !Double.isNaN(debugUserLng) ? debugUserLng : debugStartLng;
         } else if ((nav || WATCHER) && lastLocation != null) {
             anchorLat = lastLocation.getLatitude();
             anchorLng = lastLocation.getLongitude();
-        } else if (routePreview && !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-            anchorLat = lastLiveCamLat;
-            anchorLng = lastLiveCamLng;
+        } else if (routePreview && !Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+            anchorLat = MapsCameraBridge.lastLiveCamLat;
+            anchorLng = MapsCameraBridge.lastLiveCamLng;
         }
-        // On nav map, quantize to ~320m + route along bucket so passed/off-route traps prune crisply
-        // while SavedOnMap.cachedItem keeps pin identity stable on the GL canvas.
-        long qAnchorLat = nav ? Math.round(anchorLat * 320.0) : (WATCHER ? Math.round(anchorLat * 48.0) : Math.round(anchorLat * 16.0));
-        long qAnchorLng = nav ? Math.round(anchorLng * 320.0) : (WATCHER ? Math.round(anchorLng * 48.0) : Math.round(anchorLng * 16.0));
+        // Only nav/routePreview depends on camera anchor; browsing keeps all loaded pins visible at exact coords
+        // without rebuilding or dropping pins as the user pans or zooms.
+        long qAnchorLat = nav ? Math.round(anchorLat * 320.0) : (routePreview ? Math.round(anchorLat * 16.0) : 0L);
+        long qAnchorLng = nav ? Math.round(anchorLng * 320.0) : (routePreview ? Math.round(anchorLng * 16.0) : 0L);
         long qNavAlong = nav ? Math.round(lockedRouteAlongM / 250.0) : 0L;
         int navRouteState = (nav || routePreview) ? (candidateRoutes.size() * 31 + lockedRouteIdx) : 0;
         MobileCamera wWake = !nav ? activeWatcherWakeCam() : null;
         String alertId = nav ? activeNavAlertCamId : (wWake != null ? wWake.id : "");
         String dbgPrimId = (debugNavActive && debugPrimaryCam != null) ? debugPrimaryCam.id : "";
         List<WazeAlerts.Alert> waze = WazeAlerts.activeAlertsSnapshot();
-        String key = System.identityHashCode(cached) + ":" + System.identityHashCode(cachedRoadTile)
+        String key = System.identityHashCode(BlitzerApiClient.cached)
+                + ":" + System.identityHashCode(OsmRoadMatcher.cachedRoadTile)
                 + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
                 + (MAP ? 1 : 0) + ":" + (hasScannedInSession ? 1 : 0) + ":" + MIN_CONFIRMS_IDX + ":" + mapAnchorEpoch + ":"
                 + (FILTER_REDLIGHT ? 1 : 0) + ":" + (POLICE ? 1 : 0) + ":" + SOURCE_MODE + ":"
-                + RENDER_MODE + ":" + MARKER_SIZE + ":" + ICON_STYLE + ":"
+                + RENDER_MODE + ":" + MARKER_SIZE + ":" + ICON_STYLE + ":" + ICON_OVERRIDE_GEN + ":"
                 + navRouteState + ":" + qNavAlong + ":" + alertId + ":" + dbgPrimId + ":"
                 + (waze != null ? waze.size() : 0) + ":" + qAnchorLat + ":" + qAnchorLng;
         if (key.equals(memoizedMapItemsKey)) {
@@ -5762,8 +2590,9 @@ public final class MobileSpeedCameras {
                     onRouteHighlight = isPointOnAnyCandidateRoute(cam.lat, cam.lng, navCandidateRoutes, 65.0);
                 }
             }
-            String listModeKey = "ungoogled:mobile:" + iconStyle + ":" + cam.kind;
             String listEmoji = emoji(cam.kind);
+            String listModeKey = "ungoogled:mobile:v3:" + iconStyle + ":" + cam.kind + ":"
+                    + Integer.toHexString(listEmoji.hashCode());
             Object list = lists.get(listModeKey);
             if (list == null && !lists.containsKey(listModeKey)) {
                 list = SavedOnMap.cachedListInfo(
@@ -5786,12 +2615,12 @@ public final class MobileSpeedCameras {
 
     private static String shortKindWord(int kind) {
         switch (kind) {
-            case KIND_TRAILER: return "Trailer";
-            case KIND_MOBILE_REDLIGHT: return "Red light";
-            case KIND_MOBILE_DISTANCE: return "Distance";
-            case KIND_POLICE: return "Police";
-            case KIND_FIXED_SPEED: return "Fixed cam";
-            default: return "Mobile cam";
+            case KIND_TRAILER: return I18n.tr("Trailer", "Anh\u00E4nger");
+            case KIND_MOBILE_REDLIGHT: return I18n.tr("Red light", "Ampel");
+            case KIND_MOBILE_DISTANCE: return I18n.tr("Distance", "Abstand");
+            case KIND_POLICE: return I18n.tr("Police", "Polizei");
+            case KIND_FIXED_SPEED: return I18n.tr("Fixed cam", "Fest");
+            default: return I18n.tr("Mobile cam", "Mobil");
         }
     }
 
@@ -5811,16 +2640,16 @@ public final class MobileSpeedCameras {
         }
         if (size == MARKER_SIZE_LARGE) {
             String full = label(cam);
-            return (isAlertPin || onRoute) ? (full + " · ON ROUTE") : full;
+            return (isAlertPin || onRoute) ? (full + I18n.tr(" · ON ROUTE", " · AUF ROUTE")) : full;
         }
         // MARKER_SIZE_STANDARD: ultra-scannable speed limit front-and-center
         if (!speedNum.isEmpty()) {
             if (cam.kind == KIND_MOBILE_REDLIGHT) {
-                return speedNum + " · Red light";
+                return speedNum + I18n.tr(" · Red light", " · Ampel");
             } else if (cam.kind == KIND_TRAILER) {
-                return speedNum + " · Trailer";
+                return speedNum + I18n.tr(" · Trailer", " · Anh\u00E4nger");
             } else if (cam.kind == KIND_MOBILE_DISTANCE) {
-                return speedNum + " · Distance";
+                return speedNum + I18n.tr(" · Distance", " · Abstand");
             } else {
                 return speedNum + " km/h";
             }
@@ -5838,49 +2667,39 @@ public final class MobileSpeedCameras {
             if (l != null) {
                 refLat = l.getLatitude();
                 refLng = l.getLongitude();
-            } else if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-                refLat = lastLiveCamLat;
-                refLng = lastLiveCamLng;
-            } else if (!Double.isNaN(fetchedLat)) {
-                refLat = fetchedLat;
-                refLng = fetchedLng;
+            } else if (!Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+                refLat = MapsCameraBridge.lastLiveCamLat;
+                refLng = MapsCameraBridge.lastLiveCamLng;
+            } else if (!Double.isNaN(BlitzerApiClient.fetchedLat)) {
+                refLat = BlitzerApiClient.fetchedLat;
+                refLng = BlitzerApiClient.fetchedLng;
             }
         } else {
             boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
-            if (routePreview && !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-                refLat = lastLiveCamLat;
-                refLng = lastLiveCamLng;
+            if (routePreview && !Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+                refLat = MapsCameraBridge.lastLiveCamLat;
+                refLng = MapsCameraBridge.lastLiveCamLng;
             } else if (WATCHER && lastLocation != null) {
                 refLat = lastLocation.getLatitude();
                 refLng = lastLocation.getLongitude();
-            } else if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-                refLat = lastLiveCamLat;
-                refLng = lastLiveCamLng;
+            } else if (!Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+                refLat = MapsCameraBridge.lastLiveCamLat;
+                refLng = MapsCameraBridge.lastLiveCamLng;
             } else if (!Double.isNaN(spotlightFocusLat) && !Double.isNaN(spotlightFocusLng)) {
                 refLat = spotlightFocusLat;
                 refLng = spotlightFocusLng;
-            } else if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng)) {
-                refLat = fetchedLat;
-                refLng = fetchedLng;
+            } else if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)) {
+                refLat = BlitzerApiClient.fetchedLat;
+                refLng = BlitzerApiClient.fetchedLng;
             } else if (lastLocation != null) {
                 refLat = lastLocation.getLatitude();
                 refLng = lastLocation.getLongitude();
             }
         }
 
-        List<MobileCamera> source = withLiveExternalSources(cached, refLat, refLng);
-        if (debugNavActive && (debugPrimaryCam != null || debugSecondaryCam != null)) {
-            List<MobileCamera> merged = new ArrayList<>(source.size() + 2);
-            if (debugPrimaryCam != null) merged.add(debugPrimaryCam);
-            if (debugSecondaryCam != null) merged.add(debugSecondaryCam);
-            for (int i = 0; i < source.size(); i++) {
-                MobileCamera c = source.get(i);
-                if (debugPrimaryCam != null && debugPrimaryCam.id.equals(c.id)) continue;
-                if (debugSecondaryCam != null && debugSecondaryCam.id.equals(c.id)) continue;
-                merged.add(c);
-            }
-            source = merged;
-        }
+        List<MobileCamera> source = debugNavActive
+                ? getDebugEvaluationSnapshot(refLat, refLng)
+                : BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
         if (source.isEmpty()) return Collections.emptyList();
 
         if (Double.isNaN(refLat) || Double.isNaN(refLng)) {
@@ -5925,9 +2744,8 @@ public final class MobileSpeedCameras {
                         offRouteCams.add(cam);
                     }
                 }
-                DistanceSqComparator cmp = new DistanceSqComparator(lat, lng);
-                Collections.sort(onRouteCams, cmp);
-                Collections.sort(offRouteCams, cmp);
+                Collections.sort(onRouteCams, CameraIdComparator.INSTANCE);
+                Collections.sort(offRouteCams, CameraIdComparator.INSTANCE);
                 List<MobileCamera> out = new ArrayList<>(Math.min(cap, onRouteCams.size() + offRouteCams.size()));
                 for (int i = 0; i < onRouteCams.size() && out.size() < cap; i++) out.add(onRouteCams.get(i));
                 for (int i = 0; i < offRouteCams.size() && out.size() < cap; i++) out.add(offRouteCams.get(i));
@@ -5940,7 +2758,8 @@ public final class MobileSpeedCameras {
                     candidates.add(cam);
                 }
             }
-            Collections.sort(candidates, new DistanceSqComparator(lat, lng));
+            // Stable ID ordering keeps every loaded pin visible at its exact location across all zooms and pans.
+            Collections.sort(candidates, CameraIdComparator.INSTANCE);
             return candidates.size() <= cap ? candidates : candidates.subList(0, cap);
         }
 
@@ -5992,7 +2811,7 @@ public final class MobileSpeedCameras {
         }
 
         Collections.sort(onRouteRanked, NavMarkerPriorityComparator.INSTANCE);
-        Collections.sort(nearbyFallback, new DistanceSqComparator(lat, lng));
+        Collections.sort(nearbyFallback, new BlitzerApiClient.DistanceSqComparator(lat, lng));
 
         List<MobileCamera> out = new ArrayList<>(Math.min(cap, onRouteRanked.size() + nearbyFallback.size()));
         for (int i = 0; i < onRouteRanked.size() && out.size() < cap; i++) {
@@ -6027,8 +2846,8 @@ public final class MobileSpeedCameras {
                     camLat, camLng, exactFixed, null, alongOut)) {
                 return false;
             }
-            double drivenHeading = computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading,
-                    snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
+            double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading,
+                    OsmRoadMatcher.snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
             List<RouteGeometry> sharedAlts = collectSharedAltRoutes(rm, lat, lng, drivenHeading);
             if (sharedAlts != null && alongOut[0] > 350.0 && !isPointOnAllRoutes(sharedAlts, camLat, camLng, 26.0)) {
                 return false;
@@ -6039,8 +2858,8 @@ public final class MobileSpeedCameras {
         if (!candidateRoutes.isEmpty()) return false;
 
         // No Google route polylines at all: tight forward corridor only (never a 360° radius)
-        double drivenHeading = computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading,
-                snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
+        double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, currentHeading,
+                OsmRoadMatcher.snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
         double effHdg = !Double.isNaN(drivenHeading) ? drivenHeading
                 : (!Float.isNaN(currentHeading) ? (double) currentHeading : Double.NaN);
         if (Double.isNaN(effHdg)) return false;
@@ -6050,7 +2869,7 @@ public final class MobileSpeedCameras {
         if (off > 14.0) return false;
         double lateralM = d * Math.sin(Math.toRadians(off));
         if (lateralM > (exactFixed ? 15.0 : 20.0)) return false;
-        return !isTrapConflictingWithRouteDirection(
+        return !OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                 camLat, camLng, Double.NaN, Double.NaN, effHdg, lateralM, exactFixed, null);
     }
 
@@ -6091,7 +2910,7 @@ public final class MobileSpeedCameras {
      * Rejects cameras projecting onto a sharp turn's corner vertex (projT near 0 or 1) that actually
      * sit past the turn on the un-taken straight continuation or the wrong arm of an intersection.
      */
-    private static boolean isCornerVertexOvershoot(RouteGeometry rg, RouteProjection proj,
+    static boolean isCornerVertexOvershoot(RouteGeometry rg, RouteProjection proj,
                                                    double camLat, double camLng) {
         if (rg == null || proj == null || proj.crossTrackM <= 8.0) return false;
         int vIdx = -1;
@@ -6125,7 +2944,7 @@ public final class MobileSpeedCameras {
      * Applies tight cross-track tolerances, corner-vertex overshoot rejection, and OSM + street-name
      * direction/carriageway/cross-street conflict checks (never bypassed on bends).
      */
-    private static boolean projectPointOnRouteStrict(RouteGeometry rg, double userAlongM,
+    static boolean projectPointOnRouteStrict(RouteGeometry rg, double userAlongM,
                                                      double minOffsetM, double maxAheadM,
                                                      double camLat, double camLng,
                                                      boolean exactFixed, String camStreet,
@@ -6142,7 +2961,7 @@ public final class MobileSpeedCameras {
 
         double[] projPt = rg.pointOnSeg(proj.segIdx, proj.projT);
         double segBrg = rg.localBearing(proj.segIdx, proj.projT);
-        if (isTrapConflictingWithRouteDirection(
+        if (OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                 camLat, camLng, projPt[0], projPt[1], segBrg, proj.crossTrackM, exactFixed, camStreet)) {
             return false;
         }
@@ -6153,7 +2972,7 @@ public final class MobileSpeedCameras {
         return true;
     }
 
-    private static List<NavRoadMarker> selectRelevantNavMarkers(List<MobileCamera> source,
+    static List<NavRoadMarker> selectRelevantNavMarkers(List<MobileCamera> source,
                                                                 double lat, double lng, float heading,
                                                                 int minConfs, boolean filterRedLight,
                                                                 boolean allowPolice, RouteMatch activeRoute,
@@ -6170,8 +2989,8 @@ public final class MobileSpeedCameras {
 
         List<NavRoadMarker> ranked = new ArrayList<>(Math.min(cap + 8, filtered.size()));
         Set<String> addedIds = new HashSet<>(Math.min(cap + 8, filtered.size()) * 2);
-        double drivenHeading = computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, heading,
-                snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
+        double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, heading,
+                OsmRoadMatcher.snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
 
         if (activeRoute != null) {
             List<RouteGeometry> sharedAltRoutes = collectSharedAltRoutes(activeRoute, lat, lng, drivenHeading);
@@ -6218,18 +3037,18 @@ public final class MobileSpeedCameras {
             // then a strictly narrow forward corridor (no 360° unknown-heading fallback).
             double effHdg = !Double.isNaN(drivenHeading) ? drivenHeading
                     : (!Float.isNaN(heading) ? (double) heading : Double.NaN);
-            RoadTile tile = cachedRoadTile;
+            OsmRoadMatcher.RoadTile tile = OsmRoadMatcher.cachedRoadTile;
             boolean usedGraph = false;
             if (!Double.isNaN(effHdg) && tile != null && !tile.ways.isEmpty()
                     && distMeters(lat, lng, tile.centerLat, tile.centerLng) <= 2_400.0) {
-                DriverWayLock lock = lockDriverOntoRoadWay(tile, lat, lng, effHdg,
-                        snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
+                OsmRoadMatcher.DriverWayLock lock = OsmRoadMatcher.lockDriverOntoRoadWay(tile, lat, lng, effHdg,
+                        OsmRoadMatcher.snapshotRecentDriveTrack(SystemClock.elapsedRealtime()));
                 if (lock != null) {
                     usedGraph = true;
-                    List<RoadMatchedCandidate> graphMatches = new ArrayList<>();
-                    collectTrapsAlongRoadGraph(tile, lock, Math.min(1_400.0, maxRouteLookaheadM), filtered, graphMatches);
+                    List<OsmRoadMatcher.RoadMatchedCandidate> graphMatches = new ArrayList<>();
+                    OsmRoadMatcher.collectTrapsAlongRoadGraph(tile, lock, Math.min(1_400.0, maxRouteLookaheadM), filtered, graphMatches);
                     for (int i = 0; i < graphMatches.size(); i++) {
-                        RoadMatchedCandidate rmC = graphMatches.get(i);
+                        OsmRoadMatcher.RoadMatchedCandidate rmC = graphMatches.get(i);
                         boolean isAlerted = !alertId.isEmpty() && alertId.equals(rmC.cam.id);
                         if (addedIds.add(rmC.cam.id)) {
                             ranked.add(new NavRoadMarker(rmC.cam, rmC.roadDistM, isAlerted));
@@ -6258,7 +3077,7 @@ public final class MobileSpeedCameras {
                     boolean exactFixed = isExactStationaryCamera(cam);
                     double maxLat = exactFixed ? 16.0 : 20.0;
                     if (latErr <= maxLat
-                            && !isTrapConflictingWithRouteDirection(
+                            && !OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                                 cam.lat, cam.lng, Double.NaN, Double.NaN, effHdg, latErr, exactFixed, cam.street)) {
                         ranked.add(new NavRoadMarker(cam, d, false));
                         addedIds.add(cam.id);
@@ -6487,13 +3306,13 @@ public final class MobileSpeedCameras {
         }
     }
 
-    private static RouteMatch matchUserToRoutes(double lat, double lng, float heading) {
+    static RouteMatch matchUserToRoutes(double lat, double lng, float heading) {
         List<RouteGeometry> routes = candidateRoutes;
         if (routes.isEmpty()) return null;
 
         double cosLat = Math.cos(Math.toRadians(lat));
-        List<TrackFix> track = snapshotRecentDriveTrack(SystemClock.elapsedRealtime());
-        double effHeading = computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, heading, track);
+        List<OsmRoadMatcher.TrackFix> track = OsmRoadMatcher.snapshotRecentDriveTrack(SystemClock.elapsedRealtime());
+        double effHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, currentSpeedMs, heading, track);
         boolean checkHeading = !Double.isNaN(effHeading) && currentSpeedMs >= 2.0f;
 
         RouteGeometry bestRoute = null;
@@ -6550,7 +3369,7 @@ public final class MobileSpeedCameras {
                     int samples = Math.min(3, track.size());
                     double trackSum = 0.0;
                     for (int k = track.size() - samples; k < track.size(); k++) {
-                        TrackFix tf = track.get(k);
+                        OsmRoadMatcher.TrackFix tf = track.get(k);
                         RouteProjection tp = rg.projectAhead(tf.lat, tf.lng,
                                 Math.max(0.0, along - 260.0), along + 80.0);
                         trackSum += (tp != null) ? Math.min(50.0, tp.crossTrackM) : 50.0;
@@ -6678,16 +3497,17 @@ public final class MobileSpeedCameras {
         return new RouteMatch(bestRoute, bestAlong, bestCross);
     }
 
-    private static void evaluateNavigationWarning(Location l, float speedMs, float headingDeg) {
-        if (l == null || !ON || !NAV || !navigating) return;
-        if (Steer.isNonDrivingNavSuppressed()) {
+    static void evaluateNavigationWarning(Location l, float speedMs, float headingDeg) {
+        if (l == null || !ON || !NAV || (!navigating && !debugNavActive)) return;
+        if (!debugNavActive && Steer.isNonDrivingNavSuppressed()) {
             if (activeWarnCam != null) resetActiveNavAlert();
             return;
         }
         long now = SystemClock.elapsedRealtime();
         double lat = l.getLatitude(), lng = l.getLongitude();
-        if (speedMs >= 1.5f || lastRoadTileAttemptElapsed == 0L || (now - lastRoadTileAttemptElapsed) >= 15_000L) {
-            maybeFetchRoadTileAsync(lat, lng);
+        if (!debugNavActive && (speedMs >= 1.5f || OsmRoadMatcher.lastRoadTileAttemptElapsed == 0L
+                || (now - OsmRoadMatcher.lastRoadTileAttemptElapsed) >= 15_000L)) {
+            OsmRoadMatcher.maybeFetchRoadTileAsync(lat, lng);
         }
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
         RouteMatch rm = matchUserToRoutes(lat, lng, headingDeg);
@@ -6700,8 +3520,8 @@ public final class MobileSpeedCameras {
             }
         }
 
-        List<TrackFix> track = snapshotRecentDriveTrack(now);
-        double drivenHeading = computeSmoothedDrivenHeading(lat, lng, speedMs, headingDeg, track);
+        List<OsmRoadMatcher.TrackFix> track = OsmRoadMatcher.snapshotRecentDriveTrack(now);
+        double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, speedMs, headingDeg, track);
         if (rm == null && Double.isNaN(drivenHeading)) return;
 
         double reachM = Math.max(650.0, Math.min(1500.0, speedMs * 32.0));
@@ -6714,7 +3534,9 @@ public final class MobileSpeedCameras {
         // Identify any alternative candidate routes that currently share our trunk before an upcoming fork
         List<RouteGeometry> sharedAltRoutes = collectSharedAltRoutes(rm, lat, lng, drivenHeading);
 
-        List<MobileCamera> snapshot = withLiveExternalSources(cached, lat, lng);
+        List<MobileCamera> snapshot = debugNavActive
+                ? getDebugEvaluationSnapshot(lat, lng)
+                : BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         List<MobileCamera> fallbackCandidates = new ArrayList<>();
         double[] alongOut = new double[1];
         for (int i = 0; i < snapshot.size(); i++) {
@@ -6766,20 +3588,20 @@ public final class MobileSpeedCameras {
         // blind off-route cone alerts while waiting for relock or Google's reroute response.
         boolean allowFallbackAlerts = candidateRoutes.isEmpty() || routeLostStreak > 5;
         if (rm == null && allowFallbackAlerts && !fallbackCandidates.isEmpty() && !Double.isNaN(drivenHeading)) {
-            RoadTile tile = cachedRoadTile;
+            OsmRoadMatcher.RoadTile tile = OsmRoadMatcher.cachedRoadTile;
             boolean usedGraph = false;
             if (tile != null && !tile.ways.isEmpty()
                     && distMeters(lat, lng, tile.centerLat, tile.centerLng) <= 2_400.0) {
-                DriverWayLock lock = lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
+                OsmRoadMatcher.DriverWayLock lock = OsmRoadMatcher.lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
                 if (lock != null) {
                     usedGraph = true;
-                    RoadMatchedCandidate matched = findClosestTrapAlongRoadGraph(
+                    OsmRoadMatcher.RoadMatchedCandidate matched = OsmRoadMatcher.findClosestTrapAlongRoadGraph(
                             tile, lock, Math.min(reachM, 900.0), fallbackCandidates);
                     if (matched != null) {
                         bestCam = matched.cam;
                         bestAlertDistM = matched.roadDistM;
                         bestOnRoute = false;
-                        bestReason = formatMatchedRoadReason(lock.way);
+                        bestReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
                     }
                 }
             }
@@ -6800,7 +3622,7 @@ public final class MobileSpeedCameras {
                     if (lateralM > (exactFixed ? 16.0 : 20.0)) continue;
                     ApproachState st = approaches.get(cam.id);
                     if (directDist > 220.0 && (st == null || st.closingStreak < 1) && speedMs >= 2.5f) continue;
-                    if (isTrapConflictingWithRouteDirection(
+                    if (OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                             cam.lat, cam.lng, Double.NaN, Double.NaN, expectedBrg, lateralM, exactFixed, cam.street)) continue;
 
                     if (directDist < bestAlertDistM) {
@@ -6880,6 +3702,14 @@ public final class MobileSpeedCameras {
         if (soundCooldownOk) {
             Chime.mobileCamera();
             MobileCameraOverlay.triggerRedFlash();
+            if (debugNavActive && AA_ALERTS) {
+                Context app = Shapes.appContext();
+                if (app != null) {
+                    try {
+                        MobileWatcherService.postAaAlert(app, bestCam, bestAlertDistM, bestReason);
+                    } catch (Throwable ignored) {}
+                }
+            }
         }
         MobileCameraOverlay.showOrUpdateNavAlert(bestCam, bestAlertDistM, bestOnRoute, false);
     }
@@ -6924,7 +3754,7 @@ public final class MobileSpeedCameras {
                     routeConflict = true;
                 } else {
                     double[] projPt = rm.route.pointOnSeg(proj.segIdx, proj.projT);
-                    routeConflict = isTrapConflictingWithRouteDirection(
+                    routeConflict = OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                             cam.lat, cam.lng, projPt[0], projPt[1],
                             rm.route.localBearing(proj.segIdx, proj.projT),
                             proj.crossTrackM, exactFixed, cam.street);
@@ -6970,7 +3800,8 @@ public final class MobileSpeedCameras {
             if (!Float.isNaN(headingDeg)) {
                 double brg = bearingDeg(lat, lng, cam.lat, cam.lng);
                 double diff = angleDiff(brg, headingDeg);
-                if (isGoogleReportingOffRoute() && diff > 45.0 && directDist > 40.0) {
+                if ((isGoogleReportingOffRoute() || (activeWarnOnRouteLock && !candidateRoutes.isEmpty() && routeLostStreak >= 2))
+                        && diff > 45.0 && directDist > 40.0) {
                     resetActiveNavAlert();
                     return;
                 }
@@ -7049,7 +3880,7 @@ public final class MobileSpeedCameras {
         MobileCameraOverlay.showOrUpdateNavAlert(cam, displayDist, onRoute, false);
     }
 
-    private static void resetActiveNavAlert() {
+    static void resetActiveNavAlert() {
         activeWarnCam = null;
         activeWarnMinDistM = Double.MAX_VALUE;
         activeWarnLastDistM = 0.0;
@@ -7071,9 +3902,6 @@ public final class MobileSpeedCameras {
     }
 
     static double getSmoothedNavAlertDistM() {
-        if (debugNavActive) {
-            return Math.max(0.0, debugRemainingM);
-        }
         MobileCamera cam = activeWarnCam;
         if (cam == null || activeWarnPassedAtElapsed > 0L) {
             return 0.0;
@@ -7099,16 +3927,10 @@ public final class MobileSpeedCameras {
     }
 
     static double getActiveWarnRailScaleM() {
-        if (debugNavActive) {
-            return debugInitialDistM > 980.0 ? 1500.0 : 1000.0;
-        }
         return activeWarnRailScaleM;
     }
 
     static float getCurrentNavSpeedMs() {
-        if (debugNavActive) {
-            return debugSpeedKmh / 3.6f;
-        }
         return currentSpeedMs;
     }
 
@@ -7134,7 +3956,9 @@ public final class MobileSpeedCameras {
         if (debugNavActive) {
             return debugNavUpcomingMarkers(maxCount);
         }
-        if (!ON || !NAV || !navigating || maxCount <= 0) return Collections.emptyList();
+        if (!ON || !NAV || !navigating || maxCount <= 0 || Steer.isNonDrivingNavSuppressed()) {
+            return Collections.emptyList();
+        }
 
         List<NavRoadMarker> routeMarkers = collectNavMarkers(maxCount, true);
         double refLat, refLng;
@@ -7144,12 +3968,12 @@ public final class MobileSpeedCameras {
         } else if (lastLocation != null) {
             refLat = lastLocation.getLatitude();
             refLng = lastLocation.getLongitude();
-        } else if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-            refLat = lastLiveCamLat;
-            refLng = lastLiveCamLng;
-        } else if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng)) {
-            refLat = fetchedLat;
-            refLng = fetchedLng;
+        } else if (!Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+            refLat = MapsCameraBridge.lastLiveCamLat;
+            refLng = MapsCameraBridge.lastLiveCamLng;
+        } else if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)) {
+            refLat = BlitzerApiClient.fetchedLat;
+            refLng = BlitzerApiClient.fetchedLng;
         } else {
             return routeMarkers;
         }
@@ -7162,7 +3986,7 @@ public final class MobileSpeedCameras {
             maxRadiusM = Math.max(2_600.0, Math.min(45_000.0, diagM * 1.15));
         }
 
-        List<MobileCamera> snap = withLiveExternalSources(cached, refLat, refLng);
+        List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
         if (snap.isEmpty()) return routeMarkers;
 
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
@@ -7229,9 +4053,9 @@ public final class MobileSpeedCameras {
         } else if (lastLocation != null) {
             refLat = lastLocation.getLatitude();
             refLng = lastLocation.getLongitude();
-        } else if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng)) {
-            refLat = fetchedLat;
-            refLng = fetchedLng;
+        } else if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)) {
+            refLat = BlitzerApiClient.fetchedLat;
+            refLng = BlitzerApiClient.fetchedLng;
         } else {
             return Collections.emptyList();
         }
@@ -7254,7 +4078,7 @@ public final class MobileSpeedCameras {
         }
 
         List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
-        List<MobileCamera> snap = withLiveExternalSources(cached, refLat, refLng);
+        List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
         List<NavRoadMarker> ranked = new ArrayList<>(Math.min(maxCount + 8, snap.size() + 1));
         String wakeId = wakeCam != null ? wakeCam.id : "";
@@ -7266,15 +4090,12 @@ public final class MobileSpeedCameras {
             addedWake = true;
         }
 
-        double degLatMax = maxRadiusM / 111_000.0;
-        double degLngMax = degLatMax / Math.max(0.20, Math.cos(Math.toRadians(refLat)));
+        // Keep every loaded pin eligible across zoom changes so markers never pop in or out while zooming.
         for (int i = 0; i < snap.size(); i++) {
             MobileCamera cam = snap.get(i);
             if (addedWake && wakeId.equals(cam.id)) continue;
             if (!passesTypeAndConfirmFilter(cam, minConfs, FILTER_REDLIGHT, POLICE)) continue;
-            if (Math.abs(cam.lat - refLat) > degLatMax || Math.abs(cam.lng - refLng) > degLngMax) continue;
             double dVp = distMeters(refLat, refLng, cam.lat, cam.lng);
-            if (dVp > maxRadiusM) continue;
             boolean onCandRoute = !previewRoutes.isEmpty()
                     && isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
             ranked.add(new NavRoadMarker(cam, dVp, false, onCandRoute));
@@ -7296,18 +4117,18 @@ public final class MobileSpeedCameras {
         if (l != null) {
             lat = l.getLatitude();
             lng = l.getLongitude();
-        } else if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
-            lat = lastLiveCamLat;
-            lng = lastLiveCamLng;
-        } else if (!Double.isNaN(fetchedLat) && !Double.isNaN(fetchedLng)) {
-            lat = fetchedLat;
-            lng = fetchedLng;
+        } else if (!Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
+            lat = MapsCameraBridge.lastLiveCamLat;
+            lng = MapsCameraBridge.lastLiveCamLng;
+        } else if (!Double.isNaN(BlitzerApiClient.fetchedLat) && !Double.isNaN(BlitzerApiClient.fetchedLng)) {
+            lat = BlitzerApiClient.fetchedLat;
+            lng = BlitzerApiClient.fetchedLng;
         } else {
             return Collections.emptyList();
         }
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
         RouteMatch rm = matchUserToRoutes(lat, lng, currentHeading);
-        List<MobileCamera> snapshot = withLiveExternalSources(cached, lat, lng);
+        List<MobileCamera> snapshot = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         double lookaheadM = extendedAhead ? 8_000.0 : 3_200.0;
         List<NavRoadMarker> out = selectRelevantNavMarkers(snapshot, lat, lng, currentHeading,
                 minConfs, FILTER_REDLIGHT, POLICE, rm, lookaheadM, maxCount);
@@ -7359,19 +4180,114 @@ public final class MobileSpeedCameras {
         return debugNavPaused;
     }
 
+    static boolean isDebugFreeSteer() {
+        return debugFreeSteer;
+    }
+
+    static boolean isDebugUsingLiveTraps() {
+        return debugUsingLiveTraps;
+    }
+
+    static double debugUserLat() {
+        return debugUserLat;
+    }
+
+    static double debugUserLng() {
+        return debugUserLng;
+    }
+
+    static float debugHeadingDeg() {
+        return debugHeadingDeg;
+    }
+
+    static float debugSpeedKmh() {
+        return debugSpeedKmh;
+    }
+
+    static RouteGeometry debugRouteGeometry() {
+        return debugRoute;
+    }
+
+    static int minConfirmThreshold() {
+        return CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
+    }
+
+    static List<MobileCamera> getDebugEvaluationSnapshot(double refLat, double refLng) {
+        if (!debugNavActive) {
+            return BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
+        }
+        List<MobileCamera> demo = debugDemoCams;
+        if (!debugUsingLiveTraps && !demo.isEmpty()) {
+            return demo;
+        }
+        List<MobileCamera> live = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
+        if (demo.isEmpty()) return live;
+        List<MobileCamera> merged = new ArrayList<>(live.size() + demo.size());
+        merged.addAll(demo);
+        merged.addAll(live);
+        return merged;
+    }
+
+    private static void saveRealStateForDebug() {
+        if (debugStateSaved) return;
+        debugStateSaved = true;
+        savedRealCandidateRoutes = candidateRoutes;
+        savedRealRoutesFromSession = candidateRoutesFromSession;
+        savedRealLockedRouteIdx = lockedRouteIdx;
+        savedRealLockedRouteAlongM = lockedRouteAlongM;
+        savedRealRouteLostStreak = routeLostStreak;
+        savedRealLastLocation = lastLocation;
+        savedRealCurrentHeading = currentHeading;
+        savedRealCurrentSpeedMs = currentSpeedMs;
+        savedRealApproaches = new HashMap<>(approaches);
+        savedRealAudioAlerted = new HashMap<>(audioAlerted);
+    }
+
+    private static void restoreRealStateAfterDebug() {
+        if (!debugStateSaved) return;
+        debugStateSaved = false;
+        candidateRoutes = savedRealCandidateRoutes;
+        candidateRoutesFromSession = savedRealRoutesFromSession;
+        lockedRouteIdx = savedRealLockedRouteIdx;
+        lockedRouteAlongM = savedRealLockedRouteAlongM;
+        routeLostStreak = savedRealRouteLostStreak;
+        lastLocation = savedRealLastLocation;
+        currentHeading = savedRealCurrentHeading;
+        currentSpeedMs = savedRealCurrentSpeedMs;
+        approaches.clear();
+        if (savedRealApproaches != null) {
+            approaches.putAll(savedRealApproaches);
+            savedRealApproaches = null;
+        }
+        audioAlerted.clear();
+        if (savedRealAudioAlerted != null) {
+            audioAlerted.putAll(savedRealAudioAlerted);
+            savedRealAudioAlerted = null;
+        }
+    }
+
     static void startDebugNav(ViewGroup decor) {
         if (navigating) return;
         MapViewport vp = readMapViewport(decor);
         double anchorLat = vp != null ? vp.lat : (lastLocation != null ? lastLocation.getLatitude() : 52.52000);
         double anchorLng = vp != null ? vp.lng : (lastLocation != null ? lastLocation.getLongitude() : 13.40500);
+        float initHeading = vp != null ? vp.bearing : 0f;
+        startDebugNavAt(anchorLat, anchorLng, initHeading);
+    }
+
+    static void startDebugNavAt(double anchorLat, double anchorLng, float initHeading) {
+        if (navigating) return;
+        saveRealStateForDebug();
         debugStartLat = anchorLat;
         debugStartLng = anchorLng;
-        debugHeadingDeg = vp != null ? vp.bearing : 28f;
+        debugHeadingDeg = ((initHeading % 360f) + 360f) % 360f;
         debugSpeedKmh = 72f;
         debugNavPaused = false;
+        debugFreeSteer = false;
+        debugNextJumpIdx = 0;
         debugNavStartedElapsed = SystemClock.elapsedRealtime();
         debugNavActive = true;
-        rebuildDebugNavScenario(false);
+        rebuildDebugNavScenario();
         invalidateAndRefreshMapPins();
         MobileCameraOverlay.onSettingsOrStateChanged();
     }
@@ -7381,11 +4297,15 @@ public final class MobileSpeedCameras {
         pendingStartDebugNav = false;
         debugNavActive = false;
         debugNavPaused = false;
+        debugFreeSteer = false;
         debugNavStartedElapsed = 0L;
-        debugPassedShown = false;
+        debugRoute = null;
+        debugDemoCams = Collections.emptyList();
+        debugRouteTraps = Collections.emptyList();
         debugPrimaryCam = null;
         debugSecondaryCam = null;
-        activeNavAlertCamId = "";
+        resetActiveNavAlert();
+        restoreRealStateAfterDebug();
         invalidateAndRefreshMapPins();
         MobileCameraOverlay.onExitedDebugNavigation();
     }
@@ -7393,15 +4313,23 @@ public final class MobileSpeedCameras {
     static void restartDebugNav() {
         if (!debugNavActive) return;
         debugNavPaused = false;
-        debugPassedShown = false;
-        debugRemainingM = debugInitialDistM;
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        stepDebugNavPosition();
-        if (debugPrimaryCam != null) {
-            Chime.mobileCamera(true);
-            MobileCameraOverlay.triggerRedFlash();
-            MobileCameraOverlay.showOrUpdateNavAlert(debugPrimaryCam, debugRemainingM, true, false);
+        debugFreeSteer = false;
+        debugAlongM = 0.0;
+        debugNextJumpIdx = 0;
+        approaches.clear();
+        audioAlerted.clear();
+        resetActiveNavAlert();
+        if (debugRoute != null) {
+            candidateRoutes = Collections.singletonList(debugRoute);
+            candidateRoutesFromSession = true;
         }
+        lockedRouteIdx = debugRoute != null ? 0 : -1;
+        lockedRouteAlongM = 0.0;
+        routeLostStreak = 0;
+        debugLastStepMs = SystemClock.elapsedRealtime();
+        debugLastEvalMs = 0L;
+        syncDebugCarFromRoute();
+        evaluateDebugStepNow();
         invalidateAndRefreshMapPins();
     }
 
@@ -7412,94 +4340,244 @@ public final class MobileSpeedCameras {
         MobileCameraOverlay.onSettingsOrStateChanged();
     }
 
+    static void toggleDebugFreeSteer() {
+        if (!debugNavActive) return;
+        debugFreeSteer = !debugFreeSteer;
+        debugLastStepMs = SystemClock.elapsedRealtime();
+        debugLastEvalMs = 0L;
+        if (debugFreeSteer) {
+            candidateRoutes = Collections.emptyList();
+            lockedRouteIdx = -1;
+            lockedRouteAlongM = 0.0;
+            routeLostStreak = 0;
+        } else if (debugRoute != null) {
+            candidateRoutes = Collections.singletonList(debugRoute);
+            candidateRoutesFromSession = true;
+            RouteMatch rm = matchUserToRoutes(debugUserLat, debugUserLng, debugHeadingDeg);
+            if (rm != null) {
+                debugAlongM = rm.alongM;
+            } else {
+                syncDebugCarFromRoute();
+            }
+        }
+        evaluateDebugStepNow();
+        invalidateAndRefreshMapPins();
+    }
+
+    static void steerDebugNav(float deltaDeg) {
+        if (!debugNavActive) return;
+        if (!debugFreeSteer) {
+            debugFreeSteer = true;
+            candidateRoutes = Collections.emptyList();
+            lockedRouteIdx = -1;
+            lockedRouteAlongM = 0.0;
+            routeLostStreak = 0;
+        }
+        debugHeadingDeg = ((debugHeadingDeg + deltaDeg) % 360f + 360f) % 360f;
+        debugLastEvalMs = 0L;
+        evaluateDebugStepNow();
+    }
+
     static void adjustDebugNavSpeed(float deltaKmh) {
         debugSpeedKmh = Math.max(30f, Math.min(180f, debugSpeedKmh + deltaKmh));
     }
 
     static void cycleDebugNavScenario() {
         if (!debugNavActive) return;
-        debugNavScenarioIdx = (debugNavScenarioIdx + 1) & 3;
-        rebuildDebugNavScenario(true);
+        debugNavScenarioIdx = (debugNavScenarioIdx + 1) & 1;
+        debugFreeSteer = false;
+        rebuildDebugNavScenario();
         invalidateAndRefreshMapPins();
     }
 
-    private static void rebuildDebugNavScenario(boolean keepUserOrigin) {
+    static void jumpToNextDebugTrap() {
+        if (!debugNavActive || debugRoute == null || debugRouteTraps.isEmpty()) return;
+        int idx = debugNextJumpIdx % debugRouteTraps.size();
+        debugNextJumpIdx = (idx + 1) % debugRouteTraps.size();
+        MobileCamera target = debugRouteTraps.get(idx);
+        RouteProjection proj = debugRoute.projectAhead(target.lat, target.lng, 0.0, debugRoute.totalLengthM);
+        if (proj != null) {
+            double jumpAlong = proj.alongM - 560.0;
+            if (jumpAlong < 0.0) jumpAlong += debugRoute.totalLengthM;
+            debugAlongM = jumpAlong % debugRoute.totalLengthM;
+        }
+        debugFreeSteer = false;
+        debugNavPaused = false;
+        candidateRoutes = Collections.singletonList(debugRoute);
+        candidateRoutesFromSession = true;
+        lockedRouteIdx = 0;
+        lockedRouteAlongM = debugAlongM;
+        routeLostStreak = 0;
+        approaches.clear();
+        audioAlerted.remove(target.id);
+        resetActiveNavAlert();
+        debugLastStepMs = SystemClock.elapsedRealtime();
+        debugLastEvalMs = 0L;
+        syncDebugCarFromRoute();
+        evaluateDebugStepNow();
+        invalidateAndRefreshMapPins();
+    }
+
+    private static void rebuildDebugNavScenario() {
         long nowWall = System.currentTimeMillis();
         double originLat = !Double.isNaN(debugStartLat) ? debugStartLat : 52.52000;
         double originLng = !Double.isNaN(debugStartLng) ? debugStartLng : 13.40500;
-        if (!keepUserOrigin) {
-            debugStartLat = originLat;
-            debugStartLng = originLng;
-        }
+        debugStartLat = originLat;
+        debugStartLng = originLng;
 
-        MobileCamera realNearest = null;
-        if (debugNavScenarioIdx == 0 && !cached.isEmpty()) {
-            double bestD = 3_500.0;
-            for (int i = 0; i < cached.size(); i++) {
-                MobileCamera c = cached.get(i);
+        approaches.clear();
+        audioAlerted.clear();
+        resetActiveNavAlert();
+
+        List<MobileCamera> livePicked = new ArrayList<>(3);
+        if (debugNavScenarioIdx == 0) {
+            List<MobileCamera> allLive = BlitzerApiClient.withLiveExternalSources(
+                    BlitzerApiClient.cached, originLat, originLng);
+            for (int i = 0; i < allLive.size(); i++) {
+                MobileCamera c = allLive.get(i);
                 double d = distMeters(originLat, originLng, c.lat, c.lng);
-                if (d >= 180.0 && d <= bestD) {
-                    bestD = d;
-                    realNearest = c;
+                if (d < 80.0 || d > 8_000.0) continue;
+                livePicked.add(c);
+            }
+            if (livePicked.size() > 1) {
+                for (int i = 0; i < livePicked.size() - 1; i++) {
+                    for (int j = i + 1; j < livePicked.size(); j++) {
+                        double di = distMeters(originLat, originLng, livePicked.get(i).lat, livePicked.get(i).lng);
+                        double dj = distMeters(originLat, originLng, livePicked.get(j).lat, livePicked.get(j).lng);
+                        if (dj < di) {
+                            MobileCamera tmp = livePicked.get(i);
+                            livePicked.set(i, livePicked.get(j));
+                            livePicked.set(j, tmp);
+                        }
+                    }
                 }
             }
-        }
-
-        if (realNearest != null) {
-            double d = distMeters(originLat, originLng, realNearest.lat, realNearest.lng);
-            debugHeadingDeg = (float) bearingDeg(originLat, originLng, realNearest.lat, realNearest.lng);
-            debugInitialDistM = Math.min(820.0, Math.max(420.0, d));
-            double[] startPt = offsetGeo(realNearest.lat, realNearest.lng, (debugHeadingDeg + 180.0) % 360.0, debugInitialDistM);
-            debugStartLat = startPt[0];
-            debugStartLng = startPt[1];
-            debugPrimaryCam = realNearest;
-        } else {
-            debugInitialDistM = 740.0;
-            int kind;
-            String vmax;
-            int kmh;
-            int confs;
-            String street;
-            if (debugNavScenarioIdx == 2) {
-                kind = KIND_TRAILER;
-                vmax = "70 km/h";
-                kmh = 70;
-                confs = 9;
-                street = "Test Ring Road (Trailer)";
-            } else if (debugNavScenarioIdx == 3) {
-                kind = KIND_FIXED_SPEED;
-                vmax = "100 km/h";
-                kmh = 100;
-                confs = 12;
-                street = "Test Autobahn A100";
-            } else {
-                kind = KIND_MOBILE_SPEED;
-                vmax = "50 km/h";
-                kmh = 50;
-                confs = 4;
-                street = "Test Main St (Mobile)";
+            if (livePicked.size() > 3) {
+                livePicked = new ArrayList<>(livePicked.subList(0, 3));
             }
-            double[] pPos = offsetGeo(debugStartLat, debugStartLng, debugHeadingDeg, debugInitialDistM);
-            debugPrimaryCam = new MobileCamera(
-                    "debug:primary:" + debugNavScenarioIdx,
-                    pPos[0], pPos[1], kind, vmax, kmh, street, confs,
-                    nowWall - 7 * 60_000L, nowWall - 2 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
         }
 
-        double[] secPos = offsetGeo(debugStartLat, debugStartLng, debugHeadingDeg, debugInitialDistM + 480.0);
-        debugSecondaryCam = new MobileCamera(
-                "debug:secondary",
-                secPos[0], secPos[1], KIND_TRAILER, "70 km/h", 70, "Next trap ahead", 6,
-                nowWall - 15 * 60_000L, nowWall - 5 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+        if (!livePicked.isEmpty()) {
+            debugUsingLiveTraps = true;
+            debugDemoCams = Collections.emptyList();
+            debugRouteTraps = livePicked;
 
-        debugRemainingM = debugInitialDistM;
-        debugPassedShown = false;
+            // Build a smooth route starting 620 m before the first live trap and extending 220 m past the last
+            MobileCamera first = livePicked.get(0);
+            double approachBrg = bearingDeg(originLat, originLng, first.lat, first.lng);
+            double[] leadStart = offsetGeo(first.lat, first.lng, (approachBrg + 180.0) % 360.0, 620.0);
+            MobileCamera last = livePicked.get(livePicked.size() - 1);
+            double exitBrg = livePicked.size() >= 2
+                    ? bearingDeg(livePicked.get(livePicked.size() - 2).lat, livePicked.get(livePicked.size() - 2).lng, last.lat, last.lng)
+                    : approachBrg;
+            double[] exitPt = offsetGeo(last.lat, last.lng, exitBrg, 240.0);
+
+            int wpCount = 2 + livePicked.size();
+            double[] pts = new double[wpCount * 2];
+            pts[0] = leadStart[0];
+            pts[1] = leadStart[1];
+            for (int i = 0; i < livePicked.size(); i++) {
+                pts[(i + 1) * 2] = livePicked.get(i).lat;
+                pts[(i + 1) * 2 + 1] = livePicked.get(i).lng;
+            }
+            pts[(wpCount - 1) * 2] = exitPt[0];
+            pts[(wpCount - 1) * 2 + 1] = exitPt[1];
+            debugRoute = RouteGeometry.fromPolyline(pts);
+            debugPrimaryCam = livePicked.get(0);
+            debugSecondaryCam = livePicked.size() > 1 ? livePicked.get(1) : null;
+        } else {
+            // Mixed demo rectangular circuit with 90° turns + 4 trap types + 1 off-route decoy (48 m aside)
+            debugUsingLiveTraps = false;
+            double brg0 = debugHeadingDeg;
+            double[] c0 = offsetGeo(originLat, originLng, brg0, 0.0);
+            double[] c1 = offsetGeo(c0[0], c0[1], brg0, 860.0);
+            double[] c2 = offsetGeo(c1[0], c1[1], (brg0 + 90.0) % 360.0, 740.0);
+            double[] c3 = offsetGeo(c2[0], c2[1], (brg0 + 180.0) % 360.0, 860.0);
+            double[] pts = new double[]{
+                    c0[0], c0[1],
+                    c1[0], c1[1],
+                    c2[0], c2[1],
+                    c3[0], c3[1],
+                    c0[0], c0[1]
+            };
+            debugRoute = RouteGeometry.fromPolyline(pts);
+
+            double[] pMobile = offsetGeo(c0[0], c0[1], brg0, 560.0);
+            double[] pDecoyBase = offsetGeo(c0[0], c0[1], brg0, 340.0);
+            double[] pDecoy = offsetGeo(pDecoyBase[0], pDecoyBase[1], (brg0 + 90.0) % 360.0, 48.0);
+            double[] pTrailer = offsetGeo(c1[0], c1[1], (brg0 + 90.0) % 360.0, 430.0);
+            double[] pFixed = offsetGeo(c2[0], c2[1], (brg0 + 180.0) % 360.0, 460.0);
+            double[] pRedlight = offsetGeo(c3[0], c3[1], (brg0 + 270.0) % 360.0, 410.0);
+
+            MobileCamera mCam = new MobileCamera("debug:mobile", pMobile[0], pMobile[1],
+                    KIND_MOBILE_SPEED, "50 km/h", 50, "Test Hauptstra\u00DFe", 4,
+                    nowWall - 6 * 60_000L, nowWall - 2 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+            MobileCamera dCam = new MobileCamera("debug:decoy", pDecoy[0], pDecoy[1],
+                    KIND_MOBILE_SPEED, "30 km/h", 30, I18n.tr("Off-route side street", "Nebenstra\u00DFe (abseits)"), 3,
+                    nowWall - 9 * 60_000L, nowWall - 3 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+            MobileCamera tCam = new MobileCamera("debug:trailer", pTrailer[0], pTrailer[1],
+                    KIND_TRAILER, "70 km/h", 70, "Test Ringstra\u00DFe", 9,
+                    nowWall - 18 * 60_000L, nowWall - 4 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+            MobileCamera fCam = new MobileCamera("debug:fixed", pFixed[0], pFixed[1],
+                    KIND_FIXED_SPEED, "100 km/h", 100, "Test A100", 12,
+                    nowWall - 60 * 60_000L, nowWall - 10 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+            MobileCamera rCam = new MobileCamera("debug:redlight", pRedlight[0], pRedlight[1],
+                    KIND_MOBILE_REDLIGHT, "50 km/h", 50, "Test Kreuzung", 5,
+                    nowWall - 12 * 60_000L, nowWall - 3 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
+
+            List<MobileCamera> onRouteList = new ArrayList<>(4);
+            onRouteList.add(mCam);
+            onRouteList.add(tCam);
+            onRouteList.add(fCam);
+            onRouteList.add(rCam);
+            debugRouteTraps = onRouteList;
+
+            List<MobileCamera> allDemo = new ArrayList<>(5);
+            allDemo.add(mCam);
+            allDemo.add(dCam);
+            allDemo.add(tCam);
+            allDemo.add(fCam);
+            allDemo.add(rCam);
+            debugDemoCams = allDemo;
+            debugPrimaryCam = mCam;
+            debugSecondaryCam = tCam;
+        }
+
+        debugAlongM = 0.0;
+        debugNextJumpIdx = 1 % Math.max(1, debugRouteTraps.size());
+        debugInitialDistM = 1000.0;
+        if (debugRoute != null) {
+            candidateRoutes = Collections.singletonList(debugRoute);
+            candidateRoutesFromSession = true;
+        } else {
+            candidateRoutes = Collections.emptyList();
+        }
+        lockedRouteIdx = debugRoute != null ? 0 : -1;
+        lockedRouteAlongM = 0.0;
+        routeLostStreak = 0;
         debugLastStepMs = SystemClock.elapsedRealtime();
-        stepDebugNavPosition();
+        debugLastEvalMs = 0L;
+        syncDebugCarFromRoute();
+        evaluateDebugStepNow();
+    }
 
-        Chime.mobileCamera(true);
-        MobileCameraOverlay.triggerRedFlash();
-        MobileCameraOverlay.showOrUpdateNavAlert(debugPrimaryCam, debugRemainingM, true, false);
+    private static void syncDebugCarFromRoute() {
+        RouteGeometry rg = debugRoute;
+        if (rg == null || rg.totalLengthM <= 1.0) {
+            debugUserLat = debugStartLat;
+            debugUserLng = debugStartLng;
+            return;
+        }
+        double clamped = Math.max(0.0, Math.min(rg.totalLengthM - 1.0, debugAlongM));
+        double[] pos = rg.pointAtAlong(clamped);
+        if (pos != null) {
+            debugUserLat = pos[0];
+            debugUserLng = pos[1];
+        }
+        double[] ahead = rg.pointAtAlong(Math.min(rg.totalLengthM, clamped + 18.0));
+        if (pos != null && ahead != null && distMeters(pos[0], pos[1], ahead[0], ahead[1]) >= 2.0) {
+            debugHeadingDeg = (float) bearingDeg(pos[0], pos[1], ahead[0], ahead[1]);
+        }
     }
 
     static void stepDebugNavSimulation() {
@@ -7509,90 +4587,116 @@ public final class MobileSpeedCameras {
         long dtMs = Math.max(0L, Math.min(200L, now - debugLastStepMs));
         debugLastStepMs = now;
 
-        if (!debugNavPaused) {
+        if (!debugNavPaused && dtMs > 0L) {
             double speedMs = debugSpeedKmh / 3.6;
-            debugRemainingM -= speedMs * (dtMs / 1000.0);
-            boolean exactFixed = isExactStationaryCamera(debugPrimaryCam);
-            double loopThreshold = exactFixed ? -65.0 : -110.0;
-            if (debugRemainingM <= loopThreshold) {
-                // Auto-loop approach smoothly for continuous visual inspection
-                debugRemainingM = debugInitialDistM;
-                debugPassedShown = false;
-                Chime.mobileCamera(true);
-                MobileCameraOverlay.triggerRedFlash();
-                MobileCameraOverlay.showOrUpdateNavAlert(debugPrimaryCam, debugRemainingM, true, false);
-            } else if (debugRemainingM <= 0.0) {
-                if (exactFixed) {
-                    if (!debugPassedShown) {
-                        debugPassedShown = true;
-                        MobileCameraOverlay.showOrUpdateNavAlert(debugPrimaryCam, 0.0, true, true);
-                    }
-                } else {
-                    MobileCameraOverlay.showOrUpdateNavAlert(
-                            debugPrimaryCam, Math.max(10.0, Math.abs(debugRemainingM)), true, false);
-                }
+            double stepM = speedMs * (dtMs / 1000.0);
+            if (debugFreeSteer || debugRoute == null) {
+                double[] next = offsetGeo(debugUserLat, debugUserLng, debugHeadingDeg, stepM);
+                debugUserLat = next[0];
+                debugUserLng = next[1];
             } else {
-                MobileCameraOverlay.showOrUpdateNavAlert(debugPrimaryCam, debugRemainingM, true, false);
+                debugAlongM += stepM;
+                if (debugAlongM >= debugRoute.totalLengthM - 1.0) {
+                    debugAlongM = 0.0;
+                    approaches.clear();
+                    audioAlerted.clear();
+                    lockedRouteAlongM = 0.0;
+                    resetActiveNavAlert();
+                }
+                syncDebugCarFromRoute();
             }
         }
-        stepDebugNavPosition();
+
+        if (debugLastEvalMs == 0L || (now - debugLastEvalMs) >= 180L) {
+            debugLastEvalMs = now;
+            evaluateDebugStepNow();
+        }
     }
 
-    private static void stepDebugNavPosition() {
-        MobileCamera cam = debugPrimaryCam;
-        if (cam == null) return;
-        double traveledM = debugInitialDistM - debugRemainingM;
-        double[] pos = offsetGeo(debugStartLat, debugStartLng, debugHeadingDeg, traveledM);
-        debugUserLat = pos[0];
-        debugUserLng = pos[1];
+    private static void evaluateDebugStepNow() {
+        if (!debugNavActive || Double.isNaN(debugUserLat) || Double.isNaN(debugUserLng)) return;
+        float speedMs = debugNavPaused ? 0f : (debugSpeedKmh / 3.6f);
+        Location simLoc = new Location("debug-drive");
+        simLoc.setLatitude(debugUserLat);
+        simLoc.setLongitude(debugUserLng);
+        simLoc.setSpeed(speedMs);
+        simLoc.setBearing(debugHeadingDeg);
+        simLoc.setAccuracy(4.0f);
+        simLoc.setTime(System.currentTimeMillis());
+        simLoc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+
+        lastLocation = simLoc;
+        currentHeading = debugHeadingDeg;
+        currentSpeedMs = speedMs;
+        evaluateNavigationWarning(simLoc, debugSpeedKmh / 3.6f, debugHeadingDeg);
     }
 
-    private static MapViewport readDebugNavViewport(int w, int h, float density) {
+    static MapViewport readDebugNavViewport(int w, int h, float density) {
         double uLat = Double.isNaN(debugUserLat) ? debugStartLat : debugUserLat;
         double uLng = Double.isNaN(debugUserLng) ? debugStartLng : debugUserLng;
-        // Look slightly ahead of vehicle along heading (matching Google Maps tilted 3D nav camera)
         double[] camTarget = offsetGeo(uLat, uLng, debugHeadingDeg, 75.0);
-        return new MapViewport(camTarget[0], camTarget[1], 17.0f, debugHeadingDeg, 54.0f, w, h, density, true, "debugSim");
+        return new MapViewport(camTarget[0], camTarget[1], 16.4f, debugHeadingDeg, 52.0f, w, h, density, true, "debugSim");
     }
 
     private static List<NavRoadMarker> debugNavUpcomingMarkers(int maxCount) {
-        if (!debugNavActive || debugPrimaryCam == null || maxCount <= 0) return Collections.emptyList();
-        boolean exactFixed = isExactStationaryCamera(debugPrimaryCam);
-        List<NavRoadMarker> out = new ArrayList<>(2);
-        if (debugRemainingM > (exactFixed ? -12.0 : -95.0)) {
-            out.add(new NavRoadMarker(debugPrimaryCam, Math.max(0.0, debugRemainingM), true));
+        if (!debugNavActive || maxCount <= 0) return Collections.emptyList();
+        double uLat = Double.isNaN(debugUserLat) ? debugStartLat : debugUserLat;
+        double uLng = Double.isNaN(debugUserLng) ? debugStartLng : debugUserLng;
+        List<MobileCamera> snap = getDebugEvaluationSnapshot(uLat, uLng);
+        if (snap.isEmpty()) return Collections.emptyList();
+        List<NavRoadMarker> out = new ArrayList<>(Math.min(maxCount, snap.size()));
+        MobileCamera active = activeWarnCam;
+        if (active != null && activeWarnPassedAtElapsed == 0L) {
+            out.add(new NavRoadMarker(active, Math.max(0.0, activeWarnLastDistM), true));
         }
-        if (debugSecondaryCam != null && out.size() < maxCount) {
-            out.add(new NavRoadMarker(debugSecondaryCam, Math.max(40.0, debugRemainingM + 480.0), false));
+        for (int i = 0; i < snap.size() && out.size() < maxCount; i++) {
+            MobileCamera c = snap.get(i);
+            if (active != null && active.id.equals(c.id)) continue;
+            double d = distMeters(uLat, uLng, c.lat, c.lng);
+            if (d > 2_200.0) continue;
+            boolean onRoute = !debugFreeSteer && !"debug:decoy".equals(c.id);
+            out.add(new NavRoadMarker(c, d, onRoute));
         }
         return out;
     }
 
     static String debugNavStatusLine() {
         if (!debugNavActive) return "";
-        boolean exactFixed = isExactStationaryCamera(debugPrimaryCam);
-        String mode = debugPrimaryCam != null && !debugPrimaryCam.id.startsWith("debug:") ? "Live trap" : shortKindTag(debugPrimaryCam);
-        String distStr;
-        if (exactFixed && debugRemainingM <= 0.0) {
-            distStr = "Passed";
+        String src = debugUsingLiveTraps
+                ? I18n.tr("Live", "Echt")
+                : I18n.tr("Demo", "Demo");
+        String steer = debugFreeSteer
+                ? I18n.tr("FREE", "FREI")
+                : I18n.tr("AUTO", "AUTO");
+        MobileCamera active = activeWarnCam;
+        String alertPart;
+        if (active != null) {
+            if (activeWarnPassedAtElapsed > 0L) {
+                alertPart = I18n.tr("Passed", "Vorbei");
+            } else {
+                long m = Math.max(0L, Math.round(activeWarnLastDistM));
+                alertPart = shortKindTag(active) + " " + m + " m";
+            }
         } else {
-            long meters = Math.max(10L, Math.round(Math.abs(debugRemainingM)));
-            distStr = (exactFixed ? "" : "~") + meters + " m";
+            alertPart = I18n.tr("Scanning", "Aktiv");
         }
-        return String.format(Locale.ROOT, "Preview · %s · %s · %d km/h",
-                mode, distStr, Math.round(debugSpeedKmh));
+        return String.format(Locale.ROOT, "%s · %s · %s · %d km/h",
+                src, steer, alertPart, Math.round(debugSpeedKmh));
     }
 
     private static String shortKindTag(MobileCamera c) {
-        if (c == null) return "Simulated";
+        if (c == null) return I18n.tr("Trap", "Blitzer");
         switch (c.kind) {
-            case KIND_TRAILER: return "Trailer";
-            case KIND_FIXED_SPEED: return "Fixed cam";
-            default: return "Mobile trap";
+            case KIND_TRAILER: return I18n.tr("Trailer", "Anh\u00E4nger");
+            case KIND_FIXED_SPEED: return I18n.tr("Fixed", "Fest");
+            case KIND_MOBILE_REDLIGHT: return I18n.tr("Red-light", "Ampel");
+            case KIND_MOBILE_DISTANCE: return I18n.tr("Distance", "Abstand");
+            case KIND_POLICE: return I18n.tr("Police", "Polizei");
+            default: return I18n.tr("Mobile", "Mobil");
         }
     }
 
-    private static double[] offsetGeo(double latDeg, double lngDeg, double bearingDeg, double distM) {
+    static double[] offsetGeo(double latDeg, double lngDeg, double bearingDeg, double distM) {
         double rad = Math.toRadians(bearingDeg);
         double dLat = (distM * Math.cos(rad)) / 111_132.0;
         double cosLat = Math.max(0.15, Math.cos(Math.toRadians(latDeg)));
@@ -7600,23 +4704,11 @@ public final class MobileSpeedCameras {
         return new double[]{latDeg + dLat, lngDeg + dLng};
     }
 
-    static void recordProjectionDiag(String tier, String vpSrc, float pivX, float pivY) {
-        diagActiveTier = tier != null ? tier : "";
-        diagVpSrc = vpSrc != null ? vpSrc : "";
-        diagPivotX = pivX;
-        diagPivotY = pivY;
-        long now = SystemClock.elapsedRealtime();
-        if (DEBUG_HUD && (now - diagLastLogMs) >= 1_500L) {
-            diagLastLogMs = now;
-            android.util.Log.i("UA", "projDiag tier=" + diagActiveTier + " vpSrc=" + diagVpSrc
-                    + " piv=" + Math.round(pivX) + "," + Math.round(pivY));
-        }
-    }
-
     static String buildDebugHudText(MapViewport vp, int mapW, int mapH) {
         StringBuilder sb = new StringBuilder(180);
         sb.append("SRC: ").append(vp != null && !vp.source.isEmpty() ? vp.source : "none");
-        if (!diagActiveTier.isEmpty()) sb.append("  |  PROJ: ").append(diagActiveTier);
+        String tier = MapsCameraBridge.diagActiveTier();
+        if (!tier.isEmpty()) sb.append("  |  PROJ: ").append(tier);
         if (vp != null) {
             sb.append(String.format(Locale.ROOT, "\nCAM: %.5f, %.5f  z%.2f  brg %.0f°  tilt %.0f°",
                     vp.lat, vp.lng, vp.zoom, vp.bearing, vp.tilt));
@@ -7624,9 +4716,9 @@ public final class MobileSpeedCameras {
             sb.append("\nCAM: unavailable");
         }
         sb.append(String.format(Locale.ROOT, "\nVIEW: %dx%d  piv(%.0f, %.0f)  d=%.2f",
-                mapW, mapH, diagPivotX, diagPivotY, vp != null ? vp.density : 0f));
-        sb.append("\nCACHE: ").append(cached.size()).append(" traps in ")
-                .append(coveredRegions.size()).append(" regions  |  drawn ").append(memoizedMapCameras.size());
+                mapW, mapH, MapsCameraBridge.diagPivotX(), MapsCameraBridge.diagPivotY(), vp != null ? vp.density : 0f));
+        sb.append("\nCACHE: ").append(BlitzerApiClient.cached.size()).append(" traps in ")
+                .append(BlitzerApiClient.coveredRegions.size()).append(" regions  |  drawn ").append(memoizedMapCameras.size());
         List<RouteGeometry> rts = candidateRoutes;
         int lIdx = lockedRouteIdx;
         if (!rts.isEmpty()) {
@@ -7640,7 +4732,7 @@ public final class MobileSpeedCameras {
         } else if (navigating) {
             sb.append("\nROUTE: none");
         }
-        if (lastError != null) sb.append("  |  err ").append(lastError);
+        if (BlitzerApiClient.lastError != null) sb.append("  |  err ").append(BlitzerApiClient.lastError);
         return sb.toString();
     }
 
@@ -7675,8 +4767,11 @@ public final class MobileSpeedCameras {
             SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
             if (sm == null) return;
             Sensor sig = sm.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
-            if (sig != null && sm.requestTriggerSensor(SIG_MOTION, sig)) {
-                sigMotionArmed = true;
+            if (sig != null) {
+                if (sigMotionListener == null) sigMotionListener = new SignificantMotionListener();
+                if (sm.requestTriggerSensor(sigMotionListener, sig)) {
+                    sigMotionArmed = true;
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -7684,12 +4779,13 @@ public final class MobileSpeedCameras {
     private static void disarmSignificantMotion(Context c) {
         if (!sigMotionArmed || c == null) return;
         sigMotionArmed = false;
+        if (sigMotionListener == null) return;
         try {
             SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
             if (sm == null) return;
             Sensor sig = sm.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
             if (sig != null) {
-                sm.cancelTriggerSensor(SIG_MOTION, sig);
+                sm.cancelTriggerSensor(sigMotionListener, sig);
             }
         } catch (Throwable ignored) {}
     }
@@ -7753,9 +4849,9 @@ public final class MobileSpeedCameras {
 
         if (!watcherSleeping && (lastNearTrapCheckElapsed == 0L || (nowElapsed - lastNearTrapCheckElapsed) >= 10_000L)) {
             lastNearTrapCheckElapsed = nowElapsed;
-            boolean near = speedMs >= 22.0f || cached.isEmpty();
+            boolean near = speedMs >= 22.0f || BlitzerApiClient.cached.isEmpty();
             if (!near) {
-                List<MobileCamera> snap = cached;
+                List<MobileCamera> snap = BlitzerApiClient.cached;
                 for (int i = 0; i < snap.size(); i++) {
                     MobileCamera cam = snap.get(i);
                     if (distMeters(lat, lng, cam.lat, cam.lng) <= WATCHER_NEAR_TRAP_RADIUS_M) {
@@ -7840,44 +4936,44 @@ public final class MobileSpeedCameras {
                 } else {
                     disarmSignificantMotion(c);
                     if (targetMode == LISTEN_NAV) {
-                        // Active navigation: 1 Hz GPS + zero-cost Passive (no redundant Fused/Network streams)
+                        // Active navigation: 1 Hz GPS + coarse Passive fallback (avoids duplicate 1 Hz binder wakeups)
                         if (hasGps) {
                             try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, GPS, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         } else if (hasFused) {
                             try { lm.requestLocationUpdates(FUSED_PROVIDER_NAME, 1_000L, 0f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                         if (hasPassive) {
-                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 1_000L, 0f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 5_000L, 15f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                     } else if (targetMode == LISTEN_FG_MAP) {
                         // Casual main-map browsing (Watcher OFF): piggyback on Maps' own fixes via Passive + gentle fallback
                         if (hasPassive) {
-                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 1_000L, 0f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 2_000L, 10f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                         if (hasFused) {
-                            try { lm.requestLocationUpdates(FUSED_PROVIDER_NAME, 10_000L, 30f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(FUSED_PROVIDER_NAME, 12_000L, 40f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         } else if (hasNet) {
-                            try { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 20_000L, 100f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 25_000L, 120f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                     } else if (targetMode == LISTEN_FG_WATCHER) {
-                        // Foreground Watcher ON: single 2s/5m GPS + zero-cost Passive
+                        // Foreground Watcher ON: single 2s/5m GPS + coarse Passive fallback
                         if (hasGps) {
                             try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000L, 5f, GPS, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         } else if (hasFused) {
                             try { lm.requestLocationUpdates(FUSED_PROVIDER_NAME, 2_500L, 10f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                         if (hasPassive) {
-                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 1_000L, 0f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 5_000L, 15f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                     } else if (targetMode == LISTEN_BG_WATCHER_ACTIVE) {
-                        // Background Watcher driving near a trap (<= 2.5 km or highway speed): single 2.5s/10m GPS + Passive
+                        // Background Watcher driving near a trap (<= 2.5 km or highway speed): single 2.5s/10m GPS + Passive fallback
                         if (hasGps) {
                             try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_500L, 10f, GPS, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         } else if (hasFused) {
                             try { lm.requestLocationUpdates(FUSED_PROVIDER_NAME, 3_000L, 15f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                         if (hasPassive) {
-                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 2_000L, 0f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
+                            try { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 5_000L, 15f, ROUGH, Looper.getMainLooper()); } catch (Throwable ignored) {}
                         }
                     } else {
                         // LISTEN_BG_WATCHER_CRUISE: open stretch > 2.5 km from any trap -> single cruise provider + Passive
@@ -7936,6 +5032,10 @@ public final class MobileSpeedCameras {
         }
     }
 
+    private static final String[] NAV_FALLBACK_PROVIDERS = {
+            LocationManager.GPS_PROVIDER, FUSED_PROVIDER_NAME, LocationManager.PASSIVE_PROVIDER
+    };
+
     private static void tickNavHeartbeat() {
         if (!ON || !NAV || !navigating || !isAppForeground()) return;
         long nowElapsed = SystemClock.elapsedRealtime();
@@ -7948,10 +5048,9 @@ public final class MobileSpeedCameras {
                     if (lm != null) {
                         Location freshest = null;
                         long freshestNs = cur != null ? cur.getElapsedRealtimeNanos() : 0L;
-                        String[] ps = new String[]{LocationManager.GPS_PROVIDER, FUSED_PROVIDER_NAME, LocationManager.PASSIVE_PROVIDER};
-                        for (int i = 0; i < ps.length; i++) {
+                        for (int i = 0; i < NAV_FALLBACK_PROVIDERS.length; i++) {
                             try {
-                                Location k = lm.getLastKnownLocation(ps[i]);
+                                Location k = lm.getLastKnownLocation(NAV_FALLBACK_PROVIDERS[i]);
                                 if (k != null && k.getElapsedRealtimeNanos() > freshestNs + 500_000_000L
                                         && (!k.hasAccuracy() || k.getAccuracy() <= 55f)) {
                                     freshest = k;
@@ -7969,8 +5068,9 @@ public final class MobileSpeedCameras {
             }
         }
         if (cur != null) {
-            if (currentSpeedMs >= 1.5f || lastRoadTileAttemptElapsed == 0L || (nowElapsed - lastRoadTileAttemptElapsed) >= 15_000L) {
-                maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
+            if (currentSpeedMs >= 1.5f || OsmRoadMatcher.lastRoadTileAttemptElapsed == 0L
+                    || (nowElapsed - OsmRoadMatcher.lastRoadTileAttemptElapsed) >= 15_000L) {
+                OsmRoadMatcher.maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
             }
             if ((nowElapsed - lastCorridorCheckElapsed) >= 1_800L) {
                 lastCorridorCheckElapsed = nowElapsed;
@@ -7988,23 +5088,23 @@ public final class MobileSpeedCameras {
             return;
         }
         long nowElapsed = SystemClock.elapsedRealtime();
-        if (retryAtElapsed > nowElapsed || (nowElapsed - lastAutoPrefetchElapsed) < 2_500L) return;
+        if (BlitzerApiClient.retryAtElapsed > nowElapsed || (nowElapsed - lastAutoPrefetchElapsed) < 2_500L) return;
         List<RouteGeometry> routes = freshCandidateRoutesForPreview();
         if (routes.isEmpty()) return;
         RouteGeometry rg = routes.get(0);
         if (rg == null || rg.totalLengthM < 200.0) return;
-        long ttl = regionalCacheTtlMs();
+        long ttl = BlitzerApiClient.regionalCacheTtlMs();
         double[] fracs = rg.totalLengthM > 35_000.0
                 ? new double[]{0.25, 0.55, 0.85}
                 : new double[]{0.50, 0.90};
         for (int i = 0; i < fracs.length; i++) {
             double[] pt = rg.pointAtAlong(rg.totalLengthM * fracs[i]);
-            if (pt != null && !isPointCoveredByFreshRegion(pt[0], pt[1], ttl)) {
+            if (pt != null && !BlitzerApiClient.isPointCoveredByFreshRegion(pt[0], pt[1], ttl)) {
                 lastAutoPrefetchElapsed = nowElapsed;
                 spotlightFocusLat = pt[0];
                 spotlightFocusLng = pt[1];
-                double spanLat = Math.max(REGIONAL_HALF_LAT, Math.min(0.28, (rg.maxLat - rg.minLat) * 0.55));
-                double spanLng = Math.max(REGIONAL_MAX_HALF_LNG, Math.min(0.32, (rg.maxLng - rg.minLng) * 0.55));
+                double spanLat = Math.max(BlitzerApiClient.REGIONAL_HALF_LAT, Math.min(0.28, (rg.maxLat - rg.minLat) * 0.55));
+                double spanLng = Math.max(BlitzerApiClient.REGIONAL_MAX_HALF_LNG, Math.min(0.32, (rg.maxLng - rg.minLng) * 0.55));
                 lastScannedCenterLat = pt[0];
                 lastScannedCenterLng = pt[1];
                 lastScannedHalfLat = spanLat;
@@ -8021,7 +5121,7 @@ public final class MobileSpeedCameras {
     private static void prefetchAlongNavRouteOrHeading(Location cur) {
         if (busy || cur == null || !ON || !NAV) return;
         long nowElapsed = SystemClock.elapsedRealtime();
-        if (retryAtElapsed > nowElapsed) return;
+        if (BlitzerApiClient.retryAtElapsed > nowElapsed) return;
         long interval = currentIntervalMs();
 
         RouteMatch rm = matchUserToRoutes(cur.getLatitude(), cur.getLongitude(), currentHeading);
@@ -8032,7 +5132,7 @@ public final class MobileSpeedCameras {
             for (int i = 0; i < offsets.length; i++) {
                 double targetAlong = Math.min(rg.totalLengthM, baseAlong + offsets[i]);
                 double[] pt = rg.pointAtAlong(targetAlong);
-                if (pt != null && !isPointCoveredByFreshRegion(pt[0], pt[1], interval)) {
+                if (pt != null && !BlitzerApiClient.isPointCoveredByFreshRegion(pt[0], pt[1], interval)) {
                     lastLocationPollCheckElapsed = nowElapsed;
                     busy = true;
                     NET.execute(new BgFetchTask(pt[0], pt[1], currentHeading, true));
@@ -8042,7 +5142,7 @@ public final class MobileSpeedCameras {
             }
         } else if (!Float.isNaN(currentHeading) && currentSpeedMs >= 3.0f) {
             double[] ahead = offsetGeo(cur.getLatitude(), cur.getLongitude(), currentHeading, 6_500.0);
-            if (!isPointCoveredByFreshRegion(ahead[0], ahead[1], interval)) {
+            if (!BlitzerApiClient.isPointCoveredByFreshRegion(ahead[0], ahead[1], interval)) {
                 lastLocationPollCheckElapsed = nowElapsed;
                 busy = true;
                 NET.execute(new BgFetchTask(ahead[0], ahead[1], currentHeading, true));
@@ -8073,11 +5173,11 @@ public final class MobileSpeedCameras {
         if (ON && WATCHER && !navigating && !debugNavActive) {
             updateWatcherMotionAndProximity(l, spd, nowElapsed);
         }
-        if (!watcherSleeping && (wasNull || fetchedAtElapsed == 0L || (nowElapsed - lastLocationPollCheckElapsed) >= 15_000L)) {
+        if (!watcherSleeping && (wasNull || BlitzerApiClient.fetchedAtElapsed == 0L || (nowElapsed - lastLocationPollCheckElapsed) >= 15_000L)) {
             lastLocationPollCheckElapsed = nowElapsed;
             maybePoll(false);
         }
-        if (wasNull && MAP && !cached.isEmpty()) {
+        if (wasNull && MAP && !BlitzerApiClient.cached.isEmpty()) {
             refreshMapIfNeeded(false);
         }
         if (ON && WATCHER && !watcherSleeping && !navigating && !debugNavActive && (!l.hasAccuracy() || l.getAccuracy() <= 90f)) {
@@ -8130,9 +5230,9 @@ public final class MobileSpeedCameras {
         if (speed >= 2.2f) {
             lastFastDriveElapsed = nowElapsed;
         }
-        recordDriveBreadcrumb(l.getLatitude(), l.getLongitude(), speed, currentHeading, nowElapsed);
+        OsmRoadMatcher.recordDriveBreadcrumb(l.getLatitude(), l.getLongitude(), speed, currentHeading, nowElapsed);
 
-        if (fetchedAtElapsed == 0L || (nowElapsed - lastLocationPollCheckElapsed) >= 12_000L) {
+        if (BlitzerApiClient.fetchedAtElapsed == 0L || (nowElapsed - lastLocationPollCheckElapsed) >= 12_000L) {
             lastLocationPollCheckElapsed = nowElapsed;
             maybePoll(false);
         }
@@ -8152,7 +5252,7 @@ public final class MobileSpeedCameras {
                     evaluateWatcherProximity(l, speed, currentHeading);
                 }
             }
-            if ((MAP || WATCHER) && !cached.isEmpty()) {
+            if ((MAP || WATCHER) && !BlitzerApiClient.cached.isEmpty()) {
                 double refreshStepM = WATCHER ? 1_500.0 : 4_000.0;
                 if (Double.isNaN(lastDrawnLat)
                         || distMeters(lastDrawnLat, lastDrawnLng, l.getLatitude(), l.getLongitude()) >= refreshStepM) {
@@ -8164,72 +5264,16 @@ public final class MobileSpeedCameras {
         }
     }
 
-    private static synchronized void recordDriveBreadcrumb(double lat, double lng, float speedMs,
-                                                           float headingDeg, long nowElapsed) {
-        if (!isValidNonZeroLatLng(lat, lng)) return;
-        if (driveTrackCount > 0) {
-            int lastIdx = (driveTrackHead - 1 + DRIVE_TRACK_CAP) % DRIVE_TRACK_CAP;
-            TrackFix prev = driveTrack[lastIdx];
-            if (prev != null) {
-                double movedM = distMeters(prev.lat, prev.lng, lat, lng);
-                long dtMs = nowElapsed - prev.elapsedMs;
-                if (movedM < 8.0 && (dtMs < 1_500L || speedMs < 1.8f)) {
-                    return;
-                }
-                if (movedM > 5_000.0) {
-                    driveTrackCount = 0;
-                    driveTrackHead = 0;
-                }
-            }
-        }
-        driveTrack[driveTrackHead] = new TrackFix(lat, lng, speedMs, headingDeg, nowElapsed);
-        driveTrackHead = (driveTrackHead + 1) % DRIVE_TRACK_CAP;
-        if (driveTrackCount < DRIVE_TRACK_CAP) driveTrackCount++;
-    }
-
-    private static synchronized List<TrackFix> snapshotRecentDriveTrack(long nowElapsed) {
-        if (driveTrackCount == 0) return Collections.emptyList();
-        List<TrackFix> out = new ArrayList<>(driveTrackCount);
-        int start = (driveTrackHead - driveTrackCount + DRIVE_TRACK_CAP) % DRIVE_TRACK_CAP;
-        for (int i = 0; i < driveTrackCount; i++) {
-            TrackFix tf = driveTrack[(start + i) % DRIVE_TRACK_CAP];
-            if (tf != null && (nowElapsed - tf.elapsedMs) <= 45_000L) {
-                out.add(tf);
-            }
-        }
-        return out;
-    }
-
-    private static double computeSmoothedDrivenHeading(double curLat, double curLng,
-                                                       float speedMs, float gpsHeadingDeg,
-                                                       List<TrackFix> track) {
-        double trackBrg = Double.NaN;
-        if (!track.isEmpty()) {
-            for (int i = track.size() - 1; i >= 0; i--) {
-                TrackFix tf = track.get(i);
-                double d = distMeters(tf.lat, tf.lng, curLat, curLng);
-                if (d >= 22.0 && d <= 160.0) {
-                    trackBrg = bearingDeg(tf.lat, tf.lng, curLat, curLng);
-                    break;
-                }
-            }
-        }
-        if (!Double.isNaN(trackBrg) && !Float.isNaN(gpsHeadingDeg) && speedMs >= 2.8f) {
-            double diff = signedAngleDiff(gpsHeadingDeg, trackBrg);
-            if (Math.abs(diff) <= 35.0) {
-                return (trackBrg + diff * 0.55 + 360.0) % 360.0;
-            }
-            return gpsHeadingDeg;
-        }
-        if (!Float.isNaN(gpsHeadingDeg) && speedMs >= 2.2f) return gpsHeadingDeg;
-        if (!Double.isNaN(trackBrg)) return trackBrg;
-        return Float.isNaN(gpsHeadingDeg) ? Double.NaN : (double) gpsHeadingDeg;
-    }
+    private static volatile PowerManager cachedPowerManager;
 
     private static boolean isScreenInteractive(Context c) {
         if (c == null) return true;
         try {
-            PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            PowerManager pm = cachedPowerManager;
+            if (pm == null) {
+                pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                cachedPowerManager = pm;
+            }
             return pm == null || pm.isInteractive();
         } catch (Throwable t) {
             return true;
@@ -8268,18 +5312,18 @@ public final class MobileSpeedCameras {
 
         // Fetch local drivable OSM road network lazily once per ~1 km when actively driving
         if (drivingNow || recentlyDrove) {
-            maybeFetchRoadTileAsync(lat, lng);
+            OsmRoadMatcher.maybeFetchRoadTileAsync(lat, lng);
         }
 
         if (watcherLastTriggerElapsed > 0L && (now - watcherLastTriggerElapsed) < 7_500L) {
             return;
         }
 
-        List<TrackFix> track = snapshotRecentDriveTrack(now);
-        double drivenHeading = computeSmoothedDrivenHeading(lat, lng, speedMs, headingDeg, track);
+        List<OsmRoadMatcher.TrackFix> track = OsmRoadMatcher.snapshotRecentDriveTrack(now);
+        double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, speedMs, headingDeg, track);
         if (Double.isNaN(drivenHeading)) return;
 
-        List<MobileCamera> snap = withLiveExternalSources(cached, lat, lng);
+        List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         if (snap.isEmpty()) return;
 
         double lookaheadM = watcherLookaheadMeters(speedMs);
@@ -8334,20 +5378,20 @@ public final class MobileSpeedCameras {
         String matchKind = "corridor";
         String matchReason = "ROAD AHEAD";
 
-        RoadTile tile = cachedRoadTile;
+        OsmRoadMatcher.RoadTile tile = OsmRoadMatcher.cachedRoadTile;
         boolean usedGraph = false;
         if (tile != null && !tile.ways.isEmpty()
                 && distMeters(lat, lng, tile.centerLat, tile.centerLng) <= 1_450.0) {
-            DriverWayLock lock = lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
+            OsmRoadMatcher.DriverWayLock lock = OsmRoadMatcher.lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
             if (lock != null) {
                 usedGraph = true;
-                RoadMatchedCandidate matched = findClosestTrapAlongRoadGraph(
+                OsmRoadMatcher.RoadMatchedCandidate matched = OsmRoadMatcher.findClosestTrapAlongRoadGraph(
                         tile, lock, lookaheadM, candidates);
                 if (matched != null) {
                     bestCam = matched.cam;
                     bestDistM = matched.roadDistM;
                     matchKind = "road:" + (lock.way.ref.isEmpty() ? lock.way.name : lock.way.ref);
-                    matchReason = formatMatchedRoadReason(lock.way);
+                    matchReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
                 }
             }
         }
@@ -8372,7 +5416,7 @@ public final class MobileSpeedCameras {
                 if (lateralM > maxLat) continue;
                 ApproachState st = approaches.get(cam.id);
                 if (d > 220.0 && (st == null || st.closingStreak < 1)) continue;
-                if (isTrapConflictingWithRouteDirection(
+                if (OsmRoadMatcher.isTrapConflictingWithRouteDirection(
                         cam.lat, cam.lng, Double.NaN, Double.NaN, expectedBrg, lateralM, exactFixed)) {
                     continue;
                 }
@@ -8426,687 +5470,24 @@ public final class MobileSpeedCameras {
         MobileCameraOverlay.onWatcherWakeTriggered();
     }
 
-    // ---- Intelligent OSM Driven-Road Graph Matcher for Watcher Mode -------------------
-
-    private static void maybeFetchRoadTileAsync(double lat, double lng) {
-        if (BATTERY_SAVER) return;
-        long nowWall = System.currentTimeMillis();
-        long nowElapsed = SystemClock.elapsedRealtime();
-
-        // Bias the RoadTile center 450m ahead along the active nav route (or driving heading)
-        // so OSM road geometry covers upcoming traps along the route, not just behind the car.
-        double targetLat = lat, targetLng = lng;
-        if (navigating) {
-            RouteMatch rm = matchUserToRoutes(lat, lng, currentHeading);
-            if (rm != null) {
-                double[] ahead = rm.route.pointAtAlong(Math.min(rm.route.totalLengthM, rm.alongM + 450.0));
-                if (ahead != null) {
-                    targetLat = ahead[0];
-                    targetLng = ahead[1];
-                }
-            } else if (!Float.isNaN(currentHeading) && currentSpeedMs >= 2.0f) {
-                double[] ahead = offsetGeo(lat, lng, currentHeading, 450.0);
-                targetLat = ahead[0];
-                targetLng = ahead[1];
-            }
-        }
-
-        RoadTile cur = cachedRoadTile;
-        if (cur != null
-                && distMeters(targetLat, targetLng, cur.centerLat, cur.centerLng) <= 1_450.0
-                && (nowWall - cur.fetchedWallMs) < 20 * 60 * 1000L) {
-            return;
-        }
-        if (roadTileBusy) return;
-        if (lastRoadTileAttemptElapsed > 0L && (nowElapsed - lastRoadTileAttemptElapsed) < 25_000L) {
-            return;
-        }
-        roadTileBusy = true;
-        lastRoadTileAttemptElapsed = nowElapsed;
-        ROAD_NET.execute(new RoadFetchTask(targetLat, targetLng));
-    }
-
-    private static RoadTile fetchOverpassRoadTile(double lat, double lng) {
-        String q = String.format(Locale.ROOT,
-                "[out:json][timeout:10];way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link)$\"](around:2600,%.5f,%.5f);out body geom;",
-                lat, lng);
-        long nowWall = System.currentTimeMillis();
-        double cosLat = Math.max(0.20, Math.cos(Math.toRadians(lat)));
-
-        for (int s = 0; s < OVERPASS_SERVERS.length; s++) {
-            try {
-                String resp = postForm(OVERPASS_SERVERS[s], "data=" + URLEncoder.encode(q, "UTF-8"), 5_500, 9_500);
-                JSONObject root = new JSONObject(resp);
-                JSONArray els = root.optJSONArray("elements");
-                if (els == null) continue;
-
-                List<RoadWay> ways = new ArrayList<>(els.length());
-                Map<Long, List<RoadVertex>> adj = new HashMap<>(els.length() * 3);
-
-                for (int i = 0; i < els.length(); i++) {
-                    JSONObject el = els.optJSONObject(i);
-                    if (el == null || !"way".equals(el.optString("type"))) continue;
-                    JSONArray geom = el.optJSONArray("geometry");
-                    if (geom == null || geom.length() < 2) continue;
-
-                    int n = geom.length();
-                    double[] pts = new double[n * 2];
-                    double minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0;
-                    boolean valid = true;
-                    for (int k = 0; k < n; k++) {
-                        JSONObject pt = geom.optJSONObject(k);
-                        if (pt == null) { valid = false; break; }
-                        double pLat = pt.optDouble("lat", Double.NaN);
-                        double pLng = pt.optDouble("lon", Double.NaN);
-                        if (Double.isNaN(pLat) || Double.isNaN(pLng)) { valid = false; break; }
-                        pts[k * 2] = pLat;
-                        pts[k * 2 + 1] = pLng;
-                        if (pLat < minLat) minLat = pLat;
-                        if (pLat > maxLat) maxLat = pLat;
-                        if (pLng < minLng) minLng = pLng;
-                        if (pLng > maxLng) maxLng = pLng;
-                    }
-                    if (!valid) continue;
-
-                    JSONObject tags = el.optJSONObject("tags");
-                    String highway = tags != null ? optStr(tags, "highway") : "";
-                    String name = tags != null ? optStr(tags, "name") : "";
-                    String ref = tags != null ? optStr(tags, "ref") : "";
-                    String onewayTag = tags != null ? optStr(tags, "oneway").toLowerCase(Locale.ROOT) : "";
-                    String junctionTag = tags != null ? optStr(tags, "junction").toLowerCase(Locale.ROOT) : "";
-
-                    int oneway = 0;
-                    if ("yes".equals(onewayTag) || "1".equals(onewayTag) || "true".equals(onewayTag)) {
-                        oneway = 1;
-                    } else if ("-1".equals(onewayTag) || "reverse".equals(onewayTag)) {
-                        oneway = -1;
-                    } else if (!"no".equals(onewayTag)
-                            && ("motorway".equals(highway) || "motorway_link".equals(highway)
-                                || "roundabout".equals(junctionTag))) {
-                        oneway = 1;
-                    }
-
-                    boolean isLink = highway.endsWith("_link");
-                    int roadClass = classifyHighway(highway);
-                    long wayId = el.optLong("id", i + 1L);
-                    RoadWay way = new RoadWay(wayId, name, ref, oneway, isLink, roadClass, pts, n, minLat, maxLat, minLng, maxLng);
-                    ways.add(way);
-
-                    for (int k = 0; k < n; k++) {
-                        long qk = quantGeoKey(pts[k * 2], pts[k * 2 + 1]);
-                        List<RoadVertex> list = adj.get(qk);
-                        if (list == null) {
-                            list = new ArrayList<>(3);
-                            adj.put(qk, list);
-                        }
-                        list.add(new RoadVertex(way, k));
-                    }
-                }
-                return new RoadTile(lat, lng, cosLat, nowWall,
-                        Collections.unmodifiableList(ways), adj);
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static long quantGeoKey(double lat, double lng) {
-        long qLat = Math.round(lat * 100_000.0);
-        long qLng = Math.round(lng * 100_000.0);
-        return (qLat << 32) ^ (qLng & 0xFFFFFFFFL);
-    }
-
-    private static DriverWayLock lockDriverOntoRoadWay(RoadTile tile, double lat, double lng,
-                                                       double drivenHeading, List<TrackFix> track) {
-        double degLatMargin = 55.0 / 111_000.0;
-        double degLngMargin = degLatMargin / tile.cosLat;
-
-        DriverWayLock best = null;
-        double bestScore = Double.MAX_VALUE;
-
-        for (int i = 0; i < tile.ways.size(); i++) {
-            RoadWay w = tile.ways.get(i);
-            if (lat < w.minLat - degLatMargin || lat > w.maxLat + degLatMargin
-                    || lng < w.minLng - degLngMargin || lng > w.maxLng + degLngMargin) {
-                continue;
-            }
-            SegProj sp = closestPointOnWay(w, lat, lng, tile.cosLat);
-            if (sp == null || sp.crossM > 38.0) continue;
-
-            double aLat = w.pts[sp.segIdx * 2], aLng = w.pts[sp.segIdx * 2 + 1];
-            double bLat = w.pts[(sp.segIdx + 1) * 2], bLng = w.pts[(sp.segIdx + 1) * 2 + 1];
-            double segFwdBrg = bearingDeg(aLat, aLng, bLat, bLng);
-            double diffFwd = angleDiff(drivenHeading, segFwdBrg);
-            double diffRev = angleDiff(drivenHeading, (segFwdBrg + 180.0) % 360.0);
-
-            int dir = 0;
-            double headingErr = 180.0;
-            if (w.oneway >= 0 && diffFwd <= 58.0) {
-                dir = 1;
-                headingErr = diffFwd;
-            }
-            if (w.oneway <= 0 && diffRev <= 58.0 && diffRev < headingErr) {
-                dir = -1;
-                headingErr = diffRev;
-            }
-            if (dir == 0) continue;
-
-            // Multi-fix breadcrumb track fit further separates overlapping ramps & carriageways
-            double trackPenalty = 0.0;
-            int samples = Math.min(4, track.size());
-            if (samples > 0) {
-                double sumTrackCross = 0.0;
-                for (int t = track.size() - samples; t < track.size(); t++) {
-                    TrackFix tf = track.get(t);
-                    SegProj tsp = closestPointOnWay(w, tf.lat, tf.lng, tile.cosLat);
-                    sumTrackCross += (tsp != null) ? Math.min(60.0, tsp.crossM) : 60.0;
-                }
-                trackPenalty = (sumTrackCross / samples) * 0.65;
-            }
-
-            double score = sp.crossM + headingErr * 0.45 + trackPenalty;
-            if (score < bestScore) {
-                bestScore = score;
-                best = new DriverWayLock(w, sp.segIdx, sp.t, sp.crossM, segFwdBrg, dir);
-            }
-        }
-        return best;
-    }
-
-    private static SegProj closestPointOnWay(RoadWay w, double lat, double lng, double cosLat) {
-        int bestSeg = -1;
-        double bestT = 0.0;
-        double bestCross = Double.MAX_VALUE;
-        double mPerLat = 111_195.0;
-        double mPerLng = 111_195.0 * cosLat;
-
-        for (int s = 0; s < w.n - 1; s++) {
-            double aLat = w.pts[s * 2], aLng = w.pts[s * 2 + 1];
-            double bLat = w.pts[(s + 1) * 2], bLng = w.pts[(s + 1) * 2 + 1];
-            double bx = (bLng - aLng) * mPerLng;
-            double by = (bLat - aLat) * mPerLat;
-            double px = (lng - aLng) * mPerLng;
-            double py = (lat - aLat) * mPerLat;
-            double lenSq = bx * bx + by * by;
-            double t = lenSq > 0.04 ? Math.max(0.0, Math.min(1.0, (px * bx + py * by) / lenSq)) : 0.0;
-            double cross = Math.hypot(px - t * bx, py - t * by);
-            if (cross < bestCross) {
-                bestCross = cross;
-                bestSeg = s;
-                bestT = t;
-            }
-        }
-        return bestSeg >= 0 ? new SegProj(bestSeg, bestT, bestCross) : null;
-    }
-
-    private static RoadMatchedCandidate findClosestTrapAlongRoadGraph(
-            RoadTile tile, DriverWayLock lock, double lookaheadM, List<MobileCamera> candidates) {
-        List<RoadMatchedCandidate> matches = new ArrayList<>(4);
-        collectTrapsAlongRoadGraph(tile, lock, lookaheadM, candidates, matches);
-        return matches.isEmpty() ? null : matches.get(0);
-    }
-
-    private static int classifyHighway(String highway) {
-        if (highway == null) return 0;
-        if ("motorway".equals(highway) || "motorway_link".equals(highway)) return 5;
-        if ("trunk".equals(highway) || "trunk_link".equals(highway)) return 4;
-        if ("primary".equals(highway) || "primary_link".equals(highway)) return 3;
-        if ("secondary".equals(highway) || "secondary_link".equals(highway)) return 2;
-        if ("tertiary".equals(highway)) return 1;
-        return 0;
-    }
-
-    private static String formatMatchedRoadReason(RoadWay w) {
-        if (w == null) return "ROAD AHEAD";
-        String id = !w.ref.isEmpty() ? w.ref : w.name;
-        if (id == null) return "ROAD AHEAD";
-        id = id.trim();
-        if (id.isEmpty()) return "ROAD AHEAD";
-        if (id.length() > 16) id = id.substring(0, 16).trim();
-        return "ON " + id.toUpperCase(Locale.ROOT);
-    }
-
-    private static void collectTrapsAlongRoadGraph(
-            RoadTile tile, DriverWayLock lock, double lookaheadM,
-            List<MobileCamera> candidates, List<RoadMatchedCandidate> out) {
-        double mPerLat = 111_195.0;
-        double mPerLng = 111_195.0 * tile.cosLat;
-
-        List<RoadCursor> queue = new ArrayList<>(64);
-        Set<Long> visitedEdges = new HashSet<>(96);
-        queue.add(new RoadCursor(lock.way, lock.segIdx, lock.dir, lock.projT, 0.0, lock.segFwdBrg, true, 0));
-
-        Map<String, RoadMatchedCandidate> bestById = new HashMap<>();
-
-        int qIdx = 0;
-        int expansions = 0;
-        while (qIdx < queue.size() && expansions < 240) {
-            RoadCursor cur = queue.get(qIdx++);
-            RoadWay w = cur.way;
-            int s = cur.segIdx;
-            if (s < 0 || s >= w.n - 1) continue;
-
-            long edgeKey = (w.id * 1315423911L) ^ ((long) s << 3) ^ (cur.dir > 0 ? 1L : 2L);
-            if (!visitedEdges.add(edgeKey)) continue;
-            expansions++;
-
-            double startLat, startLng, endLat, endLng;
-            if (cur.dir > 0) {
-                double aLat = w.pts[s * 2], aLng = w.pts[s * 2 + 1];
-                double bLat = w.pts[(s + 1) * 2], bLng = w.pts[(s + 1) * 2 + 1];
-                double t0 = cur.firstSeg ? cur.firstProjT : 0.0;
-                startLat = aLat + t0 * (bLat - aLat);
-                startLng = aLng + t0 * (bLng - aLng);
-                endLat = bLat;
-                endLng = bLng;
-            } else {
-                double aLat = w.pts[s * 2], aLng = w.pts[s * 2 + 1];
-                double bLat = w.pts[(s + 1) * 2], bLng = w.pts[(s + 1) * 2 + 1];
-                double t0 = cur.firstSeg ? cur.firstProjT : 1.0;
-                startLat = aLat + t0 * (bLat - aLat);
-                startLng = aLng + t0 * (bLng - aLng);
-                endLat = aLat;
-                endLng = aLng;
-            }
-
-            double segDx = (endLng - startLng) * mPerLng;
-            double segDy = (endLat - startLat) * mPerLat;
-            double segLenSq = segDx * segDx + segDy * segDy;
-            double segLenM = Math.sqrt(segLenSq);
-            double edgeBrg = segLenM >= 0.8 ? bearingDeg(startLat, startLng, endLat, endLng) : cur.lastBrg;
-
-            // Check candidate cameras against this directed driven-road segment
-            if (segLenM >= 0.5) {
-                for (int i = 0; i < candidates.size(); i++) {
-                    MobileCamera cam = candidates.get(i);
-                    double cx = (cam.lng - startLng) * mPerLng;
-                    double cy = (cam.lat - startLat) * mPerLat;
-                    double t = Math.max(0.0, Math.min(1.0, (cx * segDx + cy * segDy) / segLenSq));
-                    double crossM = Math.hypot(cx - t * segDx, cy - t * segDy);
-                    double maxCross = isExactStationaryCamera(cam) ? 18.0 : 26.0;
-                    if (crossM > maxCross) continue;
-
-                    double roadDistM = cur.cumDistM + t * segLenM;
-                    if (roadDistM < -5.0 || roadDistM > lookaheadM) {
-                        continue;
-                    }
-                    RoadMatchedCandidate prev = bestById.get(cam.id);
-                    double clampedDist = Math.max(0.0, roadDistM);
-                    if (prev != null && clampedDist >= prev.roadDistM) {
-                        continue;
-                    }
-                    if (!isCameraClosestToConflictingWay(tile, w, edgeBrg, crossM, cam)) {
-                        bestById.put(cam.id, new RoadMatchedCandidate(cam, clampedDist));
-                    }
-                }
-            }
-
-            double nextCumDist = cur.cumDistM + segLenM;
-            if (nextCumDist > lookaheadM) continue;
-
-            // Step to next segment along primary driven road (strictly suppressing exit-ramp & side-street fan-out)
-            long qk = quantGeoKey(endLat, endLng);
-            List<RoadVertex> links = tile.adj.get(qk);
-            if (links != null) {
-                boolean hasStraightCont = false;
-                for (int li = 0; li < links.size() && !hasStraightCont; li++) {
-                    RoadVertex rv = links.get(li);
-                    RoadWay nw = rv.way;
-                    boolean sameWay = (nw.id == w.id);
-                    boolean nameMatch = sameWay || sharesRoadIdentity(w, nw);
-                    if (nw.oneway != -1 && rv.vIdx < nw.n - 1) {
-                        boolean sameSegLoop = sameWay && (rv.vIdx == s);
-                        if (!sameSegLoop && (cur.dir > 0 || !sameWay)) {
-                            double nBrg = bearingDeg(
-                                    nw.pts[rv.vIdx * 2], nw.pts[rv.vIdx * 2 + 1],
-                                    nw.pts[(rv.vIdx + 1) * 2], nw.pts[(rv.vIdx + 1) * 2 + 1]);
-                            double turn = angleDiff(edgeBrg, nBrg);
-                            if (sameWay || (nameMatch && turn <= 50.0)
-                                    || (!w.isLink && !nw.isLink && nw.roadClass >= w.roadClass && turn <= 22.0)) {
-                                hasStraightCont = true;
-                            }
-                        }
-                    }
-                    if (!hasStraightCont && nw.oneway != 1 && rv.vIdx > 0) {
-                        int nSeg = rv.vIdx - 1;
-                        boolean sameSegLoop = sameWay && (nSeg == s);
-                        if (!sameSegLoop && (cur.dir < 0 || !sameWay)) {
-                            double nBrg = bearingDeg(
-                                    nw.pts[rv.vIdx * 2], nw.pts[rv.vIdx * 2 + 1],
-                                    nw.pts[nSeg * 2], nw.pts[nSeg * 2 + 1]);
-                            double turn = angleDiff(edgeBrg, nBrg);
-                            if (sameWay || (nameMatch && turn <= 50.0)
-                                    || (!w.isLink && !nw.isLink && nw.roadClass >= w.roadClass && turn <= 22.0)) {
-                                hasStraightCont = true;
-                            }
-                        }
-                    }
-                }
-
-                for (int li = 0; li < links.size(); li++) {
-                    RoadVertex rv = links.get(li);
-                    RoadWay nw = rv.way;
-                    boolean sameWay = (nw.id == w.id);
-                    boolean nameMatch = sameWay || sharesRoadIdentity(w, nw);
-                    if (!w.isLink && nw.isLink && hasStraightCont) continue;
-                    if (!nameMatch && hasStraightCont && nw.roadClass < w.roadClass) continue;
-                    if (!nameMatch && cur.branchDepth >= 1) continue;
-
-                    double maxTurn = nameMatch ? 68.0 : (hasStraightCont ? 24.0 : 35.0);
-                    int nextBranch = nameMatch ? cur.branchDepth : (cur.branchDepth + (hasStraightCont ? 1 : 0));
-
-                    if (nw.oneway != -1 && rv.vIdx < nw.n - 1) {
-                        boolean sameSegLoop = sameWay && (rv.vIdx == s);
-                        if (!sameSegLoop && (cur.dir > 0 || !sameWay)) {
-                            double nBrg = bearingDeg(
-                                    nw.pts[rv.vIdx * 2], nw.pts[rv.vIdx * 2 + 1],
-                                    nw.pts[(rv.vIdx + 1) * 2], nw.pts[(rv.vIdx + 1) * 2 + 1]);
-                            if (angleDiff(edgeBrg, nBrg) <= maxTurn) {
-                                queue.add(new RoadCursor(nw, rv.vIdx, 1, 0.0, nextCumDist, nBrg, false, nextBranch));
-                            }
-                        }
-                    }
-                    if (nw.oneway != 1 && rv.vIdx > 0) {
-                        int nSeg = rv.vIdx - 1;
-                        boolean sameSegLoop = sameWay && (nSeg == s);
-                        if (!sameSegLoop && (cur.dir < 0 || !sameWay)) {
-                            double nBrg = bearingDeg(
-                                    nw.pts[rv.vIdx * 2], nw.pts[rv.vIdx * 2 + 1],
-                                    nw.pts[nSeg * 2], nw.pts[nSeg * 2 + 1]);
-                            if (angleDiff(edgeBrg, nBrg) <= maxTurn) {
-                                queue.add(new RoadCursor(nw, nSeg, -1, 1.0, nextCumDist, nBrg, false, nextBranch));
-                            }
-                        }
-                    }
-                }
-            } else {
-                int nextSeg = cur.dir > 0 ? s + 1 : s - 1;
-                if (nextSeg >= 0 && nextSeg < w.n - 1) {
-                    queue.add(new RoadCursor(w, nextSeg, cur.dir, cur.dir > 0 ? 0.0 : 1.0, nextCumDist, edgeBrg, false, cur.branchDepth));
-                }
-            }
-        }
-
-        if (!bestById.isEmpty()) {
-            out.addAll(bestById.values());
-            Collections.sort(out, RoadMatchedComparator.INSTANCE);
-        }
-    }
-
-    private static boolean isTrapConflictingWithRouteDirection(double camLat, double camLng,
-                                                               double routeLat, double routeLng,
-                                                               double expectedBrg, double routeCrossM,
-                                                               boolean exactFixed) {
-        return isTrapConflictingWithRouteDirection(
-                camLat, camLng, routeLat, routeLng, expectedBrg, routeCrossM, exactFixed, null);
-    }
-
-    /**
-     * Checks cached OSM RoadTile ways near both the route point and the camera (plus any reported
-     * street/highway token on the trap) to reject traps seated tightly on an opposite one-way
-     * carriageway, a different parallel street / frontage road, or a perpendicular cross street.
-     */
-    private static boolean isTrapConflictingWithRouteDirection(double camLat, double camLng,
-                                                               double routeLat, double routeLng,
-                                                               double expectedBrg, double routeCrossM,
-                                                               boolean exactFixed, String camStreet) {
-        RoadTile tile = cachedRoadTile;
-        if (tile == null || tile.ways.isEmpty()) return false;
-        if (distMeters(camLat, camLng, tile.centerLat, tile.centerLng) > 2_400.0) return false;
-
-        double degLatMargin = 45.0 / 111_000.0;
-        double degLngMargin = degLatMargin / tile.cosLat;
-
-        // First identify the OSM road way carrying the active route itself (if routeLat/Lng provided)
-        RoadWay routeWay = null;
-        double bestRouteWayCross = Double.MAX_VALUE;
-        if (!Double.isNaN(routeLat) && !Double.isNaN(routeLng)) {
-            for (int i = 0; i < tile.ways.size(); i++) {
-                RoadWay w = tile.ways.get(i);
-                if (routeLat < w.minLat - degLatMargin || routeLat > w.maxLat + degLatMargin
-                        || routeLng < w.minLng - degLngMargin || routeLng > w.maxLng + degLngMargin) {
-                    continue;
-                }
-                SegProj sp = closestPointOnWay(w, routeLat, routeLng, tile.cosLat);
-                if (sp == null || sp.crossM > 18.0) continue;
-                double wBrg = bearingDeg(
-                        w.pts[sp.segIdx * 2], w.pts[sp.segIdx * 2 + 1],
-                        w.pts[(sp.segIdx + 1) * 2], w.pts[(sp.segIdx + 1) * 2 + 1]);
-                boolean aligned;
-                if (w.oneway != 0) {
-                    double oDirBrg = w.oneway > 0 ? wBrg : (wBrg + 180.0) % 360.0;
-                    aligned = angleDiff(expectedBrg, oDirBrg) <= 45.0;
-                } else {
-                    double minAng = Math.min(
-                            angleDiff(expectedBrg, wBrg),
-                            angleDiff(expectedBrg, (wBrg + 180.0) % 360.0));
-                    aligned = minAng <= 42.0;
-                }
-                if (aligned && sp.crossM < bestRouteWayCross) {
-                    bestRouteWayCross = sp.crossM;
-                    routeWay = w;
-                }
-            }
-        }
-
-        double camToRouteWayCross = Double.MAX_VALUE;
-        if (routeWay != null) {
-            SegProj csp = closestPointOnWay(routeWay, camLat, camLng, tile.cosLat);
-            if (csp != null) camToRouteWayCross = csp.crossM;
-        }
-
-        double bestAlignedCross = Double.MAX_VALUE;
-        RoadWay bestAlignedWay = null;
-        double bestDiffParallelCross = Double.MAX_VALUE;
-        RoadWay bestDiffParallelWay = null;
-        double bestOppCross = Double.MAX_VALUE;
-        double bestCrossStreetCross = Double.MAX_VALUE;
-        RoadWay bestCrossStreetWay = null;
-
-        for (int i = 0; i < tile.ways.size(); i++) {
-            RoadWay w = tile.ways.get(i);
-            if (camLat < w.minLat - degLatMargin || camLat > w.maxLat + degLatMargin
-                    || camLng < w.minLng - degLngMargin || camLng > w.maxLng + degLngMargin) {
-                continue;
-            }
-            SegProj sp = closestPointOnWay(w, camLat, camLng, tile.cosLat);
-            if (sp == null || sp.crossM > 36.0) continue;
-
-            double wBrg = bearingDeg(
-                    w.pts[sp.segIdx * 2], w.pts[sp.segIdx * 2 + 1],
-                    w.pts[(sp.segIdx + 1) * 2], w.pts[(sp.segIdx + 1) * 2 + 1]);
-            boolean aligned;
-            boolean oppOneway = false;
-            if (w.oneway != 0) {
-                double oDirBrg = w.oneway > 0 ? wBrg : (wBrg + 180.0) % 360.0;
-                double diff = angleDiff(expectedBrg, oDirBrg);
-                aligned = diff <= 48.0;
-                oppOneway = diff >= 120.0;
-            } else {
-                double minAng = Math.min(
-                        angleDiff(expectedBrg, wBrg),
-                        angleDiff(expectedBrg, (wBrg + 180.0) % 360.0));
-                aligned = minAng <= 44.0;
-            }
-            if (aligned) {
-                if (sp.crossM < bestAlignedCross) {
-                    bestAlignedCross = sp.crossM;
-                    bestAlignedWay = w;
-                }
-                if (routeWay != null && w.id != routeWay.id && !sharesRoadIdentity(routeWay, w)) {
-                    if (sp.crossM < bestDiffParallelCross) {
-                        bestDiffParallelCross = sp.crossM;
-                        bestDiffParallelWay = w;
-                    }
-                }
-            } else if (oppOneway) {
-                if (sp.crossM < bestOppCross) bestOppCross = sp.crossM;
-            } else {
-                double minAng = Math.min(
-                        angleDiff(expectedBrg, wBrg),
-                        angleDiff(expectedBrg, (wBrg + 180.0) % 360.0));
-                if (minAng >= 52.0 && sp.crossM < bestCrossStreetCross) {
-                    bestCrossStreetCross = sp.crossM;
-                    bestCrossStreetWay = w;
-                }
-            }
-        }
-
-        double refAlignedCross = routeWay != null ? Math.min(camToRouteWayCross, routeCrossM) : Math.min(bestAlignedCross, routeCrossM);
-
-        // 0. Street/ref identity mismatch: if the trap's reported street matches a nearby different
-        //    parallel or crossing road way and does NOT match our route road (which has a known name/ref).
-        String normCamStreet = normalizeRoadToken(camStreet);
-        if (!normCamStreet.isEmpty() && routeWay != null && hasRoadIdentity(routeWay)
-                && !streetMatchesWay(normCamStreet, routeWay)) {
-            if (bestDiffParallelWay != null && bestDiffParallelCross <= 14.0
-                    && streetMatchesWay(normCamStreet, bestDiffParallelWay)) {
-                return true;
-            }
-            if (bestCrossStreetWay != null && bestCrossStreetCross <= 14.0
-                    && streetMatchesWay(normCamStreet, bestCrossStreetWay)) {
-                return true;
-            }
-        }
-
-        // 1. Opposite one-way carriageway (e.g. Autobahn oncoming lane across median)
-        double maxOpp = exactFixed ? 13.0 : 12.0;
-        double oppLead = exactFixed ? 4.0 : 5.5;
-        if (bestOppCross <= maxOpp && (bestOppCross + oppLead) < Math.max(11.0, refAlignedCross)) {
-            return true;
-        }
-        // 2. Different parallel street / frontage road / exit ramp clearly closer to the trap than our route road
-        if (routeWay != null && bestDiffParallelCross <= 11.0
-                && (bestDiffParallelCross + 6.5) < Math.min(camToRouteWayCross, routeCrossM)) {
-            return true;
-        }
-        // 3. Perpendicular cross-street (no longer gated behind routeCrossM >= 13m)
-        RoadWay refWay = routeWay != null ? routeWay : bestAlignedWay;
-        if (bestCrossStreetCross <= 11.0) {
-            boolean sameNamedRoad = refWay != null && bestCrossStreetWay != null
-                    && sharesRoadIdentity(refWay, bestCrossStreetWay);
-            if (!sameNamedRoad && (bestCrossStreetCross + 5.5) < refAlignedCross) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isCameraClosestToConflictingWay(RoadTile tile, RoadWay matchedWay,
-                                                           double matchedBrg, double matchedCrossM,
-                                                           MobileCamera cam) {
-        double degLatMargin = 45.0 / 111_000.0;
-        double degLngMargin = degLatMargin / tile.cosLat;
-        double bestOtherCross = Double.MAX_VALUE;
-        RoadWay bestOtherWay = null;
-        double bestOtherBrg = 0.0;
-
-        for (int i = 0; i < tile.ways.size(); i++) {
-            RoadWay other = tile.ways.get(i);
-            if (other.id == matchedWay.id) continue;
-            if (cam.lat < other.minLat - degLatMargin || cam.lat > other.maxLat + degLatMargin
-                    || cam.lng < other.minLng - degLngMargin || cam.lng > other.maxLng + degLngMargin) {
-                continue;
-            }
-            SegProj sp = closestPointOnWay(other, cam.lat, cam.lng, tile.cosLat);
-            if (sp != null && sp.crossM < bestOtherCross) {
-                bestOtherCross = sp.crossM;
-                bestOtherWay = other;
-                bestOtherBrg = bearingDeg(
-                        other.pts[sp.segIdx * 2], other.pts[sp.segIdx * 2 + 1],
-                        other.pts[(sp.segIdx + 1) * 2], other.pts[(sp.segIdx + 1) * 2 + 1]);
-            }
-        }
-        if (bestOtherWay == null) return false;
-        boolean exactFixed = isExactStationaryCamera(cam);
-        boolean sameIdentity = sharesRoadIdentity(matchedWay, bestOtherWay);
-        if (sameIdentity && bestOtherWay.oneway == 0) return false;
-
-        String normCamStreet = normalizeRoadToken(cam.street);
-        if (!normCamStreet.isEmpty() && hasRoadIdentity(matchedWay)
-                && !streetMatchesWay(normCamStreet, matchedWay)
-                && bestOtherCross <= 14.0 && streetMatchesWay(normCamStreet, bestOtherWay)) {
-            return true;
-        }
-
-        if (bestOtherWay.oneway != 0) {
-            double oDirBrg = bestOtherWay.oneway > 0 ? bestOtherBrg : (bestOtherBrg + 180.0) % 360.0;
-            if (angleDiff(matchedBrg, oDirBrg) >= 120.0) {
-                double maxOpp = exactFixed ? 13.0 : 12.0;
-                double oppLead = exactFixed ? 4.0 : 5.5;
-                return bestOtherCross <= maxOpp && (bestOtherCross + oppLead) < Math.max(11.0, matchedCrossM);
-            }
-        }
-        // Reject traps seated tightly on a different parallel street or slip/frontage road
-        if (!sameIdentity && bestOtherCross <= 11.0 && (bestOtherCross + 6.5) < matchedCrossM) {
-            return true;
-        }
-        double minCrossAng = Math.min(
-                angleDiff(matchedBrg, bestOtherBrg),
-                angleDiff(matchedBrg, (bestOtherBrg + 180.0) % 360.0));
-        return minCrossAng >= 52.0
-                && !sameIdentity
-                && bestOtherCross <= 11.0
-                && (bestOtherCross + 5.5) < matchedCrossM;
-    }
-
-    private static boolean hasRoadIdentity(RoadWay w) {
-        return w != null && (!w.ref.isEmpty() || !w.name.isEmpty());
-    }
-
-    private static String normalizeRoadToken(String s) {
-        if (s == null || s.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char ch = Character.toLowerCase(s.charAt(i));
-            if (ch == 'ß') {
-                sb.append("ss");
-            } else if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
-                sb.append(ch);
-            }
-        }
-        String out = sb.toString();
-        if (out.endsWith("strasse")) {
-            out = out.substring(0, out.length() - 7) + "str";
-        }
-        return out;
-    }
-
-    private static boolean streetMatchesWay(String normCamStreet, RoadWay w) {
-        if (normCamStreet == null || normCamStreet.isEmpty() || w == null) return false;
-        String wRef = normalizeRoadToken(w.ref);
-        if (!wRef.isEmpty() && (normCamStreet.equals(wRef)
-                || (wRef.length() >= 2 && normCamStreet.startsWith(wRef) && normCamStreet.length() <= wRef.length() + 4))) {
-            return true;
-        }
-        String wName = normalizeRoadToken(w.name);
-        if (!wName.isEmpty() && (normCamStreet.equals(wName)
-                || (wName.length() >= 5 && (normCamStreet.contains(wName) || wName.contains(normCamStreet))))) {
-            return true;
-        }
-        return false;
-    }
-
-    private static boolean sharesRoadIdentity(RoadWay a, RoadWay b) {
-        if (!a.ref.isEmpty() && a.ref.equalsIgnoreCase(b.ref)) return true;
-        return !a.name.isEmpty() && a.name.equalsIgnoreCase(b.name);
-    }
-
     // ---- status & formatting -----------------------------------------------------------
 
     static String status() {
-        if (!ON) return "Off";
-        if (busy) return "Refreshing nearby traps...";
-        if (fetchedAtElapsed == 0L) {
-            if (lastError != null) {
-                return "Couldn't refresh (" + lastError + ") · tap to retry";
+        if (!ON) return I18n.off();
+        if (busy) return I18n.tr("Refreshing nearby traps...", "Aktualisiere Blitzer in der N\u00E4he...");
+        if (BlitzerApiClient.fetchedAtElapsed == 0L) {
+            if (BlitzerApiClient.lastError != null) {
+                return I18n.tr("Couldn't refresh (", "Aktualisierung fehlgeschlagen (")
+                        + BlitzerApiClient.lastError
+                        + I18n.tr(") · tap to retry", ") · zum Wiederholen tippen");
             }
-            return "Ready · tap to refresh nearby traps";
+            return I18n.tr("Ready · tap to refresh nearby traps", "Bereit · zum Aktualisieren tippen");
         }
-        long ageMs = SystemClock.elapsedRealtime() - fetchedAtElapsed;
+        long ageMs = SystemClock.elapsedRealtime() - BlitzerApiClient.fetchedAtElapsed;
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
-        double refLat = !Double.isNaN(fetchedLat) ? fetchedLat : 0.0;
-        double refLng = !Double.isNaN(fetchedLng) ? fetchedLng : 0.0;
-        List<MobileCamera> snap = withLiveExternalSources(cached, refLat, refLng);
+        double refLat = !Double.isNaN(BlitzerApiClient.fetchedLat) ? BlitzerApiClient.fetchedLat : 0.0;
+        double refLng = !Double.isNaN(BlitzerApiClient.fetchedLng) ? BlitzerApiClient.fetchedLng : 0.0;
+        List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
 
         int mobileCount = 0, trailerCount = 0, fixedCount = 0, otherCount = 0;
         for (int i = 0; i < snap.size(); i++) {
@@ -9119,31 +5500,38 @@ public final class MobileSpeedCameras {
         }
         int total = mobileCount + trailerCount + fixedCount + otherCount;
         StringBuilder breakdown = new StringBuilder();
-        breakdown.append(total == 1 ? "1 active trap" : total + " active traps");
+        if (I18n.isGerman()) {
+            breakdown.append(total == 1 ? "1 aktiver Blitzer" : total + " aktive Blitzer");
+        } else {
+            breakdown.append(total == 1 ? "1 active trap" : total + " active traps");
+        }
         if (total > 0) {
             breakdown.append(" (");
             boolean first = true;
-            if (mobileCount > 0) { breakdown.append(mobileCount).append(" mobile"); first = false; }
-            if (trailerCount > 0) { if (!first) breakdown.append(", "); breakdown.append(trailerCount).append(" trailers"); first = false; }
-            if (fixedCount > 0) { if (!first) breakdown.append(", "); breakdown.append(fixedCount).append(" fixed"); first = false; }
-            if (otherCount > 0) { if (!first) breakdown.append(", "); breakdown.append(otherCount).append(" other"); }
+            if (mobileCount > 0) { breakdown.append(mobileCount).append(I18n.tr(" mobile", " mobil")); first = false; }
+            if (trailerCount > 0) { if (!first) breakdown.append(", "); breakdown.append(trailerCount).append(I18n.tr(" trailers", " Anh\u00E4nger")); first = false; }
+            if (fixedCount > 0) { if (!first) breakdown.append(", "); breakdown.append(fixedCount).append(I18n.tr(" fixed", " fest")); first = false; }
+            if (otherCount > 0) { if (!first) breakdown.append(", "); breakdown.append(otherCount).append(I18n.tr(" other", " weitere")); }
             breakdown.append(')');
         }
-        breakdown.append(" · Updated ").append(WazeAlerts.ago(ageMs));
-        if (lastError != null) breakdown.append(" · retry: ").append(lastError);
-        else breakdown.append(" · tap to refresh");
+        breakdown.append(I18n.tr(" · Updated ", " · Aktualisiert ")).append(WazeAlerts.ago(ageMs));
+        if (BlitzerApiClient.lastError != null) {
+            breakdown.append(I18n.tr(" · retry: ", " · Wiederholung: ")).append(BlitzerApiClient.lastError);
+        } else {
+            breakdown.append(I18n.tr(" · tap to refresh", " · zum Aktualisieren tippen"));
+        }
         return breakdown.toString();
     }
 
     static String label(MobileCamera cam) {
         String what;
         switch (cam.kind) {
-            case KIND_TRAILER: what = "Enforcement trailer"; break;
-            case KIND_MOBILE_REDLIGHT: what = "Mobile red-light camera"; break;
-            case KIND_MOBILE_DISTANCE: what = "Distance control camera"; break;
-            case KIND_POLICE: what = "Police / radar control"; break;
-            case KIND_FIXED_SPEED: what = "Fixed speed camera"; break;
-            default: what = "Mobile speed camera";
+            case KIND_TRAILER: what = I18n.tr("Enforcement trailer", "Blitzer-Anh\u00E4nger"); break;
+            case KIND_MOBILE_REDLIGHT: what = I18n.tr("Mobile red-light camera", "Mobiler Ampelblitzer"); break;
+            case KIND_MOBILE_DISTANCE: what = I18n.tr("Distance control camera", "Abstandsblitzer"); break;
+            case KIND_POLICE: what = I18n.tr("Police / radar control", "Polizei / Radarkontrolle"); break;
+            case KIND_FIXED_SPEED: what = I18n.tr("Fixed speed camera", "Fester Blitzer"); break;
+            default: what = I18n.tr("Mobile speed camera", "Mobiler Blitzer");
         }
         StringBuilder sb = new StringBuilder(what);
         if (!cam.vmax.isEmpty()) {
@@ -9151,9 +5539,9 @@ public final class MobileSpeedCameras {
         }
         if (cam.origin == ORIGIN_BLITZER) {
             if (cam.confirmations > 0) {
-                sb.append(" · \u2713 ").append(cam.confirmations).append("x confirmed");
+                sb.append(" · \u2713 ").append(cam.confirmations).append(I18n.tr("x confirmed", "x best\u00E4tigt"));
             } else if (cam.kind != KIND_FIXED_SPEED) {
-                sb.append(" · 1x reported");
+                sb.append(I18n.tr(" · 1x reported", " · 1x gemeldet"));
             }
         } else if (cam.origin == ORIGIN_WAZE) {
             sb.append(" · Waze live");
@@ -9168,12 +5556,13 @@ public final class MobileSpeedCameras {
         if (min < 60L) return min + "m";
         long hrs = min / 60L;
         if (hrs < 48L) return hrs + "h";
-        return (hrs / 24L) + "d";
+        return (hrs / 24L) + (I18n.isGerman() ? "T" : "d");
     }
 
     static String subtitle(MobileCamera cam, long nowMs) {
         long refTime = Math.max(cam.createdAtMs, cam.confirmedAtMs);
-        String age = formatAgeCompact(Math.max(60_000L, nowMs - refTime)) + " ago";
+        String compactAge = formatAgeCompact(Math.max(60_000L, nowMs - refTime));
+        String age = I18n.isGerman() ? ("vor " + compactAge) : (compactAge + " ago");
         StringBuilder sb = new StringBuilder();
         if (!cam.street.isEmpty()) {
             sb.append(cam.street);
@@ -9181,15 +5570,19 @@ public final class MobileSpeedCameras {
         if (cam.origin == ORIGIN_BLITZER) {
             if (sb.length() > 0) sb.append(" · ");
             if (cam.confirmations > 0) {
-                sb.append(cam.confirmations).append(cam.confirmations == 1 ? " confirmation" : " confirmations");
+                if (I18n.isGerman()) {
+                    sb.append(cam.confirmations).append(cam.confirmations == 1 ? " Best\u00E4tigung" : " Best\u00E4tigungen");
+                } else {
+                    sb.append(cam.confirmations).append(cam.confirmations == 1 ? " confirmation" : " confirmations");
+                }
             } else if (cam.kind != KIND_FIXED_SPEED) {
-                sb.append("Fresh report");
+                sb.append(I18n.tr("Fresh report", "Neue Meldung"));
             } else {
-                sb.append("Stationary");
+                sb.append(I18n.tr("Stationary", "Station\u00E4r"));
             }
         } else if (cam.origin == ORIGIN_WAZE) {
             if (sb.length() > 0) sb.append(" · ");
-            sb.append("Waze community report");
+            sb.append(I18n.tr("Waze community report", "Waze-Meldung"));
         } else if (cam.origin == ORIGIN_OSM) {
             if (sb.length() > 0) sb.append(" · ");
             sb.append("OpenStreetMap");
@@ -9197,7 +5590,7 @@ public final class MobileSpeedCameras {
         if (sb.length() > 0) sb.append(" · ");
         sb.append(age);
         if (!isExactStationaryCamera(cam)) {
-            sb.append(" · Approx. location");
+            sb.append(I18n.tr(" · Approx. location", " · Ungef\u00E4hre Position"));
         }
         if (!cam.infoNote.isEmpty()) {
             sb.append(" · ").append(cam.infoNote);
@@ -9207,71 +5600,17 @@ public final class MobileSpeedCameras {
 
     private static String listTitle(int kind) {
         switch (kind) {
-            case KIND_TRAILER: return "Enforcement trailers";
-            case KIND_MOBILE_REDLIGHT: return "Red-light cameras";
-            case KIND_MOBILE_DISTANCE: return "Distance cameras";
-            case KIND_POLICE: return "Police & traffic warnings";
-            case KIND_FIXED_SPEED: return "Fixed & section cameras";
-            default: return "Mobile speed cameras";
+            case KIND_TRAILER: return I18n.tr("Enforcement trailers", "Blitzer-Anh\u00E4nger");
+            case KIND_MOBILE_REDLIGHT: return I18n.tr("Red-light cameras", "Ampelblitzer");
+            case KIND_MOBILE_DISTANCE: return I18n.tr("Distance cameras", "Abstandsblitzer");
+            case KIND_POLICE: return I18n.tr("Police & traffic warnings", "Polizei & Verkehrswarnungen");
+            case KIND_FIXED_SPEED: return I18n.tr("Fixed & section cameras", "Feste & Streckenblitzer");
+            default: return I18n.tr("Mobile speed cameras", "Mobile Blitzer");
         }
     }
 
     private static String emoji(int kind) {
         return iconForSlot(kindToIconSlot(kind));
-    }
-
-    private static int parseOsmSpeedKmh(String raw) {
-        if (raw == null || raw.isEmpty()) return 0;
-        String s = raw.trim().toLowerCase(Locale.ROOT);
-        if (s.endsWith("mph")) {
-            int mph = parseInt(s.replace("mph", "").trim(), 0);
-            return mph > 0 ? (int) Math.round(mph * 1.60934) : 0;
-        }
-        String digits = s.replaceAll("[^0-9]", "");
-        int n = parseInt(digits, 0);
-        return (n >= 5 && n <= 250) ? n : 0;
-    }
-
-    private static int parseNumericSpeed(String raw) {
-        if (raw == null) return 0;
-        String v = raw.trim();
-        if (v.matches("\\d+")) {
-            int n = parseInt(v, 0);
-            return (n >= 5 && n <= 250) ? n : 0;
-        }
-        return 0;
-    }
-
-    private static String formatVmax(String raw) {
-        if (raw == null) return "";
-        String v = raw.trim();
-        if (v.isEmpty() || "0".equals(v) || "?".equals(v) || "/".equals(v) || "-".equals(v)) return "";
-        if ("v".equalsIgnoreCase(v)) return "Variable";
-        if (v.matches("\\d+")) {
-            int n = parseInt(v, 0);
-            return n > 0 ? n + " km/h" : "";
-        }
-        return v;
-    }
-
-    private static int parseInt(String s, int fallback) {
-        if (s == null || s.isEmpty()) return fallback;
-        try { return Integer.parseInt(s.trim()); } catch (Throwable t) { return fallback; }
-    }
-
-    private static long parseDate(SimpleDateFormat fmtDateTime, SimpleDateFormat fmtDateOnly, String s, long fallback) {
-        if (s == null || s.isEmpty() || s.startsWith("0000")) return fallback;
-        String trimmed = s.trim();
-        try {
-            if (trimmed.length() <= 10) return fmtDateOnly.parse(trimmed).getTime();
-            return fmtDateTime.parse(trimmed).getTime();
-        } catch (Throwable t) {
-            return fallback;
-        }
-    }
-
-    private static void sleepQuietly(long ms) {
-        try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
     }
 
     static double distMeters(double lat1, double lng1, double lat2, double lng2) {
@@ -9296,73 +5635,11 @@ public final class MobileSpeedCameras {
         return Math.abs(((a - b) % 360.0 + 540.0) % 360.0 - 180.0);
     }
 
-    private static double signedAngleDiff(double a, double b) {
+    static double signedAngleDiff(double a, double b) {
         return ((a - b) % 360.0 + 540.0) % 360.0 - 180.0;
     }
 
-    private static double sq(double aLat, double aLng, double bLat, double bLng) {
-        double dy = aLat - bLat;
-        double dx = (aLng - bLng) * Math.cos(Math.toRadians(bLat));
-        return dx * dx + dy * dy;
-    }
-
-    // ---- HTTP helpers & named inner classes (D8 safe: zero anonymous classes) ----------
-
-    private static final class HttpStatusException extends Exception {
-        final int code;
-        HttpStatusException(int code) { super("HTTP " + code); this.code = code; }
-    }
-
-    private static String get(String urlStr, int connTimeoutMs, int readTimeoutMs) throws Exception {
-        HttpURLConnection http = (HttpURLConnection) new URL(urlStr).openConnection();
-        try {
-            http.setConnectTimeout(connTimeoutMs);
-            http.setReadTimeout(readTimeoutMs);
-            http.setRequestMethod("GET");
-            http.setRequestProperty("User-Agent", USER_AGENT);
-            http.setRequestProperty("Accept", "application/json");
-            http.setRequestProperty("Referer", REFERER);
-            int code = http.getResponseCode();
-            if (code != 200) throw new HttpStatusException(code);
-            try (InputStream is = http.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-                return out.toString("UTF-8");
-            }
-        } finally {
-            http.disconnect();
-        }
-    }
-
-    private static String postForm(String urlStr, String formBody, int connTimeoutMs, int readTimeoutMs) throws Exception {
-        HttpURLConnection http = (HttpURLConnection) new URL(urlStr).openConnection();
-        try {
-            http.setConnectTimeout(connTimeoutMs);
-            http.setReadTimeout(readTimeoutMs);
-            http.setRequestMethod("POST");
-            http.setDoOutput(true);
-            http.setRequestProperty("User-Agent", OSM_AGENT);
-            http.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-            byte[] payload = formBody.getBytes(StandardCharsets.UTF_8);
-            http.setFixedLengthStreamingMode(payload.length);
-            try (OutputStream os = http.getOutputStream()) {
-                os.write(payload);
-            }
-            int code = http.getResponseCode();
-            if (code != 200) throw new HttpStatusException(code);
-            try (InputStream is = http.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-                return out.toString("UTF-8");
-            }
-        } finally {
-            http.disconnect();
-        }
-    }
+    // ---- Named inner classes (D8 safe: zero anonymous classes) ------------------------
 
     private static final class WorkerThreadFactory implements ThreadFactory {
         @Override public Thread newThread(Runnable r) {
@@ -9375,14 +5652,14 @@ public final class MobileSpeedCameras {
     private static final class WarmCacheLoader implements Runnable {
         private final Context ctx;
         WarmCacheLoader(Context ctx) { this.ctx = ctx; }
-        @Override public void run() { loadWarmCache(ctx); }
+        @Override public void run() { BlitzerApiClient.loadWarmCache(ctx); }
     }
 
     private static final class BootstrapRunnable implements Runnable {
         @Override public void run() {
             ensureLifecycleTracking(null);
             listen();
-            if (ON && fetchedAtElapsed == 0L) {
+            if (ON && BlitzerApiClient.fetchedAtElapsed == 0L) {
                 maybePoll(false);
             }
             rescheduleTick();
@@ -9402,7 +5679,7 @@ public final class MobileSpeedCameras {
 
     private static final class InitialCameraPollRunnable implements Runnable {
         @Override public void run() {
-            if (ON && fetchedAtElapsed == 0L && !busy) {
+            if (ON && BlitzerApiClient.fetchedAtElapsed == 0L && !busy) {
                 maybePoll(false);
                 rescheduleTick();
             }
@@ -9446,7 +5723,7 @@ public final class MobileSpeedCameras {
             if (navigating && ON && NAV) {
                 Location cur = lastLocation;
                 if (cur != null) {
-                    maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
+                    OsmRoadMatcher.maybeFetchRoadTileAsync(cur.getLatitude(), cur.getLongitude());
                     prefetchAlongNavRouteOrHeading(cur);
                     evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
                 }
@@ -9482,9 +5759,9 @@ public final class MobileSpeedCameras {
 
         @Override public void run() {
             try {
-                fetchBlitzer(lat, lng, heading, nav);
+                BlitzerApiClient.fetchBlitzer(lat, lng, heading, nav);
             } catch (Throwable t) {
-                lastError = t.getClass().getSimpleName();
+                BlitzerApiClient.lastError = t.getClass().getSimpleName();
                 android.util.Log.w("UA", "mobile speed cameras", t);
             } finally {
                 busy = false;
@@ -9509,9 +5786,9 @@ public final class MobileSpeedCameras {
 
         @Override public void run() {
             try {
-                executeViewportScan(centerLat, centerLng, visHalfLat, visHalfLng);
+                BlitzerApiClient.executeViewportScan(centerLat, centerLng, visHalfLat, visHalfLng);
             } catch (Throwable t) {
-                lastError = t.getClass().getSimpleName();
+                BlitzerApiClient.lastError = t.getClass().getSimpleName();
                 android.util.Log.w("UA", "mobile speed cameras viewport scan", t);
             } finally {
                 busy = false;
@@ -9530,35 +5807,6 @@ public final class MobileSpeedCameras {
     private static final class PreviewPrefetchFollowupRunnable implements Runnable {
         @Override public void run() {
             prefetchCandidateRoutesForPreview();
-        }
-    }
-
-    private static final class ClusterDistanceComparator implements Comparator<ClusterPoint> {
-        private final double lat, lng;
-        ClusterDistanceComparator(double lat, double lng) { this.lat = lat; this.lng = lng; }
-        @Override public int compare(ClusterPoint a, ClusterPoint b) {
-            return Double.compare(sq(a.lat, a.lng, lat, lng), sq(b.lat, b.lng, lat, lng));
-        }
-    }
-
-    private static final class CameraPriorityComparator implements Comparator<MobileCamera> {
-        static final CameraPriorityComparator INSTANCE = new CameraPriorityComparator();
-        @Override public int compare(MobileCamera a, MobileCamera b) {
-            // Prefer Blitzer live reports over static OSM when deduplicating at identical coords
-            int o = Integer.compare(a.origin, b.origin);
-            if (o != 0) return o;
-            int c = Integer.compare(b.confirmations, a.confirmations);
-            if (c != 0) return c;
-            return Long.compare(Math.max(b.createdAtMs, b.confirmedAtMs),
-                    Math.max(a.createdAtMs, a.confirmedAtMs));
-        }
-    }
-
-    private static final class DistanceSqComparator implements Comparator<MobileCamera> {
-        private final double lat, lng;
-        DistanceSqComparator(double lat, double lng) { this.lat = lat; this.lng = lng; }
-        @Override public int compare(MobileCamera a, MobileCamera b) {
-            return Double.compare(sq(a.lat, a.lng, lat, lng), sq(b.lat, b.lng, lat, lng));
         }
     }
 
@@ -9618,144 +5866,12 @@ public final class MobileSpeedCameras {
         @Override public void onActivityDestroyed(Activity a) {}
     }
 
-    private static final class RoadThreadFactory implements ThreadFactory {
-        @Override public Thread newThread(Runnable r) {
-            Thread t = new Thread(r, "ua-watcher-roads");
-            t.setDaemon(true);
-            return t;
-        }
-    }
-
-    private static final class RoadFetchTask implements Runnable {
-        private final double lat, lng;
-        RoadFetchTask(double lat, double lng) { this.lat = lat; this.lng = lng; }
-        @Override public void run() {
-            try {
-                RoadTile tile = fetchOverpassRoadTile(lat, lng);
-                if (tile != null) {
-                    cachedRoadTile = tile;
-                    invalidateMemoizedLists();
-                }
-            } catch (Throwable ignored) {
-            } finally {
-                roadTileBusy = false;
-            }
-        }
-    }
-
-    private static final class TrackFix {
-        final double lat, lng;
-        final float speedMs, bearingDeg;
-        final long elapsedMs;
-        TrackFix(double lat, double lng, float speedMs, float bearingDeg, long elapsedMs) {
-            this.lat = lat;
-            this.lng = lng;
-            this.speedMs = speedMs;
-            this.bearingDeg = bearingDeg;
-            this.elapsedMs = elapsedMs;
-        }
-    }
-
-    private static final class RoadWay {
-        final long id;
-        final String name, ref;
-        final int oneway;
-        final boolean isLink;
-        final int roadClass;
-        final double[] pts;
-        final int n;
-        final double minLat, maxLat, minLng, maxLng;
-        RoadWay(long id, String name, String ref, int oneway, boolean isLink, int roadClass,
-                double[] pts, int n, double minLat, double maxLat, double minLng, double maxLng) {
-            this.id = id;
-            this.name = name;
-            this.ref = ref;
-            this.oneway = oneway;
-            this.isLink = isLink;
-            this.roadClass = roadClass;
-            this.pts = pts;
-            this.n = n;
-            this.minLat = minLat;
-            this.maxLat = maxLat;
-            this.minLng = minLng;
-            this.maxLng = maxLng;
-        }
-    }
-
-    private static final class RoadVertex {
-        final RoadWay way;
-        final int vIdx;
-        RoadVertex(RoadWay way, int vIdx) {
-            this.way = way;
-            this.vIdx = vIdx;
-        }
-    }
-
-    private static final class RoadTile {
-        final double centerLat, centerLng, cosLat;
-        final long fetchedWallMs;
-        final List<RoadWay> ways;
-        final Map<Long, List<RoadVertex>> adj;
-        RoadTile(double centerLat, double centerLng, double cosLat, long fetchedWallMs,
-                 List<RoadWay> ways, Map<Long, List<RoadVertex>> adj) {
-            this.centerLat = centerLat;
-            this.centerLng = centerLng;
-            this.cosLat = cosLat;
-            this.fetchedWallMs = fetchedWallMs;
-            this.ways = ways;
-            this.adj = adj;
-        }
-    }
-
-    private static final class SegProj {
-        final int segIdx;
-        final double t, crossM;
-        SegProj(int segIdx, double t, double crossM) {
-            this.segIdx = segIdx;
-            this.t = t;
-            this.crossM = crossM;
-        }
-    }
-
-    private static final class DriverWayLock {
-        final RoadWay way;
-        final int segIdx, dir;
-        final double projT, crossM, segFwdBrg;
-        DriverWayLock(RoadWay way, int segIdx, double projT, double crossM, double segFwdBrg, int dir) {
-            this.way = way;
-            this.segIdx = segIdx;
-            this.projT = projT;
-            this.crossM = crossM;
-            this.segFwdBrg = segFwdBrg;
-            this.dir = dir;
-        }
-    }
-
-    private static final class RoadCursor {
-        final RoadWay way;
-        final int segIdx, dir;
-        final double firstProjT, cumDistM, lastBrg;
-        final boolean firstSeg;
-        final int branchDepth;
-        RoadCursor(RoadWay way, int segIdx, int dir, double firstProjT,
-                   double cumDistM, double lastBrg, boolean firstSeg, int branchDepth) {
-            this.way = way;
-            this.segIdx = segIdx;
-            this.dir = dir;
-            this.firstProjT = firstProjT;
-            this.cumDistM = cumDistM;
-            this.lastBrg = lastBrg;
-            this.firstSeg = firstSeg;
-            this.branchDepth = branchDepth;
-        }
-    }
-
-    private static final class RoadMatchedCandidate {
-        final MobileCamera cam;
-        final double roadDistM;
-        RoadMatchedCandidate(MobileCamera cam, double roadDistM) {
-            this.cam = cam;
-            this.roadDistM = roadDistM;
+    private static final class CameraIdComparator implements Comparator<MobileCamera> {
+        static final CameraIdComparator INSTANCE = new CameraIdComparator();
+        @Override public int compare(MobileCamera a, MobileCamera b) {
+            String ia = a.id != null ? a.id : "";
+            String ib = b.id != null ? b.id : "";
+            return ia.compareTo(ib);
         }
     }
 
@@ -9768,10 +5884,4 @@ public final class MobileSpeedCameras {
         }
     }
 
-    private static final class RoadMatchedComparator implements Comparator<RoadMatchedCandidate> {
-        static final RoadMatchedComparator INSTANCE = new RoadMatchedComparator();
-        @Override public int compare(RoadMatchedCandidate a, RoadMatchedCandidate b) {
-            return Double.compare(a.roadDistM, b.roadDistM);
-        }
-    }
 }

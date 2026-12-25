@@ -38,6 +38,6 @@ internal val pipManifestPatch = resourcePatch {
                     "fall over at runtime",
             )
         }
-        println("pipManifestPatch: PiP flag added to $flagged")
+        patchLog("pipManifestPatch: PiP flag added to $flagged")
     }
 }

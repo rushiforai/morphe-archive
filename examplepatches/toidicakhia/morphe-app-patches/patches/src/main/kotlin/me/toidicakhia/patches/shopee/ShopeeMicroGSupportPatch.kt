@@ -6,9 +6,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.SHOPEE_PH_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
-
-private const val SHOPEE_PACKAGE_NAME = "com.shopee.vn"
 
 // Lowercase SHA-1 of Shopee's original signing certificate, presented by
 // MicroG when Google Sign-In requests an ID token for this package.
@@ -31,7 +30,7 @@ val shopeeMicroGSupportPatch = patch(
         "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
-    compatibleWith(SHOPEE_COMPATIBILITY)
+    compatibleWith(SHOPEE_COMPATIBILITY, SHOPEE_PH_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = SHOPEE_ORIGINAL_CERT_SHA1,
@@ -76,7 +75,7 @@ val shopeeMicroGSupportPatch = patch(
         val permissionReplacements = rewriteMicroGStrings(vendorGroupId)
 
         MicroGResourceSession.pending = vendorGroupId to permissionReplacements
-        MicroGResourceSession.spoofedPackageName = SHOPEE_PACKAGE_NAME
+        MicroGResourceSession.spoofedPackageName = packageMetadata.packageName
         MicroGResourceSession.spoofedSignatureSha1 = sha1
     }
 }

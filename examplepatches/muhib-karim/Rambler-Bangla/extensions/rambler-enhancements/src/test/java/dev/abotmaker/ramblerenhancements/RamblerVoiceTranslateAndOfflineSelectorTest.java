@@ -452,6 +452,7 @@ public final class RamblerVoiceTranslateAndOfflineSelectorTest {
         RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD = "a";
         RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = "e";
         RamblerVoiceToolbarRuntime.resetForTesting();
+        RamblerEnhancementsSettings.writeBanglaKeyboardStandardVoice(ctx, false);
 
         assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS));
         Map<String, Integer> drawables = new HashMap<>();

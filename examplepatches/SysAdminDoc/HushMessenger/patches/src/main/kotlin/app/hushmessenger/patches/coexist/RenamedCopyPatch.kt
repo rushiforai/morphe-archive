@@ -3,15 +3,18 @@ package app.hushmessenger.patches.coexist
 import app.hushmessenger.patches.MessengerTarget
 import app.hushmessenger.patches.controls.hookId
 import app.hushmessenger.patches.controls.settingsExtension
-import app.hushmessenger.patches.messengerClasses
+import app.hushmessenger.patches.isExtension
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -104,6 +107,13 @@ internal fun applyRunningNames(
 }
 
 /**
+ * Messenger's classes whose code loads one of [strings], from the index Morphe builds of every class's constant strings as
+ * it reads the app. A class a patch rebuilt is listed as it is now.
+ */
+private fun classesLoading(vararg strings: String): List<ClassDef> =
+    strings.flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }.filterNot { it.isExtension() }.distinct()
+
+/**
  * Morphe's own package rename and the other patches that give a copy its own name leave Messenger reading its original
  * name out of its code, where it crashes or writes into the app it was copied from. HushMessenger's Clone install
  * writes the name it chose into those places itself, and this covers a rename by anything else.
@@ -122,12 +132,13 @@ val renamedCopyPatch = patch(
     dependsOn(settingsExtension)
     // In finalize, so every site Clone install or another patch has already changed is left as it is.
     finalize {
-        val classes = messengerClasses()
-        val pools = ownNamePoolKeys(classes)
+        // Every pool key and dedup site is a constant load of one of these names, so only the classes Morphe's string
+        // index lists for them are read. Renamed or not, finalize reads no other class, and finds the same sites.
+        val pools = ownNamePoolKeys(classesLoading(MessengerTarget.PACKAGE))
         val checks = expectedCloneSitesFor(packageMetadata.versionCode).filterNot { '@' in it }
         fun method(id: String) = mutableClassDefBy(id.substringBefore("->")).methods.single { it.hookId() == id }
         // Each site's own instruction is read again from the method itself, so a name already pinned is recognized.
-        val dedup = findDedupSites(classes).map { site ->
+        val dedup = findDedupSites(classesLoading(DEDUP_AUTHORITY, *DEDUP_URIS.toTypedArray())).map { site ->
             method(site.substringBefore('@')) to site.substringAfter('@').toInt()
         }
         applyRunningNames(

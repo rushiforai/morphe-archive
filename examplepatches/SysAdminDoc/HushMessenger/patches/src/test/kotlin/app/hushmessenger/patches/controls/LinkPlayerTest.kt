@@ -222,11 +222,11 @@ class LinkPlayerTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(LINK_PLAYER).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(LINK_PLAYER).map { it.hookId() }.toSet()
 
     @Test fun bothOpenersAreFoundByTheirShape() {
         assertEquals(ALL_OPENERS, found(linkPlayerFixture()))
-        validateControls(mirroredControls(linkPlayerFixture()), setOf(LINK_PLAYER))
+        validateControls(findControls(linkPlayerFixture()), setOf(LINK_PLAYER))
     }
 
     @Test fun everyProfileHooksAllFive() {

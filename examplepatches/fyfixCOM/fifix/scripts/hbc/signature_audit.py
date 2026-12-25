@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Static HBC98 contract & signature auditor for Fifix bootstrap.js against Discord 355.10."""
-import os
 import re
 import sys
 from pathlib import Path

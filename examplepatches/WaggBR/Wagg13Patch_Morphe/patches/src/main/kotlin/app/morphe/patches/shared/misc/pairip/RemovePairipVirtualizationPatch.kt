@@ -27,7 +27,7 @@ import app.morphe.patches.shared.DEX_MAGIC
 import app.morphe.patches.shared.misc.smali.descriptor
 import app.morphe.patches.shared.readInt
 import app.morphe.util.inputStreamFromBundledResource
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
@@ -60,10 +60,11 @@ private val HOISTED_TYPES = setOf(STRING_TYPE, METHOD_TYPE)
 private val PAIRIP_ASSET_MAGIC = byteArrayOf(0x00, 0x49, 0x41, 0x50, 0x02)
 private const val KEY_DIGEST_BYTES = 8
 
-// Morphe 1.x: ResourcePatchContext não tem resourceFile() (2.x) e o workspace
-// começa vazio — get(path) extrai a entrada do APK sob demanda. Deleções de
-// entradas usam delete(entry) do contexto (delete direto no arquivo não propaga).
-private fun ResourcePatchContext.resourceFile(path: String): File = get(path, false)
+// Morphe 2.9.0: decodificação sob demanda — get(path, copy=true) extrai a
+// entrada do APK se ela ainda não foi decodificada. copy=false apenas
+// devolve o caminho no workspace sem extrair, e a leitura falha com
+// FileNotFoundException. Todos os usos deste helper são leitura.
+private fun ResourcePatchContext.resourceFile(path: String): File = get(path, true)
 
 private val recoveredDexFiles = mutableListOf<ByteArray>()
 private val virtualizedCodeAssets = mutableListOf<File>()

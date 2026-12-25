@@ -6,6 +6,8 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,7 +15,8 @@ import java.io.File;
 
 /**
  * The rows under Your own chat sounds (#224): one line per sound, with Choose and Remove for a file of your own and No
- * sound to keep it quiet. A sound without either plays Messenger's. A copy outlives the page that started it, so its state is process-wide and it comes
+ * sound to keep it quiet, then which of the phone's volumes they all follow. A sound without either plays Messenger's,
+ * and Delivered, which Messenger has none of, plays nothing. A copy outlives the page that started it, so its state is process-wide and it comes
  * back to whichever page shows the rows then. One per settings page. A picked sound plays from the next message on, with
  * no restart, since Messenger opens the sound each time it plays it.
  */
@@ -29,6 +32,7 @@ final class OwnChatSoundsRow {
     private static java.lang.ref.WeakReference<OwnChatSoundsRow> shown = new java.lang.ref.WeakReference<>(null);
     private final SettingsActivity page;
     private LinearLayout list;
+    private final java.util.List<RadioButton> volumes = new java.util.ArrayList<>();
 
     OwnChatSoundsRow(SettingsActivity page) {
         this.page = page;
@@ -39,6 +43,7 @@ final class OwnChatSoundsRow {
         list = page.ui.column();
         list.setTag("own_chat_sounds_list");
         page.ui.add(content, list, 0);
+        addVolume(content);
         page.ui.add(content, page.ui.text(page.text.get("own_chat_sounds_help", OwnChatSounds.MAX_MEGABYTES), 13, page.ui.muted, false), 8);
         fill(null);
     }
@@ -61,11 +66,12 @@ final class OwnChatSoundsRow {
         String label = text.get("own_chat_sounds_sound_" + sound);
         boolean own = OwnChatSounds.file(page, sound).isFile();
         boolean quiet = own && OwnChatSounds.silent(page, sound);
+        boolean stockless = OwnChatSounds.DELIVERED.equals(sound);
         boolean busy = job != null;
         LinearLayout row = ui.column();
         row.setTag("own_chat_sounds_row_" + sound);
         String state = busy && sound.equals(job.sound) ? text.get("own_chat_sounds_copying")
-            : text.get(quiet ? "own_chat_sounds_silent" : own ? "own_chat_sounds_yours" : "own_chat_sounds_stock");
+            : text.get(quiet || (stockless && !own) ? "own_chat_sounds_silent" : own ? "own_chat_sounds_yours" : "own_chat_sounds_stock");
         TextView title = ui.text(label + " · " + state, 15, ui.text, false);
         row.addView(title, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout buttons = ui.row();
@@ -76,7 +82,8 @@ final class OwnChatSoundsRow {
         choose.setEnabled(!busy);
         choose.setOnClickListener(view -> pick(sound));
         addButton(buttons, choose);
-        if (!quiet) {
+        // Delivered has no sound to turn off: Remove takes a picked one away.
+        if (!quiet && !stockless) {
             Button silence = ui.button(text.get("own_chat_sounds_silent"));
             silence.setTag("own_chat_sounds_silent_" + sound);
             silence.setContentDescription(text.get("own_chat_sounds_silent") + ", " + label);
@@ -94,6 +101,34 @@ final class OwnChatSoundsRow {
         }
         ui.add(row, buttons, 4);
         ui.add(list, row, 8);
+    }
+
+    /** Which of the phone's volumes the sounds follow. A pick saves the moment it's tapped and counts from the next sound. */
+    private void addVolume(LinearLayout content) {
+        volumes.clear();
+        page.ui.add(content, page.ui.text(page.text.get("own_chat_sounds_volume_title"), 14, page.ui.text, true), 8);
+        RadioGroup group = new RadioGroup(page);
+        group.setTag("own_chat_sounds_volume_choices");
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (String volume : OwnChatSounds.VOLUMES) {
+            RadioButton choice = page.radio(OwnChatSounds.VOLUME + "_" + volume, page.text.get(OwnChatSounds.VOLUME + "_" + volume));
+            choice.setOnClickListener(clicked -> pickVolume(volume));
+            group.addView(choice, new RadioGroup.LayoutParams(-1, -2));
+            volumes.add(choice);
+        }
+        page.ui.add(content, group, 4);
+        checkVolume();
+    }
+
+    private void checkVolume() {
+        String checked = OwnChatSounds.VOLUME + "_" + OwnChatSounds.volumePicked(Settings.preferences);
+        for (RadioButton choice : volumes) choice.setChecked(choice.getTag().equals(checked));
+    }
+
+    private void pickVolume(String volume) {
+        if (Settings.preferences != null) Settings.preferences.edit().putString(OwnChatSounds.VOLUME, volume).apply();
+        checkVolume();
+        page.feedback(page.text.get("own_chat_sounds_volume_picked", page.text.get(OwnChatSounds.VOLUME + "_" + volume)), Toast.LENGTH_SHORT);
     }
 
     private void addButton(LinearLayout buttons, Button button) {
@@ -172,7 +207,8 @@ final class OwnChatSoundsRow {
         byte[] kept = HomeHeaderPicture.keep(file);
         boolean gone = HomeHeaderPicture.remove(file, () -> { });
         fill("own_chat_sounds_choose_" + sound);
-        page.feedback(page.text.get(gone ? "own_chat_sounds_removed" : "own_chat_sounds_remove_failed"), Toast.LENGTH_SHORT);
+        String said = !gone ? "own_chat_sounds_remove_failed" : OwnChatSounds.DELIVERED.equals(sound) ? "own_chat_sounds_silenced" : "own_chat_sounds_removed";
+        page.feedback(page.text.get(said), Toast.LENGTH_SHORT);
         if (gone && kept != null) page.offerUndo(page.text.format("own_chat_sounds_remove"), () -> putBack(sound, kept));
     }
 

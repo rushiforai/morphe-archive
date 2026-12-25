@@ -42,7 +42,7 @@ public final class HotstarAccounts {
     private static final String ACCOUNTS_DIR_NAME = "aapam_accounts";
     private static final String SHARED_PREFS_DIR_NAME = "shared_prefs";
     private static final String DATABASES_DIR_NAME = "databases";
-    private static final String AAPAM_PREFS_FILE = HotstarSettings.PREFS_NAME + ".xml";
+    private static final String AAPAM_PREFS_FILE = AapamSettings.PREFS_NAME + ".xml";
 
     private static final String ACTION_CLEAR = "clear";
     private static final String ACTION_SWITCH_PREFIX = "switch:";
@@ -100,7 +100,7 @@ public final class HotstarAccounts {
         if (!isFeatureEnabled() || context == null) {
             return;
         }
-        HotstarSettings.init(context);
+        AapamSettings.init(context);
         SharedPreferences prefs = getPrefs(context);
         if (prefs == null) {
             return;
@@ -108,7 +108,7 @@ public final class HotstarAccounts {
         cleanupLegacySlotsIfNeeded(context, prefs);
 
         String action = prefs.getString(KEY_PENDING_ACTION, null);
-        HotstarSettings.logDebug("[Accounts] start activeId=" + prefs.getString(KEY_ACTIVE_ID, null)
+        AapamSettings.logDebug("[Accounts] start activeId=" + prefs.getString(KEY_ACTIVE_ID, null)
             + " pending=" + action);
         if (action == null || action.isEmpty()) {
             return;
@@ -122,7 +122,7 @@ public final class HotstarAccounts {
                 prefs.edit().remove(KEY_ACTIVE_ID).commit();
                 lastObservedToken = null;
                 lastSavedAccountId = null;
-                HotstarSettings.logDebug("[Accounts] Cleared active session for fresh login");
+                AapamSettings.logDebug("[Accounts] Cleared active session for fresh login");
             } else if (action.startsWith(ACTION_SWITCH_PREFIX)) {
                 String slotId = action.substring(ACTION_SWITCH_PREFIX.length());
                 File slotDir = getSlotDir(context, slotId);
@@ -133,13 +133,13 @@ public final class HotstarAccounts {
                     lastObservedToken = null;
                     lastSavedAccountId = slotId;
                     lastSavedTimestampMs = System.currentTimeMillis();
-                    HotstarSettings.logDebug("[Accounts] Restored session id=" + slotId);
+                    AapamSettings.logDebug("[Accounts] Restored session id=" + slotId);
                 } else {
-                    HotstarSettings.logDebug("[Accounts] Missing slot dir for id=" + slotId);
+                    AapamSettings.logDebug("[Accounts] Missing slot dir for id=" + slotId);
                 }
             }
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[Accounts] applyPendingAction failed: " + t.getMessage());
+            AapamSettings.logDebug("[Accounts] applyPendingAction failed: " + t.getMessage());
         }
     }
 
@@ -198,7 +198,7 @@ public final class HotstarAccounts {
             if (token == null || token.isEmpty()) {
                 if (response != null && !loggedMissingToken) {
                     loggedMissingToken = true;
-                    HotstarSettings.logDebug("[Accounts] No X-Hs-Usertoken on response/finalReq; reqHeaders="
+                    AapamSettings.logDebug("[Accounts] No X-Hs-Usertoken on response/finalReq; reqHeaders="
                         + readHeaderNames(request) + " respHeaders=" + readHeaderNames(response));
                 }
                 return;
@@ -214,7 +214,7 @@ public final class HotstarAccounts {
                 return;
             }
             lastObservedToken = token;
-            Context context = HotstarSettings.getAppContext();
+            Context context = AapamSettings.getAppContext();
             if (context == null) {
                 return;
             }
@@ -237,7 +237,7 @@ public final class HotstarAccounts {
         try {
             refreshSlotSnapshot(context, activeId);
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[Accounts] autoSave failed: " + t.getMessage());
+            AapamSettings.logDebug("[Accounts] autoSave failed: " + t.getMessage());
         }
     }
 
@@ -306,7 +306,7 @@ public final class HotstarAccounts {
         if (slotId.equals(prefs.getString(KEY_ACTIVE_ID, null))) {
             prefs.edit().remove(KEY_ACTIVE_ID).commit();
         }
-        HotstarSettings.logDebug("[Accounts] Deleted slot=" + slotId);
+        AapamSettings.logDebug("[Accounts] Deleted slot=" + slotId);
         return true;
     }
 
@@ -390,7 +390,7 @@ public final class HotstarAccounts {
     }
 
     private static synchronized void maybePeriodicRefresh() {
-        Context context = HotstarSettings.getAppContext();
+        Context context = AapamSettings.getAppContext();
         if (context == null) {
             return;
         }
@@ -415,7 +415,7 @@ public final class HotstarAccounts {
      */
     private static void refreshSlotSnapshot(Context context, String slotId) {
         if (lastObservedToken == null) {
-            HotstarSettings.logDebug("[Accounts] Skip snapshot for " + slotId + " (no live token this process)");
+            AapamSettings.logDebug("[Accounts] Skip snapshot for " + slotId + " (no live token this process)");
             return;
         }
         File tmpDir = null;
@@ -433,7 +433,7 @@ public final class HotstarAccounts {
             }
             tmpDir = null;
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[Accounts] refreshSlotSnapshot failed: " + t.getMessage());
+            AapamSettings.logDebug("[Accounts] refreshSlotSnapshot failed: " + t.getMessage());
         } finally {
             if (tmpDir != null) {
                 deleteRecursive(tmpDir);
@@ -462,7 +462,7 @@ public final class HotstarAccounts {
             .remove(LEGACY_KEY_ACTIVE)
             .remove(LEGACY_KEY_NEXT_NUM)
             .commit();
-        HotstarSettings.logDebug("[Accounts] Cleaned up legacy manual slots");
+        AapamSettings.logDebug("[Accounts] Cleaned up legacy manual slots");
     }
 
     private static Identity parseIdentityFromJwt(String token) {
@@ -492,7 +492,7 @@ public final class HotstarAccounts {
                 (inner == null && subRaw != null && !subRaw.isEmpty()) ? subRaw : null
             );
             if (rawId == null || rawId.trim().isEmpty()) {
-                HotstarSettings.logDebug("[Accounts] JWT skipped (no id) keys=" + payload.names() + " innerKeys=" + (inner != null ? inner.names() : "none"));
+                AapamSettings.logDebug("[Accounts] JWT skipped (no id) keys=" + payload.names() + " innerKeys=" + (inner != null ? inner.names() : "none"));
                 return null;
             }
             String id = sanitizeId(rawId);
@@ -511,12 +511,12 @@ public final class HotstarAccounts {
                 String tail = id.length() > 6 ? id.substring(id.length() - 6) : id;
                 label = "ID " + tail;
             }
-            HotstarSettings.logDebug("[Accounts] JWT detected id=" + id + " label=" + label
+            AapamSettings.logDebug("[Accounts] JWT detected id=" + id + " label=" + label
                 + " exp=" + payload.optLong("exp", -1) + " iat=" + payload.optLong("iat", -1)
                 + " now=" + (System.currentTimeMillis() / 1000L));
             return new Identity(id, label);
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[Accounts] JWT parse failed: " + t.getMessage());
+            AapamSettings.logDebug("[Accounts] JWT parse failed: " + t.getMessage());
             return null;
         }
     }
@@ -627,7 +627,7 @@ public final class HotstarAccounts {
             throw new IOException("Failed to create slot datastore dir: " + parent);
         }
         copyFile(src, dst);
-        HotstarSettings.logDebug("[Accounts] Snapshot copied user-pref (" + dst.length() + " bytes) into " + slotDir.getName());
+        AapamSettings.logDebug("[Accounts] Snapshot copied user-pref (" + dst.length() + " bytes) into " + slotDir.getName());
     }
 
     private static void restoreSlotIntoActive(Context context, File slotDir) throws IOException {
@@ -641,7 +641,7 @@ public final class HotstarAccounts {
             throw new IOException("Failed to create active datastore dir: " + parent);
         }
         copyFile(src, dst);
-        HotstarSettings.logDebug("[Accounts] Restore copied user-pref (" + dst.length() + " bytes) from " + slotDir.getName());
+        AapamSettings.logDebug("[Accounts] Restore copied user-pref (" + dst.length() + " bytes) from " + slotDir.getName());
     }
 
     private static void clearActiveSessionDirs(Context context) {
@@ -736,7 +736,7 @@ public final class HotstarAccounts {
                         appCtx.startActivity(launch);
                     }
                 } catch (Throwable t) {
-                    HotstarSettings.logDebug("[Accounts] restart launch failed: " + t.getMessage());
+                    AapamSettings.logDebug("[Accounts] restart launch failed: " + t.getMessage());
                 }
                 Process.killProcess(Process.myPid());
             }
@@ -744,11 +744,11 @@ public final class HotstarAccounts {
     }
 
     private static SharedPreferences getPrefs(Context context) {
-        Context appCtx = context != null ? context.getApplicationContext() : HotstarSettings.getAppContext();
+        Context appCtx = context != null ? context.getApplicationContext() : AapamSettings.getAppContext();
         if (appCtx == null) {
             return null;
         }
-        return appCtx.getSharedPreferences(HotstarSettings.PREFS_NAME, Context.MODE_PRIVATE);
+        return appCtx.getSharedPreferences(AapamSettings.PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private static File getDataDir(Context context) {

@@ -19,10 +19,14 @@ import java.util.List;
  * tap listener in a field typed as an interface with one onClick(View) method, and that listener is wrapped in place,
  * so the button looks and sits as it did. Call runs Messenger's own tap, Cancel drops it. A chat head's call button
  * is wrapped the same way, and the question there goes up in a window of its own, since a chat head has no activity.
+ * Call again on a call's bubble in the chat asks too (#310), from the top of the bubble's own button handler; Join on a
+ * group call that's still going doesn't.
  */
 public final class CallConfirm {
     static final String KEY = "call_confirm";
     static final String VIDEO_TAG = "video_call_button";
+    /** What a group call bubble's handler holds when its button joins a call that's still going. */
+    static final String JOIN = "JOIN";
 
     /** How the question is put on screen. Tests swap it for one that answers straight away. */
     interface Asker {
@@ -87,6 +91,117 @@ public final class CallConfirm {
         passing = row;
         try {
             tap.invoke(row, context, view, message);
+        } catch (Throwable error) {
+            Settings.hookFailed(KEY, "The call didn't start after Call", error);
+        } finally {
+            passing = null;
+        }
+    }
+
+    /**
+     * A tap on the call button under a call in a chat (#310), from the top of the call bubble's own button handler:
+     * Call again on a one-to-one call, and Call again or Join on a group call, whose handler holds its button's action
+     * as its one text. Join joins a call that's still going and goes straight through. [video] names the yes or no that
+     * says the call was a video call, as the handler's field and that field's own one ({@code A05.A07}), or the handler's
+     * field alone when the object there has one yes or no ({@code A01}, a group call's log), read at patch time from the
+     * handler's code. True when the question took the tap, so the handler starts nothing
+     * yet. Call runs the handler again, and that one goes through. Never throws.
+     */
+    public static boolean callAgain(Object handler, View view, Object component, Object event, Object extra, String video) {
+        try {
+            if (handler == null || handler == passing || !Settings.enabled(KEY) || JOIN.equals(ctaAction(handler))) {
+                return false;
+            }
+            Method tap = ctaTap(handler, view, component, event, extra);
+            if (tap == null) throw new IllegalStateException("No tap on " + handler.getClass().getName());
+            boolean byVideo = calledByVideo(handler, video);
+            android.util.Log.i("HushMessenger", "call_confirm: the call button on a call in the chat, asking first (video "
+                + byVideo + ")");
+            asker.ask(view, byVideo, () -> placeAgain(tap, handler, view, component, event, extra));
+            return true;
+        } catch (Throwable error) {
+            // A question that can't go up mustn't cost the call.
+            Settings.hookFailed(KEY, "Can't ask before the call", error);
+            return false;
+        }
+    }
+
+    /** The bubble handler's one text field, or null when it has none or several. */
+    static String ctaAction(Object handler) throws IllegalAccessException {
+        Field action = null;
+        for (Field field : handler.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.getType() != String.class) continue;
+            if (action != null) return null;
+            action = field;
+        }
+        if (action == null) return null;
+        action.setAccessible(true);
+        return (String) action.get(handler);
+    }
+
+    /** The handler's one method taking a view and three more objects and answering with nothing. */
+    private static Method ctaTap(Object handler, View view, Object component, Object event, Object extra) {
+        Object[] args = {view, component, event, extra};
+        Method tap = null;
+        for (Method method : handler.getClass().getDeclaredMethods()) {
+            Class<?>[] types = method.getParameterTypes();
+            if (Modifier.isStatic(method.getModifiers()) || method.getReturnType() != void.class || types.length != 4
+                || types[0] != View.class || !accepts(types, args)) continue;
+            if (tap != null) return null;
+            tap = method;
+        }
+        if (tap != null) tap.setAccessible(true);
+        return tap;
+    }
+
+    private static boolean accepts(Class<?>[] types, Object[] args) {
+        for (int i = 0; i < types.length; i++) {
+            if (types[i].isPrimitive() || (args[i] != null && !types[i].isInstance(args[i]))) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether the call the bubble shows was a video call, read along [path]: the handler's field holding the call's
+     * details, then that object's yes or no. A path that stops at the details object reads its one yes or no, as a group
+     * call's log has. False, so the question says voice, when the path is missing or doesn't lead to a yes or no.
+     */
+    static boolean calledByVideo(Object handler, String path) throws IllegalAccessException {
+        if (path == null || path.isEmpty()) return false;
+        Object at = handler;
+        for (String name : path.split("\\.")) {
+            Field field = instanceField(at.getClass(), name);
+            if (field == null) return false;
+            field.setAccessible(true);
+            if (field.getType() == boolean.class) return field.getBoolean(at);
+            at = field.get(at);
+            if (at == null) return false;
+        }
+        Field flag = null;
+        for (Field held : at.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(held.getModifiers()) || held.getType() != boolean.class) continue;
+            if (flag != null) return false;
+            flag = held;
+        }
+        if (flag == null) return false;
+        flag.setAccessible(true);
+        return flag.getBoolean(at);
+    }
+
+    private static Field instanceField(Class<?> type, String name) {
+        for (Class<?> at = type; at != null && at != Object.class; at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) && field.getName().equals(name)) return field;
+            }
+        }
+        return null;
+    }
+
+    /** Messenger's own Call again, after Call. */
+    private static void placeAgain(Method tap, Object handler, View view, Object component, Object event, Object extra) {
+        passing = handler;
+        try {
+            tap.invoke(handler, view, component, event, extra);
         } catch (Throwable error) {
             Settings.hookFailed(KEY, "The call didn't start after Call", error);
         } finally {

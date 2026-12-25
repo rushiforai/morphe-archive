@@ -86,10 +86,9 @@ private val sandboxManifestPatch = resourcePatch {
  */
 @Suppress("unused")
 val sandboxPatch = bytecodePatch(
-    name = "Sandbox (no network, no permissions)",
-    description = "Removes the internet permission and all other permissions except vibration, " +
-        "so the app cannot connect to anything. Also turns off the Singular tracker and the Play Store " +
-        "billing connection.",
+    name = "Offline sandbox",
+    description = "Disables Google sign-in, cloud saves, the offline warning, tracking and billing. " +
+        "Removes network access and keeps only vibration and the app’s private receiver permission.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BALATRO_AN1)

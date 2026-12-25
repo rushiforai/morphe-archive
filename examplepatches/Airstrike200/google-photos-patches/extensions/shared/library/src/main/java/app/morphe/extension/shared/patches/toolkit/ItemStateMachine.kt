@@ -486,6 +486,15 @@ internal object ItemStateMachine {
     private fun retryFailed(state: State, event: Event): State =
         when (state) {
             is State.Failed -> State.Pending(state.progress, 0, null)
+            // The copy is uploaded already: only what it lacks is tried again, from the first try.
+            is State.NotCarried -> {
+                val key = (state.export.copy as? PublishedCopy.Original)?.reuploadKey
+                if (key == null) {
+                    illegal(state, event)
+                } else {
+                    State.CarryingOver(Reupload(state.export, key), state.missing, 0)
+                }
+            }
             is State.Pending,
             is State.Downloading,
             is State.Saved,
@@ -497,8 +506,7 @@ internal object ItemStateMachine {
             is State.OriginalTrashed,
             is State.OriginalGone,
             is State.CopyDeleted,
-            is State.BothGone,
-            is State.NotCarried -> illegal(state, event)
+            is State.BothGone -> illegal(state, event)
         }
 
     private fun awaitReupload(state: State, event: Event.AwaitReupload): State =

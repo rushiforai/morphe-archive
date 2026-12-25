@@ -8,6 +8,7 @@ val google178610Ve = google178219Ve.copy(
     inputSha256 = mapOf("google-base.apk" to "c07f10a185ed3ee0b4fc90ee1517a928fdc2ddbb3652db66be5cc8b03350a36b"),
     validation = listOf("Standalone arm64-v8a APK, API 30. DEX compared with 17.82.19.ve.arm64."),
     hooks = google178219Ve.hooks + mapOf(
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laoys;"),
         HookId.GEMINI_DRIVE_SELECTION to google178219Ve.hooks.getValue(HookId.GEMINI_DRIVE_SELECTION).copy(
             className = "Lerop;",
         ),

@@ -107,7 +107,7 @@ class AppearOfflineTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes)
+    private fun found(classes: List<MutableClass>) = findControls(classes)
 
     private fun ids(classes: List<MutableClass>, key: String) = found(classes)[key].orEmpty().map { it.hookId() }
 

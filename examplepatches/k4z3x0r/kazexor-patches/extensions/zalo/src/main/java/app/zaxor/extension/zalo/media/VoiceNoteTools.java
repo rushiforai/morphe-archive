@@ -22,7 +22,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Field;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -36,23 +35,18 @@ import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.chat.MessageMenuRegistry;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
-import app.zaxor.extension.zalo.shared.ZaloReflectCache;
-import java.lang.ref.WeakReference;
 
 /**
- * Voice note playback speed multiplier (1.0x / 1.25x / 1.5x / 2.0x) and 1-tap voice note saver
+ * Voice note playback speed multiplier (0.75x–2.0x) and 1-tap voice note saver
  * to Music/ZaloVoiceNotes via MediaStore (zero storage permission needed on Android 10+).
  */
 public final class VoiceNoteTools {
     private static final String TAG = "VoiceNoteTools";
     public static final int MENU_ITEM_ID = 0x5A58564E; // "ZXVN"
     public static final int TYPE_VOICE_MESSAGE = 6;
-    public static final float[] SPEED_STEPS = { 1.0f, 1.25f, 1.5f, 2.0f };
+    public static final float[] SPEED_STEPS = { 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f };
     private static final long MAX_VOICE_BYTES = 50L * 1024L * 1024L;
 
-    private static volatile String lastPlayedVoicePath;
-    private static volatile float lastNonDefaultVoiceSpeed = 1.0f;
-    private static final ThreadLocal<WeakReference<Object>> ACTIVE_SOUND_MANAGER = new ThreadLocal<>();
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "zaxor-voice-save");
@@ -62,12 +56,10 @@ public final class VoiceNoteTools {
 
     private VoiceNoteTools() { }
 
-    /** Baked by {@code VoiceNoteToolsPatch}: path String field name on {@code Lepo}. */
-    public static String bakedPlayerPathField() {
-        return "b";
-    }
+    static java.util.concurrent.Executor voiceWorker() { return IO_EXECUTOR; }
 
     public static float normalizeSpeed(float raw) {
+        if (!Float.isFinite(raw) || raw < 0.75f) return 1.0f;
         float best = 1.0f;
         float bestDiff = Float.MAX_VALUE;
         for (float step : SPEED_STEPS) {
@@ -89,9 +81,6 @@ public final class VoiceNoteTools {
     public static void setPlaybackSpeed(Context context, float speed) {
         if (context == null) return;
         float norm = normalizeSpeed(speed);
-        if (norm > 1.05f) {
-            lastNonDefaultVoiceSpeed = norm;
-        }
         int pct = Math.round(norm * 100f);
         ZaxorPrefs.of(context).edit().putInt(ZaxorPrefs.VOICE_PLAYBACK_SPEED_PCT, pct).apply();
     }
@@ -100,26 +89,13 @@ public final class VoiceNoteTools {
         return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, false);
     }
 
-    /**
-     * Remembers the last non-default voice speed (1.25x / 1.5x / 2.0x) across sessions and supplies
-     * it whenever the player resets back to 1.0x.
-     */
+    /** The saved setting is authoritative, including an explicit reset to normal speed. */
     public static float resolveRememberedVoiceSpeed(Context context, float requestedSpeed) {
         float norm = normalizeSpeed(requestedSpeed);
-        if (!isVoiceSpeedMemoryEnabled(context)) {
-            return norm;
-        }
-        if (norm > 1.05f) {
-            lastNonDefaultVoiceSpeed = norm;
-            setPlaybackSpeed(context, norm);
-            return norm;
-        }
+        if (!isVoiceSpeedMemoryEnabled(context)) return norm;
         float persisted = playbackSpeed(context);
-        if (persisted > 1.05f) {
-            lastNonDefaultVoiceSpeed = persisted;
-            return persisted;
-        }
-        return lastNonDefaultVoiceSpeed > 1.05f ? lastNonDefaultVoiceSpeed : 1.0f;
+        if (norm != 1.0f && norm != persisted) setPlaybackSpeed(context, norm);
+        return resolveRememberedVoiceSpeedPure(true, norm, persisted);
     }
 
     public static float resolveRememberedVoiceSpeedPure(
@@ -129,50 +105,22 @@ public final class VoiceNoteTools {
     ) {
         float normReq = normalizeSpeed(requestedSpeed);
         if (!featureEnabled) return normReq;
-        if (normReq > 1.05f) return normReq;
-        float normStored = normalizeSpeed(storedSpeed);
-        return normStored > 1.05f ? normStored : 1.0f;
+        if (normReq != 1.0f) return normReq;
+        return normalizeSpeed(storedSpeed);
     }
 
     public static String formatSpeed(float speed) {
-        float norm = normalizeSpeed(speed);
-        if (Math.abs(norm - 1.0f) < 0.01f) return "1.0x";
-        if (Math.abs(norm - 1.25f) < 0.01f) return "1.25x";
-        if (Math.abs(norm - 1.5f) < 0.01f) return "1.5x";
-        return "2.0x";
+        return Float.toString(normalizeSpeed(speed)) + "x";
     }
 
-    /** Captures the active SoundManager at {@code start()} entry so high-register frames never pass {@code p0}. */
-    public static void beginVoiceStart(Object soundManager) {
-        if (soundManager == null) {
-            ACTIVE_SOUND_MANAGER.remove();
-        } else {
-            ACTIVE_SOUND_MANAGER.set(new WeakReference<>(soundManager));
-        }
-    }
-
-    /** High-register-safe hook invoked right after {@code MediaPlayer.start()}. */
+    /** The player register is still live directly after MediaPlayer.start(). */
     public static void onActiveVoicePlayerStart(MediaPlayer player) {
-        WeakReference<Object> ref = ACTIVE_SOUND_MANAGER.get();
-        ACTIVE_SOUND_MANAGER.remove();
-        onVoicePlayerStart(player, ref == null ? null : ref.get());
-    }
-
-    /** Hooked right after {@code MediaPlayer.start()} in {@code SoundManager.start()}. */
-    public static void onVoicePlayerStart(MediaPlayer player, Object soundManager) {
         try {
-            if (soundManager != null) {
-                try {
-                    Field f = ZaloReflectCache.findField(soundManager.getClass(), bakedPlayerPathField());
-                    Object val = f != null ? f.get(soundManager) : null;
-                    if (val instanceof String && !((String) val).isEmpty()) {
-                        lastPlayedVoicePath = (String) val;
-                    }
-                } catch (Throwable ignored) { }
-            }
             if (player == null) return;
             Context context = ZaloEnv.appContext(Patch.VOICE_NOTE_TOOLS);
+            if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
             float speed = resolveRememberedVoiceSpeed(context, playbackSpeed(context));
+            if (speed == 1.0f && !ZaxorPrefs.of(context).contains(ZaxorPrefs.VOICE_PLAYBACK_SPEED_PCT)) return;
             PlaybackParams params = player.getPlaybackParams();
             if (params == null) params = new PlaybackParams();
             float currentSpeed = params.getSpeed();
@@ -180,15 +128,11 @@ public final class VoiceNoteTools {
             if (params.getPitch() <= 0f) params.setPitch(1.0f);
             params.setSpeed(speed);
             player.setPlaybackParams(params);
-            if (speed > 1.01f) Hits.voiceNoteTools();
+            if (speed != 1.0f) Hits.voiceNoteTools();
             ZaxorLog.d(Patch.VOICE_NOTE_TOOLS, TAG, "applied voice playback speed=" + formatSpeed(speed));
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.VOICE_NOTE_TOOLS, TAG, "apply playback speed failed", failure);
         }
-    }
-
-    public static String lastPlayedPath() {
-        return lastPlayedVoicePath;
     }
 
     public static boolean isVoiceMessage(Object message) {
@@ -207,7 +151,7 @@ public final class VoiceNoteTools {
             || lower.endsWith(".wav") || lower.contains("/voice/");
     }
 
-    private static File resolveSafeVoiceFile(Context context, String rawPath) {
+    static File resolveSafeVoiceFile(Context context, String rawPath) {
         if (rawPath == null || rawPath.isEmpty()) return null;
         try {
             File canonical = new File(rawPath).getCanonicalFile();
@@ -274,6 +218,10 @@ public final class VoiceNoteTools {
                         "zds_ic_download_line_24", "zds_ic_save_line_24", "zds_ic_microphone_line_24");
                     items.add(MessageMenuRegistry.createItem(menuView, MENU_ITEM_ID,
                         vi ? "Lưu tin nhắn thoại" : "Save voice note", icon));
+                    if (VoiceCopyEditor.available(context, message, chatSession)) {
+                        items.add(MessageMenuRegistry.createItem(menuView, VoiceCopyEditor.ID,
+                            vi ? "Chỉnh bản sao tin thoại" : "Edit voice copy", icon));
+                    }
                     VoiceTranscriptTool.appendMenuItem(items, menuView, context, message);
                 } catch (Exception failure) {
                     ZaxorLog.swallowedOnce(Patch.VOICE_NOTE_TOOLS, TAG, "append voice save item failed", failure);
@@ -282,19 +230,16 @@ public final class VoiceNoteTools {
 
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
+                if (itemId == VoiceCopyEditor.ID) {
+                    if (VoiceCopyEditor.available(context, message, chatSession)) {
+                        VoiceCopyEditor.open(context, message, chatSession, IO_EXECUTOR);
+                    }
+                    return true;
+                }
                 if (VoiceTranscriptTool.handleMenuClick(itemId, context, message)) return true;
                 if (itemId != MENU_ITEM_ID) return false;
                 if (context != null) {
                     String path = MessageMenuRegistry.extractLocalMediaPath(message);
-                    if ((path == null || !new File(path).isFile()) && lastPlayedVoicePath != null) {
-                        // Only match lastPlayedVoicePath if its filename/path correlates to this message key
-                        // so we never silently export an unrelated previously played voice note.
-                        String msgKey = MessageMenuRegistry.extractMessageKey(message);
-                        if (msgKey != null && msgKey.length() >= 4 && lastPlayedVoicePath.contains(msgKey)) {
-                            File last = new File(lastPlayedVoicePath);
-                            if (last.isFile()) path = last.getAbsolutePath();
-                        }
-                    }
                     saveVoiceFileAsync(context.getApplicationContext(), path);
                 }
                 return true;
@@ -335,7 +280,7 @@ public final class VoiceNoteTools {
         });
     }
 
-    private static boolean copyToPublicMusic(Context context, File src, String fileName, String mime) {
+    static boolean copyToPublicMusic(Context context, File src, String fileName, String mime) {
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentResolver cr = context.getContentResolver();
@@ -347,65 +292,51 @@ public final class VoiceNoteTools {
                 Uri uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) return false;
                 boolean ok = false;
-                try (InputStream in = new FileInputStream(src);
-                     OutputStream out = cr.openOutputStream(uri)) {
-                    if (out != null) {
-                        byte[] buf = new byte[16384];
-                        long total = 0L;
-                        boolean exceeded = false;
-                        int n;
-                        while ((n = in.read(buf)) >= 0) {
-                            if (n > 0) {
-                                total += n;
-                                if (total > MAX_VOICE_BYTES) {
-                                    exceeded = true;
-                                    break;
-                                }
-                                out.write(buf, 0, n);
-                            }
-                        }
-                        ok = !exceeded && total > 0L;
+                try {
+                    try (OutputStream out = cr.openOutputStream(uri)) {
+                        if (out == null || !writeCopy(src, out)) return false;
                     }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    ok = cr.update(uri, done, null, null) == 1;
+                    return ok;
                 } finally {
-                    if (ok) {
-                        ContentValues done = new ContentValues();
-                        done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                        cr.update(uri, done, null, null);
-                    } else {
-                        cr.delete(uri, null, null);
-                    }
+                    if (!ok) cr.delete(uri, null, null);
                 }
-                return ok;
             }
             File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "ZaloVoiceNotes");
             if (!dir.isDirectory() && !dir.mkdirs()) return false;
             File out = new File(dir, fileName);
-            boolean exceeded = false;
-            long total = 0L;
-            try (InputStream in = new FileInputStream(src);
-                 OutputStream os = new FileOutputStream(out)) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) >= 0) {
-                    if (n > 0) {
-                        total += n;
-                        if (total > MAX_VOICE_BYTES) {
-                            exceeded = true;
-                            break;
-                        }
-                        os.write(buf, 0, n);
-                    }
+            if (!out.createNewFile()) return false;
+            boolean saved = false;
+            try {
+                try (OutputStream os = new FileOutputStream(out)) {
+                    if (!writeCopy(src, os)) return false;
                 }
+                saved = out.isFile() && out.length() > 0L;
+                return saved;
+            } finally {
+                if (!saved) out.delete();
             }
-            if (exceeded || total <= 0L) {
-                //noinspection ResultOfMethodCallIgnored
-                out.delete();
-                return false;
-            }
-            return out.isFile() && out.length() > 0L;
         } catch (Exception failure) {
             ZaxorLog.e(Patch.VOICE_NOTE_TOOLS, TAG, "saving voice note failed", failure);
             return false;
+        }
+    }
+
+    static boolean writeCopy(File src, OutputStream out) throws java.io.IOException {
+        long expected = src.length();
+        if (expected <= 0 || expected > MAX_VOICE_BYTES) return false;
+        try (InputStream in = new FileInputStream(src)) {
+            byte[] buffer = new byte[16384];
+            long total = 0;
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                total += n;
+                if (total > expected) return false;
+                out.write(buffer, 0, n);
+            }
+            return total == expected;
         }
     }
 }

@@ -1,3 +1,15 @@
+## [1.6.1](https://github.com/sahilwasgood/patches/compare/v1.6.0...v1.6.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **aadhaar:** kill PairIP exit doors (local installer, processResponse, KeyImport, StartupLauncher) ([afd8349](https://github.com/sahilwasgood/patches/commit/afd8349e9a4b37eccdaabceccdb09228fe6717b5))
+
+## [1.6.0](https://github.com/sahilwasgood/patches/compare/v1.5.0...v1.6.0) (2026-12-24)
+
+### ✨ New Features
+
+* **aadhaar:** add Aadhaar anti-tamper bypass patches ([2a6cb61](https://github.com/sahilwasgood/patches/commit/2a6cb6156a5c521de0f872684083c7b8452e0289))
+
 ## [1.5.0](https://github.com/sahilwasgood/patches/compare/v1.4.3...v1.5.0) (2026-11-12)
 
 ### ✨ New Features

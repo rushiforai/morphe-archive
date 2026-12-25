@@ -499,6 +499,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_classic_channel_header" to "morphe_open_channel_of_live_avatar",
     // Feed video actions: tap and hold, and the clock of Watch later.
     "morphe_feed_long_press_menu" to "revanced_disable_haptic_feedback_tap_and_hold",
+    "morphe_hide_playlist_shorts_hashtags" to "morphe_restore_original_titles",
     "morphe_show_full_feed_titles" to "morphe_restore_original_titles",
     "morphe_feed_watch_later_button" to "morphe_save_to_watch_later_kids_flyout_button",
     "morphe_mark_as_watched_flyout_button" to "history_key",

@@ -4,7 +4,7 @@ Hyperthymesia puts what every chat shares on one screen in Crack's settings and 
 
 ## Where to open settings
 
-Two rows open the screens (`src/ui/entry.tsx`, `src/ui/screens.tsx`):
+Two rows open the screens:
 
 - **Chat settings:** "Hyperthymesia 설정" appears in a solo story chat's settings (character chats and party chats do not show it).
 - **Shared settings:** "Hyperthymesia 설정" also appears in Crack's own settings, directly under "AI 연결 설정". The chat page links to the same screen through "모든 채팅 공통 설정".
@@ -16,13 +16,26 @@ The chat page shows what belongs to that chat alone:
 - **Opt-in switch** ("이 채팅에서 Hyperthymesia 사용"): turns Hyperthymesia on or off for this chat. It says nothing about the lore injector, which works in the chat either way. Without the lore injector in the app, every story chat uses Hyperthymesia and this switch is hidden.
 - **"이 채팅만 따로"**: per-chat overrides for two switches, "메시지에 기억 붙여 보내기" and "대화에서 배우기". Each follows the shared screen ("모든 채팅 공통 설정을 따릅니다 (켬)") until flipped, then keeps the chat's own value ("이 채팅만 끔 · 공통 설정은 켬") until the player taps "공통 설정 따르기" or flips it back to match the shared value.
 - **"기억 관리"**:
-  - **"이 채팅이 기억하는 것"**: searchable with the same search as `@` mentions. Each entry opens to its kind, how it was learned, what it links to, the excerpt it cites, its cues, and its revision, with "수정" and "삭제". Editing a learned entry changes its text, cues, privacy, and a promise's phase or a state's holder or place (whose name the sentence then follows) as one checkpoint of the room's chain, so a rewind to before it takes the edit back. A rule opens the rule editor.
+  - **"이 채팅이 기억하는 것"**: searchable with the same search as `@` mentions. Each entry opens to its kind, how it was learned, what it links to, the excerpt it cites, its cues, and its revision, with "수정" and "삭제". Editing a learned entry changes its text, cues, and a promise's phase or a state's holder or place (whose name the sentence then follows, without adjusting Korean particles) as one checkpoint of the room's chain, so a rewind to before it takes the edit back. When learning, a rewind, or a deleted message changed the entry after the page read it, "저장" and "삭제" store nothing and say that the memory changed; a change to other entries does not stop them. A rule opens the rule editor.
+  - **"기억 그래프"**: the chat's people and things, each of which expands to its memories (see [Memory graph](#memory-graph)).
   - **"기억 변경 기록"**: the chat's change history (see [Memory changelog](#memory-changelog)).
   - **"규칙 모음"**: the collections pinned by this chat, each switched on or off and moved to its newest release. Next to the link to "규칙 모음 관리", a chat whose story has a wiki can [import it](#importing-a-storys-wiki).
   - **"의미 검색"**: the shared encoder model and this chat's indexing status, which opens the shared screen.
   - **"이 채팅의 기억 초기화"**: confirms once and resets only this chat's chain (see [Storage and backups](storage-and-backups.md#resetting-a-chat)).
 - **"AI 학습" → "지금 배우기"**: opens the manual learning page with progress and "멈추기" (see [Learning](learning.md)).
 - **"모든 채팅 공통 설정"**: opens the shared settings screen with this chat's context, so the shared screen also shows this chat's semantic search index status line.
+
+## Memory graph
+
+"기억 그래프" under "기억 관리" draws a card for every person and thing of the chat on one canvas. Pressing a card opens it in place to list all the memories that link to it, newest first; pressing its name closes it. One card is open at a time. "그래프에서 보기" on an open memory starts with the card that lists it open and the memory marked, so the memory search also finds a place in the graph.
+
+- **Links:** only the roles the learning model stored and the chat still holds. A memory in an open card names its role, such as "장면 한 사람" under a person who acts in that scene. Nothing is worked out from the text. A memory that links to no person or thing, such as most rules, is only in the memory list.
+- **Lines:** each card is joined to the one it shares the most memories with, outwards from the card with the most memories. All pairs at once would be a tangle. While a card is open, the cards that share no memory with it are gray.
+- **Memories:** pressing one opens its details, and "자세히" opens those of the person or thing. A long list scrolls inside its card.
+- **Moving:** drag and pinch, or the buttons "확대", "축소", and "처음 위치로".
+- **Crack's libraries:** the layout is by the dagre library of Crack's event map, and Crack's Reanimated and gesture handler move it. A Crack without one of them shows a note in place of the graph.
+
+Memories are not cards of their own: in Hermes on an x86 machine, dagre 1.1.8 took 18 seconds for a made-up graph of 1,000 memories. The 250 people and things of that chat take about 0.12 seconds, again each time a card opens or closes.
 
 ## Shared settings screen
 
@@ -48,14 +61,14 @@ The shared screen manages everything chats have in common:
 
 ## Prompts
 
-"프롬프트" on the shared screen lists the prompts Hyperthymesia uses (`src/prompts.ts`). For each, the player may write a text in place of the default ("문구"), add instructions after it ("덧붙일 지시"), or both. They apply to every chat. An app without the `ai` plugin lists only the note.
+"프롬프트" on the shared screen lists the prompts Hyperthymesia uses. For each, the player may write a text in place of the default ("문구"), add instructions after it ("덧붙일 지시"), or both. They apply to every chat. An app without the `ai` plugin lists only the note.
 
 | Row | What the player may replace | What is always sent |
 | --- | --- | --- |
-| "학습 프롬프트" | What to report and when a line restates a known fact (`LEARN_TEXT` in `src/learn/prompt.ts`), for standard and agentic learning alike | How the input reads, the answer's format, the types and roles, the use of the tools, and for an edited prompt the lengths the checks take |
-| "연결된 기억 확인 프롬프트" | The criteria of the link check (`RELEVANCE` in `src/compose/relevance.ts`) | A yes-or-no question about the memory and the draft |
-| "답변 대조 프롬프트" | The criteria of the continuity check (`CONTRADICTION` in `src/check/continuity.ts`) | A yes-or-no question about the memory, the sentence, and what is around it |
-| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with (`NOTE` in `src/compose/preview.ts`), up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]` |
+| "학습 프롬프트" | What to report and when a line restates a known fact, for standard and agentic learning alike | How the input reads, the answer's format, the types and roles, the use of the tools, and for an edited prompt the lengths the checks take |
+| "연결된 기억 확인 프롬프트" | The criteria of the link check | A yes-or-no question about the memory and the draft |
+| "답변 대조 프롬프트" | The criteria of the continuity check | A yes-or-no question about the memory, the sentence, and what is around it |
+| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with, up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]` |
 
 - **Unedited:** each request is the plugin's own, and an app update may change it. A text the player wrote stays as written through updates.
 - **Back to the default:** "기본 문구로 되돌리기" puts the default in the field, and "저장" stores it. An empty text, or one equal to the default, is stored as no text. What was added stays until it is cleared.
@@ -71,16 +84,16 @@ Not offered: the descriptions of the agentic tools and the texts of their errors
 - **Row:** the chat's name, how many learned memories it holds, when they last changed, and the titles of its three newest ones, which tell chats of one story apart. A chat whose memories are all gone but whose change history is not says so.
 - **Actions:** pressing a row opens the chat's memories, or its change history when that is all it has left. Its ⋮ button opens a menu with "변경 기록 보기" and a red "기억 초기화", which confirms once. A Crack without the menu component shows both as buttons under the row.
 - **No learning starts here:** the list reads only this device and asks Crack only for names. After a reset here, a chat that learns starts from its first message when it is opened again, not before.
-- **Names:** the list shows at once with the names kept in `chat_name`, then asks Crack for each chat (`GET /v3/chats/<chatId>`), four at a time. A name is kept when the list shows and whenever the learner changes a chat's memories, because Crack cannot name a deleted chat. A chat never named says "이름을 모르는 채팅".
+- **Names:** the list shows at once with the names kept on the device, then asks Crack for each chat (`GET /v3/chats/<chatId>`), four at a time. A name is kept when the list shows and whenever the learner changes a chat's memories, because Crack cannot name a deleted chat. A chat never named says "이름을 모르는 채팅".
 - **Gone or not loaded:** only HTTP 404 means Crack does not have the chat, which then moves to "크랙에서 찾을 수 없는 채팅". That also covers a chat of another account, so the screen does not claim it was deleted. Any other error or an unreadable answer leaves the chat in the main list, counts it in a note, and offers "다시 확인".
 - **Removing a gone chat:** "기억 삭제" takes the place of the reset in the menu (see [Removing a chat Crack no longer has](storage-and-backups.md#removing-a-chat-crack-no-longer-has)).
 
 ## Importing a story's wiki
 
-**"스토리 위키에서 가져오기"** on a chat's "규칙 모음" page adds pages of the story's wiki (오리지널 위키) as rules (`../lib/story-wiki.ts`, `src/wiki-rules.ts`). It asks no model and sends nothing but the requests for the pages to Crack.
+**"스토리 위키에서 가져오기"** on a chat's "규칙 모음" page adds pages of the story's wiki (오리지널 위키) as rules. It asks no model and sends nothing but the requests for the pages to Crack.
 
 - **When it shows:** opening "규칙 모음" asks Crack for the wiki's main page. The row shows once that page has something to read outside spoilers. It stays hidden when the story has no wiki, and also when Crack cannot be asked; opening the page again asks again.
-- **Where rules go:** each story has one collection for its wiki, made on the first import with the story's name. Its ID is `wiki:<story ID>`, so every chat of the story imports into the same one, also after a rename. Importing turns it on in the chat, at its new release.
+- **Where rules go:** each story has one collection for its wiki, made on the first import with the story's name. Every chat of the story imports into the same one, also after a rename. Importing turns it on in the chat, at its new release.
 - **Pages:** nothing lists a wiki's pages, so the screen reads the main page and every page reached from it by links, four at a time, and lists each with a switch and how many rules it makes. A linked page that cannot be read is counted in a note. The wiki read is the newest one, also in a chat that still plays an older version of the story.
 - **Spoilers:** text between `<SPOILER>` and `</SPOILER>`, pages marked `isSpoilerPage`, and pages that only spoilers link to are left out, because Crack keeps them from the story's AI. Only Crack's marks count: a spoiler the author did not mark comes in.
 - **Rules:** each section, the text between two headings, is one rule in the author's words. A section over 300 code points is split between its lines, and each part of a table repeats its first row. A single longer line stays whole; over 700 it is stored but never fits a message. Pictures, embeds, and markup are dropped.
@@ -91,34 +104,37 @@ One import is one release. Other chats stay on the release they pinned, or witho
 
 ## Memory changelog
 
-"기억 변경 기록" under "기억 관리" shows one row per checkpoint of the room's chain, newest first (`src/store/changelog.ts`, `src/ui/screens.tsx`). Each row shows:
+"기억 변경 기록" under "기억 관리" shows the newest 20 changes, and "이전 기록 더 보기" loads 20 more. If a read fails, "다시 시도" retries the same page.
+
+Each row, newest first, shows:
 
 - When it happened.
 - What caused it: 자동 학습 or 지금 배우기 (with the messages read), 직접 고침, 삭제, 되돌리기, 규칙 모음 (a collection turned on, off, or to a new version), 대화 되감기, 지운 메시지 반영, or 기억 초기화.
 - How many entries it added, changed, and removed.
 - For a learned batch that stored something, the learning model's short Korean summary (one or two sentences written in the same answer as its observations).
 
-Opening a row lists those entries with a changed entry's former text. An entry the chat still remembers opens alone and expanded on the memory page. Changes are computed as the difference between the room's view before and after the checkpoint, so the history shows only what the memory page could show: an entry hidden now appears in no row, and a player step that changed only hidden entries has no row.
+Opening a row lists those entries with a changed entry's former text. An entry the chat still remembers opens alone and expanded on the memory page. The history shows only what the memory page could show: an entry hidden now appears in no row, and a player step that changed only hidden entries has no row.
+
+### Changes in the chat
+
+A chat that uses Hyperthymesia also shows each change under the message it followed, in the novel and the bubble layout: 직접 고침, 삭제, 되돌리기, 규칙 모음, 대화 되감기, 지운 메시지 반영, and 기억 초기화. Learning runs, 자동 학습 and 지금 배우기 alike, show only in "기억 변경 기록".
+
+- **Line:** one small line per change, such as "기억 · 직접 고침 · 첫눈", with the counts when it changed more than one entry. More than three after one message fold into "기억 변경 N번", which a tap unfolds.
+- **Tap:** opens "기억 변경 기록" at that change alone, already open. "모든 변경 기록 보기" shows the rest.
+- **Place:** most changes are about no message, so each goes after the newest message there was when it happened, by the phone's clock. A rewind shows where the chat was when it happened, not at the message it goes back to. A change after a message deleted since moves to the message before it.
+- **Taken back:** the changes a rewind or a reset took back leave the chat as they leave the history, and the line of the rewind or reset stays.
 
 ## AI plugin feature registration
 
-Hyperthymesia registers its AI-using features with the `ai` plugin (`src/room/destinations.ts`, `src/ui/screens.tsx`, `src/index.tsx`), which lists them under the connections they use in "AI 연결 설정" > "연결 관리":
+Hyperthymesia registers its AI-using features with the `ai` plugin, which lists them under the connections they use in "AI 연결 설정" > "연결 관리":
 
 - Learning (`대화에서 배우기`)
 - Link check (`연결된 기억 확인`)
 - Continuity check (`답변을 기억과 대조`)
 - Each installed cloud encoder pack (`의미 검색 · <pack title>`)
 
-Both that list and "데이터 전송 대상" come from `destinationsOf` in `src/room/destinations.ts`, so the two agree. A check that inherits the learning connection says so ("AI 학습 연결과 같음"), and each row opens the shared settings page without needing a chat. Each model call names its feature for the `ai` plugin's session usage.
+That list and "데이터 전송 대상" always agree. A check that inherits the learning connection says so ("AI 학습 연결과 같음"), and each row opens the shared settings page without needing a chat.
 
 ## How Hyperthymesia and Lore injector share a room
 
-Hyperthymesia keeps which chats the player switched on or off by chat ID in memory (`src/room/choice.ts`). A chat nobody switched follows "새 채팅에서 Hyperthymesia 사용" on the shared screen (off unless the player turned it on), and no chat uses Hyperthymesia while the choices cannot be read. The choice says nothing about the lore injector, which works in the chat either way: the `chat` plugin puts what both add into one message, and neither plugin imports the other. In an app without the lore injector, every chat uses Hyperthymesia and none can switch; only story chats get its composer.
-
-## Stored settings
-
-Settings persistence lives in `src/room/consent.ts`, `src/room/choice.ts`, `src/room/learning.ts`, `src/room/decider.ts`, and `src/prompts.ts`:
-
-- `opt_in`: per-room opt-in/opt-out for rooms the player explicitly switched.
-- `setting`: values shared by every room (`opt_in.default`, `inline`, `rerolls`, `recall_check`, `reply_recall`, `reply_check`, `learn`, `learn.auto`, `learn.turns`, `learn.hold_back`, `learn.agent`, `learn.credential`, `learn.model`, `learn.reasoning`, `learn.reasoning_budget`, `decide.credential`, `decide.model`, `encoder`, `embed.credential.<pack>`, and `prompt.<name>.own` and `prompt.<name>.added` for `learn`, `links`, `replies`, and `note`).
-- `chat_override`: a room's own `inline` or `learn` value where it differs from the shared setting.
+A chat nobody switched follows "새 채팅에서 Hyperthymesia 사용" on the shared screen (off unless the player turned it on), and no chat uses Hyperthymesia while the choices cannot be read. The choice says nothing about the lore injector, which works in the chat either way: the `chat` plugin puts what both add into one message. In an app without the lore injector, every chat uses Hyperthymesia and none can switch; only story chats get its composer.

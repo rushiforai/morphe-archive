@@ -13,6 +13,8 @@ import android.graphics.RectF;
 import android.inputmethodservice.InputMethodService;
 import android.view.*;
 import android.widget.*;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings;
 import java.io.*;
 import java.lang.reflect.Constructor;
@@ -647,6 +649,13 @@ public final class RamblerOfflineUxAndHexFormattingTest {
             assertEquals("bn", RamblerOfflineVoiceController.resolveEffectiveLanguage(app, autoCfg));
             assertEquals(2, com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3());
 
+            active[0] = new RamblerVoiceOrbLanguageBridge.LanguageOption(null, "EN", "English", "en-US", "qwerty", false);
+            assertEquals("bn", RamblerOfflineVoiceController.resolveEffectiveLanguage(app, autoCfg));
+            assertEquals(2, GboardRamblerScriptFix.currentLayout3());
+            assertEquals(2, GboardRamblerScriptFix.classifyLayout3("bn_BD", "bn-XU", 0));
+            assertEquals(2, GboardRamblerScriptFix.classifyLayout3("bn_XU", "", 0));
+            assertEquals(3, GboardRamblerScriptFix.classifyLayout3("bn_XA", "bn-XA", 0));
+
             active[0] = new RamblerVoiceOrbLanguageBridge.LanguageOption(null, "ES", "Spanish", "es-ES", "qwerty", true);
             assertEquals("es", RamblerOfflineVoiceController.resolveEffectiveLanguage(app, autoCfg));
             assertEquals(3, com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3());
@@ -661,6 +670,24 @@ public final class RamblerOfflineUxAndHexFormattingTest {
         assertEquals(HexOfflineSettings.ENGINE_ZIPFORMER_BN, RamblerOfflineVoiceController.resolveEffectiveEngine(zipAutoCfg, "bn"));
         assertEquals(HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL, RamblerOfflineVoiceController.resolveEffectiveEngine(whisperAutoCfg, "bn"));
         assertEquals(HexOfflineSettings.ENGINE_ZIPFORMER_BN, RamblerOfflineVoiceController.resolveEffectiveEngine(lockedBnZipCfg, "en"));
+    }
+
+    @Test public void mixedLoansPreserveBanglaSuffixesAndAvoidNativeHomographs() {
+        assertEquals("আজকে office এই নতুন project নিয়ে meeting আছে, final file টা email করে দিও।",
+                GboardRamblerLoanSpell.restoreOfflineMixedLoans("আজকে অফিসেই নতুন প্রজেক্ট নিয়ে meeting আছে, ফাইনাল ফাইলটা ইমেইল করে দিও।"));
+        assertEquals("বাংলা বাংলাদেশ কল বাস কার ওকে নাও কথা", GboardRamblerLoanSpell.restoreOfflineMixedLoans("বাংলা বাংলাদেশ কল বাস কার ওকে নাও কথা"));
+        assertEquals("report এর link টা আর message গুলো", GboardRamblerLoanSpell.restoreOfflineMixedLoans("রিপোর্টের লিংকটা আর মেসেজগুলো"));
+    }
+
+    @Test public void mixedFormattingKeepsSessionLayoutAfterKeyboardSwitch() {
+        GboardRamblerScriptFixSettings.setBanglaDigitsEnabled(app, true);
+        GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "bengali_bangladesh");
+        try {
+            String mixed = RamblerOfflineVoiceController.formatOfflineTranscript(app, null, HexOfflineSettings.Snapshot.defaults(),
+                    "bn", "আজকে meeting 25 মিনিট", false, 2).formattedText;
+            assertTrue(mixed, mixed.contains("meeting") && mixed.contains("25"));
+            assertEquals(1, GboardRamblerScriptFix.currentLayout3());
+        } finally { GboardRamblerScriptFix.setActiveGboardKeyboard(null, null); }
     }
 
     @SuppressWarnings("unused") static final class PackagePrivateLaaryToken {

@@ -2,6 +2,33 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Smoother motion at Full glass (Dec 24)
+- **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request. It
+  contains `claude/niconico-first-open`, also unmerged.
+- **To measure:** `editor/tools/device/open.js` with two page folders, one timing run at a time on the emulator, nothing else running.
+- **Headless timing:** 360x744 at device pixel ratio 3 (at 1 the glass makes extra word copies the phone does not), CPU 4x slower, old and new
+  in turn in one run, at most three pages side by side. Medians of 5 still move by about 10 %.
+- **Left to gain in a tap** (headless profile at a quarter of the speed): the first layout after the redraw (`pillsMeasure`, 40 to 65 ms), and in
+  Original / Morphe the whole page's colours changing with the mode (about 110 ms, a real change).
+- **Rule of thumb:** a style rule whose last part names nothing (`> *`, `> :first-child`, `> :not(.x)`) behind `:has()` or `+` makes the browser
+  style the whole box again at each change in it. Name the parts.
+- **Left to gain:** the reads of the page's layout in every frame of the moving glass (`lqGone`, `lqDraw` in liquid.js); small next to the
+  drawing on the emulator, unknown on the phone.
+- **Next action:** the test release with this branch (release thread, asked by Max Dec 24). Then the value buttons, first in ROADMAP.md
+  "Heaviest taps left". The timed run on the phone waits until Max asks for it.
+
+## First opening of a dropdown (Dec 24)
+- **State and files:** STATUS.md, first section. Branch `claude/niconico-first-open`, pushed, no pull request, no release asked.
+- **To measure:** on the emulator only (headless Windows shows other causes): start the app fresh, wait 9 s, tap the switch over
+  the DevTools socket with tracing on, compare the longest main thread task with a second opening.
+- **Next action:** Max tries it on the phone.
+
+## Glitches found in 0.1.43 (Dec 24)
+- **State and files:** STATUS.md, first section. Branch `claude/fix-0143-glitches`, pushed, no pull request, no release asked.
+- **To see the return flash:** emulator, editor open, home, wait 4 s, `am send-trim-memory app.morphe.android.youtube BACKGROUND`,
+  the recents key twice, filmed with `screenrecord`. Starting the launcher alias resets the task and shows a splash instead.
+- **Next action:** Max tries it on the phone, above all the "Ambient mode" tab's opening.
+
 ## Fixes after 0.1.42 (Dec 23, release thread)
 - **State and files:** STATUS.md, first section. Pull request 43 into `main`; no release asked yet (the next is 0.1.43).
 - **To see a blank frame:** only on Android: `editor/tools/device/flash.js` (README there). Headless Chromium never shows it;

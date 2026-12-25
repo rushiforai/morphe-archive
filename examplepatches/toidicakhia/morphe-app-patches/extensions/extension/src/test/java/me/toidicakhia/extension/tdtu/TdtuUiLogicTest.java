@@ -111,38 +111,40 @@ class TdtuUiLogicTest {
     }
 
     @Test
-    void trackedPatchesSummaryCountsOnlyTheFiveExtensionBackedBits() {
-        assertEquals("0 of 5 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(0, false));
+    void trackedPatchesSummaryCountsOnlyTheSixExtensionBackedBits() {
+        assertEquals("0 of 6 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(0, false));
         assertEquals(Collections.emptyList(), TdtuExtraDialog.listTrackedPatches(0, false));
 
-        int allFiveBits = TdtuRuntimeConfig.BIT_KEEP_SCREEN_ON
+        int allSixBits = TdtuRuntimeConfig.BIT_KEEP_SCREEN_ON
                 | TdtuRuntimeConfig.BIT_DISABLE_UPDATES
                 | TdtuRuntimeConfig.BIT_NOTIFICATION_FIX
                 | TdtuRuntimeConfig.BIT_SETTINGS_MENU
-                | TdtuRuntimeConfig.BIT_M3E_UI;
+                | TdtuRuntimeConfig.BIT_M3E_UI
+                | TdtuRuntimeConfig.BIT_WIDGETS;
 
-        assertEquals("5 of 5 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(allFiveBits, false));
-        List<String> allLabels = TdtuExtraDialog.listTrackedPatches(allFiveBits, false);
-        assertEquals(5, allLabels.size());
+        assertEquals("6 of 6 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(allSixBits, false));
+        List<String> allLabels = TdtuExtraDialog.listTrackedPatches(allSixBits, false);
+        assertEquals(6, allLabels.size());
         assertEquals(Arrays.asList(
                 "Keep screen awake",
                 "Disable in-app update prompts",
                 "Fix notification channels",
                 "Patches settings menu",
-                "Material 3 Expressive UI"
+                "Material 3 Expressive UI",
+                "Home screen schedule widgets"
         ), allLabels);
 
-        // Untracked manifest/build-only bits must never inflate the 5-of-5 count
+        // Untracked manifest/build-only bits must never inflate the 6-of-6 count
         int untrackedBits = (1 << 3) | (1 << 8) | (1 << 9) | (1 << 12) | (1 << 13);
-        assertEquals("0 of 5 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(untrackedBits, false));
-        assertEquals("5 of 5 runtime patches active",
-                TdtuExtraDialog.formatTrackedPatchesSummary(allFiveBits | untrackedBits, false));
+        assertEquals("0 of 6 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(untrackedBits, false));
+        assertEquals("6 of 6 runtime patches active",
+                TdtuExtraDialog.formatTrackedPatchesSummary(allSixBits | untrackedBits, false));
 
         int partialMask = TdtuRuntimeConfig.BIT_DISABLE_UPDATES
                 | TdtuRuntimeConfig.BIT_NOTIFICATION_FIX
                 | TdtuRuntimeConfig.BIT_SETTINGS_MENU
                 | TdtuRuntimeConfig.BIT_M3E_UI;
-        assertEquals("4 of 5 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(partialMask, false));
+        assertEquals("4 of 6 runtime patches active", TdtuExtraDialog.formatTrackedPatchesSummary(partialMask, false));
         assertEquals(Arrays.asList(
                 "Disable in-app update prompts",
                 "Fix notification channels",
@@ -257,6 +259,7 @@ class TdtuUiLogicTest {
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_MAINTAINER_URL));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_GITHUB_URL));
         assertTrue(TdtuExtraDialog.CREDITS_GITHUB_URL.contains("toidicakhia/morphe-app-patches"));
+        assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_CALENDULA_URL));
         assertEquals("_4k1ra1310", TdtuExtraDialog.CREDITS_DISCORD_HANDLE);
 
         String[] keys = {

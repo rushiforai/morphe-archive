@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Custom font",
@@ -310,6 +310,74 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Custom subtitle font",
+      "description": "Uses a custom font for VLC text subtitles. Bitmap subtitles and tracks with their own styling may be unaffected.",
+      "default": false,
+      "category": "Font",
+      "compatiblePackages": [
+        {
+          "packageName": "org.videolan.vlc",
+          "name": "VLC for Android",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF8800",
+          "signatures": [
+            "c8768d2cea0c4b622e419b4b4715981946821e4ebc035fb41776cad395a7f68e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.7.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customFontFile",
+          "title": "Subtitle font",
+          "description": "The file path to your subtitle font. Tap the file picker and select it. The font must be in TTF or OTF format.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Decouple subtitle scaling",
+      "description": "Prevents subtitles from resizing or moving off-screen when changing the video aspect ratio or crop mode.",
+      "default": false,
+      "category": "Video",
+      "compatiblePackages": [
+        {
+          "packageName": "org.videolan.vlc",
+          "name": "VLC for Android",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF8800",
+          "signatures": [
+            "c8768d2cea0c4b622e419b4b4715981946821e4ebc035fb41776cad395a7f68e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.7.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Force system font",

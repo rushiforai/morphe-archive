@@ -3,24 +3,28 @@
 controls	功能控制
 app	應用程式
 inbox	收件匣
+search	搜尋
 chat_menu	聊天室選單
+chat_previews	聊天室預覽
 navigation	導覽
 tab_bar	分頁列
 stickers	貼圖
 conversations	對話
+business_chats	商家聊天室
 notifications	通知
 calls	通話
 photos_videos	相片與影片
+voice_messages	語音訊息
 links_bubbles	連結與泡泡通知
 privacy	隱私
 tracking	追蹤
 theme	主題
+fonts_screen	字型與螢幕
 settings	HushMessenger 設定
 preview_title	HushMessenger 介面預覽
 preview_notice	介面預覽。這些控制項不會變更 Messenger。
 mounted_build_mismatch	此版本是從 Messenger %1$d 修補的，但 Android 安裝的是 %2$d。請修補 %2$d 再使用 Root Mount，否則聊天大頭貼和其他畫面可能會當機。
 gmscore_without_microg	已修補 GmsCore support，但未安裝 microG-RE 或已將其停用。因此 Messenger 無法透過 Google 的推播服務接收通知。請安裝 microG-RE，或不選 GmsCore support 重新修補。
-open	開啟
 open_messenger	開啟 Messenger
 back	返回
 page_up	上一頁
@@ -28,6 +32,8 @@ page_down	下一頁
 search_settings	搜尋設定
 show_as_list	以清單顯示所有設定
 show_by_category	依分類顯示設定
+show_as_grid	以格狀顯示分類
+show_as_rows	以列顯示分類
 header_version	版本 %1$s，適用於 Messenger %2$s
 header_version_alone	版本 %s
 reopen	部分變更需透過「應用程式 > 重新啟動 Messenger」才會生效。
@@ -73,7 +79,6 @@ way_logo	長按「聊天室」頂端的 Messenger 標誌即可開啟此設定畫
 way_drawer	從應用程式抽屜開啟 HushMessenger 設定。
 way_shortcuts_hidden	已隱藏主畫面上 Messenger 圖示的「Patch controls（修補功能控制）」與「Restart Messenger（重新啟動 Messenger）」捷徑。
 drawer_search	應用程式抽屜圖示設定
-reset_search	重設設定
 drawer_root	以 Root Mount 安裝時，不需要使用「隱藏應用程式抽屜圖示」，因為沒有獨立的設定圖示可隱藏。
 drawer_missing	無法使用「隱藏應用程式抽屜圖示」。此修補套件未提供可隱藏的設定圖示。
 drawer_requires_menu	若要隱藏應用程式抽屜圖示，請先套用「從選單開啟設定」修補功能，確保仍能找到此設定畫面。否則圖示會保留。
@@ -87,7 +92,6 @@ settings_open_failed	無法開啟 HushMessenger 設定。
 settings_open_instead	Patch controls：長按 Messenger 的主畫面圖示
 restart_save_failed	無法儲存，因此未重新啟動 Messenger。請再試一次。
 paused	暫停所有變更
-search	搜尋控制項
 empty_title	沒有符合的控制項
 empty_help	請嘗試其他關鍵字，或清除篩選條件。這裡只會列出此修補套件中的控制項。
 clear	清除篩選條件
@@ -119,6 +123,12 @@ call_recording_resume	繼續
 call_recording_on	正在錄製這通通話
 call_recording_stop	停止
 call_recording_channel	通話錄音
+voice_keep_channel	語音訊息
+voice_keep_now_playing	正在播放語音訊息
+voice_keep_now_paused	語音訊息已暫停
+voice_keep_pause	暫停
+voice_keep_play	播放
+voice_keep_stop	停止
 call_recording_saved	通話已儲存至 %1$s
 call_recording_failed	無法錄製這通通話
 call_recording_scope	要錄下的通話
@@ -153,6 +163,8 @@ call_recording_keep_help	每次存好一通通話後檢查一次。只計算在�
 call_recording_keep_picked	保留錄音：%1$s
 call_recording_notify	錄音存好後通知我
 call_recording_notify_help	錄音一寫好就發通知，並附上檔名。點一下可以播放，按「傳到聊天室」可以留在自己的聊天室，按「分享」可以傳到別的地方。
+call_recording_hide_buttons	錄音時隱藏暫停和停止
+call_recording_hide_buttons_help	通話錄音時，通話畫面上不會顯示暫停和停止。可以從錄音通知或掛斷電話來停止。如果 Messenger 無法顯示通知，或你滑掉了那則通知，按鈕就會回來。
 call_recording_saved_channel	已存的通話錄音
 call_recording_saved_title	通話錄音已存好
 call_recording_share	分享
@@ -189,8 +201,16 @@ call_captions_no_voice	你的手機沒有這個語言的語音，因此不會朗
 save_voice_menu_row	儲存語音訊息
 save_voice_menu_saved	已儲存到 %1$s
 save_voice_menu_failed	無法儲存這則語音訊息
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	複製轉錄文字
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	已複製轉錄文字
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	無法複製轉錄文字
 local_pin_kept	已在這支手機上置頂
 local_pin_removed	已取消置頂
+pinned_chats_by_activity	依最新訊息排序置頂聊天室
+pinned_chats_by_activity_help	依最新訊息排列你的置頂聊天室，最新的在最前面，包括 Messenger 保存的置頂和只在這支手機上的置頂。其他聊天室維持原位。
 hidden_chats_hide	從聊天清單隱藏
 hidden_chats_show	在聊天清單顯示
 hidden_chats_hidden	已從聊天清單隱藏
@@ -209,6 +229,8 @@ remove_contact_row	移除聯絡人
 remove_contact_done	已從你的聯絡人中移除
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	無法移除這位聯絡人
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	對方不在你儲存的聯絡人中
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	全選
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -229,6 +251,8 @@ unsend_more_no_text	相片、貼圖或檔案
 unsend_more_done	已收回 %1$d/%2$d 則
 # context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
 unsend_more_stopped	已停止。已收回 %1$d/%2$d 則
+# context: unsend_more_nothing, the toast when Select all in Messenger's Delete messages picking mode finds no messages in the chat. Keep it under 28 characters.
+unsend_more_nothing	沒有可選取的訊息
 special_contacts_track	追蹤這個人
 special_contacts_untrack	停止追蹤
 special_contacts_tracked	已開始追蹤這個人
@@ -272,6 +296,20 @@ scheduled_messages_exact	允許準時傳送
 scheduled_messages_exact_help	在你為 Messenger 允許「鬧鐘與提醒」之前，Android 可能會晚幾分鐘才傳送。
 scheduled_messages_exact_missing	請在 Android 的應用程式設定中允許
 scheduled_messages_unsupported	這個 Messenger 版本還無法傳送。你的選擇已儲存。
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	匯出聊天
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	已儲存到 Download/Messenger
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	這個聊天沒有已儲存的訊息
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	無法匯出這個聊天
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	於 %1$s 從 Messenger 儲存在這支手機上的訊息匯出。不包含相片和其他沒有文字的訊息。
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	這個檔案只放得下最新的 %1$d 則訊息。
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	聊天
 message_actions_sent	你傳送的訊息
 message_actions_got	你收到的訊息
 message_actions_empty_sent	按住一則你傳送的訊息，它的動作就會顯示在這裡。
@@ -417,20 +455,30 @@ tab_icons_tab_montage	限時動態
 tab_icons_tab_people	聯絡人或限時動態
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	朋友 (Instants)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Instants 相機
 tab_icons_tab_calls	通話
 tab_icons_tab_metaai	Meta AI
-tab_icons_tab_jewel	Facebook
+tab_icons_tab_jewel	通知
 tab_icons_tab_more	選單
 tab_icons_tab_mesetting	你的個人檔案
 tab_icons_size	圖示大小
 tab_icons_size_help	你的圖片和線條圖示都會以這個大小繪製。%1$s 會填滿 Messenger 留給圖示的整個空間，%2$s 大約和 Messenger 原本的圖示一樣大。重新啟動 Messenger 後生效。
 tab_icons_size_picked	Messenger 重新啟動後圖示為 %1$s
-own_chat_sounds_help	「傳送中」在你的訊息送出時播放，「已傳送」在訊息送達時播放，「應用程式內訊息」則在 Messenger 開著時收到訊息時播放。「已讀」在對方看到你的訊息時播放，「輸入中」在對方開始輸入時播放，兩者都只在你開著的聊天室裡、而且只在 Messenger 本來會播放自己的音效時播放。可為任何一個選擇最大 %1$d MB 的 .ogg、.mp3、.m4a 或 .wav 檔案，或選「無音效」讓它保持安靜。所有音效都和 Messenger 的一樣，以手機的系統音量播放。
+own_chat_sounds_help	「傳送中」在你的訊息送出時播放，「已傳送」在訊息送達時播放，「應用程式內訊息」則在 Messenger 開著時收到訊息時播放。「已讀」在對方看到你的訊息時播放，「輸入中」在對方開始輸入時播放，兩者都只在你開著的聊天室裡、而且只在 Messenger 本來會播放自己的音效時播放。「已送達」在你的訊息於你開著的聊天室裡送達時播放。Messenger 沒有這個音效，所以在你選擇檔案之前不會出聲。可為任何一個選擇最大 %1$d MB 的 .ogg、.mp3、.m4a 或 .wav 檔案，或選「無音效」讓它保持安靜。新訊息通知會在訊息通知送達時，以通知音量從 Android 通知設定中它自己的頻道響起。其他音效都以上方選擇的音量播放，沒有更改時就是手機的系統音量，Messenger 自己的音效也一樣。
 own_chat_sounds_sound_send	傳送中
 own_chat_sounds_sound_sent	已傳送
 own_chat_sounds_sound_in_app	應用程式內訊息
 own_chat_sounds_sound_seen	已讀
 own_chat_sounds_sound_typing	輸入中
+own_chat_sounds_sound_new_message	新訊息通知
+own_chat_sounds_channel	%1$s（你的音效）
+own_chat_sounds_sound_delivered	已送達
+own_chat_sounds_volume_title	播放音量
+own_chat_sounds_volume_system	系統音量
+own_chat_sounds_volume_notification	通知音量
+own_chat_sounds_volume_media	媒體音量
+own_chat_sounds_volume_picked	聊天音效：%1$s
 own_chat_sounds_choose	選擇
 own_chat_sounds_remove	移除
 own_chat_sounds_silent	無音效
@@ -466,6 +514,7 @@ quiet_mode_how_long	要多久？
 quiet_mode_how_long_hint	訊息和來電還是會到，只是手機不會出聲。
 quiet_mode_end	結束休息
 quiet_mode_channel	靜音模式
+chat_groups_count	%1$d 個聊天室
 tab_badges_keep_chats	保留聊天室標記
 tab_badges_keep_people	保留聯絡人標記
 tab_badges_keep_notifications	保留通知標記
@@ -574,27 +623,6 @@ report	回報問題
 report_help	開啟公開的 GitHub 問題回報，並預先填入你的版本與已啟用的控制項。請先檢查內容，再補充問題經過。
 restart_waiting_one	有 %d 項變更等待重新啟動
 restart_waiting_many	有 %d 項變更等待重新啟動
-quick_setups	快速設定
-quick_setups_help	點一下即可套用一組控制項設定，之後仍可逐項調整。長按可隱藏此區塊。
-quick_setups_hidden	已隱藏。請點選「%2$s」下的「%1$s」。
-quick_setups_home	快速設定區塊
-quick_setups_home_shown	目前顯示。點一下可隱藏。
-quick_setups_home_hidden	目前隱藏。點一下可重新顯示。
-quick_quiet	清爽模式
-quick_quiet_help	隱藏廣告、宣傳內容、推薦聯絡人與邀請新增聯絡人的提示。
-quick_privacy	隱私
-quick_privacy_help	停止上傳會向 Meta 透露你如何使用 Messenger 的資料，包括你的廣告 ID。
-quick_iphone	iPhone 外觀
-quick_iphone_help	在聊天室清單頂端以「聊天室」標題取代文字標誌，保留下方的搜尋列，並讓選單背後的畫面變模糊（Android 12 以上），就像 iPhone 上的 Messenger。重新啟動 Messenger 即可看到。
-quick_iphone_words	聊天室
-quick_defaults	還原預設設定
-quick_defaults_help	停用所有控制項。暫停狀態與主題維持不變。
-quick_changed_one	已變更 %d 個控制項
-quick_changed_many	已變更 %d 個控制項
-quick_unchanged	沒有需要變更的項目。這些控制項已是指定設定。
-quick_missing	尚未安裝這些控制項。未變更任何設定。
-quick_undone_one	已還原 %d 個控制項
-quick_undone_many	已還原 %d 個控制項
 undo	復原
 undo_action	復原「%s」
 credits	GPL-3.0。包含來自 Morphe、De-Vanced、ReVanced、Doom 與 Messenger Cleaner 的成果。
@@ -679,8 +707,10 @@ tab_notifications_pending_on	重新啟動 Messenger 後隱藏「通知」分頁
 tab_notifications_pending_off	重新啟動 Messenger 後恢復顯示「通知」分頁
 tab_stories_pending_on	重新啟動 Messenger 後隱藏「限時動態」分頁
 tab_stories_pending_off	重新啟動 Messenger 後恢復顯示「限時動態」分頁
-error_now	剛剛因錯誤而停止。請在「應用程式」分頁點選「複製設定資訊」查看詳細資料。
-error_ago	%s前因錯誤而停止。請在「應用程式」分頁點選「複製設定資訊」查看詳細資料。
+tab_instants_pending_on	重新啟動 Messenger 後隱藏 Instants 分頁
+tab_instants_pending_off	重新啟動 Messenger 後恢復顯示 Instants 分頁
+error_now	剛剛因錯誤而停止。請在「你的設定」點選「複製設定資訊」查看詳細資料。
+error_ago	%s前因錯誤而停止。請在「你的設定」點選「複製設定資訊」查看詳細資料。
 changes_paused	已暫停變更
 changes_resumed	已恢復變更
 safe_mode	安全模式
@@ -714,7 +744,6 @@ system_camera_ask	詢問拍照或錄影
 system_camera_ask_help	相機按鈕會先詢問要拍照還是錄影，再開啟你的相機應用程式。
 gallery_missing	找不到可挑選相片的相簿應用程式。
 gallery_failed	無法開啟相簿應用程式。請再試一次。
-instant_gallery_shutter	點按快門即可傳送你的相片。
 message_log_clear	清除紀錄
 message_log_close	關閉
 message_log_title	訊息紀錄
@@ -901,6 +930,18 @@ font_adjust_saved	%1$s。重新啟動 Messenger 後即可看到變更。
 font_adjust_failed	無法儲存。你的字型未變更。
 hide_delivered	隱藏「已送達」
 hide_delivered_help	也會擋下「已送達」標記，你收到的訊息就不會在對方手機上顯示為已送達。適用於一般聊天室。加密聊天室用自己的方式傳送已送達，仍然會顯示。
+keep_seen_on_reply	回覆時仍不顯示已讀
+keep_seen_on_reply_help	回覆通常會送出這個聊天室被擋下的已讀。開啟後，你回覆後聊天室仍不會顯示已讀，不過你的回覆本身還是會讓對方知道你看過了。
+keep_seen_on_react	傳送心情時仍不顯示已讀
+keep_seen_on_react_help	傳送心情通常會送出這個聊天室被擋下的已讀。開啟後，你傳送心情後聊天室仍不會顯示已讀。
+hide_read_receipts_scope	不顯示已讀的聊天室
+hide_read_receipts_scope_all	所有聊天室
+hide_read_receipts_scope_except	除了下方選定的聊天室以外的所有聊天室
+hide_read_receipts_scope_only	只限下方選定的聊天室
+hide_read_receipts_scope_help	不在範圍內的聊天室會在你開啟時送出已讀，就像 Messenger 原本那樣。無論你選擇哪一項，隱藏「正在輸入…」狀態和隱藏「已送達」仍會套用到所有聊天室。
+hide_read_receipts_scope_picked	不顯示已讀的聊天室：%1$s
+hide_read_receipts_chats_empty	聊天室出現在你的聊天室清單之後就會顯示在這裡，最新的在最上面。
+hide_read_receipts_chats_unlisted	這個版本無法讀取你的聊天室清單，所以這裡不會顯示聊天室。若要選擇聊天室，請在修補時加入隱藏選定的聊天室或特別聯絡人。
 mark_read	標示為已讀
 mark_read_done	已標示為已讀
 mark_read_nothing	沒有可標示為已讀的新訊息
@@ -940,6 +981,13 @@ chat_jump_unread	第一則未讀訊息
 chat_jump_unread_seeking	正在找第一則未讀訊息
 chat_jump_unread_found	這是你的第一則未讀訊息
 chat_jump_unread_none	這個聊天室沒有未讀訊息
+# context: story_reaction_pick_title to story_reaction_pick_failed, the box that + opens to send a story reaction with any emoji: its title, the field's hint, its two buttons, the +'s spoken name, and the toast when the reaction couldn't go out
+story_reaction_pick_title	用任何表情符號表達心情
+story_reaction_pick_hint	輸入或貼上表情符號
+story_reaction_pick_send	傳送
+story_reaction_pick_cancel	取消
+story_reaction_pick_button	用其他表情符號表達心情
+story_reaction_pick_failed	無法傳送這個心情
 chat_page_buttons	上一頁和下一頁按鈕
 chat_page_buttons_help	在箭頭上方放兩個按鈕，每次把聊天室往上或往下移動一整個畫面，讓你不用一直滑動就能往回閱讀很長的聊天。
 chat_page_up	上一頁
@@ -959,6 +1007,12 @@ growth.title	隱藏互動推廣提示
 growth.description	隱藏邀請新增聯絡人的提示、便利貼中的說明面板（例如「公開我的便利貼」），以及「分享你自己的限時動態」卡片。
 inbox_promotions.title	隱藏收件匣宣傳內容
 inbox_promotions.description	隱藏聊天清單中的宣傳橫幅。
+# context: qr_code, the chat list switch that takes Messenger's QR code button and entries away. QR code is Messenger's own name for it.
+qr_code.title	隱藏 QR 碼
+qr_code.description	移除聊天清單頂端列和搜尋列中的 QR 碼按鈕，以及側邊選單和個人檔案中的 QR 碼。重新啟動 Messenger 後生效。
+# context: get_started_tip, the chat list switch that hides the prompt on an empty chat list. Get started and Tap to send a message are Messenger's own words there: use Messenger's labels for them.
+get_started_tip.title	隱藏「開始使用」提示
+get_started_tip.description	移除空白聊天清單上的「開始使用」標題和「點一下即可傳送訊息」這一行。重新啟動 Messenger 後生效。
 stories.title	隱藏限時動態與便利貼
 stories.description	隱藏聊天清單上方的限時動態與便利貼列，以及大頭貼周圍的限時動態圓圈。
 story_create_tile.title	隱藏建立限時動態
@@ -998,6 +1052,8 @@ special_contacts.title	特別聯絡人
 special_contacts.description	在長按與單一對象的聊天室所顯示的選單中加入「追蹤這個人」。HushMessenger 會根據 Messenger 原本就顯示給你的資訊，記錄對方何時上線、離線、正在對你輸入及更改名稱。紀錄只保存在這支手機上，你可以在 HushMessenger 設定中查看。
 scheduled_messages.title	排定的訊息
 scheduled_messages.description	在長按聊天室所顯示的選單中加入「排定訊息」。寫好訊息並選擇日期和時間，HushMessenger 就會在那時透過 Messenger 本身的通知回覆功能從這支手機傳送，因此加密聊天室也能使用。手機必須保持開機，你可以在 HushMessenger 設定中查看或取消等待中的訊息。
+chat_export.title	匯出聊天
+chat_export.description	在長按聊天時出現的選單中加入「匯出聊天」。把 Messenger 已經存在這支手機上、該聊天中有文字的訊息，存成 Download/Messenger 裡的文字檔。不會為此下載或捲動任何內容，所以手機從未保存的舊訊息不會出現在檔案裡。需要 Android 10 以上。
 chat_menu_items.title	隱藏聊天室選單項目
 chat_menu_items.description	從長按聊天清單中的聊天室所顯示的選單裡，隱藏你選擇的項目。先按住任一聊天室一次，該選單的項目就會顯示在這個開關下方供你選擇。
 profile_menu_items.title	隱藏個人檔案選單項目
@@ -1039,6 +1095,8 @@ tab_icons.title	你自己的分頁圖示
 tab_icons.description	把底部列的圖示換成簡單的線條圖示，也讓你在任一分頁放上自己的圖片。重新啟動 Messenger 後生效。
 tab_stories.title	隱藏限時動態分頁
 tab_stories.description	隱藏底部導覽列中的「限時動態」分頁。重新啟動 Messenger 後才會隱藏。
+tab_instants.title	隱藏 Instants 分頁
+tab_instants.description	隱藏部分帳號在底部導覽列中間的 Instants 分頁，也就是會開啟 Instants 相機的鉛筆。重新啟動 Messenger 後分頁就會消失。
 tab_notifications.title	隱藏通知分頁
 tab_notifications.description	隱藏底部導覽列中的「通知」分頁。重新啟動 Messenger 後才會隱藏。
 tab_bar_scroll_away.title	捲動時隱藏分頁列
@@ -1053,6 +1111,9 @@ chat_animation.title	以滑動動畫開啟與關閉聊天室
 chat_animation.description	開啟聊天室時從側邊滑入，返回時滑出。聊天大頭貼與泡泡通知不受影響。
 story_hold.title	限時動態結束時停留
 story_hold.description	限時動態結束後停留在畫面上，不會自動切換下一則，讓你點一下或滑動後再繼續。相片與影片都會等待操作，最後一則限時動態也會保持開啟，直到你將其關閉。
+# context: story_reaction_pick, the switch that adds a + to the emoji row under a story in Messenger's story viewer. Use Messenger's own words for story and reaction.
+story_reaction_pick.title	用任何表情符號對限時動態表達心情
+story_reaction_pick.description	在限時動態下方的表情符號列尾端加上 +。點一下，輸入或貼上任何表情符號，就會當成你的心情送出。你最近選過的幾個會留在這一列。
 ai_stickers.title	隱藏 AI 貼圖工具
 ai_stickers.description	隱藏「產生」與「產生 AI 貼圖」按鈕、AI 貼圖分頁及 AI 貼圖建議。「產生」選單中的自訂與音樂貼圖也會一併隱藏。
 avatar_stickers.title	隱藏虛擬替身貼圖
@@ -1082,9 +1143,9 @@ disappearing_swipe.title	停用向上滑動開啟限時訊息
 disappearing_swipe.description	在聊天室底部向上滑動時，不再啟用限時訊息。捲動功能不受影響，你仍可在聊天室設定中設定限時訊息。
 message_actions.title	自訂訊息動作
 message_actions.description	選擇按住訊息時出現的動作順序，並隱藏你用不到的動作，傳送與收到的訊息分開設定。前幾個會顯示在訊息下方那一列，其餘的在「更多」裡。按住一則訊息一次，它的動作就會顯示在下方。
-# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend, Delete, Delete messages and Select all labels.
 unsend_more.title	收回多則訊息
-unsend_more.description	在你按住自己傳送的訊息時出現的「收回」對話框中加上「選擇更多」按鈕。它會列出聊天室已載入的你的訊息，並提供「全選」，然後依序收回你選的訊息，就像「收回」對單則訊息的做法。要找較舊的訊息，請先在聊天室中往上捲動。
+unsend_more.description	在你按住自己傳送的訊息時出現的「收回」對話框中加上「選擇更多」按鈕。它會列出聊天室已載入的你的訊息，並提供「全選」，然後依序收回你選的訊息，就像「收回」對單則訊息的做法。如果按住訊息時出現的是「刪除」，「刪除訊息」模式也會有「全選」。要找較舊的訊息，請先在聊天室中往上捲動。
 auto_reply.title	自動回覆
 auto_reply.description	訊息包含你指定的關鍵字時，傳送下方設定的回覆；若關鍵字留空，則回覆所有訊息。回覆透過 Messenger 本身的通知回覆功能傳送，加密聊天室也適用，每個聊天室每五分鐘回覆一次，除非你在下方選擇其他間隔。預設僅回覆一對一聊天室，除非你允許群組。啟用限時訊息的聊天室無法使用 Messenger 的通知回覆，因此不會自動回覆。
 text_style.title	粗體與斜體文字
@@ -1093,18 +1154,30 @@ quiet_calls.title	將來電設為靜音
 quiet_calls.description	仍會接到來電，但 Messenger 不會響鈴、震動，或在畫面上彈出來電。來電會留在通知欄中，並提供接聽與拒接按鈕。未接來電仍會顯示在聊天室中。開啟「只限選定的聊天室」後，只有你挑選的聊天室會這樣，其他來電照常響鈴。若手機上已安裝 Facebook 應用程式，它仍可能因同一通來電而響鈴。
 quiet_mode.title	靜音模式
 quiet_mode.description	讓你暫時離開 Messenger。可以選 15 分鐘、1 小時、2 小時、8 小時，或由你自己結束；在那段時間內，Messenger 不會發出聲音，也不會震動。訊息和來電仍然會到，並留在通知欄裡，所以你休息時不會漏掉任何東西。下方的「每天晚上」會在你挑的兩個時間之間做同樣的事。在你的「特別聯絡人」名單中的人，不論傳訊息或打電話，都還是會照常通知你。
+notification_chat_list.title	從通知開啟聊天室列表
+notification_chat_list.description	點按訊息通知時，Messenger 會開啟聊天室列表，而不是該聊天室，因此在你從列表中選取之前，聊天室不會開啟，也不會標示為已讀。Messenger 會從聊天室列表重新開始，所以你留在其中的畫面會關閉。通知中的「回覆」和其他按鈕仍照常運作。
+chat_groups.title	將聊天通知分組
+chat_groups.description	不同人傳來的聊天會合併成一則可展開查看各聊天室的 Messenger 通知，而不是每個聊天室各一則。每個聊天室仍會照現在的方式響鈴，回覆也能在每一則使用。
 car_messages.title	Android Auto 訊息
 car_messages.description	讓 Android Auto 在它自己的訊息畫面上朗讀你的訊息，並傳送你口述的回覆。Android Auto 只會顯示從 Play 商店安裝的應用程式。開啟其開發人員設定中的「不明來源」後，桌面主機 (Desktop Head Unit) 就會顯示，但實際的車輛仍可能不列出 Messenger。朗讀訊息會將聊天室標示為已讀並向對方顯示已讀，即使開啟了「隱藏已讀標記」也一樣。
+quiet_chat_head_notice.title	讓聊天大頭貼通知保持安靜
+quiet_chat_head_notice.description	不讓「聊天大頭貼使用中」通知傳到配對的手錶，也不會在每次開啟新的聊天大頭貼時再次提醒。聊天大頭貼執行時，Android 需要在手機上顯示這則通知，所以它會留在通知欄裡，不發出聲音，並排在最下面。
 local_chat_search.title	搜尋已儲存的訊息
 local_chat_search.description	在聊天室的搜尋結果中加入一個按鈕，用來搜尋儲存在這支手機上的訊息。對於 Messenger 內建搜尋找不到任何內容的舊聊天室很有幫助。此功能適用於未採用端對端加密的聊天室，而且只能找到手機已載入的內容，所以請先在聊天室中向上捲動。
+translate_messages.title	翻譯訊息
+translate_messages.description	將以其他語言寫的訊息顯示為手機的語言，並在下方附上原文。翻譯由手機自己完成，所以不會傳送到任何地方，手機沒有翻譯的語言會保持原樣。翻譯完成前已在畫面上的訊息，會在聊天室下次繪製它時改變，例如捲動離開再回來之後。
 chat_jump.title	跳到第一則訊息或指定日期
-chat_jump.description	長按聊天室頂端的名稱，即可跳到第一則訊息或你選的日期。聊天室左下角的箭頭可直接跳到第一則訊息，長按箭頭則可選擇日期。Messenger 一次只載入一頁聊天內容，所以會一路往回捲動並在畫面上顯示數量，直到抵達為止，按「取消」即可停止。最多只能回到 Messenger 能載入的範圍。
+chat_jump.description	長按聊天室頂端的名稱，即可跳到第一則訊息或你選的日期。聊天室左下角的箭頭可直接跳到第一則訊息，長按箭頭則可選擇日期。Messenger 一次只載入一頁聊天內容，所以會一路往回捲動並在畫面上顯示數量，直到抵達為止，按「取消」即可停止。最多只能回到 Messenger 能載入的範圍。聊天室有你還沒讀的訊息時，長按也能選擇其中的第一則。
+keep_emoticons.title	保留輸入的表情符號文字
+keep_emoticons.description	Messenger 會把 :) :( :/ :D ;) :P 這類符號在訊息輸入框和聊天中畫成表情符號。開啟後，在你的手機上它們會維持你輸入的樣子。你傳出去的一直都是文字，所以對方的應用程式仍會用自己的方式顯示。
 pinned_bar.title	顯示置頂訊息
 pinned_bar.description	在端對端加密的聊天中，於聊天名稱下方顯示一個橫列，列出最新的置頂訊息。點一下即可跳到該訊息。
 landscape.title	允許橫向顯示
 landscape.description	讓 Messenger 隨手機轉成橫向，鍵盤更寬，照片和影片也更大。會依照手機的自動旋轉設定。通話、相機、付款和其他少數畫面仍保持直向。變更後請重新啟動 Messenger。
 chat_bar_plus.title	將聊天列按鈕移到 + 選單
 chat_bar_plus.description	訊息框旁只留下 +。相機、相簿和麥克風按鈕會變成 + 選單裡的項目，用法不變。需要 Android 10 或更新版本。
+quick_reaction.title	隱藏快速心情按鈕
+quick_reaction.description	把訊息框末端的讚，或你的聊天室改用的表情符號拿掉，手指不小心碰到也不會送出。開始輸入後，傳送按鈕會照常出現在那裡。
 call_recording.title	通話錄音
 call_recording.description	在通話期間於 Messenger 上方加入錄音按鈕。通話會存成一個音訊檔，放在手機的 Recordings/Messenger Calls（Android 10 和 11 為 Music/Messenger Calls）。開啟時，通話會改用 Android 的一般音訊路徑，而不是 Messenger 自己的路徑，變更後需要重新啟動 Messenger。Messenger 不會通知其他人，而各地的錄音法規不同，所以請先取得所有人的同意。
 call_captions.title	通話即時字幕
@@ -1116,8 +1189,14 @@ call_confirm.description	點按語音或視訊通話按鈕時會先詢問，避�
 # context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
 hide_call_games.title	隱藏通話中的遊戲
 hide_call_games.description	移除視訊通話中的遊戲，避免有人不小心開始玩。遊戲會從通話選單和通話中可分享的項目清單中消失。變更從下一次通話開始生效。
+# context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
+hide_call_invite.title	隱藏通話中的「新增成員」
+hide_call_invite.description	移除通話畫面右上角的「新增成員」按鈕，避免誤觸就把別人拉進通話。通話畫面上的其他功能都維持原樣。變更從下一次通話開始生效。
 original_photo.title	以原始畫質傳送相片
 original_photo.description	啟用 HD 時，以完整尺寸傳送 JPEG 相片，不再縮小。仍會移除位置資訊。超過 20 MB 的相片仍會縮小。
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	移除相片詳細資料
+strip_photo_details.description	從你傳送的相片中移除拍攝地點、時間和所用的相機。相片仍會以正確的方向顯示。Messenger 原本會原封不動傳送的小相片，會先重新儲存，就像較大的相片一樣。
 original_video.title	傳送影片時不重新編碼
 original_video.description	在 Messenger 允許時傳送影片原始檔案，取代重新壓縮的版本。超過 25 MB 的影片及編輯過的影片仍會壓縮。
 xhe_audio.title	修正無法傳送的影片
@@ -1130,6 +1209,12 @@ save_voice.title	儲存你播放的語音訊息
 save_voice.description	你播放的每則語音訊息也會儲存到手機的 Recordings/Messenger（Android 10 和 11 為 Music/Messenger），讓檔案管理員或其他播放器可以開啟。再次播放不會另存一份。
 save_voice_menu.title	語音訊息的儲存按鈕
 save_voice_menu.description	按住語音訊息後點選「更多」，最上面一列就是「儲存語音訊息」，只儲存那一則。檔案會放在與「儲存你播放的語音訊息」相同的資料夾，那個開關可以保持關閉。
+voice_autoplay.title	自動播放下一則語音訊息
+voice_autoplay.description	你播放的語音訊息播完時，聊天室中下方的下一則語音訊息會自動開始播放，連續幾則語音就能一路聽完。播完最後一則就會停止，暫停也照常可用。
+voice_keep_playing.title	語音訊息持續播放
+voice_keep_playing.description	你正在聽的語音訊息在離開聊天室或 Messenger 後會繼續播放，通知裡有暫停和停止。播完、你按暫停，或其他 App 開始播放聲音時仍會停止。
+copy_transcript.title	複製語音訊息的轉錄文字
+copy_transcript.description	按住語音訊息後點選「更多」：Messenger 正在顯示這則訊息的轉錄文字時，那裡會有「複製轉錄文字」，可把文字複製到剪貼簿，讓你貼到任何地方。
 share_story.title	分享時隱藏你的限時動態
 share_story.description	從其他應用程式將相片、影片或連結分享到 Messenger 時，手機的分享選單不再提供 Messenger 的「你的限時動態」，會直接前往「聊天室」。「傳送給」清單也不再顯示你的限時動態，避免誤按「新增」而發佈。你的聊天室和群組仍會顯示。
 system_camera.title	使用手機相機應用程式
@@ -1185,17 +1270,20 @@ keep_unsent.description	在支援的聊天室中，當對方收回訊息後仍�
 hidden_words.title	隱藏含有你的字詞的訊息
 hidden_words.description	隱藏含有你指定字詞的訊息。請在下方輸入這些字詞，並以逗號分隔。收到的訊息若含有其中任一字詞，聊天室中會改為顯示 [hidden]，也不會跳出通知。不會回傳任何內容，也不會刪除任何東西，所以傳送訊息的人那邊仍然看得到，而你自己傳出的訊息也和平常一樣。聊天列表最下方那一行仍會顯示 Messenger 自己的訊息預覽。
 anonymous_stories.title	匿名觀看限時動態
-anonymous_stories.description	觀看他人的限時動態時，不會將你加入觀看者名單。Messenger 仍會在你這一端將其標示為已看過。
+anonymous_stories.description	觀看他人的限時動態和 Instants 時，不會將你加入觀看者名單。Messenger 仍會在你這一端將其標示為已看過。
 save_stories.title	儲存任何限時動態
 save_stories.description	在他人限時動態的「更多選項」選單中加入「儲存」，讓你將相片或影片儲存在手機上。
 blocked_list_pictures.title	隱藏封鎖名單上的大頭貼照
 blocked_list_pictures.description	隱藏「隱私和安全」中封鎖名單上你封鎖的人的大頭貼照。他們的名字和「解除封鎖」仍會顯示。
 restricted_notify.title	接收受限制聊天的通知
 restricted_notify.description	與你限制的人的聊天會像其他聊天一樣通知你，但端對端加密的聊天除外。你設為靜音的聊天仍保持安靜。受限制的人仍無法看到你何時在線上，或何時已讀他們的訊息。
+# context: request_notify, the Notifications switch that lets messages from people who aren't friends notify. Message requests and Spam are Messenger's own folders: use Messenger's labels for them.
+request_notify.title	接收訊息請求的通知
+request_notify.description	非朋友傳來的訊息會像其他聊天一樣通知你，而不是在訊息請求中無人察覺。垃圾訊息仍不會通知，端對端加密的聊天也不在此列。聊天室會留在訊息請求中，直到你接受為止。
 open_chat_sound.title	開啟中的聊天室也有音效
 open_chat_sound.description	在你開啟的聊天室收到訊息時，播放 Messenger 的應用程式內訊息音效。Messenger 原本只會對讚和貼圖這麼做。手機設為靜音，或關閉 Messenger 自己的應用程式內音效時，仍然不會有聲音。
 own_chat_sounds.title	你自己的聊天音效
-own_chat_sounds.description	在你傳送訊息時、訊息送達時、Messenger 開著時收到新訊息時，以及對方在你開著的聊天室裡看到你的訊息或開始輸入時，改為播放你挑選的音效檔，取代 Messenger 的音效。請在下方選擇，也可以關閉任何一個。沒有更換的仍是 Messenger 的音效，而每個音效何時播放仍由 Messenger 決定。
+own_chat_sounds.description	在你傳送訊息時、訊息送達時、Messenger 開著時收到新訊息時，以及對方在你開著的聊天室裡看到你的訊息或開始輸入時，改為播放你挑選的音效檔，取代 Messenger 的音效。請在下方選擇，也可以關閉任何一個。沒有更換的仍是 Messenger 的音效，而每個音效何時播放仍由 Messenger 決定。新訊息通知也能用你的音效，從 Android 通知設定中它自己的頻道響起。
 passkey_login.title	跳過密碼金鑰登入
 passkey_login.description	登入時不再提供這支手機上的密碼金鑰，Facebook 會改成請你用另一台已登入的裝置核准這次登入，就像帳號沒有密碼金鑰時那樣。修補過的 Messenger 無法通過 Facebook 的密碼金鑰檢查，這就是有些登入一直卡在瀏覽器檢查的原因。開啟時，Messenger 也無法用密碼金鑰做加密備份，所以除非登入卡住，請保持關閉。長按主畫面上的 Messenger 圖示，不必登入也能開啟這些設定。
 recovery_code_row.title	顯示 40 字元代碼選項
@@ -1204,6 +1292,16 @@ material_you.title	Material You 主題
 material_you.description	在 Android 12 以上版本中，依桌布配色為 Messenger 深色模式上色；在 Android 11 中則使用固定藍色。請先在 Messenger 中啟用深色模式。除非開啟「淺色模式強調色」，否則淺色模式保持原本的顏色。
 avatar_shape.title	方形大頭貼照
 avatar_shape.description	以方形取代圓形顯示用戶的大頭貼照。開啟下方的「圓角」可改為圓角方形。重新啟動 Messenger 後生效。
+# context: round_bubbles and square_bubbles, two look switches for the corners of message bubbles in a chat (not chat heads). LINE and KakaoTalk are app names: keep them.
+round_bubbles.title	圓角訊息泡泡
+round_bubbles.description	讓每個訊息泡泡都使用完整的圓角，連續傳送的訊息在相接處也不會變成較窄的角。重新啟動 Messenger 後生效。
+square_bubbles.title	方角訊息泡泡
+square_bubbles.description	把訊息泡泡的角畫得更方，每個角都是你在下方選的大小，就像 LINE 或 KakaoTalk。兩者都開啟時，以「方角訊息泡泡」為準。重新啟動 Messenger 後生效。
+# context: square_bubbles_size to square_bubbles_size_picked, the rows under Square chat bubbles: the Corner size heading, each size (%1$d is a number of dp, Android's unit for sizes on screen: keep dp), the help under the sizes (%1$s and %2$s are two of those sizes, like 2 dp) and the toast after one is picked.
+square_bubbles_size	圓角大小
+square_bubbles_size_dp	%1$d dp
+square_bubbles_size_help	泡泡的每個角都會以這個大小繪製。%1$s 最接近直角，%2$s 和 Messenger 在連續訊息相接處畫的小圓角一樣圓。重新啟動 Messenger 後生效。
+square_bubbles_size_picked	Messenger 重新啟動後泡泡圓角為 %1$s
 thin_story_rings.title	細限時動態外框
 thin_story_rings.description	將有限時動態的大頭貼周圍的彩色外框畫得更細，粗細依你在下方選的，讓它占用更少空間。
 story_row_size.title	縮小限時動態列
@@ -1222,3 +1320,150 @@ ios_bars.title	半透明聊天列
 ios_bars.description	聊天室的頂端列和訊息框變成半透明，訊息會從下面滑過並透出模糊的樣子，就像 iPhone 的列一樣。需要 Android 12 或更新版本。
 refresh_rate.title	螢幕更新頻率
 refresh_rate.description	每次開啟 Messenger 的畫面時，都會向螢幕要求你在下方選擇的更新頻率，例如用 60 Hz 省電，或用螢幕最高的頻率讓捲動更流暢。手機仍可能不採用，例如在省電模式下，或手機本身的動態流暢度設定限制了頻率時。
+hide_status_bar.title	隱藏狀態列
+hide_status_bar.description	在 Messenger 的畫面上隱藏 Android 的狀態列（時鐘和電池），包括聊天、通話和這些設定。從螢幕頂端向下滑動，就能暫時看到它。畫面底部的 Android 系統導覽列維持不變。
+enter_sends.title	用鍵盤的 Enter 鍵傳送
+enter_sends.description	在聊天中，按下已連接或配對的鍵盤上的 Enter 鍵會傳送訊息，按 Shift+Enter 則會換行。螢幕鍵盤的 Enter 鍵維持不變。
+keep_old_icons.title	保留舊圖示
+keep_old_icons.description	當 Meta 在你的帳號上試用重新設計的圖示時，在分頁列、聊天和選單中保留你熟悉的圖示。如果 Messenger 從未對你顯示新圖示，就不會有任何變化。變更後請重新啟動 Messenger。
+# context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
+group_content	內容
+# context: group_media, a small-caps label over the Photos and videos page on the main page
+group_media	媒體與儲存空間
+# context: group_look, a small-caps label over the Theme and Tab bar pages on the main page. Keep it short and different from Appearance.
+group_look	樣式
+# context: risk_title, the title of the notice at the top of the main page about what a changed Messenger means for an account
+risk_title	關於你的帳號
+# context: risk_summary, the notice's text. The red ! is a red exclamation mark icon on some switches.
+risk_summary	Meta 不允許使用像這樣經過修改的 Messenger。到目前為止，我們還沒看到任何 Messenger 帳號因使用這些修補程式而遭停權的回報。標有紅色 ! 的開關會改變 Messenger 告訴 Meta 的內容，因此 Meta 能看出它們何時開啟。
+# context: got_it, the button that closes the notice for good
+got_it	我知道了
+# context: suspended, a row near the bottom of the main page that opens steps for a suspended account
+suspended	如果你的帳號遭到停用
+# context: suspended_step_appeal, a step under If your account gets suspended
+suspended_step_appeal	開啟 Messenger、Facebook，或在瀏覽器中開啟 facebook.com，登入後依照停用畫面上的步驟操作。通知會說明你有多少時間可以申訴。
+# context: suspended_step_check, a step under If your account gets suspended
+suspended_step_check	系統可能會要求你提供自拍影片或身分證件照片，這是 Meta 的一般驗證。
+# context: suspended_step_wait, a step under If your account gets suspended
+suspended_step_wait	等待期間不要建立新帳號，也別理會任何說要收費幫你取回帳號的人。
+# context: suspended_step_switches, a step under If your account gets suspended. The red ! is a red exclamation mark icon on some switches.
+suspended_step_switches	重新登入後，你可以關閉標有紅色 ! 的開關，讓 Meta 看到的更少。
+# context: suspended_help_link, a link under the steps that opens Facebook's help page for suspended accounts in the browser
+suspended_help_link	開啟 Facebook 說明頁面
+# context: meta_sees, a red line under a switch that changes what Messenger tells Meta, like read receipts or typing
+meta_sees	Meta 看得到這項設定。
+# context: apply_changes, the green button at the bottom of settings while a change waits for Messenger to restart
+apply_changes	輕觸以套用變更
+# context: page_reset, a button at the end of a category's settings page that turns that page's switches back off, as they come
+page_reset	恢復預設值
+# context: page_reset_change, fills the Undo button after Reset to defaults (Undo %s), so it reads Undo reset. Same grammar as theme_change.
+page_reset_change	恢復預設值
+# context: page_reset_none, a short message when Reset to defaults finds every switch on the page already off
+page_reset_none	這個頁面已經是預設值。
+# context: settings_lock, the App group's row that puts a PIN or password on HushMessenger's own settings, apart from Messenger's App lock
+settings_lock	鎖定這些設定
+# context: settings_lock_on, the line under Lock these settings while a PIN or password is set
+settings_lock_on	開啟
+# context: settings_lock_off, the line under Lock these settings while no PIN or password is set
+settings_lock_off	關閉
+# context: settings_lock_help, the help under the lock sheet's title. Clearing data is Android's Settings, Apps, Messenger, Storage, Clear data
+settings_lock_help	無論從哪裡進入，開啟這些設定前都要輸入 PIN 碼或密碼。這和 Messenger 的應用程式鎖定是分開的。在 Android 的應用程式設定中清除 Messenger 的資料會移除這個鎖定，也會讓你登出。
+# context: settings_lock_new, hint in the first field of the lock sheet
+settings_lock_new	新的 PIN 碼或密碼
+# context: settings_lock_again, hint in the second field of the lock sheet, the same PIN or password once more
+settings_lock_again	再輸入一次
+# context: settings_lock_turn_on, the lock sheet's button that saves the PIN or password and turns the lock on
+settings_lock_turn_on	開啟
+# context: settings_lock_change, the lock sheet's button that saves a new PIN or password while the lock is on
+settings_lock_change	變更
+# context: settings_lock_turn_off, the lock sheet's button that takes the lock off at once (Undo can bring it back)
+settings_lock_turn_off	關閉
+# context: settings_lock_short, shown when the PIN or password is too short, too long or only spaces
+settings_lock_short	請使用 4 到 64 個字元。
+# context: settings_lock_mismatch, shown when the two fields of the lock sheet differ
+settings_lock_mismatch	兩次輸入不一致。
+# context: settings_lock_failed, short message (toast, two short lines at most) when the lock couldn't be saved
+settings_lock_failed	無法儲存，請再試一次。
+# context: settings_lock_set, short message (toast) after the lock is turned on
+settings_lock_set	已開啟設定鎖定
+# context: settings_lock_changed, short message (toast) after a new PIN or password is saved
+settings_lock_changed	已變更 PIN 碼或密碼
+# context: settings_lock_undo, fills the Undo button after Turn off (Undo %s), so it reads Undo lock off. Same grammar as theme_change.
+settings_lock_undo	關閉鎖定
+# context: settings_lock_allow_biometrics, a switch in the lock sheet: the phone's fingerprint or face can unlock settings as well
+settings_lock_allow_biometrics	也能用指紋或臉孔開啟
+# context: settings_lock_allow_biometrics_help, under the fingerprint or face switch
+settings_lock_allow_biometrics_help	使用手機設定中已儲存的指紋和臉孔。
+# context: settings_lock_cancel, the button on Android's fingerprint or face prompt that closes it, to type the PIN or password instead
+settings_lock_cancel	改用 PIN 碼或密碼
+# context: settings_lock_field_hint, hint in the field on the locked screen
+settings_lock_field_hint	PIN 碼或密碼
+# context: settings_locked, title of the screen shown in place of settings while the lock asks
+settings_locked	設定已鎖定
+# context: settings_locked_help, under the locked screen's title
+settings_locked_help	輸入 PIN 碼或密碼以開啟 HushMessenger 設定。
+# context: settings_locked_unlock, the locked screen's button that checks the PIN or password
+settings_locked_unlock	解鎖
+# context: settings_locked_wrong, shown when the PIN or password typed on the locked screen is wrong
+settings_locked_wrong	不正確。
+# context: settings_locked_wait, shown after a wrong try until the next one can go; %s is a short time like 4s or 2m
+settings_locked_wait	請在 %s後再試。
+# context: settings_locked_biometrics, the locked screen's button that opens Android's fingerprint or face prompt
+settings_locked_biometrics	使用指紋或臉孔
+# context: settings_locked_prompt, title on Android's fingerprint or face prompt
+settings_locked_prompt	開啟 HushMessenger 設定
+# context: settings_locked_biometrics_failed, shown on the locked screen when Android's prompt fails to open
+settings_locked_biometrics_failed	指紋或臉孔提示沒有開啟，請改用 PIN 碼或密碼。
+# context: settings_locked_forgot, the last line of the locked screen, for someone who forgot the PIN or password
+settings_locked_forgot	忘記了嗎？你可以在 Android 的應用程式設定中清除 Messenger 的資料來移除鎖定。這也會讓你登出 Messenger，並重設這裡的所有設定。
+# context: show_descriptions, a row at the bottom of the settings main page; a tap shows what each switch does under its name instead of behind a small ? beside the name
+show_descriptions	在名稱下方顯示說明
+# context: hide_descriptions, the same row while descriptions show; a tap puts them back behind the small ? beside each switch's name (the ? stays a question mark)
+hide_descriptions	把說明收進 ? 裡
+# context: picture_off, the label under the left of two small phone pictures in a setting's help sheet: the screen with the setting off
+picture_off	關閉
+# context: picture_on, the label under the right of the two pictures: the screen with the setting on
+picture_on	開啟
+# context: picture_said, what a screen reader says for the two pictures; %s is the setting's name
+picture_said	圖片：%s 關閉，然後開啟
+# context: chats_background_help to chats_background_dim_picked, the rows under Your own Chats background: the help under the picture's Choose button, what shows when no picture or a picture is set, the toast after one is saved, the Dim the picture heading with its help and the toast after a dim is picked (%1$s is a percentage). Chats is Messenger's own Chats tab: use its name.
+chats_background_help	圖片會裁切後填滿聊天後方的畫面。直式照片效果最好。圖片大小上限為 %1$d MB。
+chats_background_none	尚未選擇圖片，所以聊天維持 Messenger 的背景。
+chats_background_using	你的圖片顯示在聊天後方。
+chats_background_saved	圖片已儲存。重新啟動 Messenger 即可看到。
+chats_background_dim	調暗圖片
+chats_background_dim_help	深色模式下變暗，淺色模式下變亮，讓名字和訊息清楚好讀。重新啟動 Messenger 即可看到變更。
+chats_background_dim_picked	Messenger 重新啟動後圖片調暗 %1$s
+# context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
+chats_background.title	自訂聊天背景
+chats_background.description	把你在這裡選的圖片放在聊天列表後面，並依你選的程度調暗，讓名字和訊息清楚好讀。其他分頁維持 Messenger 的背景。重新啟動 Messenger 即可看到變更。
+# context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
+exact_time.title	聊天清單顯示確切時間
+exact_time.description	在聊天清單中顯示每個聊天最後一則訊息送達的時間，例如下午3:42，而不是多久以前。最近一週的聊天會加上星期，更早的聊天會加上日期。
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	鎖定選定的聊天室
+chat_lock.description	在長按聊天室時出現的選單中加入「鎖定這個聊天室」。鎖定的聊天室會保持空白，直到你的指紋、臉部或螢幕鎖定將它打開，離開 Messenger 時會再次鎖定。它的通知只會顯示「新訊息」，不含內容，也不顯示是誰傳的。需要 Android 11 以上版本和螢幕鎖定。「暫停所有變更」也會關閉這項功能，所以請一併鎖定 HushMessenger 的設定。
+chat_lock_lock	鎖定這個聊天室
+chat_lock_unlock	解除鎖定這個聊天室
+chat_lock_locked	已鎖定聊天室
+chat_lock_unlocked	已解除鎖定聊天室
+chat_lock_failed	無法鎖定這個聊天室
+chat_lock_no_screen_lock	需要 Android 11 以上版本和螢幕鎖定
+chat_lock_prompt	開啟已鎖定的聊天室
+chat_lock_prompt_failed	無法要求螢幕鎖定
+chat_lock_notification_title	已鎖定的聊天室
+chat_lock_notification_text	新訊息
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	最近的主題優先
+theme_history.description	記住每個聊天在這支手機上用過的主題，並把該聊天最近的主題排在 Messenger 主題選擇器的最前面，誤換的主題只要點一下就能找回。Messenger 已不再提供的主題不會回來。
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	轉寄多則訊息
+forward_several.description	按住一則訊息並點按「轉寄」，就會列出聊天室已載入的訊息，你按住的那則已經勾選。再多選幾則，Messenger 的轉寄畫面會依序為每一則各開一次，由你選擇要傳給誰，並每次自己點按「傳送」。要找較舊的訊息，請先在聊天室中往上捲動。
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	轉寄訊息
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	轉寄
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	第 %1$d/%2$d 則訊息
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	已停在第 %1$d/%2$d 則

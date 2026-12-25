@@ -1,3 +1,30 @@
+## [1.4.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Torque Lite:** Add patches for Torque Lite 1.2.22 ([e3522db](https://github.com/btraas/btraas-morphe-patches/commit/e3522dbd26e14365eec75ef5ab84d4add1ccb4a0))
+
+### 🐛 Bug Fixes
+
+* **Torque Pro:** Place the default dial layout in the safe area ([3497134](https://github.com/btraas/btraas-morphe-patches/commit/349713499b78819c465378c2586bc8816f611ec5))
+
+## [1.3.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Torque Pro:** Add patches for Torque Pro 1.8.202 ([335e652](https://github.com/btraas/btraas-morphe-patches/commit/335e652500d010e8f77b79f230079fd7e64b4cfa))
+
+## [1.2.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+### ✨ New Features
+
+* **MyFitnessPal:** Add `Weight change`, `Weight chart` and `Goal weight date` patches ([e1f86ee](https://github.com/btraas/btraas-morphe-patches/commit/e1f86ee61702f7ed8ef851b6c4d6f8e7b8b7784b))
+
+### 🐛 Bug Fixes
+
+* **MyFitnessPal - Classic diary:** Show meal totals over 1,000 and entries with brackets in their name ([22a844d](https://github.com/btraas/btraas-morphe-patches/commit/22a844db7cfb1d11a16ce480713e410ddc05664a))
+* **MyFitnessPal:** Open food and exercise search from the diary after 30 minutes, instead of the dashboard ([a54004b](https://github.com/btraas/btraas-morphe-patches/commit/a54004bf3083b9ea3aa2a59a769ffc8a512da7d9))
+
 ## [1.1.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-01)
 
 ### ✨ New Features

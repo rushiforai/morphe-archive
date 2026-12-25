@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -1074,9 +1075,6 @@ public final class TdtuM3eSession {
         return false;
     }
 
-    private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
 
     private static String trimToEmpty(String value) {
         return value != null ? value.trim() : "";

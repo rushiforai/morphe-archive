@@ -23,7 +23,12 @@ EDITS = [
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            cell.setOnClickListener(v -> button.onClick().run());\n\n            TypedValue background = new TypedValue();\n            if (context.getTheme().resolveAttribute(\n                    android.R.attr.selectableItemBackgroundBorderless, background, true)) {\n                cell.setBackgroundResource(background.resourceId);\n            }\n            return cell;", "            cell.setOnClickListener(v -> button.onClick().run());\n\n            TypedValue background = new TypedValue();\n            if (context.getTheme().resolveAttribute(\n                    android.R.attr.selectableItemBackgroundBorderless, background, true)) {\n                cell.setBackgroundResource(background.resourceId);\n            }\n            LiquidGlassButtons.styleShorts(cell, cell.getChildAt(0));\n            return cell;", "private static boolean isViewCountShown() {"),
     # The parent of a like animation that is larger than the icon has the icon's size and place. Since v2.8.0-dev.2
     # findIcon() returns the animation itself.
-    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "    private static boolean extendsPastParent(View view, View parent) {", """    static View findGlassIcon(View view) {
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "    private static boolean extendsPastParent(View view, View parent) {", """    /** The whole view if the view draws no icon itself. Rect or RectF, depending on the upstream version. */
+    static RectF findGlassIconBounds(View icon) {
+        return new RectF(getIconBounds(icon));
+    }
+
+    static View findGlassIcon(View view) {
         View icon = findIcon(view);
         return icon != view && icon instanceof ImageView && icon.getParent() instanceof View parent
                 && parent != view && extendsPastParent(icon, parent) ? parent : icon;
@@ -33,7 +38,7 @@ EDITS = [
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "        private final WeakReference<ViewGroup> overlayRef;", "        private final WeakReference<ViewGroup> overlayRef;\n        private final LiquidGlassButtons.ShortsLayer liquidGlassLayer;\n\n        void updateGlass() {\n            if (liquidGlassLayer != null) liquidGlassLayer.updateGeometry();\n        }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            overlayRef = new WeakReference<>(overlay);", "            overlayRef = new WeakReference<>(overlay);\n            liquidGlassLayer = LiquidGlassButtons.isPatchIncluded()\n                    ? new LiquidGlassButtons.ShortsLayer(overlay) : null;"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (child.getId() == OVERLAY_CONTAINER_ID && child instanceof FrameLayout overlay) {\n                overlays.add(overlay);\n            } else if (child instanceof ViewGroup childGroup) {", "            if (child.getId() == OVERLAY_CONTAINER_ID && child instanceof FrameLayout overlay) {\n                overlays.add(overlay);\n            } else if (child instanceof ViewGroup childGroup) {\n                if (LiquidGlassButtons.isPatchIncluded()) LiquidGlassButtons.notePostRoot(childGroup);"),
-    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "        private void setButtons(ViewGroup overlay, List<View> buttons) {", "        private void setButtons(ViewGroup overlay, List<View> buttons) {\n            if (liquidGlassLayer != null) {\n                List<View> cells = new ArrayList<>();\n                List<View> icons = new ArrayList<>();\n                for (int i = 0; i + 1 < buttons.size() && cells.size() < 8; i++) {\n                    View button = buttons.get(i);\n                    View icon = findGlassIcon(button);\n                    if (icon != button && icon.getWidth() > 0 && icon.getHeight() > 0) {\n                        cells.add(button);\n                        icons.add(icon);\n                    }\n                }\n                liquidGlassLayer.setTargets(cells, icons);\n            }"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "        private void setButtons(ViewGroup overlay, List<View> buttons) {", "        private void setButtons(ViewGroup overlay, List<View> buttons) {\n            if (liquidGlassLayer != null) {\n                List<View> cells = new ArrayList<>();\n                List<View> icons = new ArrayList<>();\n                for (int i = 0; i + 1 < buttons.size() && cells.size() < 8; i++) {\n                    View button = buttons.get(i);\n                    View icon = findGlassIcon(button);\n                    if ((icon != button || liquidGlassLayer.drawsIcon(button)) && icon.getWidth() > 0 && icon.getHeight() > 0) {\n                        cells.add(button);\n                        icons.add(icon);\n                    }\n                }\n                liquidGlassLayer.setTargets(cells, icons);\n                LiquidGlassButtons.diagShortsButtons(overlay, buttons, cells.size());\n            }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (layout == null) {\n                return;\n            }", "            updateGlass();\n            if (layout == null) {\n                return;\n            }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", "                toolbarCastButtonViews.add(view);", "                toolbarCastButtonViews.add(view);\n                LiquidGlassButtons.styleToolbar(view);"),
     ("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/about/AboutRoutes.java", "/MorpheApp/morphe-patches/refs/heads/dev/patches-bundle.json", "/Koranoob1/liquid-glass-navigation/refs/heads/dev/patches-bundle.json"),
@@ -698,14 +703,14 @@ EDITS = [
 
     private static int[] liquidGlassParameters() {
         return switch (Settings.LIQUID_GLASS_PRESET.get()) {
-            case CLEAR -> new int[]{12,85,12,60};
-            case TINTED -> new int[]{60,45,65,30};
+            case CLEAR -> new int[]{16,85,10,64};
+            case TINTED -> new int[]{90,45,65,40};
             case CUSTOM -> new int[]{
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_BLUR),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_REFRACTION),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_OPACITY),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_HIGHLIGHT)};
-            default -> new int[]{28,65,25,40};
+            default -> new int[]{28,65,25,50};
         };
     }
 

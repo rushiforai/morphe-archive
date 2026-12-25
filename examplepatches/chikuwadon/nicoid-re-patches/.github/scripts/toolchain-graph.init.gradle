@@ -1,0 +1,59 @@
+// Read-only audit. Invoke this init script only for the private toolchain audit.
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
+def groups = [:]
+def failures = []
+def inspect = { String scope, c ->
+    def label = scope + '/' + c.name
+    if (!c.canBeResolved) {
+        groups[label] = [status: 'not-resolvable']
+        return
+    }
+    try {
+        def graph = c.incoming.resolutionResult
+        def fmt = { id -> id instanceof ModuleComponentIdentifier ?
+            [group: id.group, name: id.module, version: id.version] : [project: id.displayName] }
+        def edges = graph.allDependencies.collect { edge ->
+            def row = [parent: fmt(edge.from.id), requested: edge.requested.displayName,
+                       constraint: edge.constraint]
+            if (edge instanceof ResolvedDependencyResult) row.selected = fmt(edge.selected.id)
+            else { row.unresolved = true; failures.add(label + ' ' + edge.requested.displayName) }
+            row
+        }
+        groups[label] = [status: 'resolved', root: fmt(graph.rootComponent.get().id),
+                         edges: edges.sort { JsonOutput.toJson(it) }]
+    } catch (Exception e) {
+        groups[label] = [status: 'resolution-error', type: e.class.simpleName]
+        failures.add(label + ' ' + e.class.simpleName)
+    }
+}
+def settingsHandler
+gradle.settingsEvaluated { s -> settingsHandler = s.buildscript }
+gradle.projectsEvaluated {
+    gradle.rootProject.tasks.register('v263DependencyAudit') {
+        doLast {
+            inspect('settings-buildscript/plugins', settingsHandler.configurations.getByName('classpath'))
+            gradle.rootProject.allprojects.sort { it.path }.each { p ->
+                p.buildscript.configurations.toList().sort { it.name }.each { inspect('buildscript' + p.path, it) }
+                p.configurations.toList().sort { it.name }.each { inspect('project' + p.path, it) }
+            }
+            def output = new File(System.getenv('NICOID_GRAPH_OUTPUT') ?: 'build/toolchain-audit/gradle-graph.json')
+            output.parentFile?.mkdirs()
+            output.text = JsonOutput.toJson([gradle: gradle.gradleVersion, configurations: groups.sort(), failures: failures.sort()]) + '\n'
+            println "Resolved graph: ${groups.size()} configuration records, ${failures.size()} unresolved entries"
+            if (failures) throw new GradleException('Dependency audit incomplete; inspect the graph: ' + failures.take(4))
+            // Optional audit-only host-tool linkage test. Resolve the exact artifact
+            // classpath of the real AGP lint owner, not a manually substituted graph.
+            def lintOutput = System.getenv('NICOID_LINT_CLASSPATH_OUTPUT')
+            if (lintOutput) {
+                def lintTool = gradle.rootProject.project(':extensions:extension')
+                    .configurations.getByName('androidLintTool')
+                def lintFile = new File(lintOutput)
+                lintFile.parentFile?.mkdirs()
+                lintFile.text = JsonOutput.toJson(lintTool.files.collect { it.absolutePath }) + '\n'
+            }
+        }
+    }
+}

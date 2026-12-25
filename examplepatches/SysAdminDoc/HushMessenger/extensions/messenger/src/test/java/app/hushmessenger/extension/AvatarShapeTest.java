@@ -17,7 +17,6 @@ import android.graphics.drawable.shapes.Shape;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.Switch;
-import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -197,6 +196,11 @@ public class AvatarShapeTest {
         Path rounded = Settings.ringPath(box, 270, 400, 10);
         assertTrue(run(rounded), run(rounded).startsWith("50,0 to 50,0 over "));
         assertEquals(320 + 20 * Math.PI, length(rounded), 1);
+        // A ring that animates asks every frame, and each answer reuses the last one's path, starting it over.
+        Path half = Settings.ringPath(box, 270, 180, 10);
+        assertSame(half, Settings.ringPath(box, 270, 90, 0));
+        assertEquals("50,0 to 100,50 over 100", run(half));
+        assertSame(rounded, Settings.ringPath(box, 270, 360, 0));
 
         Settings.avatarShape = -1;
         Settings.preferences.edit().putBoolean(Settings.AVATAR_ROUNDED, true).commit();
@@ -436,7 +440,8 @@ public class AvatarShapeTest {
             root.findViewWithTag(Settings.AVATAR_SHAPE).performClick();
             assertTrue(Settings.preferences.getBoolean(Settings.AVATAR_SHAPE, false));
             assertTrue(root.findViewWithTag("restart_row").isShown());
-            assertEquals("1 change waits for a restart", ((TextView) root.findViewWithTag("restart_waiting")).getText().toString());
+            assertEquals("Tap to apply changes. 1 change waits for a restart",
+                root.findViewWithTag("restart_row").getContentDescription().toString());
             root.findViewWithTag(Settings.AVATAR_SHAPE).performClick();
             assertEquals(View.GONE, root.findViewWithTag("restart_row").getVisibility());
         }

@@ -1,18 +1,19 @@
 name: Track official Morphe releases
 on:
   schedule:
-    # GitHub delays or skips many scheduled runs, so this asks more often than needed.
+    # GitHub delays or skips many scheduled runs. Each run starts the next one itself (job "next");
+    # the schedule only starts that chain again if it was broken.
     - cron: '23 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
   actions: write
-concurrency:
-  group: track-upstream
-  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
+    concurrency:
+      group: track-upstream-${{ matrix.channel }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +43,8 @@ jobs:
           fi
           tag="v$version"
           current=$(jq -r '.upstream_tag // (.description | try capture("upstream (?<tag>v[0-9]+[.][0-9]+[.][0-9]+(?:-dev[.][0-9]+)?)").tag catch "")' <<< "$published")
-          gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag" | jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' >/dev/null
+          release=$(gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag")
+          jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' <<< "$release" >/dev/null
           echo "$CHANNEL: published=$current official=$tag"
           if [ "$current" = "$tag" ]; then
             echo 'Already published; no build needed.'
@@ -53,5 +55,47 @@ jobs:
             echo 'A build is already active; skip duplicate dispatch.'
             exit 0
           fi
+          # The same sources fail again until they are adapted. The second try covers network errors.
+          published_at=$(jq -er .published_at <<< "$release")
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$CHANNEL" --jq .sha)
+          failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=$CHANNEL&per_page=30" | jq --arg head "$head" --arg since "$published_at" '[.workflow_runs[] | select(.head_sha == $head and .conclusion == "failure" and .created_at > $since)] | length')
+          if [ "$failed" -ge 2 ]; then
+            echo "::warning::$CHANNEL: $failed builds for $tag failed with these sources; not started again until they change."
+            exit 0
+          fi
           gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$CHANNEL"
           echo "Dispatched $CHANNEL for $tag. Existing manifest remains until verified publication."
+  # Waits without a runner: the environment "track-timer" has a wait timer (repository Settings > Environments).
+  # Cancel the waiting run to stop the chain until the next scheduled run.
+  next:
+    needs: check
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: track-timer
+      deployment: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Start the next check
+        run: |
+          set -euo pipefail
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          waited=$(( $(date +%s) - $(date -d "$started" +%s) ))
+          if [ "$waited" -lt 600 ]; then
+            echo "::warning::Only ${waited}s passed: the environment track-timer has no wait timer. Only the schedule checks for releases."
+            exit 0
+          fi
+          # Only the newest run goes on, so scheduled and manual runs do not add more chains.
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/track-upstream.yml/runs?per_page=1" --jq '.workflow_runs[0].run_number')
+          if [ "$newest" -gt "$GITHUB_RUN_NUMBER" ]; then
+            echo "Run $newest continues the chain."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh workflow run track-upstream.yml --repo "$GITHUB_REPOSITORY" --ref main; then
+              exit 0
+            fi
+            sleep "$((attempt * 20))"
+          done
+          exit 1

@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import dev.hyzor.patches.nova.shared.Constants.NOVA_LAUNCHER
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 
 /** The persisted `"1"` value Nova writes when it accepts a direct Prime licence. */
@@ -69,6 +70,7 @@ val enablePrimePatch = patch(
     default = true,
 ) {
     compatibleWith(NOVA_LAUNCHER)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // The static gate, so callers that use ve0.l1.b() instead of reading the field agree

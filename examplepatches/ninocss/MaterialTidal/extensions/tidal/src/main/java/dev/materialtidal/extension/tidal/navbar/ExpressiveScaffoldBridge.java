@@ -396,7 +396,7 @@ public final class ExpressiveScaffoldBridge {
             if (playerPlayState != null && expectedPlay != null && !expectedPlay.equals(playerPlayState)) {
                 return true;
             }
-            pendingMiniPlayerToFullSync = false;
+            // Keep the handoff guard through its timeout; StateFlow can emit a stale state after a match.
         }
         return false;
     }

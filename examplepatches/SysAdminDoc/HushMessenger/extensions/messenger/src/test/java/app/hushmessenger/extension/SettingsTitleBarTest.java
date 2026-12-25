@@ -3,7 +3,6 @@ package app.hushmessenger.extension;
 import android.app.Activity;
 import android.graphics.Rect;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -32,7 +31,7 @@ public class SettingsTitleBarTest {
         OpenSections.all();
     }
 
-    @Test public void headerCentresTheIconNameAndVersionAtTheTopOfTheMainPage() throws Exception {
+    @Test public void headerPutsTheLogoBesideTheNameAndVersionAtTheTopOfTheMainPage() throws Exception {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
             LinearLayout header = root.findViewWithTag(SettingsHeader.HEADER);
@@ -41,25 +40,23 @@ public class SettingsTitleBarTest {
             TextView version = header.findViewWithTag(SettingsHeader.VERSION);
             assertSame("The header comes first on the page", header, ((ViewGroup) header.getParent()).getChildAt(0));
             assertSame(root.findViewWithTag("find_control"), ((ViewGroup) header.getParent()).findViewWithTag("find_control"));
-            assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, header.getLayoutParams().width);
-            assertEquals(24, header.getPaddingStart());
-            assertEquals(28, header.getPaddingTop());
-            assertEquals(24, header.getPaddingEnd());
-            assertEquals(20, header.getPaddingBottom());
+            assertEquals(14, header.getPaddingStart());
+            assertEquals(12, header.getPaddingTop());
+            assertEquals(14, header.getPaddingEnd());
+            assertEquals(8, header.getPaddingBottom());
 
-            int middle = centre(header);
-            assertEquals(64, icon.getWidth());
-            assertEquals(64, icon.getHeight());
+            // HushGram's header row: the logo on the cards' text line, then the name over the version beside it.
+            assertEquals(44, icon.getWidth());
+            assertEquals(44, icon.getHeight());
             assertEquals(ImageView.ScaleType.FIT_CENTER, icon.getScaleType());
-            assertEquals(middle, centre(icon), 1);
-            assertEquals(Gravity.CENTER_HORIZONTAL, name.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
-            assertEquals(middle, centre(name), 1);
-            assertEquals(middle, centre(version), 1);
-            assertEquals(Gravity.CENTER_HORIZONTAL, version.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
+            assertEquals(SettingsHeader.SIDE_DP, left(icon));
+            assertEquals(SettingsHeader.SIDE_DP + 44 + 12, left(name));
+            assertEquals(left(name), left(version));
+            assertEquals(middle(icon), (top(name) + top(version) + version.getHeight()) / 2, 1);
 
-            assertEquals(12, name.getTop() - icon.getBottom());
             assertEquals(4, version.getTop() - name.getBottom());
-            assertEquals(32f, name.getTextSize(), 0.01f);
+            assertEquals(1, name.getMaxLines());
+            assertEquals(22f, name.getTextSize(), 0.01f);
             assertEquals(13f, version.getTextSize(), 0.01f);
             assertEquals("HushMessenger", name.getText().toString());
             assertTrue(ShimmerTitle.wears(name));
@@ -98,7 +95,7 @@ public class SettingsTitleBarTest {
 
             View name = root.findViewWithTag(SettingsHeader.NAME);
             ScrollView controls = scroll(root.findViewWithTag("controls_page"));
-            controls.scrollTo(0, ((View) name.getParent()).getTop() + name.getBottom() + 1);
+            controls.scrollTo(0, bottomInPage(controls, name) + 1);
             layout(screen.get(), 400, 900);
             assertTrue(controls.getScrollY() > 0);
             assertEquals(View.VISIBLE, wordmark.getVisibility());
@@ -106,7 +103,7 @@ public class SettingsTitleBarTest {
             assertEquals("The bar keeps its height either way", barHeight, bar.getHeight());
 
             // Part of the name back on screen is enough for the bar to leave it off again.
-            controls.scrollTo(0, ((View) name.getParent()).getTop() + name.getBottom() - 4);
+            controls.scrollTo(0, bottomInPage(controls, name) - 4);
             layout(screen.get(), 400, 900);
             assertEquals(View.INVISIBLE, wordmark.getVisibility());
             controls.scrollTo(0, 0);
@@ -136,33 +133,45 @@ public class SettingsTitleBarTest {
         }
     }
 
-    @Test public void appTabHasNoHeaderSoTheBarNamesThePage() {
+    @Test public void aCategorysPageNamesItselfUnderTheBarAndTheBarTakesTheNameOnceItScrollsAway() {
+        OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
             TextView wordmark = root.findViewWithTag("wordmark");
-            root.findViewWithTag("tab_app").performClick();
+            root.findViewWithTag("category_privacy").performClick();
             layout(screen.get(), 400, 900);
             assertFalse(root.findViewWithTag(SettingsHeader.HEADER).isShown());
-            assertEquals(View.VISIBLE, wordmark.getVisibility());
-            assertEquals("HushMessenger", wordmark.getText().toString());
-            root.findViewWithTag("tab_controls").performClick();
+            TextView hero = root.findViewWithTag("page_hero_title");
+            assertTrue(hero.isShown());
+            assertEquals(View.INVISIBLE, wordmark.getVisibility());
+            assertEquals(hero.getText().toString(), wordmark.getText().toString());
+            ScrollView controls = scroll(root.findViewWithTag("controls_page"));
+            controls.scrollTo(0, bottomInPage(controls, hero) + 1);
             layout(screen.get(), 400, 900);
+            assertEquals(View.VISIBLE, wordmark.getVisibility());
+            assertEquals(hero.getText().toString(), wordmark.getText().toString());
+            // Back on the main page, the header names it again.
+            screen.get().onBackPressed();
+            layout(screen.get(), 400, 900);
+            assertEquals("HushMessenger", wordmark.getText().toString());
             assertEquals(View.INVISIBLE, wordmark.getVisibility());
         }
     }
 
-    @Test public void aSearchLeftTypedOnControlsDoesntRenameTheAppTab() {
+    @Test public void backEndsASearchAndTheBarGivesTheNameBackToTheHeader() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
             TextView wordmark = root.findViewWithTag("wordmark");
-            root.<EditText>findViewWithTag("find_control").setText("People");
-            root.findViewWithTag("tab_app").performClick();
+            EditText search = root.findViewWithTag("find_control");
+            search.setText("People");
             layout(screen.get(), 400, 900);
+            assertEquals(new SettingsText(screen.get()).get("search_settings"), wordmark.getText().toString());
+            screen.get().onBackPressed();
+            layout(screen.get(), 400, 900);
+            assertEquals("", search.getText().toString());
+            assertFalse(screen.get().isFinishing());
             assertEquals("HushMessenger", wordmark.getText().toString());
-            root.findViewWithTag("tab_controls").performClick();
-            layout(screen.get(), 400, 900);
-            assertEquals("and the search is still there when Controls comes back",
-                new SettingsText(screen.get()).get("search_settings"), wordmark.getText().toString());
+            assertEquals(View.INVISIBLE, wordmark.getVisibility());
         }
     }
 
@@ -219,10 +228,25 @@ public class SettingsTitleBarTest {
         }
     }
 
-    private static int centre(View view) {
+    private static int left(View view) {
         int[] spot = new int[2];
         view.getLocationInWindow(spot);
-        return spot[0] + view.getWidth() / 2;
+        return spot[0];
+    }
+
+    private static int top(View view) {
+        int[] spot = new int[2];
+        view.getLocationInWindow(spot);
+        return spot[1];
+    }
+
+    private static int middle(View view) { return top(view) + view.getHeight() / 2; }
+
+    /** How far down the page the bottom of [view] is. */
+    private static int bottomInPage(ScrollView page, View view) {
+        Rect place = new Rect(0, 0, view.getWidth(), view.getHeight());
+        ((ViewGroup) page.getChildAt(0)).offsetDescendantRectToMyCoords(view, place);
+        return place.bottom;
     }
 
     private static View layout(Activity activity, int width, int height) {

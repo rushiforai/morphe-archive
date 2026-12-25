@@ -47,12 +47,15 @@ public class ExternalGalleryTest {
         Settings.activeAt.clear();
         Settings.hookErrors.clear();
         Settings.chatTray = false;
+        Settings.trayForced = false;
         CrashGuard.resetForTests();
     }
 
     @After public void restoreWorker() {
         GalleryActivity.work = originalWork;
         GalleryPicker.lastOutcome = GalleryPicker.Outcome.NOT_USED;
+        Settings.chatTray = false;
+        Settings.trayForced = false;
     }
 
     /** A gallery app that answers a photo pick, as Samsung's Gallery and Google Photos do. */
@@ -783,6 +786,30 @@ public class ExternalGalleryTest {
         Settings.preferences.edit().putBoolean("paused", true).commit();
         assertFalse("Pause keeps the server's answer", Settings.galleryTray(false));
         assertTrue(Settings.galleryTray(true));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * #280: a tray only there for these switches sent what you selected in Messenger's gallery as a normal photo, View
+     * once or not, so Messenger's gallery copies its picks into the tray only when the tray is the server's own.
+     */
+    @Test public void aTrayTheseSwitchesAddedLeavesMessengersGalleryPicksToTheGallery() {
+        assertTrue("No tray asked for yet: Messenger's own gallery works as it always did", Settings.trayMirrorsGallery());
+        Settings.preferences.edit().putBoolean(PastePhoto.KEY, true).commit();
+        assertTrue(Settings.galleryTray(false));
+        assertFalse("Paste a photo into the chat added this tray", Settings.trayMirrorsGallery());
+        assertTrue(Settings.galleryTray(true));
+        assertTrue("The server gave this account the tray, so it takes the gallery's picks with View once as before",
+            Settings.trayMirrorsGallery());
+
+        Settings.preferences.edit().putBoolean(PastePhoto.KEY, false).putBoolean(GalleryPicker.KEY, true)
+            .putBoolean(GalleryPicker.CHAT_KEY, true).commit();
+        assertTrue(Settings.galleryTray(false));
+        assertFalse("Put gallery picks in the chat added this one", Settings.trayMirrorsGallery());
+
+        Settings.preferences.edit().putBoolean("paused", true).commit();
+        assertFalse(Settings.galleryTray(false));
+        assertTrue("Pause: no tray of ours, so nothing to leave alone", Settings.trayMirrorsGallery());
         assertTrue(Settings.hookErrors.isEmpty());
     }
 

@@ -140,8 +140,8 @@ final class LocalSearchStore {
         }
     }
 
-    /** The sender's name when Messenger has it. Everything else about a hit still works without one. */
-    private static String name(SQLiteDatabase database, long sender, Map<Long, String> names) {
+    /** The sender's name when Messenger has it. Everything else about a hit still works without one. Export chat too. */
+    static String name(SQLiteDatabase database, long sender, Map<Long, String> names) {
         if (names.containsKey(sender)) return names.get(sender);
         String name = null;
         try (Cursor rows = database.rawQuery("SELECT name FROM contacts WHERE id = ? LIMIT 1", new String[] {Long.toString(sender)})) {

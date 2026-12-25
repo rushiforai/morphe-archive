@@ -15,7 +15,7 @@ private val log = Logger.getLogger("YIHomePatches")
 private val compatibility = Compatibility(
     name = "YI Home",
     packageName = "com.ants360.yicamera.international",
-    targets = listOf(AppTarget(version = "7.0.4_20261208034542")),
+    targets = listOf(AppTarget(version = "7.0.4_20261208034542"), AppTarget(version = "7.0.5_20261223112652")),
 )
 private data class Target(val cls: String, val name: String, val params: String,
     val ret: String, val action: String, val registers: Int, val access: Int) {
@@ -45,11 +45,11 @@ private val targets = listOf(
     Target("Lcom/ants360/yicamera/base/h\$a;", "s", "Landroid/app/Activity;", "V", "consent_refresh", 6, 17),
     Target("Lcom/ants360/yicamera/base/z;", "b", "Landroid/content/Context;", "Z", "false", 5, 18),
     Target("Lcom/ants360/yicamera/bean/User;", "isPersonalizedAdsConsented", "", "Z", "false", 3, 1),
-    Target("Lcom/ants360/yicamera/fragment/CameraPlayerFragment;", "Q7", "", "V", "void", 4, 2),
-    Target("Lcom/xiaoyi/yiplayer/ui/BallCameraPlayerFragment;", "V7", "", "V", "void", 4, 18),
     Target("Lcom/ants360/yicamera/fragment/CameraPlayerFragment;", "i9", "", "V", "void", 8, 2),
     // Suppress only the PhoneCamera resolution sales dialog. The caller still enforces the plan.
     Target("Lcom/ants360/yicamera/fragment/CameraPlayerFragment;", "f9", "", "V", "void", 8, 2),
+    // Seasonal server-driven sales popup. Do not remove the PhoneCamera shortcut.
+    Target("Lcom/nebula/NebulaDelegate;", "j", "Lcom/nebula/dto/inappmessage/NebulaInAppMessageDto;", "V", "void", 4, 17),
     Target("Lcom/ants360/yicamera/fragment/DeviceListFragment;", "R8", "", "V", "void", 7, 18),
     Target("Lcom/ants360/yicamera/fragment/DeviceListFragment\$a;", "onBindViewData", "Lsp/b\$c;I", "V", "hide_home_ad_row", 22, 1),
 )
@@ -192,6 +192,49 @@ val removeAdsPatch = patch(
         for ((method, index) in aiShows) {
             method.replaceInstruction(index, "nop")
             log.info("[YI Ads] AI+ sales dialog suppressed: ${method.definingClass}->${method.name}")
+        }
+        // A suppressed exit-times popup must not consume Back; retain Nebula's
+        // original pending-message cleanup. Change only the successful show result.
+        val exitPopup = resolve(Target("Lcom/nebula/NebulaDelegate;", "i", "Ljava/lang/String;", "Z", "", 6, 17))
+        val exitIns = exitPopup.implementation!!.instructions
+        val dismiss = (exitIns.getOrNull(21) as? ReferenceInstruction)?.reference as? MethodReference
+        if (exitIns.size != 26 || dismiss?.definingClass != "Lij/a;" || dismiss.name != "j" ||
+            (exitIns[22] as? com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral != 1 ||
+            (exitIns[22] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA != 5 ||
+            exitIns[23].opcode != Opcode.RETURN)
+            throw PatchException("[YI Ads] Nebula exit popup changed")
+        exitPopup.replaceInstruction(22, "const/4 v5, 0x0")
+        // Preserve the AI player state resets and user-type computation in Q7/V7.
+        for (target in listOf(
+            Target("Lcom/ants360/yicamera/fragment/CameraPlayerFragment;", "Q7", "", "V", "", 4, 2),
+            Target("Lcom/xiaoyi/yiplayer/ui/BallCameraPlayerFragment;", "V7", "", "V", "", 4, 18),
+        )) {
+            val method = resolve(target)
+            val ins = method.implementation!!.instructions
+            val sites = ins.indices.filter { i ->
+                val ref = (ins[i] as? ReferenceInstruction)?.reference as? MethodReference
+                val tag = (ins.getOrNull(i - 1) as? ReferenceInstruction)?.reference as? StringReference
+                ref?.name == "show" &&
+                    ref.parameterTypes.joinToString("") == "Landroidx/fragment/app/FragmentManager;Ljava/lang/String;" &&
+                    ref.returnType == "V" && tag?.string == "showUpdateDialogForAICamera"
+            }
+            if (sites.size != 1) throw PatchException("[YI Ads] AI update dialog site changed: ${target.descriptor}")
+            method.replaceInstruction(sites.single(), "nop")
+        }
+        // Hide only the innermost promotional content. The native SD button
+        // is its SIBLING, not its child; native eligibility, click listeners,
+        // overlay state and NoThanks preference remain entirely unchanged.
+        document("res/layout/alert_ants_video_new.xml").use { doc ->
+            val ns = "http://schemas.android.com/apk/res/android"
+            val nodes = doc.getElementsByTagName("*")
+            fun view(id: String) = (0 until nodes.length).mapNotNull { nodes.item(it) as? org.w3c.dom.Element }
+                .singleOrNull { it.getAttributeNS(ns, "id").substringAfterLast('/') == id }
+                ?: throw PatchException("[YI Ads] Missing alert view: $id")
+            val wrapper = view("rlCloudRemindWrap")
+            val sd = view("rl_upsell_sdcard")
+            if (wrapper.parentNode != sd.parentNode || wrapper.parentNode != view("rlCloudRemind"))
+                throw PatchException("[YI Ads] Alert sales and native SD entry no longer siblings")
+            wrapper.setAttributeNS(ns, "android:visibility", "gone")
         }
         for ((target, method) in methods) {
             if (target.action == "consent_form" || target.action == "consent_refresh" || target.action == "hide_home_ad_row")

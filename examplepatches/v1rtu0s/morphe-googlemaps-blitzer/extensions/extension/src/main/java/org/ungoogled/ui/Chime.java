@@ -47,6 +47,18 @@ final class Chime {
             "Silent (visual alert only)",
     };
 
+    static String[] mobileSoundLabels() {
+        if (!I18n.isGerman()) return MOBILE_SOUND_LABELS;
+        return new String[] {
+                "Klassischer Doppelton",
+                "Sprachansage (\"Blitzer!\")",
+                "Sanfte Glocke",
+                "Sonar-Ping",
+                "Dringender Autobahn-Puls",
+                "Lautlos (nur optische Warnung)",
+        };
+    }
+
     private static final int RATE = 44100;
     private static final int MODE_BELL = -1;
     private static final String VOICE_WORD = "Blitzer!";

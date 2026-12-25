@@ -23,8 +23,8 @@ val HomeActivityOnCreateFingerprint = Fingerprint(
  *
  *  * 2.134.6 — `pdb.app.base.ui.BaseActivity` (kept class name);
  *  * 2.135.1 — `Lez0;`;
- *  * 2.143.0 — [BASE_ACTIVITY_TYPE] (`Ljd1;`), because `Lez0;` no longer
- *    declares `onCreate(Bundle)V` and nothing extends it any more.
+ *  * 2.143.0 — `Ljd1;`, because `Lez0;` no longer declares `onCreate(Bundle)V`.
+ *  * 2.144.0 — `Lje1;`, the app-scoped base activity (32 subclasses).
  *
  * Hooking its `onCreate` puts the bubble on the whole app, not just Home.
  *
@@ -34,7 +34,7 @@ val HomeActivityOnCreateFingerprint = Fingerprint(
  * activity is the one most of them extend (32 in 2.143.0) and it declares
  * `onCreate(Landroid/os/Bundle;)V`. See `PdbReanchorTest`.
  */
-internal const val BASE_ACTIVITY_TYPE = "Ljd1;"
+internal const val BASE_ACTIVITY_TYPE = "Lje1;"
 
 val BaseActivityOnCreateFingerprint = Fingerprint(
     definingClass = BASE_ACTIVITY_TYPE,

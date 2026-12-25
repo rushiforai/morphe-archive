@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.44.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.44.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;57 patches total
+> **[v1.46.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.46.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;63 patches total
 
 **Apps at a glance:**
 
@@ -35,6 +35,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Gravl](#app-gravl) | 1.55.6 | APKS |  | 1 |
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
+| [Health Tick](#app-health-tick) | 5.7.4 | APKS |  | 1 |
 | [HealthifyMe](#app-healthifyme) | v32.0 | XAPK |  | 5 |
 | [Home workouts BeStronger](#app-home-workouts-bestronger) | 7.8.2 | APKS |  | 1 |
 | [Hybrid Calisthenics](#app-hybrid-calisthenics) | 3.49.0 | APKS |  | 3 |
@@ -45,6 +46,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [MacroFactor](#app-macrofactor) | 5.8.16 | XAPK | 🔒 | 2 |
 | [MacroFactor Workouts](#app-macrofactor-workouts) | 1.6.0 | XAPK | 🔒 | 2 |
 | [Marathon 26.2](#app-marathon-26-2) | 2.61 | APK |  | 1 |
+| [Mi Fitness](#app-mi-fitness) | 3.60.0i | APKS |  | 5 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0<br>1.12.0 | XAPK |  | 1 |
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
@@ -271,6 +273,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 </details>
 
+<a id="app-health-tick"></a>
+<details>
+<summary>Health Tick&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 5.7.4 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Health Tick Premium** | Unlocks Health Tick Premium by forcing the Dart AOT payment status (libapp.so) to onGoingPlan at every verified status write site. Also disables Shorebird OTA auto-updates in shorebird.yaml so an update cannot replace the patched snapshot. arm64-v8a only; build-id and stock words are verified before patching. |  |
+
+</details>
+
 <a id="app-healthifyme"></a>
 <details>
 <summary>HealthifyMe&nbsp;&nbsp;•&nbsp;&nbsp;5 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
@@ -439,6 +457,26 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Premium** | Unlocks the Zen Unlimited Pass: every plan week, the Zen Powered Music Mixes, the member Fitness Plans page and the Settings Unsubscribe entry, and hides the drawer's buy-product item. Billing is untouched. |  |
+
+</details>
+
+<a id="app-mi-fitness"></a>
+<details>
+<summary>Mi Fitness&nbsp;&nbsp;•&nbsp;&nbsp;5 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 3.60.0i |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable Crashlytics** | Adds firebase_crashlytics_collection_enabled=false to the manifest so Crashlytics does not collect crash reports even when Firebase is initialized for push messaging. The keepCrashlytics option (default off) skips the manifest edit so stock Crashlytics collection stays enabled. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable. | • Keep Firebase Crashlytics |
+| **Fix device connection (local core)** | Forces the app's bundled local wear-core instead of the remote com.xiaomi.mi_connect_service system service, which rejects the re-signed build's signature and leaves the Device tab Connect button a silent no-op. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable. |  |
+| **Remove analytics and telemetry** | Stops the app's Firebase Analytics event and user-property reporting, disables the Xiaomi OneTrack SDK and DFX log upload pipeline, skips the MiWearTrack wrapper init (local hardening), and skips Sentry initialization. Firebase is still initialized for FCM push; Crashlytics is handled by the separate Disable Crashlytics patch. Options keepFirebaseAnalytics, keepOneTrack and keepSentry independently skip each group to keep the stock behavior (all off by default). For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable. | • Keep Firebase Analytics<br>• Keep Xiaomi OneTrack and DFX telemetry<br>• Keep Sentry crash reporting |
+| **Unlock membership (client-side)** | Forces the client-side membership entitlement checks (VipInfo.getActive() to true and MembershipHelperImpl.getVipInfo to a synthetic active VipInfo) so local VIP gates treat the account as an active member. Client-side gate bypass only: server-side memberships, paid watch faces, VIP courses and ECG/AI entitlements are not unlocked. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable. |  |
+| **Use app-local Xiaomi account (non-root login)** | Switches the app from the system Xiaomi account service to its bundled app-local Xiaomi account stack and login UI (Xiaomi ID/password, phone/OTP, SNS over HTTPS), because standard non-root re-signed builds are refused a system service token (ERROR_APP_PERMISSION_FORBIDDEN). Verified on device (3.60.0i) to restore the login token, profile nickname/avatar and cloud sync; requires signing in again once after patching. Local band sync and health data keep working. For standard non-root re-signed installs only (unavailable on root mount installs). |  |
 
 </details>
 

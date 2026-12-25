@@ -5,17 +5,21 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val CHAT_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;"
 private const val CHAT_ROW_HAS_CAPTION = "Lcom/zing/zalo/ui/chat/chatrow/ChatRowHasCaption;"
@@ -243,7 +247,37 @@ internal val customChatTextColorPatch = patch {
             "invoke-static {v$bubbleThisReg, v$bubbleObjReg, v$bubbleCanvasReg}, $CHAT_TEXT_COLOR->drawBubble(Landroid/view/View;Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;)V",
         )
 
-        registerHooks(PatchId.CUSTOM_CHAT_TEXT_COLOR, drawMethod, bubbleMethod)
+        // Only text rows override the inherited getters. Keep native media measurement untouched.
+        val text = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRowText;")
+        val caption = mutableClassDefBy(CHAT_ROW_HAS_CAPTION)
+        val base = mutableClassDefBy(CHAT_ROW)
+        check(text.superclass == caption.type && caption.superclass == base.type)
+        val geometry = mapOf(
+            "getBubbleMaxWidth" to "width",
+            "getBubbleMarginTop" to "spacing",
+            "getBubbleMarginBottom" to "spacing",
+        ).map { (getter, helper) ->
+            val original = base.methods.single { it.name == getter && it.parameterTypes.isEmpty() && it.returnType == "I" }
+            check(AccessFlags.PUBLIC.isSet(original.accessFlags) && !AccessFlags.FINAL.isSet(original.accessFlags) &&
+                !AccessFlags.STATIC.isSet(original.accessFlags) && original.implementation != null)
+            check(listOf(text, caption).none { cls -> cls.methods.any { it.name == getter && it.parameterTypes.isEmpty() } })
+            val method = ImmutableMethod(
+                text.type, getter, emptyList(), "I", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(2),
+            ).toMutable()
+            method.addInstructions(
+                0,
+                """
+                    invoke-super {p0}, ${original.definingClass}->$getter()I
+                    move-result v0
+                    invoke-static {p0, v0}, Lapp/zaxor/extension/zalo/settings/TextBubbleLayout;->$helper(Landroid/view/View;I)I
+                    move-result v0
+                    return v0
+                """.trimIndent(),
+            )
+            text.methods.add(method)
+            method
+        }
+        registerHooks(PatchId.CUSTOM_CHAT_TEXT_COLOR, drawMethod, bubbleMethod, *geometry.toTypedArray())
         attachZaxorSettings("attachCustomChatTextColor")
     }
 }

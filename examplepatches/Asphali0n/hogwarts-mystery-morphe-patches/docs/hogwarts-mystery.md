@@ -44,7 +44,7 @@ The experimental QoL patches target Hogwarts Mystery 7.4.2 (7040200) on ARM64 an
 
 ### Not verified
 
-- The repository owner plays 7.4.2 with the 12 patches of v1.6.0 enabled, but the patches have not been tested one by one in the game.
+- The repository owner reports having tested every patch of v1.14.0 in the game on 7.4.2, except "Change character gender" (24 December 2026). No detailed results were recorded.
 - The two starter campaign IDs come from the server. They may no longer be served in 7.4.2.
 - The Gradle build was not run in the porting environment, because the Morphe plugin repositories were unreachable. The Kotlin changes only replace offsets and hex literals in the existing structure.
 
@@ -88,7 +88,7 @@ HMODs advertised Skip Classes and Infinite Energy for 6.5.2 on Sbenny. The downl
 ## Build, patch and install
 
 1. Run `./gradlew :patches:buildAndroid --no-daemon` (Windows `.\gradlew.bat :patches:buildAndroid --no-daemon`). The bundle is under `patches/build/libs/`. Semantic-release generates the published bundle and index.
-2. In Morphe Manager, use Sources → + → Local to add the development bundle. Enable Experimental app versions for that source and turn on Expert mode. After release, add this repository as a source (`https://github.com/Asphali0n/hogwarts-mystery-morphe-patches`). Select the full original APKM and enable the desired patches. Keep the ARM64 or x86-64 split for the target device. [Local sources](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md) · [Morphe Manager Expert mode](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patching-expert-mode.md)
+2. In Morphe Manager, use Sources → + → Local to add the development bundle. Turn on Expert mode. After release, add this repository as a source (`https://github.com/Asphali0n/hogwarts-mystery-morphe-patches`). Select the full original APKM and enable the desired patches. Keep the ARM64 or x86-64 split for the target device. [Local sources](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md) · [Morphe Manager Expert mode](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patching-expert-mode.md)
 3. Export the merged APK and install it on a disposable device first. The Morphe Desktop 2.0.0 output passed signature verification and `zipalign -c -P 16 4`. Desktop 1.17.0 produced a working 4 KiB output on the test emulator, but its two patched libraries failed the 16 KiB ZIP alignment check. [Morphe Desktop releases](https://github.com/MorpheApp/morphe-desktop/releases) · [Android ZIP alignment](https://developer.android.com/tools/zipalign)
 
 ```powershell
@@ -217,11 +217,27 @@ The three routines were emulated with Unicorn on ARM64 and x86-64: 1,600 random 
 
 After each star, `ScenarioHudView::showActivityCompleteRewards` opens an `ActivityRewardVC` with three rewards. The chosen one is appended to the granted `Reward` in `InteractionActionState::afterCompleteScript`. The patch scales that appended copy with the game's own `RewardInfo::multiplyRewardsUniform`, so the anti-tamper copies of each value stay consistent and the shared reward definition is never modified. The amounts on the three buttons are scaled the same way, on a temporary copy. All currencies are scaled, gems (`CURRENCY_PREMIUM`) included, since v1.6.0. The mailbox, creature, season and friendship screens that share the controller are left alone.
 
-The `multiplier` option accepts a whole number from 1 to 1000 (default 10) and is written as the last four bytes of the added code.
+The `multiplier` option accepts a whole number from 1 (default 10) and is written as the last four bytes of the added code. The patch sets no upper limit; the option itself stops at 2147483647. Two of the game's reward fields are 32-bit integers. When amount x multiplier exceeds 2147483647 in them, ARM64 stops at that value, while x86-64 overflows and fails the game's own memory check. Amounts above about 16 million can also be rounded, because the game multiplies with single-precision floats.
 
 The added code is `native/star_rewards.c`. It replaces the start of `duDebugDrawTileCachePolyMesh`, which has no reference in either library. `native/compiler_star_rewards.py` recompiles it and updates the patch.
 
-The v1.5.0 code, which kept gems at their original amount, was emulated with Unicorn inside the complete library, on ARM64 and x86-64: 360 random cases each before patching and for each of the multipliers 1, 2, 7, 10, 333, 999 and 1000. All matched. The code was recompiled for v1.6.0 and these emulations were not repeated. The repository owner reports that v1.6.0 works. The server's long-term reaction to larger amounts is unknown.
+The v1.5.0 code, which kept gems at their original amount, was emulated with Unicorn inside the complete library, on ARM64 and x86-64: 360 random cases each before patching and for each of the multipliers 1, 2, 7, 10, 333, 999 and 1000. All matched. The code was recompiled for v1.6.0. The repository owner reports that v1.6.0 works. The server's long-term reaction to larger amounts is unknown.
+
+The v1.6.0 code, which also multiplies gems, was later emulated the same way: 360 cases per architecture before patching and for each of the multipliers 1, 10, 1000, 100000 and 5000000. All matched. With 2147483647 the overflow described above appears.
+
+## Friendship experience multiplier
+
+Every reward goes through `HPPlayer::applyRewardWithTracking`, which passes the friendship experience of each character to `CompanionState::addRelationshipXp`. The patch multiplies the amount just before the game's own charisma bonus. The screens that announce the gain read the same reward themselves, so they are changed the same way: `SocialEncounterCompleteVC`, `DateEncounterCompleteVC`, `CompanionXPRewardVC` and the progress bars of study sessions. Lists that show a reward before it is earned keep the original amount.
+
+One gain is limited, for two reasons. The result screens build an animation for every level or threshold crossed, which would hang with a very large amount. And after the maximum level, `addOngoingFriendshipXp` gives one reward per gain however large it is. So a gain goes at most to the maximum level (each level crossed still gives its reward, in `CompanionState::levelUp`) or, after it, across one threshold, with the rest kept below the next one. A gain is never smaller than the original one.
+
+The reward given after the maximum level is picked on the result screen before the experience is granted. When none was picked, the game applies an empty reward. In that case the multiplied gain stops just before the threshold.
+
+The `multiplier` option accepts a whole number from 1 (default 10) to 2147483647, which "No limit" stands for, and is written as the last four bytes of the added code. "Star rewards multiplier" also multiplies any friendship experience in the star rewards; with both patches the two factors apply. The amounts sent to the game's analytics are the original ones.
+
+The added code is `native/friendship_xp.c`. It replaces the start of `btGjkEpaSolver2::SignedDistance` (sphere version), which has no reference in either library.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before patching and with the multipliers 1, 2, 10, 1000 and 2147483647: about 2,780 checks each, with the game's own bonus arithmetic and `addRelationshipXp`. All matched, and each screen gave the same amount as the grant. The levels, thresholds, bonus and views were stand-ins. It has not been run in the game, and the server's reaction is unknown.
 
 ## Unlimited timer toffees
 
@@ -229,11 +245,91 @@ The three toffees share one inventory type, `HPPlayer::INV_TYPE_BOOSTER_TIMERTOF
 
 `HPPlayer::spend` takes items through `HPPlayer::removeInventory`. For that type, and only when the player owns enough, the patch asks `Player::removeInventory` for zero items: the game gets its normal success result and the stock does not move. Other items are removed as before.
 
-`TimerSkipVC`, `CreatureExpeditionTimerSkipVC` and `TimerToffeeAddTimeVC` first top up each toffee to the `minimum` option, with the game's own `HPPlayer::addInventory`, marked as not bought. The option accepts a whole number from 0 to 100 (default 1; 0 adds none) and is written as the last four bytes of the added code. A larger stock is never reduced. The skip screen limits the number used at once to the number owned.
+`TimerSkipVC`, `CreatureExpeditionTimerSkipVC` and `TimerToffeeAddTimeVC` first top up each toffee to the `minimum` option, with the game's own `HPPlayer::addInventory`, marked as not bought. The option accepts a whole number from 0 (default 1; 0 adds none), with no upper limit other than 2147483647, and is written as the last four bytes of the added code. A larger stock is never reduced. The skip screen limits the number used at once to the number owned.
 
 The added code is `native/timer_toffees.c`. It replaces the start of `duDebugDrawNavMeshPortals`, which has no reference in either library.
 
-The four modified call sites were emulated with Unicorn inside the complete library, on ARM64 and x86-64: 240 cases each before patching and 400 for each of the minimums 0, 1, 2, 10, 99 and 100, covering repeated use, other item types, and every screen with empty and non-empty stocks. All matched. It has not been run in the game, and the server's reaction is unknown.
+The four modified call sites were emulated with Unicorn inside the complete library, on ARM64 and x86-64: 240 cases each before patching and 400 for each of the minimums 0, 1, 2, 10, 99, 100, 1000 and 2147483647, covering repeated use, other item types, and every screen with empty and non-empty stocks. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+
+## Maximum energy
+
+`EnergyPool::calculateNewMax` is the only routine that writes the maximum (`EnergyPool+0x40`). It adds the permanent bonuses and the active boosters to the base maximum. The patch replaces its start with `native/max_energy.S`, which stores the `maximum` option in the same checked form (value, value ^ key, random key). The base maximum, the bonuses and the current energy are not modified, so removing the patch brings the original maximum back. Bonuses and boosters no longer change the maximum.
+
+The option accepts a whole number from 1 (default 100). "No limit" is 2147483647. Energy above the maximum is kept but does not regenerate. Regeneration speed is unchanged. Level-ups and refills fill the energy to the maximum, so a very large maximum also gives that much energy at the next level-up.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 200 random cases each for the maximums 1, 50, 500, 1000000 and 2147483647, checking the full state, percentage, time until full, energy gains and refills. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+
+## Change character gender
+
+The gender is not stored on its own: it comes from the character model saved in `HPAvatar`, `c_avatar_female_base` or `c_avatar_male_base`. Dialogue, outfits and cutscenes read it from there.
+
+When the save has finished loading, `HPAvatar::onPlayerLoaded` runs `native/change_gender.c`. If the saved gender differs from the `gender` option, it does what the game's own `AvatarGenderPickerVC` does for a new player: `HPAvatar::setActor`, then `HPAvatar::setCustomization` with a random starter look. The game then saves the new character as usual, so later launches change nothing. A new player who has not chosen yet is left alone.
+
+The previous look is not kept, and switching back gives another random look. The lists of owned clothes and the name are not modified, but the game filters items by gender. The added code replaces the start of `duDebugDrawTileCacheContours`, which has no reference in either library.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 80 cases each for both targets, covering the same gender, the other gender, no character yet, and a missing model. The order of calls, arguments, registers and memory were as expected. The game's configuration is downloaded, not bundled, so the random look, the model loading and the notification handlers were replaced by stand-ins. It has not been run in the game, and the server's reaction is unknown.
+
+## No page consumption
+
+Pages are the inventory item `notebook_page`. Prices in pages go through `HPPlayer::canAfford`, then `HPPlayer::spend`. `native/keep_pages.c` makes the check accept any page balance and skips the debit, for this item only. The price shown and the "inventory spent" progress event are kept, so goals that count spent pages should still advance.
+
+The exchange screen turns pages into notebooks with a separate removal, which is skipped too. Its slider still depends on the pages owned. Turning notebooks into pages still uses the notebooks. Removals requested by the game's remote corrections (`ManipManager`) are not changed.
+
+The added code replaces the start of `duDebugDrawTileCacheLayerAreas`, which has no reference in either library. The three modified calls were emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 1800 random cases each, with a real inventory structure, pages and other items, sufficient, insufficient and missing balances. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+
+## Immediate spell skip
+
+`GestureCheckVC` is the screen where a spell is traced. It counts down `timeUntilSkipButton` seconds, a value read from `GameParams`, then calls its own `showSkip(true)`. The button calls `onSkip`, which runs `onGesturePassed`: a skipped trace is a successful one.
+
+Setting the countdown to zero would be unsafe: the button would appear during the introduction, before the tracing area (`GestureCheckVC+0x158`) exists, and `onGesturePassed` raises an error without it. The patch calls `showSkip(true)` from `onPreEventsFinished` instead, right after the area is created, for every gesture of a sequence. The countdown no longer shows the button, so it cannot come back after a skip. The added code, `native/spell_skip.c`, replaces the start of `duDebugDrawTileCacheLayerRegions`, which has no reference in either library.
+
+`showSkip` keeps the button hidden for graded traces (gesture type 1). This patch does not change that; "Easier lesson minigames" does.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 360 cases each, covering the three gesture types, a missing tracing area, the countdown, and a tap on the button through the game's own handler. All matched. The view and the button were stand-ins. The repository owner has since tested it in the game.
+
+## Easier lesson minigames
+
+Seven settings, all on by default: `skipSpells`, `easyCircle`, `wideGreenZone`, `easyCards`, `easySorting`, `easyTargets` and `showAnswers`. A part that is turned off changes nothing in the library.
+
+**Graded traces.** `showSkip` combines its argument with "the gesture type is not 1". That condition is now always true. The layout of graded traces, `hp_qte_action.json`, already contains the button. This part also makes the edits of "Immediate spell skip", which show it at the right time. Both patches can be selected together.
+
+The grade comes from `FingerLingerNode::getFinalGrade`, called by `onGesturePassed`: the distance from the path selects a grade in a `QTEGradeSet`. The handler of the button now marks the trace as skipped (a negative distance, which cannot occur otherwise), and its distance is then set to 0, that of a perfect trace. A trace drawn by hand keeps the grade it earned.
+
+**Focus circle.** `FocusVC::startAnimation` moves the radius between 20 and 110 in 1.75 s each way. The patch uses 8 s. The moving line keeps its size. `FocusVC` looks the radius up in its `QTEGradeSet`, and the tap succeeds when the grade it gets is marked `inTheZone`. On screen that zone is the space between two dotted circles, at 43.75 and 56.5. The patch keeps the inner one, draws the outer one at 100, and gives every radius from the start of the zone to 105 the zone's grade: at 105 the line still touches the outer circle. Below and above, the game's own result applies. The start of the zone is sent by the server.
+
+Both dotted circles are in one image, `hp_focus_ring`, which other screens use. So the patch hides that image, the two colored fills and the dark disc behind them, and draws the target itself, where the game creates the moving line: two dotted circles made with `DrawNode::drawSegment`, and the space between them as a green `CircleNode`, dim at rest and brighter while a tap would succeed. After a tap the space turns green or red. If the server sends no `inTheZone` grade, nothing is hidden, drawn or widened.
+
+`FocusVC` has no time limit of its own. Dates and festivals use the same screen and are affected too. The code, `native/circle_target.c`, replaces the start of `btConeTwistConstraint::calcAngleInfo`, which has no reference in either library.
+
+**Tapping bar.** In `FastTapVC` each tap pushes the cursor up and it falls back between taps. The round is won when the cursor stays between `regionBottom` and `regionTop` for `timeRequired` seconds in a row, before `timeAllotted` runs out. The server sends these values. `onViewLoaded` draws the green zone from the same two limits. The patch changes them at the start of `onViewLoaded`, through the first `setBarDirection` call: the bottom becomes 0.15 at most, and the top 1, which the cursor cannot pass. The cursor starts at 0, so a player who does not tap still loses. The times and the strength of a tap are unchanged. The added code is `native/wide_green_zone.c`, 0x260 bytes into `duDebugDrawTileCacheLayerRegions`.
+
+Emulated on both architectures with the game's own `onTap` and `passTime`: 24 made-up settings, each played at 0, 4, 6 and 8 taps per second. The original wins 2 or 3 rounds of 24 with taps at a steady speed, the patched library 22 to 24, and none without tapping. It has not been run in the game.
+
+**Card pairs.** In `MemoryMatchVC` each card has a back and a front view. `MemoryMatchCard::onViewLoaded` now gives the back the picture of the front (`frontImage`), so all pairs are visible. The frame of the back stays, which tells turned cards apart. The clock runs three times as long.
+
+**Sorting.** `SwipeSortVC::checkVictory` looks up the area each object belongs to and the areas it is in. An object in a wrong area now takes the path of a right one, so any area is accepted; one left in the starting area still does not count. The clock runs three times as long.
+
+**Quidditch targets.** `DragFocusVC` is used in matches, dates and festivals. Its rules change as follows:
+
+- The grade depended on the size of the shrinking ring at the moment of the hit. Any hit now gets the best grade of those marked `inTheZone`, and the ring stays green.
+- The finger reaches targets from twice as far (`isLinkOverlappingTarget`).
+- Barriers around targets and Bludgers are ignored, and targets with an order can be hit in any order.
+- As a keeper, being in front of the goal before the ball used to be a miss. The contact now waits for the ball.
+- The round lasts twice as long. A target that is never touched is still missed.
+
+The code of these three parts, `native/easy_games.c`, replaces the start of `dtObstacleAvoidanceDebugData::normalizeSamples`, which has no reference in either library. Emulated on both architectures, original and patched: about 1,850 checks each, with the game's own `checkVictory`, `isLinkOverlappingTarget` and `checkForTargetsCollision`. All matched. The positions, areas and grades were stand-ins. It has not been run in the game.
+
+**Questions.** Lessons, dates, festivals and spell riddles use `QuizVC`. The right answer is the first one of the question, and `m_displayOrder` says where each answer is shown. Friendship activities use `SocialEncounterView`: the choice of the friend is made at the start of the round, before the answers are shown, so the points of each answer are known. They are the sum `SocialEncounterProgress::getChoiceResults` makes: the bonus of the two choices' tags, plus the player's attribute level against the recommended one. The unlocked answer with the most points is marked; equal answers are all marked.
+
+Both screens use the same layout for an answer, `hp_social_option_cell_v2.json`. Its `bgResult` background is what the game uses to show a result. The patch loads `hp_button_choice_green.png` into it with the game's own `Sprite::loadImage` as soon as the answer is filled. The added code, `native/show_answers.c`, replaces the start of `dtNavMeshDataSwapEndian`, which has no reference in either library.
+
+Not marked: story dialogue, including questions a teacher asks in it. Those answers only lead to another line of dialogue, and any reward is in scripts sent by the server. During a date, an answer without a minigame always counts as a success, so there is nothing to mark.
+
+The code for graded traces, `native/easy_lessons.c`, sits 0x100 bytes into `duDebugDrawTileCacheLayerRegions`, after that of "Immediate spell skip".
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched. Graded traces: 400 cases each, covering the three gesture types, a tap on the button through the game's own handler, and grades of traces drawn by hand. Focus circle: 612 cases each, covering the drawing and the grade at every place that asks for it, with lists that start with a failing grade and with equal points, as the game's may; the dashes were also made with the game's own `drawSegment`. Questions: 700 cases each, 300 of `QuizVC`, and 400 friendship rounds compared with the result of the game's own `getChoiceResults` for every answer. All matched. The grade ranges, the views, the button, the tag points and the attribute levels were stand-ins.
+
+In the game, the repository owner has confirmed the speed of the Focus circle. The first two versions of its target were wrong: 1.13 to 1.16.0 made the moving line thicker, and 1.16.1 widened the failing zone inside the inner circle, because it took the grade with the most points for the zone. The current target has not been run in the game.
 
 ## Save export and import
 

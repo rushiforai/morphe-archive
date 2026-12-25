@@ -331,7 +331,7 @@ class SelectAllChatsTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheBroadcastTheBarAndItsTapHandler() {
-        val found = mirroredControls(selectAllFixture())
+        val found = findControls(selectAllFixture())
         assertEquals(setOf(SYNTHETIC_SELECT_ALL_STATE), found.getValue(SELECT_ALL_STATE).map { it.hookId() }.toSet())
         assertEquals(setOf(SYNTHETIC_SELECT_ALL_BAR), found.getValue(SELECT_ALL_BAR).map { it.hookId() }.toSet())
         assertEquals(setOf(SYNTHETIC_SELECT_ALL_CLICK), found.getValue(SELECT_ALL_CLICK).map { it.hookId() }.toSet())
@@ -456,7 +456,7 @@ class SelectAllChatsTest {
             assertEquals(Triple(emptyList(), emptyList(), emptyList()), findSelectAllChats(classes).let {
                 Triple(it.first.map { m -> m.hookId() }, it.second.map { m -> m.hookId() }, it.third.map { m -> m.hookId() })
             }, case)
-            val mirrored = mirroredControls(classes)
+            val mirrored = findControls(classes)
             assertEquals(emptyList(), SA_HOOKS.flatMap { mirrored.getValue(it) }, case)
             val methods = classes.flatMap { it.methods }.filter { it.hookId() in setOf(SYNTHETIC_SELECT_ALL_STATE, SYNTHETIC_SELECT_ALL_BAR, SYNTHETIC_SELECT_ALL_CLICK) }
             val before = methods.map { it.saCode() }

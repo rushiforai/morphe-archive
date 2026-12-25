@@ -52,7 +52,7 @@ val resumeDrivePromptPatch = bytecodePatch(
         val chosen = mode ?: "hide"
         requireChoice("resumeDrivePromptPatch", "mode", chosen, setOf("hide", "stock"))
         if (chosen == "stock") {
-            println("resumeDrivePromptPatch: stock selected, nothing to do")
+            patchLog("resumeDrivePromptPatch: stock selected, nothing to do")
             return@execute
         }
 
@@ -86,7 +86,7 @@ val resumeDrivePromptPatch = bytecodePatch(
                 :keep_resume
             """.trimIndent(),
         )
-                println(
+                patchLog(
             "resumeDrivePromptPatch: resume callback gated on the Forsigh Waze Settings switch, " +
                 "answering no-result while hidden at ${method.definingClass}->${method.name}"
         )

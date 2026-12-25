@@ -50,6 +50,7 @@ final class GboardClipboardRuntimeSupport {
     static final int STOCK_CLIPBOARD_GROUP_LIMIT = 5;
     static final int STOCK_CLIPBOARD_CONTENT_MAX_LINES = 5;
     static final int LAST_VISIBLE_TIMESTAMP_PREF_RES_ID = 0x7f14090d;
+    static final int STOCK_CLIPBOARD_OPT_IN_PREF_RES_ID = 0x7f14090f;
     static final String[] CURSOR_COUNT_PROJECTION =
             new String[] { "_id", "timestamp", "item_type", "uri" };
     static final String STOCK_SELECTION_RECENT_PINNED_SPECIAL =
@@ -62,6 +63,7 @@ final class GboardClipboardRuntimeSupport {
 
     private volatile Context applicationContext;
     private volatile Field clipboardKeyboardContextField;
+    private volatile boolean stockClipboardOptInForced;
 
     private final Map<ClassLoader, ReflectionHandles> handlesByLoader =
             Collections.synchronizedMap(new WeakHashMap<ClassLoader, ReflectionHandles>());
@@ -167,6 +169,47 @@ final class GboardClipboardRuntimeSupport {
         if (resolvedContext != null) {
             applicationContext = resolvedContext;
         }
+        if (isClipboardEnabled()) {
+            ensureStockClipboardOptIn(null);
+        }
+    }
+
+    void ensureStockClipboardOptIn(Object receiver) {
+        if (stockClipboardOptInForced) {
+            return;
+        }
+        Context context = applicationContext();
+        if (context == null && receiver != null) {
+            runSafely("resolve clipboard context", () -> registerContextFromReceiver(receiver));
+            context = applicationContext();
+        }
+        if (context == null) {
+            return;
+        }
+        final Context target = context;
+        runSafely("force stock clipboard opt-in", () -> {
+            Class<?> storeClass = Class.forName("qzm", false, target.getClassLoader());
+            Method getInstance = storeClass.getDeclaredMethod("I", Context.class);
+            getInstance.setAccessible(true);
+            Object store = getInstance.invoke(null, target);
+            if (store == null) {
+                throw new IllegalStateException("Missing Gboard preference store");
+            }
+            Method setBoolean = store.getClass().getMethod("q", int.class, boolean.class);
+            setBoolean.setAccessible(true);
+            setBoolean.invoke(store, STOCK_CLIPBOARD_OPT_IN_PREF_RES_ID, true);
+            boolean readBack = false;
+            try {
+                Method getBoolean = store.getClass().getMethod("x", int.class, boolean.class);
+                getBoolean.setAccessible(true);
+                Object value = getBoolean.invoke(store, STOCK_CLIPBOARD_OPT_IN_PREF_RES_ID, false);
+                readBack = value instanceof Boolean && ((Boolean) value).booleanValue();
+            } catch (Throwable ignored) {
+                readBack = false;
+            }
+            stockClipboardOptInForced = true;
+            Log.i(TAG, LOG_PREFIX + " stock opt-in forced, prefAfterWrite=" + readBack);
+        });
     }
 
     RuntimeSettings runtimeSettings() {

@@ -35,7 +35,7 @@ private object ChatNotificationEntryFingerprint : Fingerprint(
 internal val hideOfficialAccountsPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, recentSearchFilterPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

@@ -1,0 +1,13 @@
+import java.util.*;import java.io.*;import java.util.zip.*;import java.nio.file.*;import com.android.tools.smali.dexlib2.*;import com.android.tools.smali.dexlib2.dexbacked.*;import com.android.tools.smali.dexlib2.iface.*;import com.android.tools.smali.dexlib2.iface.instruction.*;import com.android.tools.smali.dexlib2.iface.reference.*;import com.android.tools.smali.dexlib2.formatter.*;
+/** Every live declaration/instruction mentioning an optional class family. Uses actual MPP/stock APK DEX, not a POM assumption. */
+public class FamilyClosure{
+ static final DexFormatter fmt=DexFormatter.INSTANCE;
+ static List<byte[]> dexes(String z)throws Exception{List<byte[]> r=new ArrayList<>();try(var zip=new ZipFile(z)){for(var e:Collections.list(zip.entries())){String n=e.getName();if(n.equals("nicoid/cast-sdk.zip")){try(var in=new ZipInputStream(zip.getInputStream(e))){for(ZipEntry q;(q=in.getNextEntry())!=null;){if(q.getName().endsWith(".dex"))r.add(in.readAllBytes());}}}else if(n.matches("classes[0-9]*\\.dex")||n.startsWith("nicoid/")&&(n.endsWith(".mpe")||n.endsWith(".dex")))r.add(zip.getInputStream(e).readAllBytes());}}return r;}
+ static void check(String c,String m,String what,String s,String prefix,Set<String> edges){if(s!=null&&(s.contains(prefix)||s.contains(prefix.substring(1).replace('/','.'))))edges.add((c.startsWith(prefix)?"internal":"external")+"\t"+what+"\t"+c+"->"+m+"\t"+s);}
+ public static void main(String[]a)throws Exception{String pre=a[1];Set<String> edges=new TreeSet<>();Set<String> defs=new TreeSet<>();for(byte[] b:dexes(a[0]))for(ClassDef c:DexBackedDexFile.fromInputStream(Opcodes.forApi(28),new ByteArrayInputStream(b)).getClasses()){
+ String t=c.getType();if(t.startsWith(pre))defs.add(t);check(t,"class","parent",c.getSuperclass(),pre,edges);for(String k:c.getInterfaces())check(t,"class","interface",k,pre,edges);
+ for(var f:c.getFields())check(t,f.getName(),"field declaration",f.getType(),pre,edges);
+ for(var m:c.getMethods()){String who=fmt.getMethodDescriptor(m);check(t,m.getName(),"method signature",who.substring(who.indexOf("->")+2),pre,edges);var bdy=m.getImplementation();if(bdy==null)continue;
+ for(var i:bdy.getInstructions())if(i instanceof ReferenceInstruction ref){var r=ref.getReference();String s=r instanceof TypeReference tr?tr.getType():r instanceof MethodReference mr?fmt.getMethodDescriptor(mr):r instanceof FieldReference fr?fmt.getFieldDescriptor(fr):r instanceof StringReference sr?sr.getString():"";check(t,m.getName(),i.getOpcode().name,s,pre,edges);}}
+ }System.out.println("type count\t"+defs.size());for(String r:edges)System.out.println(r);}
+}

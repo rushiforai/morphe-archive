@@ -31,6 +31,16 @@ If your repository was created from an older template, add `MORPHE_SIGNING_KEY: 
 to the `env` of the `Release` step in `release.yml`, and `"publicKeyPath": "morphe-signing.pub"` to the
 `releaseJson` of `@MorpheApp/changelog` in `.releaserc`.
 
+## 📦 Bundle files
+
+The release also publishes `patches-bundle.json` (fields: `created_at`,
+`description`, `download_url`, `signature_download_url`, `version`, and
+`public_key` when signing is configured) and prefers a root
+`patches-bundle.png` (512×512) as the source icon. A `patches-bundle.af`
+file is not a Morphe format — it is an Affinity design source for the icon
+and is never consumed. Full conventions (post-release commit, add-source
+link, verification doc): `.opencode/skills/patch-maintenance/references/release-and-signing.md`.
+
 ## 🔑 Losing or replacing a key
 
 If the key is lost or leaked, create a new one the same way and replace the secret.

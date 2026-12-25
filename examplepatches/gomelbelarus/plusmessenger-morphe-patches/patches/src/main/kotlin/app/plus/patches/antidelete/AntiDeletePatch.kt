@@ -35,7 +35,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 /**
  * ШАГ 2. Regex:
  * `.method public (final )?NAME(Ljava/util/ArrayList;Ljava/util/ArrayList;Lorg/telegram/tgnet/TLRPC$EncryptedChat;JZIZJLorg/telegram/tgnet/TLObject;IZI)V`
- * (в этой сборке co8.l0)
+ * (в этой сборке m0)
  */
 internal object DeleteMessagesFingerprint : Fingerprint(
     returnType = "V",
@@ -53,7 +53,7 @@ internal object DeleteMessagesFingerprint : Fingerprint(
 /**
  * ШАГ 3. Regex:
  * `.method public (final )?NAME(JLjava/util/ArrayList;ZZII)Ljava/util/ArrayList;`
- * (в этой сборке qq8.R0)
+ * (в этой сборке T0)
  */
 internal object MarkMessagesAsDeletedFingerprint : Fingerprint(
     returnType = "Ljava/util/ArrayList;",
@@ -99,7 +99,8 @@ private fun List<Instruction>.hasStep4Match() = indices.any { step4IgetIndexAt(i
 val antiDeletePatch = patch(
     name = "02 Anti-delete",
     description = "Вечное анти-удаление (по AntiDelete_PlusMessenger.txt): удалённые собеседником " +
-            "сообщения остаются в чате с красной пометкой «удалено · ». Лимит 3000 ID. " +
+            "сообщения остаются в чате с красной пометкой «удалено · » на сером фоне. " +
+            "Лимит 3000 ID. " +
             "Собственное удаление работает как обычно. Автор: EgorKon (4PDA).",
     default = true
 ) {

@@ -55,23 +55,11 @@ internet for the entire game. Background requests may still time out or update
 configuration later. Consent dialogs, disk/asset work and other waits can still
 take time; the patch does not promise a fixed total launch time.
 
-## Still-open ad behavior report
+## Current loader and newer releases
 
-The user also reported the prior patch did not work. Until its source version,
-exported patched APK, and actual loaded native path are available, the cause is
-not established. No new ad-function guesses were added for that report.
-
-The shared native-loader extension now runs `verifyLoaded()` **after**
-`NativeLoader.load(directory)` succeeds. It reads `/proc/self/maps` and requires
-all `libil2cpp.so` mappings to point into the expected content-addressed directory.
-A startup toast and `PatchLabOfflineGames` log report either:
-
-- `PatchLab: patched native code loaded`
-- `PatchLab: native code NOT verified — export the patched APK and log`
-
-No message means the diagnostic hook itself may not be active (or the toast was
-missed); logcat and the exported APK are the next evidence. A positive message
-proves the expected file is mapped, **not** that every ad UI path is correct.
+The [strict loader](offlinegames-strict-loader.md) shows `Patched by Yasin`
+after verifying all three libraries. The [3.17.1 profile](offlinegames-3.17.1.md)
+also bounds the consent information request between 40% and 50%.
 
 ## Validation and device comparison
 

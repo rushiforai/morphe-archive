@@ -11,7 +11,7 @@ Get the Morphe patch bundle from the [latest stable release](https://github.com/
 Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe Manager, then select the patches you want for your app.
 
 <!-- PATCHES_START -->
-> **[v1.11.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.12.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Smart Launcher&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -20,9 +20,9 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 6.6 build 032 |
+| 6.6 build 033 |
 | :---: |
-| Universal APK, version code 660320. |
+| Universal APK, version code 660330. |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -107,15 +107,14 @@ from switching a 4×1 stack to the compact layout. Resizing the stack to 1×1 st
 
 ### Smart Launcher version support
 
-Smart Launcher 6.6 build 032 (universal APK, version code 660320) is the only supported version.
+Smart Launcher 6.6 build 033 (universal APK, version code 660330) is the only supported version.
 **Auto-lock home screen editing**, **Enable Pro**, **Fix Galaxy Buds3 Pro widget**, and
 **True app hiding** are supported.
 
-**Re-signed copies.** The patches remove the stock signature-check exit, so a Morphe
-re-signed copy starts instead of exiting at startup. On an Android 15 emulator the
-re-signed patched copy reached HomeScreen, stayed open, answered the Home intent, and
-opened Settings → Global appearance → Launcher Theme without the premium-restore screen.
-In-app behavior beyond these checks, and Android 17, remain unverified.
+**Re-signed copies.** The patches include the shared signature-check bypass. Morphe
+applied each patch separately and all four together to the stock build 033 APK with
+strict fingerprint validation, and re-patching the UI patches made no further DEX
+changes. Build 033 startup and in-app behavior remain unverified on a device or emulator.
 
 ### Icon Pack Studio
 

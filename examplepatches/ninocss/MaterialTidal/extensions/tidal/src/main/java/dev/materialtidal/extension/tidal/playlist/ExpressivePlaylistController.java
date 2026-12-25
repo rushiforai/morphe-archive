@@ -329,21 +329,12 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
             playlistHeaderLayout.setLayoutParams(headerLp);
         }
 
-        Configuration cfg = context.getResources().getConfiguration();
-        int screenW = context.getResources().getDisplayMetrics().widthPixels;
-        int screenH = context.getResources().getDisplayMetrics().heightPixels;
-        boolean isWide = cfg.smallestScreenWidthDp >= 600 || screenW > screenH;
         boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
 
-        if (heroFade) {
-            heroCoverHeightPx = isWide
-                    ? dp(290f)
-                    : Math.round(Math.min(screenW * 0.94f, dp(400f)));
-        } else {
-            heroCoverHeightPx = Math.round(statusBarInsetPx + dp(68f) + dp(220f) + dp(24f));
-        }
+        heroCoverHeightPx = ExpressiveMediaStyleKit.computeHeroCoverHeightPx(
+                context, density, statusBarInsetPx, heroFade);
 
-        rebuildHeaderHierarchy(heroFade, isWide);
+        rebuildHeaderHierarchy(heroFade);
         setupToolbarDefaults();
         styleEmptyMessage();
         styleToolbarIcons();
@@ -370,7 +361,7 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
         primaryActionRow.animate().alpha(1f).setDuration(160L).start();
     }
 
-    private void rebuildHeaderHierarchy(boolean heroFade, boolean isWide) {
+    private void rebuildHeaderHierarchy(boolean heroFade) {
         if (headerRebuilt) {
             return;
         }
@@ -638,19 +629,16 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
             return;
         }
         int hPad = dp(20f);
-        int topPad;
-        if (heroFade) {
-            topPad = Math.max(Math.round(statusBarInsetPx + dp(112f)), heroCoverHeightPx - dp(96f));
-        } else {
-            topPad = Math.round(statusBarInsetPx + dp(66f) + dp(220f) + dp(20f));
-        }
+        int topPad = ExpressiveMediaStyleKit.computeHeaderForegroundTopPadPx(
+                density, statusBarInsetPx, heroCoverHeightPx, heroFade);
         foregroundColumn.setPaddingRelative(hPad, topPad, hPad, dp(10f));
     }
 
     private void updateTopSpacingForInsets() {
         boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
         if (!heroFade) {
-            heroCoverHeightPx = Math.round(statusBarInsetPx + dp(68f) + dp(220f) + dp(24f));
+            heroCoverHeightPx = ExpressiveMediaStyleKit.computeHeroCoverHeightPx(
+                    context, density, statusBarInsetPx, false);
             if (artwork != null && artwork.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) artwork.getLayoutParams();
                 lp.topMargin = Math.round(statusBarInsetPx + dp(66f));
@@ -685,9 +673,7 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
                 toolbarBlurView = new ExpressiveBlurKit.ExpressiveToolbarBlurView(context);
                 int insertIdx = Math.max(0, parent.indexOfChild(toolbar));
                 parent.addView(toolbarBlurView, insertIdx,
-                        new ViewGroup.LayoutParams(
-                                Math.max(1, toolbar.getWidth()),
-                                Math.max(1, toolbar.getHeight())));
+                        ExpressiveMediaStyleKit.createToolbarBlurLayoutParams(parent, toolbar));
             }
             toolbarBlurView.attach(parent, toolbar, recyclerView != null ? recyclerView : headerAppBar);
             float bgFrac = smoothstep(0.52f, 0.94f, lastCollapseFraction);
@@ -698,9 +684,7 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
     }
 
     private boolean isToolbarBlurActive() {
-        return ExpressiveBlurKit.isHardwareBlurSupported()
-                && MaterialYouConfig.isExpressiveBlurEnabled()
-                && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+        return ExpressiveMediaStyleKit.isToolbarBlurActive();
     }
 
     // ---- Lifecycle & Hook Callbacks ----
@@ -771,9 +755,9 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
         if (destroyed || !MaterialYouConfig.isExpressivePlaylistEnabled()) {
             return false;
         }
-        int toolbarH = toolbar != null && toolbar.getHeight() > 0 ? toolbar.getHeight() : dp(84f);
-        int range = Math.max(1, heroCoverHeightPx - toolbarH);
-        float collapse = clamp01(-verticalOffset / (float) range);
+        int toolbarH = toolbar != null ? toolbar.getHeight() : 0;
+        float collapse = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                -verticalOffset, heroCoverHeightPx, toolbarH, density);
         lastCollapseFraction = collapse;
 
         if (artwork != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
@@ -783,38 +767,16 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
             fadeOverlay.setCollapseFraction(collapse);
         }
 
-        // Smoothly solidify toolbar background (or frosted glass blur) across 0.52 -> 0.94
-        float bgFrac = smoothstep(0.52f, 0.94f, collapse);
-        boolean useToolbarBlur = toolbarBlurView != null && isToolbarBlurActive();
-        if (toolbarBlurView != null) {
-            toolbarBlurView.updateAppearance(useToolbarBlur ? bgFrac : 0f, activePalette.surfaceBase);
-        }
-        if (toolbarBgDrawable != null) {
-            toolbarBgDrawable.setColor(activePalette.surfaceBase);
-            toolbarBgDrawable.setAlpha(useToolbarBlur ? 0 : Math.round(bgFrac * 255f));
-        }
-
-        // Crossfade circular scrim pills out as toolbar solidifies
-        ExpressiveMediaStyleKit.updateToolbarScrims(toolbarScrims, collapse);
-
-        // Reveal toolbar title smoothly across 0.70 -> 1.00
-        if (toolbarTitleView != null) {
-            if (toolbarTitleView instanceof TextView) {
-                TextView tv = (TextView) toolbarTitleView;
-                tv.setTextColor(activePalette.onSurface);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-                tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
-            }
-            if (collapse <= 0.68f) {
-                toolbarTitleView.setAlpha(0f);
-                toolbarTitleView.setVisibility(View.GONE);
-            } else {
-                float titleFrac = smoothstep(0.70f, 1.0f, collapse);
-                toolbarTitleView.setVisibility(View.VISIBLE);
-                toolbarTitleView.setAlpha(titleFrac);
-                toolbarTitleView.setTranslationY((1f - titleFrac) * dpf(6f));
-            }
-        }
+        ExpressiveMediaStyleKit.applyCollapsingToolbarVisuals(
+                toolbar,
+                toolbarBgDrawable,
+                toolbarBlurView,
+                toolbarScrims,
+                toolbarTitleView,
+                collapse,
+                activePalette,
+                density
+        );
         return true;
     }
 

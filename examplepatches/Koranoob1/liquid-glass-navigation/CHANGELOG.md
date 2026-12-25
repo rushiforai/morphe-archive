@@ -2,6 +2,25 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.235](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.235) (2026-12-24)
+
+<!-- liquid-glass: V12.28 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The bar styles now look clearly different. Clear lets the page show through, Tinted blurs the text behind for the most readable icons, and Balanced has more vivid colors and a slightly brighter edge
+* **YouTube - Liquid Glass UI:** The custom blur and tint sliders work over their whole range in the dark theme, and the render quality no longer changes the blur
+
+## [3.0.233](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.233) (2026-12-24)
+
+<!-- liquid-glass: V12.27 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** One patch now replaces `Liquid Glass navigation`, `Liquid Glass menus` and `Liquid Glass buttons`. If Manager keeps an older patch selection, select `Liquid Glass UI` once
+
 ## [3.0.228](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.228) (2026-12-24)
 
 <!-- liquid-glass: V12.26 -->

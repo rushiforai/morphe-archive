@@ -29,11 +29,25 @@ private val TRACKING_PERMISSIONS = setOf(
     "android.permission.AD_SERVICES_CONFIG",
 )
 
+private val TRACKING_COMPONENT_PREFIXES = setOf(
+    "com.conviva.platforms.android.ProcessLaunchProvider",
+    "com.google.android.gms.analytics.",
+    "com.google.android.gms.measurement.",
+)
+
+private val DISABLED_META_DATA = mapOf(
+    "com.google.android.gms.ads.AD_MANAGER_APP" to "false",
+    "firebase_analytics_collection_deactivated" to "true",
+    "firebase_performance_collection_deactivated" to "true",
+    "firebase_crashlytics_collection_enabled" to "false",
+)
+
 @Suppress("unused")
 val disableTelemetryPatch = patch(
     name = "Disable telemetry and tracking",
     description = "Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, " +
-        "Conviva/PAL player telemetry, advertising ID collection, and strips advertising permissions.",
+        "Conviva/PAL/Comscore/Nielsen/Moat/Adobe/OM player telemetry, Firebase/GA/Measurement manifest components, " +
+        "advertising ID collection, and strips advertising permissions.",
     default = true,
 ) {
     category("Privacy")
@@ -117,6 +131,11 @@ val disableTelemetryPatch = patch(
         disableConvivaInMethod(ConvivaAssetConfigFingerprint.method)
         ConvivaConfigEnabledFingerprint.method.returnEarly(false)
         OpenMeasurementConfigEnabledFingerprint.method.returnEarly(false)
+        ComscoreConfigEnabledFingerprint.method.returnEarly(false)
+        NielsenConfigEnabledFingerprint.method.returnEarly(false)
+        MoatConfigEnabledFingerprint.method.returnEarly(false)
+        AdobeMediaAnalyticsConfigEnabledFingerprint.method.returnEarly(false)
+        PalConfigEnabledFingerprint.method.returnEarly(false)
         LuraAnalyticsConfigEnabledFingerprint.method.returnEarly(false)
         LuraAnalyticsDiagnosticsEnabledFingerprint.method.returnEarly(false)
 
@@ -145,6 +164,40 @@ val disableTelemetryPatch = patch(
                 }
             }
             toRemove.forEach { manifest.removeChild(it) }
+
+            val application = manifest.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("No <application> element found in AndroidManifest.xml")
+
+            val componentsToRemove = mutableListOf<Element>()
+            for (tag in listOf("provider", "receiver", "service")) {
+                val nodes = application.getElementsByTagName(tag)
+                for (i in 0 until nodes.length) {
+                    val elem = nodes.item(i) as? Element ?: continue
+                    val name = elem.getAttribute("android:name")
+                    if (TRACKING_COMPONENT_PREFIXES.any { prefix -> name == prefix || name.startsWith(prefix) }) {
+                        componentsToRemove += elem
+                    }
+                }
+            }
+            componentsToRemove.forEach { it.parentNode?.removeChild(it) }
+
+            val existingMeta = mutableMapOf<String, Element>()
+            val metaNodes = application.getElementsByTagName("meta-data")
+            for (i in 0 until metaNodes.length) {
+                val elem = metaNodes.item(i) as? Element ?: continue
+                existingMeta[elem.getAttribute("android:name")] = elem
+            }
+            for ((key, value) in DISABLED_META_DATA) {
+                val existing = existingMeta[key]
+                if (existing != null) {
+                    existing.setAttribute("android:value", value)
+                } else {
+                    val meta = xml.createElement("meta-data")
+                    meta.setAttribute("android:name", key)
+                    meta.setAttribute("android:value", value)
+                    application.appendChild(meta)
+                }
+            }
         }
     }
 }

@@ -1,5 +1,9 @@
 # Truy lịch sử 41 tệp Zalo ngày 20/12/2026
 
+## Cập nhật ghi công
+
+Hai mục `DRAWABLE_REVIEW` và `CALENDAR_REVIEW` trong bảng lịch sử đã được đối chiếu lại với mã Zalo trên `dev` tại `7ef61c4d`. Đã ghi công MrZen287 cho phần triển khai còn dùng ở `ChatBubbleGlass.java` và `VietnameseLunarCalendar.java`. Phần lịch tiếp tục ghi nguồn thuật toán Hồ Ngọc Đức và Jean Meeus. [Hồ sơ công khai](../docs/PROVENANCE_AUDIT.md#zalo-source-and-modification-notes) ghi từng mốc upstream và phần KazeXor phát triển thêm. Còn 36 ứng viên trong đợt sàng lọc ban đầu chưa được xác nhận nguồn theo từng tệp. Các số đếm bên dưới giữ nguyên theo mốc lịch sử.
+
 [Bảng đối chiếu](zalo-lineage-19abbf7a.tsv) cố định theo [19abbf7a](https://github.com/k4z3x0r/kazexor-patches/commit/19abbf7a9596743780c2dd60c8237a4308a168b5). Chọn 41 tệp Zalo chưa đăng ký có ít nhất 10 dòng trùng theo [phương pháp sàng lọc](2026-12-20-release-source-review.md). Sau lần bổ sung này còn 38 tệp trong nhóm ban đầu chưa đăng ký. Mỗi kết quả chỉ áp dụng cho đường dẫn đã kiểm tra.
 
 ## Ba tệp được bổ sung ghi công

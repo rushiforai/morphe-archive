@@ -1,0 +1,8 @@
+{
+  "patch": "Readable Photo Selection Count",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [{"kind":"own_analysis","url":"","note":"Stock 261201901 picker uses @dimen/f0 (14 dp) for the dynamically bound selected-photo count."}],
+  "implementation": {"author":"KazeXor contributors","basis":"Changes the count label to 14 sp and uses the native gallery preview entry with a selected item from the current media list. Keeps the existing send button and native selection callbacks.","third_party_source_viewed":false},
+  "upstream": []
+}

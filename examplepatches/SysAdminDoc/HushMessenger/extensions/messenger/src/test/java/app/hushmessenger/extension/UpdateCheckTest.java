@@ -630,7 +630,6 @@ public class UpdateCheckTest {
                 int before = requests.get();
                 try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                     View root = screen.get().getWindow().getDecorView();
-                    root.findViewWithTag("tab_app").performClick();
                     assertTrue(root.findViewWithTag("check_updates").performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
                     TextView status = awaitStatus(root);
                     assertRetryStatus(status);

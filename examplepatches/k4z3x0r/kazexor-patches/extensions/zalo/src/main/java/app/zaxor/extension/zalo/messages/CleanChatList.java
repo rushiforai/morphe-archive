@@ -56,6 +56,7 @@ public final class CleanChatList {
     private static final int MAX_CUSTOM_NAMES = 500;
     private static final Pattern MULTI_SPACE = Pattern.compile(" {2,}");
 
+    private static boolean loggedRowTag;
     private static final int FLAG_HID_TIME = 1;
     private static final int FLAG_HID_AVATAR = 2;
     private static final int FLAG_HIGHLIGHTED = 4;
@@ -482,12 +483,16 @@ public final class CleanChatList {
             Context context = rowView.getContext();
             if (context == null) return;
             String convId = ConversationMenuRegistry.extractConvId(rowModel);
+            boolean clean = ConversationMenuRegistry.isCleanChatListPatchApplied();
+            boolean tags = ConversationMenuRegistry.isChatTagsPatchApplied()
+                && ChatTags.isEnabled(context) && ChatTags.isRowBadgeEnabled(context);
+            if (!clean && !tags) return;
             int prevFlags = HIDDEN_STATE.containsKey(rowView) ? HIDDEN_STATE.get(rowView) : 0;
             int nextFlags = 0;
 
             // 1. Time / Draft label visibility on getMTime() — restore VISIBLE on recycled rows we hid!
-            boolean hideTime = isHideTimeEnabled(context);
-            boolean hideDraft = isHideDraftEnabled(context);
+            boolean hideTime = clean && isHideTimeEnabled(context);
+            boolean hideDraft = clean && isHideDraftEnabled(context);
             if (hideTime || hideDraft || (prevFlags & FLAG_HID_TIME) != 0) {
                 Object timeMod = invokeCachedZeroArg(rowView, "getMTime", 0);
                 if (timeMod != null) {
@@ -507,7 +512,7 @@ public final class CleanChatList {
             }
 
             // 2. Per-chat avatar hide on getMAvatar() — restore VISIBLE on recycled rows we hid!
-            boolean hideAvatar = convId != null && isAvatarHidden(context, convId);
+            boolean hideAvatar = clean && convId != null && isAvatarHidden(context, convId);
             if (hideAvatar || (prevFlags & FLAG_HID_AVATAR) != 0) {
                 Object avatarMod = invokeCachedZeroArg(rowView, "getMAvatar", 1);
                 if (avatarMod != null) {
@@ -520,7 +525,7 @@ public final class CleanChatList {
                 }
             }
             // 2b. Per-chat local highlight / flag visual edge bar (restores clean foreground on recycled rows).
-            boolean highlighted = convId != null && isHighlighted(context, convId);
+            boolean highlighted = clean && convId != null && isHighlighted(context, convId);
             if (highlighted) {
                 boolean dark = ZaloUi.isDarkMode(context, rowView);
                 rowView.setForeground(buildHighlightOverlay(context, dark));
@@ -534,11 +539,10 @@ public final class CleanChatList {
             // 3. List item module (biometric lock redaction / preview hide / emoji strip / custom Tem chat tags / local rename)
             boolean bioLocked = convId != null && BiometricLock.locksChats(context)
                 && BiometricLock.isChatLocked(context, convId);
-            boolean hidePreview = convId != null && isPreviewHidden(context, convId);
-            boolean stripEmojis = isStripEmojisEnabled(context);
-            String customName = convId != null ? getCustomName(context, convId) : null;
-            boolean hasChatTags = convId != null && !bioLocked
-                && ChatTags.isEnabled(context) && ChatTags.isRowBadgeEnabled(context)
+            boolean hidePreview = clean && convId != null && isPreviewHidden(context, convId);
+            boolean stripEmojis = clean && isStripEmojisEnabled(context);
+            String customName = clean && convId != null ? getCustomName(context, convId) : null;
+            boolean hasChatTags = tags && convId != null && !bioLocked
                 && !ChatTags.getAssignedTagIds(context, convId).isEmpty();
             if (bioLocked || hidePreview || stripEmojis || customName != null || hasChatTags) {
                 Object listItem = invokeCachedZeroArg(rowView, "getMListItemModule", 2);
@@ -579,6 +583,12 @@ public final class CleanChatList {
                         }
                         if (previewChanged && nextPreview != null) {
                             invokeCachedCharSeq(listItem, true, nextPreview);
+                            if (hasChatTags && !loggedRowTag && nextPreview instanceof android.text.Spanned
+                                    && ((android.text.Spanned) nextPreview).getSpans(0, nextPreview.length(),
+                                        ChatTags.TagPillSpan.class).length > 0) {
+                                loggedRowTag = true;
+                                ZaxorLog.i(Patch.INBOX_FILTER_CHIPS, TAG, "row tag applied");
+                            }
                         }
                     }
                     if (customName != null) {

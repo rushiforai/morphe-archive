@@ -10,7 +10,7 @@ Workspace-level rules (search safety, patch performance, build and dependency in
 
 ## Build and patch testing
 
-- Run patch tests through `./patch-ig.sh <exact-apk-or-apkm>`. It rebuilds the current MPP and uses Morphe Desktop v1.19.1 at `../piko/morphe-desktop-1.19.1-all.jar` (`MORPHE_CLI_JAR` can override the path). Output defaults to `~/Downloads/piko-ig-lite-452.1.0.53.64-patched.apk`; set `OUTPUT_APK` to override it.
+- Run patch tests through `./patch-ig.sh <exact-apk-or-apkm>`. It rebuilds the current MPP and uses Morphe Desktop v1.19.1 at `../piko/morphe-desktop-1.19.1-all.jar` (`MORPHE_CLI_JAR` can override the path). Output defaults to `~/Downloads/ig-minimal-patches-452.1.0.53.64-patched.apk`; set `OUTPUT_APK` to override it.
 - Pass `--force` only for resilience tests on undeclared versions. This does not add support; only `COMPATIBILITY_INSTAGRAM` declares supported versions.
 - Do not patch with a stale MPP or mix artifacts from different source revisions. Confirm the script's output path and `Patched APK:` line before testing.
 - Do not pass `--install` or otherwise control a device unless the user explicitly requests it; ask the user to launch and exercise the patched app.
@@ -43,7 +43,7 @@ Instagram is an obfuscated app under active refactoring. A patch must survive or
 
 ### Typed bytecode emission
 
-Hooks are emitted through the [`crimera:morphe-bytecode`](https://github.com/crimera/morphe-bytecode) library, never by assembling smali strings:
+Hooks are emitted through the [`crimera:morphe-bytecode`](https://github.com/piko-org/morphe-bytecode) library, never by assembling smali strings:
 
 - `method.insertHook(index, relocateBranchTargets = …) { … }` with `Block` emitters and `Target.Local` / `Target.Original` as branch targets.
 - State the branch policy whenever the insertion point carries labels. Scratch registers are bounded by `RegisterLimit` and fail closed.

@@ -1,5 +1,5 @@
 {
-  "version": "1.5.14",
+  "version": "1.5.15",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -2094,6 +2094,237 @@
     {
       "name": "Stable Emoji Fast-Access Row",
       "description": "Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, preventing the row from collapsing and re-animating on every keyboard-context switch.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "App Name & ID",
+      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu's name and ID are kept, so you can leave it on.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "app_display_name",
+          "title": "Keyboard name",
+          "description": "The name shown on your phone. Not used together with GboardWu.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Gboard Rambler",
+          "values": null
+        },
+        {
+          "key": "package_name",
+          "title": "App ID",
+          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "dev.jason.com.google.android.inputmethod.latin",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Autofill Toolbar Button",
+      "description": "Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Circle to Search Enter Key",
+      "description": "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Cursor Magnifier",
+      "description": "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Hide Top Row Number Hints",
+      "description": "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "One-Tap AI Rewrite Button",
+      "description": "Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shift Case Cycling",
+      "description": "Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Show All Emoji",
+      "description": "在表情符號面板中保留系統字型無法顯示的表情符號，通常顯示為方框。\nKeep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Typing Statistics & Typo Analyze",
+      "description": "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "WhatsApp Enter Key",
+      "description": "Show the newline Enter key instead of the Send button in WhatsApp chats without affecting Search in other apps.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Z-Board Fonts & Emoji Packs",
+      "description": "Offline SAF .ttf/.otf font and emoji pack manager (ZBoardPackManager) for custom keycap fonts and emoji styles in Z-Board's picker/grid/popups (non-root Android renders sent messages with system NotoColorEmoji.ttf). Note: keycap/emoji-grid typeface hook targets are PENDING verification against a clean Gboard 18.8.3 XAPK.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Z-Board Inline Calculator",
+      "description": "100% offline BigDecimal recursive-descent calculator engine (ZBoardCalculatorEngine) for the suggestion strip. Note: suggestion-strip bytecode hook target is PENDING verification against a clean Gboard 18.8.3 XAPK.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "enable_inline_calculator",
+          "title": "Enable inline calculator",
+          "description": "Evaluates trailing arithmetic expressions locally before the cursor (never on password/PIN fields).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Z-Board MicroG RE Support",
+      "description": "Redirects Gboard's Google Play Services (GMS) references to Morphe GmsCore / microG RE for non-root Google sign-in and Gemini features. Optional (off by default).",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "gms_core_package_name",
+          "title": "GmsCore / microG RE package name",
+          "description": "Target GmsCore package name (default: app.revanced.android.gms for ReVanced microG RE). Use app.morphe.android.gms for Morphe GmsCore.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "app.revanced.android.gms",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Z-Board OnePlus Motion & Haptics",
+      "description": "Cancel-safe analytical damped spring animations (OnePlus Snappy, Z-Board Liquid, Classic Flat), panel slide/fade morph, AGSL nearby-key spotlight pulse (API 33+), and optional O-Haptics (EFFECT_TICK). Reuses verified SoftKeyView & InputView hooks.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "motion_preset",
+          "title": "Default motion preset",
+          "description": "ONEPLUS_SNAPPY (k=820, zeta=0.74), ZBOARD_LIQUID (k=620, zeta=0.64), or CLASSIC_FLAT (k=1500, zeta=1.0).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "ONEPLUS_SNAPPY",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Z-Board UI & Glass",
+      "description": "Z-Board frosted glass backdrop blur, luminous top/bottom contour glow, rounded top corners, seamless gesture bar, dynamic Monet Enter accent, Z-Board outline icons, minimal monochrome key popups, full sub-panel styling, glitch fixes, and the Z-Board Tweaks settings page. If stacking with jasonwu1994/Gboard-patches, disable its Frosted Glass & Rounded Panel patches.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

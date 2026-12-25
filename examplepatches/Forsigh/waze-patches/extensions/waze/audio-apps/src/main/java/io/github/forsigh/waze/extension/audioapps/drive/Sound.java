@@ -8,23 +8,31 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.media.ToneGenerator;
+import android.os.SystemClock;
 import android.util.Log;
 
-import java.util.HashSet;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Sounds of the mod, and the music-lowering choice per alert type.
  *
  * <p>Waze lowers the music for every prompt it plays. With "lower the music by alert type" on, each
  * type (navigation, cameras, police, hazards, traffic, other) has its own switch: a type switched off
- * plays over the music at full volume. Waze's prompts are recognised by the type Waze attaches to each
- * sound file ({@link #onPrompt}); its focus request is skipped for a type that must not duck
- * ({@link #skipFocus}).
+ * plays over the music at full volume. Waze's voice files carry no type, so a sound takes it from
+ * what Waze presented just before asking for the voice (an alert or a road segment), else from its
+ * stats type or prompt name, else it is route guidance ({@link #onSound}); the focus request is then
+ * skipped for a type that must not duck ({@link #skipFocus}).
  *
  * <p>The mod's own beeps are synthesized PCM played via {@link AudioTrack} with
  * {@link AudioAttributes#USAGE_ASSISTANCE_NAVIGATION_GUIDANCE}, matching Waze's own ExoPlayer so they
@@ -51,9 +59,17 @@ public final class Sound {
 
     private static ToneGenerator tone;
     private static int toneStream = -1;
-    private static volatile String lastPrompt = NAV;
-    private static volatile long lastPromptAt;
-    private static final Set<String> SEEN = new HashSet<>();
+    /** Waze speaks an alert or road segment right after presenting it: this long at most. */
+    private static final long ANNOUNCE_MS = 2000;
+    private static String announced;   // the category presented, waiting for its voice
+    private static long announcedAt;
+    private static boolean inZone;
+    private static final Map<String, String> ALERT_TYPES = recent(); // alert id -> Waze alert type
+    private static final Map<String, String> VOICES = recent();      // phrase cache key -> category
+    private static final Map<String, String> FILES = recent();       // sound file -> category
+    private static volatile String playing = NAV;                    // the sound asking for focus
+    private static final Pattern ITEM =
+            Pattern.compile("^(?:File\\(filePath|Url\\(url)=(.*?), (soundStatsType|cacheKey)=(.*?), ");
 
     private Sound() {
     }
@@ -199,13 +215,58 @@ public final class Sound {
         }
     }
 
+    /** The camera volume choice ({@link DriveConfig#CAM_VOL}) in percent. Pure. */
+    static int camPercent(int choice) {
+        return 100 - 25 * Math.max(0, Math.min(3, choice));
+    }
+
+    /** One label per {@link DriveConfig#CAM_VOL} choice, in its order. */
+    public static String[] camVolumeLabels() {
+        String[] out = new String[4];
+        for (int i = 0; i < out.length; i++) out[i] = camPercent(i) + "%";
+        return out;
+    }
+
+    /** One camera beep at the chosen volume, for the settings screens. */
+    public static void previewCamera() {
+        tone(CAMERA, ToneGenerator.TONE_PROP_BEEP2, 320);
+    }
+
+    /**
+     * The samples at {@code percent} of the normal level. The gain follows percent^1.5, close to how
+     * loud it sounds: 50 % is about -9 dB, heard as half. Pure.
+     */
+    static short[] atVolume(short[] pcm, int percent) {
+        if (percent >= 100) return pcm;
+        double gain = Math.pow(Math.max(0, percent) / 100.0, 1.5);
+        short[] out = new short[pcm.length];
+        for (int i = 0; i < pcm.length; i++) out[i] = (short) Math.round(pcm[i] * gain);
+        return out;
+    }
+
+    /** {@code pcm} played {@code times} times, {@code gapSamples} of silence in between. Pure. */
+    static short[] repeat(short[] pcm, int times, int gapSamples) {
+        short[] out = new short[pcm.length * times + gapSamples * (times - 1)];
+        for (int n = 0; n < times; n++) {
+            System.arraycopy(pcm, 0, out, n * (pcm.length + gapSamples), pcm.length);
+        }
+        return out;
+    }
+
     /** Plays a guidance-routed PCM tone asynchronously (safe over Bluetooth A2DP & Android Auto). */
     public static void tone(final String category, final int toneType, final int ms) {
+        tone(category, toneType, ms, 1);
+    }
+
+    /** Same, {@code times} in a row on one track, 200 ms apart. */
+    public static void tone(final String category, final int toneType, final int ms, final int times) {
         final Context context = Drive.app();
         if (context == null) return;
         final boolean duck = toneDucks(category);
         final boolean car = io.github.forsigh.waze.extension.audioapps.radars.RadarApi.carActive();
-        final short[] pcm = synthesizeTone(toneType, ms, SAMPLE_RATE);
+        short[] samples = repeat(synthesizeTone(toneType, ms, SAMPLE_RATE), times, SAMPLE_RATE / 5);
+        if (CAMERA.equals(category)) samples = atVolume(samples, camPercent(DriveConfig.num(DriveConfig.CAM_VOL)));
+        final short[] pcm = samples;
         try {
             SOUND_EXEC.execute(new Runnable() {
                 @Override
@@ -275,38 +336,208 @@ public final class Sound {
         }
     }
 
-    /**
-     * Hook, first thing in Waze's {@code PlayFileJNI(fileName, long, long, boolean, soundStatsType)}
-     * (its whole parameter range): remembers what kind of prompt is about to play. Never throws.
-     */
-    public static void onPrompt(String file, long a, long b, boolean z, String statsType) {
-        try {
-            String category = categoryOf(statsType, file);
-            lastPrompt = category;
-            lastPromptAt = android.os.SystemClock.elapsedRealtime();
-            String key = (statsType == null ? "" : statsType) + "";
-            synchronized (SEEN) {
-                if (SEEN.size() < 200 && SEEN.add(key)) {
-                    Drive.log("prompt type '" + key + "' -> " + category);
-                }
+    private static Map<String, String> recent() {
+        return Collections.synchronizedMap(new LinkedHashMap<String, String>() {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                return size() > 200;
             }
-        } catch (Throwable ignored) {
+        });
+    }
+
+    /** The category of one of Waze's alert types, or of a road segment's type. Pure. */
+    static String categoryOfAlert(String type) {
+        if (type == null) return OTHER;
+        switch (type) {
+            case "CAMERA":
+            case "DANGER_ZONE":
+            case "AVERAGE_SPEED_CAMERA":
+            case "ENFORCEMENT_ZONE":
+                return CAMERA;
+            case "POLICE":
+                return POLICE;
+            case "HAZARD":
+            case "PERMANENT_HAZARD":
+            case "ACCIDENT":
+            case "CONSTRUCTION":
+            case "BAD_WEATHER":
+            case "CLOSURE":
+            case "BLOCKED_LANE":
+            case "ANIMAL":
+            case "SPEED_LIMIT_DECREASE":
+            case "PERSONAL_SAFETY":
+            case "DANGEROUS_CURVE":
+            case "SPEED_BUMP":
+            case "SCHOOL_ZONE":
+                return HAZARD;
+            case "TRAFFIC":
+            case "TRAFFIC_JAM":
+            case "TRAFFIC_INFO":
+            case "SUDDEN_SLOWDOWN":
+                return TRAFFIC;
+            case "REROUTE":
+                return NAV;
+            default:
+                return OTHER;
         }
     }
 
     /**
-     * Hook, first thing in Waze's audio-focus request: true to skip it (the prompt plays over the music
-     * at full volume). Only for a prompt type the driver switched off. Never throws.
+     * The category of a queued sound no announcement marked: its stats type or prompt name (the last
+     * two path segments), else route guidance. Pure.
      */
-    public static boolean skipFocus() {
+    static String categoryOfQueued(String pathOrUrl, String statsType) {
+        String name = "";
+        if (pathOrUrl != null) {
+            int last = pathOrUrl.lastIndexOf('/');
+            name = pathOrUrl.substring(pathOrUrl.lastIndexOf('/', last - 1) + 1);
+        }
+        String category = categoryOf(statsType, name);
+        return statsType == null && OTHER.equals(category) ? NAV : category;
+    }
+
+    static synchronized void announce(String category, long now) {
+        announced = category;
+        announcedAt = now;
+    }
+
+    /** The phrase asked for right after an announcement speaks of it; one announcement, one phrase. */
+    static synchronized void voiceRequested(String key, long now) {
+        if (announced != null && now - announcedAt <= ANNOUNCE_MS) VOICES.put(key, announced);
+        announced = null;
+    }
+
+    static void voiceFiles(String key, Iterable<?> files) {
+        String category = VOICES.get(key);
+        if (category == null) return;
+        for (Object file : files) FILES.put(String.valueOf(file), category);
+    }
+
+    /** The category of a sound queue item, from its description ({@code File(..)} or {@code Url(..)}). */
+    static String categoryOfItem(String item) {
+        Matcher m = ITEM.matcher(item);
+        if (!m.find()) return NAV;
+        String category = FILES.get(m.group(1));
+        if (category != null) return category;
+        String statsType = m.group(3);
+        boolean typed = "soundStatsType".equals(m.group(2)) && !statsType.isEmpty() && !"null".equals(statsType);
+        return categoryOfQueued(m.group(1), typed ? statsType : null);
+    }
+
+    /** Hook, Waze's alert repository update (NativeAlertRepositoryUpdate): each alert's type. */
+    public static void onAlerts(byte[] update) {
+        try {
+            if (!DriveConfig.on(DriveConfig.DUCK)) return;
+            Object parsed = proto("alerters.NativeAlertRepositoryUpdate", update);
+            for (Object alert : (List<?>) get(parsed, "getDescriptorsList")) {
+                Object type = get(get(alert, "getInfo"), "getType");
+                ALERT_TYPES.put(alertKey(get(alert, "getAlertId")), ((Enum<?>) type).name());
+            }
+        } catch (Throwable t) {
+            Log.w(Drive.TAG, "duck alerts: " + t);
+        }
+    }
+
+    /** Hook, before Waze tells its core an alert starts (AlerterId): its voice comes next. */
+    public static void onAlertStart(byte[] alerterId) {
+        try {
+            String type = ALERT_TYPES.get(alertKey(proto("alerters.AlerterId", alerterId)));
+            announce(categoryOfAlert(type), SystemClock.elapsedRealtime());
+        } catch (Throwable t) {
+            Log.w(Drive.TAG, "duck alert start: " + t);
+        }
+    }
+
+    /** Hook, a road segment first presented (SegmentInsightInfo.Id): section control, curve... */
+    public static void onSegment(Object segmentId) {
+        try {
+            Object type = get(segmentId, "getSegmentType");
+            announce(categoryOfAlert(((Enum<?>) type).name()), SystemClock.elapsedRealtime());
+        } catch (Throwable t) {
+            Log.w(Drive.TAG, "duck segment: " + t);
+        }
+    }
+
+    /** Hook, every update of the older average-speed zone: announced once, on entry. */
+    public static synchronized void onZone() {
+        if (!inZone) announce(CAMERA, SystemClock.elapsedRealtime());
+        inZone = true;
+    }
+
+    /** Hook, that zone ends. */
+    public static synchronized void onZoneEnd() {
+        inZone = false;
+    }
+
+    /** Hook, Waze asks for the voice of a phrase, by its cache key. */
+    public static void onVoiceRequest(String key) {
+        voiceRequested(key, SystemClock.elapsedRealtime());
+    }
+
+    /** Hook, the coroutine of that request is about to queue the phrase's files. */
+    public static void onVoiceFiles(Object request, Object files) {
+        try {
+            for (Field field : request.getClass().getDeclaredFields()) {
+                if (field.getType() != String.class || Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                voiceFiles((String) field.get(request), (Iterable<?>) files);
+                return;
+            }
+        } catch (Throwable t) {
+            Log.w(Drive.TAG, "duck voice: " + t);
+        }
+    }
+
+    /** Hook, Waze's player takes an item of its sound queue, just before it asks for audio focus. */
+    public static void onSound(Object item) {
+        try {
+            playing = categoryOfItem(String.valueOf(item));
+        } catch (Throwable t) {
+            playing = NAV;
+        }
+    }
+
+    /**
+     * Hook, Waze's player is about to play an item. It asks for focus once for a run of sounds, so
+     * true here makes it request the focus again for this one, which releases it for a type switched
+     * off. False (option off) leaves Waze as it is.
+     */
+    public static boolean onPlay(Object item) {
+        onSound(item);
         try {
             if (!DriveConfig.on(DriveConfig.DUCK)) return false;
-            long age = android.os.SystemClock.elapsedRealtime() - lastPromptAt;
-            String category = age <= 4000 ? lastPrompt : NAV; // a spoken street name: navigation
-            return !DriveConfig.on(DriveConfig.DUCK_PREFIX + category);
+            String category = playing;
+            Drive.log("sound " + category + (DriveConfig.on(DriveConfig.DUCK_PREFIX + category) ? "" : ": music kept"));
+            return true;
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /**
+     * Hook, first thing in Waze's audio-focus request: true to skip it and release any focus held (the
+     * sound plays over the music at full volume). Only for a category the driver switched off. Never
+     * throws.
+     */
+    public static boolean skipFocus() {
+        try {
+            return DriveConfig.on(DriveConfig.DUCK) && !DriveConfig.on(DriveConfig.DUCK_PREFIX + playing);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object proto(String name, byte[] bytes) throws Exception {
+        return Class.forName("com.waze.jni.protos." + name).getMethod("parseFrom", byte[].class)
+                .invoke(null, (Object) bytes);
+    }
+
+    private static Object get(Object target, String getter) throws Exception {
+        return target.getClass().getMethod(getter).invoke(target);
+    }
+
+    private static String alertKey(Object alerterId) throws Exception {
+        return get(alerterId, "getProviderId") + "|" + get(alerterId, "getUniqueId");
     }
 
     /** The category of a Waze prompt, from its stats type, else its file name. */

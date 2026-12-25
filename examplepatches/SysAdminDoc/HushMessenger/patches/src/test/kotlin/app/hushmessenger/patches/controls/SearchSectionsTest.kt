@@ -83,7 +83,7 @@ class SearchSectionsTest {
     private fun hook(key: String, method: MutableMethod) = injectControl(key, mapOf(key to listOf(method)))
 
     @Test fun theFindersAndTheirMirrorTakeTheStockHooks() {
-        val found = mirroredControls(searchSectionsFixture())
+        val found = findControls(searchSectionsFixture())
         assertEquals(setOf(SYNTHETIC_SEARCH_SECTIONS), found.getValue(SEARCH_SECTIONS).map { it.hookId() }.toSet())
         assertEquals(setOf(SYNTHETIC_SEARCH_ITEMS), found.getValue(SEARCH_ITEMS).map { it.hookId() }.toSet())
         assertEquals(setOf(SYNTHETIC_AI_CHAT_OPEN), found.getValue(AI_CHAT_OPEN).map { it.hookId() }.toSet())

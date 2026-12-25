@@ -188,7 +188,7 @@ val pictureInPicturePatch = bytecodePatch(
         if (freeMap == null) {
             // 5.29.0.0 removed/renamed the free-map activity; the map screen is hosted by
             // MainActivity there, which already carries the hook, so this block is optional.
-            println("pictureInPicturePatch: $FREE_MAP_ACTIVITY is not in this build - skipping its hook")
+            patchLog("pictureInPicturePatch: $FREE_MAP_ACTIVITY is not in this build - skipping its hook")
         } else {
         // The superclass is obfuscated and moves between Waze releases (com/waze/bv on 5.26.5.0,
         // com/waze/bq on 5.27.9x). A hardcoded descriptor makes the injected onResume invoke-super a
@@ -300,7 +300,7 @@ val pictureInPicturePatch = bytecodePatch(
             uid.methods.add(router)
         }
 
-        println(
+        patchLog(
             "pictureInPicturePatch: 9:16 PiP primed from onResume + onUserLeaveHint, auto-enter always",
         )
         // The lock screen is the thing that actually eats the touches. Waze raises it while a route is
@@ -308,6 +308,6 @@ val pictureInPicturePatch = bytecodePatch(
         // every finger. Both state readers are pinned to false, so the lock never engages and the map
         // stays live in the window. p0 is reused as the return register, so this works whatever the
         // method's own .locals count is.
-        println("pictureInPicturePatch: touches routed to wazeMapAndroidView while floating")
+        patchLog("pictureInPicturePatch: touches routed to wazeMapAndroidView while floating")
     }
 }

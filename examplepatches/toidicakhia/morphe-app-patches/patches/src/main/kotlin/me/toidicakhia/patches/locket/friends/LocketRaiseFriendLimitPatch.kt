@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,13 @@ package me.toidicakhia.patches.locket.friends
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Raises the client-side friend cap from the stock default of 20 to 1000
+ * by publishing `max_friends_count` (the native parser accepts 1..10000).
+ * The server-side limit may still apply. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketRaiseFriendLimitPatch = locketConfigTogglePatch(
     name = "Raise friend limit",

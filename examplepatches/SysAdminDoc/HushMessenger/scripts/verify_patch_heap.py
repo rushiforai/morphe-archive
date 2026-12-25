@@ -63,8 +63,10 @@ def check_build(args, code, expected_hash, names):
                 "-XX:ActiveProcessorCount=2",
                 "-cp",
                 args.compat_classpath,
-                str(ROOT / "scripts" / "CompatReport.java"),
+                "app.hushmessenger.tools.CompatTool",
+                "report",
                 str(stock),
+                str(ROOT),
             ],
             f"hushmessenger compat report {code}",
         ),
@@ -185,7 +187,7 @@ def main():
     parser.add_argument(
         "--compat-classpath",
         required=True,
-        help="dexlib2 and Guava classpath for the stock compatibility report",
+        help="classpath of CompatTool's stock compatibility report (gradlew -q :patches:compatToolClasspath)",
     )
     parser.add_argument("--java", default=Path("java"), type=Path)
     parser.add_argument("--codes", nargs="+", type=int)

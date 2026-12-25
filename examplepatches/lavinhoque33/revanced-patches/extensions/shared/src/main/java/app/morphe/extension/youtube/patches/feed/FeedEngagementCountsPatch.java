@@ -27,11 +27,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.facebook.litho.ComponentHost;
 
 import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
@@ -161,7 +161,7 @@ public final class FeedEngagementCountsPatch {
     private static final Handler handler = new Handler(Looper.getMainLooper());
 
     /** Root hosts that show the counts of a video. Used only on the main thread. */
-    private static final Map<ComponentHost, CountsBadge> badges = new WeakHashMap<>();
+    private static final Map<ViewGroup, CountsBadge> badges = new WeakHashMap<>();
 
     @Nullable
     private static Drawable likeIcon;
@@ -204,13 +204,13 @@ public final class FeedEngagementCountsPatch {
      * The positions next to the view count and at the edges of the thumbnail are for left to right languages,
      * as the view count badge and the duration badge are placed from the left and the right.
      */
-    private static FeedCountsPosition getPosition(ComponentHost host) {
+    private static FeedCountsPosition getPosition(ViewGroup host) {
         return host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
                 ? FeedCountsPosition.ABOVE_DURATION
                 : configuredPosition;
     }
 
-    private static boolean isSmallThumbnail(ComponentHost host, @Nullable Rect thumbnail) {
+    private static boolean isSmallThumbnail(ViewGroup host, @Nullable Rect thumbnail) {
         DisplayMetrics metrics = host.getResources().getDisplayMetrics();
         final int width = thumbnail != null ? thumbnail.width() : host.getWidth();
         return width < Math.min(metrics.widthPixels, metrics.heightPixels) * MAX_SMALL_THUMBNAIL_OF_SCREEN;
@@ -222,7 +222,7 @@ public final class FeedEngagementCountsPatch {
      * @param videoId The video of the card, or null if the host is not a video card
      *                or its video is not known.
      */
-    public static void onCardLaidOut(ComponentHost host, @Nullable String videoId) {
+    public static void onCardLaidOut(ViewGroup host, @Nullable String videoId) {
         if (!ENABLED) {
             return;
         }
@@ -262,7 +262,7 @@ public final class FeedEngagementCountsPatch {
         private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
                 ? new GlassThumbnailBadgesPatch.Glass() : null;
         private final float density;
-        private final WeakReference<ComponentHost> hostRef;
+        private final WeakReference<ViewGroup> hostRef;
 
         @Nullable
         private String videoId;
@@ -300,7 +300,7 @@ public final class FeedEngagementCountsPatch {
         private float rowDividerX;
 
 
-        CountsBadge(ComponentHost host) {
+        CountsBadge(ViewGroup host) {
             hostRef = new WeakReference<>(host);
             host.addOnAttachStateChangeListener(this);
             density = host.getResources().getDisplayMetrics().density;
@@ -328,7 +328,7 @@ public final class FeedEngagementCountsPatch {
             return Math.round(dp * density);
         }
 
-        void bind(ComponentHost host, String newVideoId) {
+        void bind(ViewGroup host, String newVideoId) {
             confirmed = true;
             if (!newVideoId.equals(videoId)) {
                 stopObserving();
@@ -375,7 +375,7 @@ public final class FeedEngagementCountsPatch {
          * Fetches the video now, or once the card is visible.
          */
         private void requestFetch(int attempt) {
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
             if (host == null || !host.isAttachedToWindow() || pendingFetch != null || request != null) {
                 return;
             }
@@ -411,7 +411,7 @@ public final class FeedEngagementCountsPatch {
         }
 
         private void publishCounts() {
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
             ReturnYouTubeDislike fetch = request;
             if (host == null || fetch == null || !confirmed || !host.isAttachedToWindow()
                     || !Settings.RYD_ENABLED.get()
@@ -481,7 +481,7 @@ public final class FeedEngagementCountsPatch {
          * Places the badge at the position of the setting, or else at the right side of the thumbnail,
          * just above the duration.
          */
-        void place(ComponentHost host) {
+        void place(ViewGroup host) {
             if (!hasContent()) {
                 // Nothing to show yet, or the fetch failed. A pending fetch is kept.
                 removeFromOverlay(host);
@@ -610,7 +610,7 @@ public final class FeedEngagementCountsPatch {
          *
          * @return If the badge is placed or waits, or false if the row does not fit on the thumbnail.
          */
-        private boolean placeRow(ComponentHost host, FeedViewCountPatch.ThumbnailFrame frame) {
+        private boolean placeRow(ViewGroup host, FeedViewCountPatch.ThumbnailFrame frame) {
             final Rect thumbnail = frame.thumbnail;
             // The host of the whole thumbnail can draw the duration, so where it is is estimated,
             // and the row does not overlap it.
@@ -681,7 +681,7 @@ public final class FeedEngagementCountsPatch {
          * @param limit Where the row must end at most.
          * @return If the row fits.
          */
-        private boolean setRow(ComponentHost host, float textSize, boolean join,
+        private boolean setRow(ViewGroup host, float textSize, boolean join,
                                int left, int top, int bottom, int limit) {
             rowPaint.setTextSize(textSize);
             final int right = left + Math.round(measureRow(join));
@@ -744,12 +744,12 @@ public final class FeedEngagementCountsPatch {
          * Sets if the view count badge is continued by this badge. Always passed on, as the view count badge
          * can be created again, such as when its card shows another video.
          */
-        private void setJoined(ComponentHost host, boolean joined) {
+        private void setJoined(ViewGroup host, boolean joined) {
             this.joined = joined;
             FeedViewCountPatch.setBadgeJoined(host, joined);
         }
 
-        void detach(ComponentHost host) {
+        void detach(ViewGroup host) {
             host.removeOnAttachStateChangeListener(this);
             stopObserving();
             clearCounts();
@@ -760,7 +760,7 @@ public final class FeedEngagementCountsPatch {
         public void onViewAttachedToWindow(@NonNull View view) {
             try {
                 // A card that shows the same video may not be laid out again.
-                FeedVideoCardsPatch.requestUpdate((ComponentHost) view);
+                FeedVideoCardsPatch.requestUpdate((ViewGroup) view);
             } catch (Exception ex) {
                 Logger.printException(() -> "onViewAttachedToWindow failure", ex);
             }
@@ -771,10 +771,10 @@ public final class FeedEngagementCountsPatch {
             confirmed = false;
             stopObserving();
             clearCounts();
-            removeFromOverlay((ComponentHost) view);
+            removeFromOverlay((ViewGroup) view);
         }
 
-        private void removeFromOverlay(ComponentHost host) {
+        private void removeFromOverlay(ViewGroup host) {
             if (glass != null) glass.releaseWindowBlur();
             row = false;
             setJoined(host, false);
@@ -792,7 +792,7 @@ public final class FeedEngagementCountsPatch {
                 return;
             }
 
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
             final boolean inline = host != null && FeedVideoCardsPatch.isCardPlayingInline(host);
             if (inline && glass == null) return;
 

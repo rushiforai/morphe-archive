@@ -1,14 +1,25 @@
 package dev.materialtidal.extension.tidal.search;
 
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
+
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.RecordingCanvas;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -32,6 +43,10 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
  */
 final class ExpressiveSearchPageController {
 
+    private static final int MODE_SEARCH_LANDING = 0;
+    private static final int MODE_UNIFIED_SEARCH = 1;
+    private static final int MODE_FEED = 2;
+
     private static final WeakHashMap<Object, ExpressiveSearchPageController> BY_FRAGMENT =
             new WeakHashMap<>();
 
@@ -44,7 +59,7 @@ final class ExpressiveSearchPageController {
     private final float density;
     private final ExpressivePalette palette;
     private final SearchPageIds ids;
-    private final boolean isUnifiedSearch;
+    private final int mode;
 
     private RecyclerView recyclerView;
     private RecyclerView filterRecyclerView;
@@ -58,14 +73,18 @@ final class ExpressiveSearchPageController {
     private boolean destroyed;
 
     static void onSearchLandingViewCreated(Object fragment, View rootView) {
-        attach(fragment, rootView, false);
+        attach(fragment, rootView, MODE_SEARCH_LANDING);
     }
 
     static void onUnifiedSearchViewCreated(Object fragment, View rootView) {
-        attach(fragment, rootView, true);
+        attach(fragment, rootView, MODE_UNIFIED_SEARCH);
     }
 
-    private static void attach(Object fragment, View rootView, boolean unifiedSearch) {
+    static void onFeedViewCreated(Object fragment, View rootView) {
+        attach(fragment, rootView, MODE_FEED);
+    }
+
+    private static void attach(Object fragment, View rootView, int mode) {
         if (fragment == null || rootView == null) {
             return;
         }
@@ -73,7 +92,7 @@ final class ExpressiveSearchPageController {
         if (prev != null) {
             prev.onDestroy();
         }
-        BY_FRAGMENT.put(fragment, new ExpressiveSearchPageController(rootView, unifiedSearch));
+        BY_FRAGMENT.put(fragment, new ExpressiveSearchPageController(rootView, mode));
     }
 
     static void onDestroyView(Object fragment) {
@@ -86,53 +105,67 @@ final class ExpressiveSearchPageController {
         }
     }
 
-    private ExpressiveSearchPageController(View rootView, boolean isUnifiedSearch) {
+    private ExpressiveSearchPageController(View rootView, int mode) {
         this.rootView = rootView;
         this.context = rootView.getContext();
         this.density = context.getResources().getDisplayMetrics().density;
         this.palette = ExpressiveMediaStyleKit.buildMonetPalette();
         this.ids = new SearchPageIds(context);
-        this.isUnifiedSearch = isUnifiedSearch;
+        this.mode = mode;
 
         setup();
     }
 
     private void setup() {
-        rootView.setBackgroundColor(palette.surfaceBase);
+        boolean useAmbientGlow = (mode == MODE_SEARCH_LANDING || mode == MODE_FEED)
+                && MaterialYouConfig.isExpressiveHomeEnabled()
+                && MaterialYouConfig.getEffectiveHomeAmbientGlow() != MaterialYouConfig.HOME_GLOW_OFF
+                && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+        if (useAmbientGlow) {
+            rootView.setBackground(createAmbientGlowDrawable(
+                    ExpressiveMediaStyleKit.dp(density, 80f),
+                    ExpressiveMediaStyleKit.dp(density, 260f)));
+        } else {
+            rootView.setBackgroundColor(palette.surfaceBase);
+        }
 
         View rvView = ExpressiveMediaStyleKit.findView(
                 rootView, ExpressiveMediaStyleKit.getId(context, "recyclerView"));
         if (rvView instanceof RecyclerView) {
             recyclerView = (RecyclerView) rvView;
             baseRvPaddingTop = recyclerView.getPaddingTop();
-            recyclerView.setBackgroundColor(palette.surfaceBase);
+            recyclerView.setBackgroundColor(useAmbientGlow ? Color.TRANSPARENT : palette.surfaceBase);
             recyclerView.setClipToPadding(false);
         }
 
-        if (isUnifiedSearch) {
+        if (mode == MODE_UNIFIED_SEARCH) {
             setupUnifiedSearch();
+        } else if (mode == MODE_FEED) {
+            setupFeed();
         } else {
             setupSearchLanding();
         }
 
         if (recyclerView != null) {
-            recyclerView.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
-                @Override
-                public void onChildViewAttachedToWindow(View child) {
-                    if (destroyed || child == null) {
-                        return;
+            if (mode != MODE_FEED) {
+                recyclerView.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                    @Override
+                    public void onChildViewAttachedToWindow(View child) {
+                        if (destroyed || child == null) {
+                            return;
+                        }
+                        if (mode == MODE_UNIFIED_SEARCH) {
+                            ExpressiveSearchStyler.styleUnifiedSearchResultChild(child, ids);
+                        } else {
+                            ExpressiveSearchStyler.styleSearchLandingChild(child, ids, false);
+                        }
                     }
-                    if (isUnifiedSearch) {
-                        ExpressiveSearchStyler.styleUnifiedSearchResultChild(child, ids);
-                    } else {
-                        ExpressiveSearchStyler.styleSearchLandingChild(child, ids, false);
-                    }
-                }
 
-                @Override
-                public void onChildViewDetachedFromWindow(View child) {
-                }
-            });
+                    @Override
+                    public void onChildViewDetachedFromWindow(View child) {
+                    }
+                });
+            }
 
             recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                 @Override
@@ -143,15 +176,37 @@ final class ExpressiveSearchPageController {
                 }
             });
 
-            for (int i = 0; i < recyclerView.getChildCount(); i++) {
-                View child = recyclerView.getChildAt(i);
-                if (isUnifiedSearch) {
-                    ExpressiveSearchStyler.styleUnifiedSearchResultChild(child, ids);
-                } else {
-                    ExpressiveSearchStyler.styleSearchLandingChild(child, ids, false);
+            if (mode != MODE_FEED) {
+                for (int i = 0; i < recyclerView.getChildCount(); i++) {
+                    View child = recyclerView.getChildAt(i);
+                    if (mode == MODE_UNIFIED_SEARCH) {
+                        ExpressiveSearchStyler.styleUnifiedSearchResultChild(child, ids);
+                    } else {
+                        ExpressiveSearchStyler.styleSearchLandingChild(child, ids, false);
+                    }
                 }
             }
         }
+    }
+
+    private void setupFeed() {
+        searchBarOrView = ExpressiveMediaStyleKit.findView(
+                rootView, ExpressiveMediaStyleKit.getId(context, "title"));
+        if (searchBarOrView != null) {
+            searchBarOrView.setBackgroundColor(Color.TRANSPARENT);
+            if (searchBarOrView instanceof TextView) {
+                ((TextView) searchBarOrView).setTextColor(palette.onSurface);
+            }
+        }
+
+        View pb = ExpressiveMediaStyleKit.findView(
+                rootView, ExpressiveMediaStyleKit.getId(context, "progressBar"));
+        if (pb instanceof ProgressBar) {
+            ((ProgressBar) pb).setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install((ProgressBar) pb, palette.primaryAccent);
+        }
+
+        floatBehindStickyHeader();
     }
 
     private void setupSearchLanding() {
@@ -165,6 +220,7 @@ final class ExpressiveSearchPageController {
                 rootView, ExpressiveMediaStyleKit.getId(context, "progressBar"));
         if (pb instanceof ProgressBar) {
             ((ProgressBar) pb).setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install((ProgressBar) pb, palette.primaryAccent);
         }
 
         floatBehindStickyHeader();
@@ -223,7 +279,10 @@ final class ExpressiveSearchPageController {
         }
         final ViewGroup rootGroup = (ViewGroup) rootView;
 
-        if (!MaterialYouConfig.isExpressiveSearchHeaderBlurEnabled()) {
+        boolean blurEnabled = (mode == MODE_FEED)
+                ? MaterialYouConfig.isExpressiveBlurEnabled()
+                : MaterialYouConfig.isExpressiveSearchHeaderBlurEnabled();
+        if (!blurEnabled) {
             return;
         }
 
@@ -250,9 +309,9 @@ final class ExpressiveSearchPageController {
             return;
         }
 
-        if (isUnifiedSearch) {
-            // Place recyclerView at index 0 behind the search chrome so headerGlassView captures
-            // only scrolling list content and sits beneath backIcon, searchView, and filter chips.
+        if (mode == MODE_UNIFIED_SEARCH || mode == MODE_FEED) {
+            // Place recyclerView at index 0 behind the sticky header so headerGlassView captures
+            // only scrolling list content and sits beneath the header chrome/title.
             ViewGroup.LayoutParams moveLp = recyclerView.getLayoutParams();
             rootGroup.removeView(recyclerView);
             rootGroup.addView(recyclerView, 0, moveLp);
@@ -283,29 +342,38 @@ final class ExpressiveSearchPageController {
             return;
         }
         int bottom = searchBarOrView.getBottom();
-        if (backIcon != null && backIcon.getVisibility() == View.VISIBLE
-                && backIcon.getBottom() > bottom) {
-            bottom = backIcon.getBottom();
-        }
-        if (filterRecyclerView != null && filterRecyclerView.getVisibility() == View.VISIBLE
-                && filterRecyclerView.getBottom() > bottom) {
-            bottom = filterRecyclerView.getBottom();
+        if (mode != MODE_FEED) {
+            if (backIcon != null && backIcon.getVisibility() == View.VISIBLE
+                    && backIcon.getBottom() > bottom) {
+                bottom = backIcon.getBottom();
+            }
+            if (filterRecyclerView != null && filterRecyclerView.getVisibility() == View.VISIBLE
+                    && filterRecyclerView.getBottom() > bottom) {
+                bottom = filterRecyclerView.getBottom();
+            }
         }
         if (bottom <= 0) {
             return;
         }
-        int extraGap = ExpressiveMediaStyleKit.dp(density, isUnifiedSearch ? 10f : 12f);
-        int headerH = bottom + extraGap;
+        int headerH;
+        int targetPadTop;
+        if (mode == MODE_FEED) {
+            headerH = bottom + ExpressiveMediaStyleKit.dp(density, 24f);
+            targetPadTop = baseRvPaddingTop + bottom;
+        } else {
+            int extraGap = ExpressiveMediaStyleKit.dp(density, mode == MODE_UNIFIED_SEARCH ? 10f : 12f);
+            headerH = bottom + extraGap;
+            targetPadTop = baseRvPaddingTop + headerH;
+        }
         if (headerH != currentHeaderHeightPx) {
             currentHeaderHeightPx = headerH;
             if (headerGlassView != null) {
                 headerGlassView.setHeaderHeightPx(headerH);
             }
         }
-        if (headerH != lastAppliedExtraTop) {
+        if (targetPadTop != lastAppliedExtraTop) {
             boolean firstSync = lastAppliedExtraTop < 0;
-            lastAppliedExtraTop = headerH;
-            int targetPadTop = baseRvPaddingTop + headerH;
+            lastAppliedExtraTop = targetPadTop;
             if (recyclerView.getPaddingTop() != targetPadTop) {
                 recyclerView.setPadding(
                         recyclerView.getPaddingLeft(),
@@ -324,8 +392,9 @@ final class ExpressiveSearchPageController {
             return;
         }
         int scrollY = computeRvScrollY(rv);
+        float rampDp = (mode == MODE_FEED) ? 24f : 28f;
         float frac = ExpressiveMediaStyleKit.smoothstep(
-                0f, ExpressiveMediaStyleKit.dpf(density, 28f), (float) scrollY);
+                0f, ExpressiveMediaStyleKit.dpf(density, rampDp), (float) scrollY);
         if (Math.abs(frac - currentScrollFrac) > 0.01f) {
             currentScrollFrac = frac;
             headerGlassView.updateAppearance(frac, palette.surfaceBase);
@@ -356,14 +425,77 @@ final class ExpressiveSearchPageController {
         backIcon = null;
     }
 
+    private static Drawable createAmbientGlowDrawable(final int startYPx, final int endYPx) {
+        return new Drawable() {
+            private final Paint basePaint = new Paint();
+            private final Paint glowPaint = new Paint();
+            private int cachedStart;
+            private int cachedEnd;
+            private int cachedWidth = -1;
+            private int cachedGlowH = -1;
+            private LinearGradient cachedShader;
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.isEmpty()) {
+                    return;
+                }
+                int surfaceBase = MaterialYouColorEngine.getSurfaceBase();
+                int glowTop = MaterialYouColorEngine.getHomeAmbientGlowTopColor(
+                        MaterialYouConfig.getEffectiveHomeAmbientGlow());
+                basePaint.setColor(surfaceBase);
+                canvas.drawRect(b, basePaint);
+                if (glowTop == surfaceBase || endYPx <= startYPx) {
+                    return;
+                }
+                int h = Math.min(b.height(), endYPx);
+                if (cachedShader == null
+                        || cachedStart != glowTop
+                        || cachedEnd != surfaceBase
+                        || cachedWidth != b.width()
+                        || cachedGlowH != h) {
+                    cachedShader = new LinearGradient(
+                            b.left, b.top + startYPx,
+                            b.left, b.top + endYPx,
+                            glowTop, surfaceBase,
+                            Shader.TileMode.CLAMP);
+                    cachedStart = glowTop;
+                    cachedEnd = surfaceBase;
+                    cachedWidth = b.width();
+                    cachedGlowH = h;
+                }
+                glowPaint.setShader(cachedShader);
+                canvas.drawRect(b.left, b.top, b.right, b.top + h, glowPaint);
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                basePaint.setAlpha(alpha);
+                glowPaint.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(ColorFilter colorFilter) {
+                basePaint.setColorFilter(colorFilter);
+                glowPaint.setColorFilter(colorFilter);
+            }
+
+            @Override
+            public int getOpacity() {
+                return PixelFormat.OPAQUE;
+            }
+        };
+    }
+
     /**
      * Frosted glass header backdrop rendered behind the Search Bar & Filter Chips while staying
      * completely idle (GONE) at scrollY == 0.
      */
     private static final class SearchHeaderGlassView extends View {
 
-        private static final float[] TIER_RADII_DP = new float[]{4f, 11f, 24f, 44f};
-        private static final float[] TIER_STARTS = new float[]{0.00f, 0.24f, 0.50f, 0.72f};
+        private static final float[] TIER_RADII_DP = new float[]{4f, 12f, 24f, 42f};
+        private static final float[] TIER_STARTS = new float[]{0.00f, 0.24f, 0.50f, 0.74f};
 
         private final MultiTierProgressiveBlurRenderer renderer =
                 new MultiTierProgressiveBlurRenderer("searchHeaderBlur");
@@ -455,12 +587,12 @@ final class ExpressiveSearchPageController {
             int veilBase = MaterialYouColorEngine.getSurfaceBase();
             renderer.configure(
                     MultiTierProgressiveBlurRenderer.DIR_TOP_DOWN,
-                    0.05f,
+                    0.02f,
                     TIER_RADII_DP,
                     TIER_STARTS,
                     veilBase,
                     0.16f,
-                    (lightMode ? 0.72f : 0.60f) * scrollFraction);
+                    (lightMode ? 0.68f : 0.56f) * scrollFraction);
         }
 
         @Override
@@ -492,6 +624,10 @@ final class ExpressiveSearchPageController {
                         rc.clipRect(-bleedPx, -bleedPx, w + bleedPx, h + bleedPx);
                         ExpressiveBlurKit.CAPTURING_BACKDROP = true;
                         try {
+                            Drawable rootBg = backdropRoot.getBackground();
+                            if (rootBg != null) {
+                                rootBg.draw(rc);
+                            }
                             int limit = myIdx >= 0 ? myIdx : backdropRoot.getChildCount();
                             for (int i = 0; i < limit; i++) {
                                 View child = backdropRoot.getChildAt(i);

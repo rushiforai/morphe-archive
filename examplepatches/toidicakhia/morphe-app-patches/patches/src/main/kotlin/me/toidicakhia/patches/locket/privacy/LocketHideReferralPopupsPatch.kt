@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,13 @@ package me.toidicakhia.patches.locket.privacy
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Stops rewarded-referral popups by publishing an empty
+ * `rewarded_referrals_popup_config`, which the native reader treats as
+ * "no popup". Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketHideReferralPopupsPatch = locketConfigTogglePatch(name = "Hide rewarded referral popups",
     description = "Stops rewarded-referral popups from appearing. Applies after restart.",

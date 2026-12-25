@@ -108,6 +108,7 @@ Loki Patches by Lokesh Sparrow
 Các tệp này giữ nội dung của từng dự án nguồn, bao gồm ghi công lịch sử cho thành phần có thể không có trong danh mục hiện tại. Các điều khoản riêng thuộc dự án tương ứng. Xem [sổ ghi công](docs/provenance-registry.json) để xác định phạm vi tái sử dụng.
 
 - [MrZen287/zensetting-patches · 24ea876d2b](https://github.com/MrZen287/zensetting-patches/blob/24ea876d2be2566af3ed6e42f655c24b9c770d75/NOTICE) · [Bản lưu](licenses/upstream-MrZen287-zensetting-patches.txt)
+  - Zalo dùng phần xử lý drawable và lịch âm từ dự án này. Ghi công Hồ Ngọc Đức và Jean Meeus cho thuật toán lịch. [Đối chiếu từng tệp và phần KazeXor phát triển thêm](docs/PROVENANCE_AUDIT.md#zalo-source-and-modification-notes).
 - [Nezumi-2711/morphe-patches · f9708df5df](https://github.com/Nezumi-2711/morphe-patches/blob/f9708df5df75d2026ce2743ff98e0dee5e46a167/NOTICE) · [Bản lưu](licenses/upstream-Nezumi-2711-morphe-patches.txt)
 - [PATCoder97/morphe-zalo-tp75 · 27aada726a](https://github.com/PATCoder97/morphe-zalo-tp75/blob/27aada726a963fc931f56eafc78bc26f3f3ebaab/NOTICE) · [Bản lưu](licenses/upstream-PATCoder97-morphe-zalo-tp75.txt)
 - [RyuuseiAkira/locket-patches · e063583196](https://github.com/RyuuseiAkira/locket-patches/blob/e06358319609defb765e98fba2b85e7d6976c00c/NOTICE) · [Bản lưu](licenses/upstream-RyuuseiAkira-locket-patches.txt)

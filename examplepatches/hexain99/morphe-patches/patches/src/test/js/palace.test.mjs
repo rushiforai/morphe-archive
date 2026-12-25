@@ -181,6 +181,27 @@ test('loadDependent runs the one uninitialized module with all the dependencies,
   assert.deepEqual(ran, [3, 4, 6]);
 });
 
+test('loadByDependencies runs the one uninitialized module whose dependencies are accepted', () => {
+  const g = boot();
+  const { loadByDependencies, withProps } = g.palace.modules;
+  const ran = [];
+  const icons = (id, dependencies) =>
+    g.__d((global, require, importDefault, importAll, module) => {
+      ran.push(id);
+      module.exports = { Icons: {} };
+    }, id, dependencies);
+  const pair = (dependencies) => dependencies.length === 2;
+  icons(1, [8]);
+  icons(2, [8, 9]);
+
+  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [{ Icons: {} }, 2]);
+  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [], 'it has run');
+  icons(3, [8, 9]);
+  icons(4, [9, 8]);
+  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [], 'two could be meant');
+  assert.deepEqual(ran, [2]);
+});
+
 test('finders never run getters or trust catch-all proxies', () => {
   const g = boot();
   const { getModules, withProps } = g.palace.modules;

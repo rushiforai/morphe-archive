@@ -21,6 +21,17 @@ export function analyzeCommits(_, { branch, commits }) {
   }
 }
 
+export function generateNotes(_, { env, options, nextRelease: { gitTag } }) {
+  const repository = env.GITHUB_REPOSITORY ?? /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(options.repositoryUrl)?.[1];
+  if (!repository) return;
+  const base = `https://github.com/${repository}/blob/${encodeURIComponent(gitTag)}`;
+  return [
+    '### Nguồn mã của bản phát hành / Release credits',
+    '',
+    `[Bảng ghi công tiếng Việt](${base}/docs/PATCH_CREDITS.md) · [English credits](${base}/docs/PATCH_CREDITS.en.md) · [NOTICE](${base}/NOTICE)`,
+  ].join('\n');
+}
+
 export function verifyReleaseHead({ cwd, env, branch }) {
   const ref = 'refs/heads/' + branch.name;
   if (env.GITHUB_REF !== ref || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA ?? '')) {
@@ -54,6 +65,7 @@ export function prepare(_, { cwd, env, nextRelease: { version }, branch }) {
   catalog.version = version;
   writeFileSync(file, JSON.stringify(catalog, null, 2) + '\n');
   execFileSync('python3', ['.github/scripts/generate_patches_readme.py', env.GITHUB_REPOSITORY, branch.name], opts);
+  execFileSync('python3', ['scripts/generate_patch_credits.py'], opts);
   execFileSync('python3', ['scripts/check_docs.py'], opts);
   const bundle = statSync(join(cwd, 'patches/build/libs', 'patches-' + version + '.mpp'));
   if (!bundle.isFile() || !bundle.size) throw new Error('Missing or empty release bundle');

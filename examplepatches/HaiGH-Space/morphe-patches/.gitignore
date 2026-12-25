@@ -132,3 +132,17 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Built native libraries & CMake build output
+patches/src/main/resources/lib/
+extensions/pairip-vm/src/main/cpp/build/
+
+# Original APK deltas
+*.delta
+
+# Android NDK / CMake cache
+.cxx/
+
+# Morphe build outputs
+*.mpp
+*.mpe

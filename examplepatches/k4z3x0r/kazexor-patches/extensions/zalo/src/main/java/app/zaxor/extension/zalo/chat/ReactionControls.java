@@ -15,7 +15,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.TextView;
 
-import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -45,7 +45,7 @@ public final class ReactionControls {
     private static final int UNICODE_REACTION_TYPE = 100;
     private static final String DEFAULT_SOURCE = "csc_msg_bubble";
     private static volatile Method setMeasuredDimensionMethod;
-    private static volatile WeakReference<ViewGroup> lastActivePicker = new WeakReference<>(null);
+    private static final WeakHashMap<ViewGroup, Boolean> pickers = new WeakHashMap<>();
 
     private ReactionControls() { }
 
@@ -72,11 +72,6 @@ public final class ReactionControls {
     /** Baked by {@code ReactionControlsPatch}: reaction listener dismiss method name (e.g. "c2"). */
     public static String bakedListenerDismissMethod() {
         return "c2";
-    }
-
-    /** Baked by {@code ReactionControlsPatch}: reaction listener native '+' expand method name (e.g. "i4"). */
-    public static String bakedListenerExpandMethod() {
-        return "";
     }
 
     public static boolean isReactionBarHidden(Context context) {
@@ -125,41 +120,19 @@ public final class ReactionControls {
         return isNativeExpandReactionActive(hideBar, unlockEnabled) && hasUiContext;
     }
 
-    /**
-     * Replaces {@code ReactionPickerView}'s call to {@code listener.<expand>(source)} when the user
-     * taps the native '+' button. Routes directly to Aurora's free arbitrary emoji picker when
-     * enabled, and falls back cleanly to Zalo's original listener method otherwise.
-     */
-    public static void onNativeExpandListenerCall(Object listener, String source) {
-        if (listener == null) return;
+    /** Consume a native plus tap only after a sheet is visible on the original owner. */
+    public static boolean tryOpenNativeEmoji(ViewGroup picker, Object listener) {
+        if (picker == null || listener == null) return false;
         try {
-            ViewGroup picker = lastActivePicker != null ? lastActivePicker.get() : null;
-            Context ctx = picker != null ? picker.getContext() : null;
-            if (shouldRedirectNativeExpandToCustomEmoji(
-                    ctx != null && isReactionBarHidden(ctx),
-                    ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, false),
-                    picker != null && ctx != null)) {
-                boolean dark = ZaloUi.isDarkMode(ctx, picker);
-                boolean vi = ZaloEnv.isVietnamese(Patch.REACTION_CONTROLS, ctx);
-                EmojiReactionDialog.show(ctx, dark, vi, emoji -> sendCustomEmoji(picker, listener, emoji));
-                return;
-            }
-        } catch (Throwable failure) {
-            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "onNativeExpandListenerCall redirect failed", failure);
-        }
-        invokeOriginalExpand(listener, source);
-    }
-
-    private static void invokeOriginalExpand(Object listener, String source) {
-        try {
-            String expandName = bakedListenerExpandMethod();
-            if (expandName == null || expandName.isEmpty()) return;
-            Method m = ZaloReflectCache.findMethod(listener.getClass(), expandName, String.class);
-            if (m != null) {
-                m.invoke(listener, source);
-            }
-        } catch (Throwable failure) {
-            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "invokeOriginalExpand failed", failure);
+            Context context = picker.getContext();
+            if (!shouldRedirectNativeExpandToCustomEmoji(isReactionBarHidden(context),
+                    ZaxorPrefs.bool(context, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, false),
+                    pickerFor(listener) == picker)) return false;
+            return showForOwner(picker, listener, ZaloUi.isDarkMode(context, picker),
+                ZaloEnv.isVietnamese(Patch.REACTION_CONTROLS, context), true);
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "native emoji sheet unavailable", failure);
+            return false;
         }
     }
 
@@ -207,7 +180,7 @@ public final class ReactionControls {
         if (picker == null) return;
         try {
             if (picker instanceof ViewGroup) {
-                lastActivePicker = new WeakReference<>((ViewGroup) picker);
+                remember((ViewGroup) picker);
             }
             if (isReactionBarHidden(picker.getContext())) {
                 picker.setVisibility(View.GONE);
@@ -309,6 +282,41 @@ public final class ReactionControls {
         }
     }
 
+    static void remember(ViewGroup picker) { pickers.put(picker, Boolean.TRUE); }
+
+    static boolean owns(ViewGroup picker, Object listener, Object token) {
+        if (picker == null || listener == null || token == null || !picker.isAttachedToWindow()
+                || !picker.isShown() || picker.getWindowToken() != token) return false;
+        try {
+            Method getter = ZaloReflectCache.findMethod(picker.getClass(), "getListener");
+            return getter != null && getter.invoke(picker) == listener;
+        } catch (ReflectiveOperationException | RuntimeException ignored) { return false; }
+    }
+
+    static ViewGroup pickerFor(Object listener) {
+        ViewGroup match = null;
+        for (ViewGroup candidate : pickers.keySet().toArray(new ViewGroup[0])) {
+            if (candidate == null || !owns(candidate, listener, candidate.getWindowToken())) continue;
+            if (match != null) return null;
+            match = candidate;
+        }
+        return match;
+    }
+
+    private static boolean showForOwner(ViewGroup picker, Object listener, boolean dark, boolean vi, boolean nativeButton) {
+        Object token = picker.getWindowToken();
+        if (!owns(picker, listener, token)) return false;
+        String source = resolvePickerSource(picker);
+        return EmojiReactionDialog.showAnchored(picker, dark, vi, emoji -> {
+            if (!owns(picker, listener, token) || !java.util.Objects.equals(source, resolvePickerSource(picker))) return;
+            Context context = picker.getContext();
+            if (isReactionBarHidden(context) || ZaxorPrefs.isMasterPaused(context)) return;
+            if (nativeButton ? !ZaxorPrefs.bool(context, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, false)
+                    : !isCustomEmojiEnabled(context)) return;
+            sendCustomEmoji(picker, listener, emoji);
+        });
+    }
+
     private static void openEmojiPicker(ViewGroup picker, boolean dark, boolean vi) {
         try {
             Method getListener = ZaloReflectCache.findMethod(picker.getClass(), "getListener");
@@ -317,7 +325,7 @@ public final class ReactionControls {
                 ZaxorLog.w(Patch.REACTION_CONTROLS, TAG, "reaction listener unavailable on picker");
                 return;
             }
-            EmojiReactionDialog.show(picker.getContext(), dark, vi, emoji -> sendCustomEmoji(picker, listener, emoji));
+            showForOwner(picker, listener, dark, vi, false);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "openEmojiPicker failed", failure);
         }

@@ -35,11 +35,11 @@ public final class RamblerOfflineVoiceController {
             SEGMENT_SOFT_MAX_SAMPLES = SAMPLE_RATE_HZ * 25,
             SEGMENT_HARD_MAX_SAMPLES = SAMPLE_RATE_HZ * 30,
             MICRO_PAUSE_SILENCE_SAMPLES = 3_840,
-            MIN_SEGMENT_VOICED_SAMPLES = 4_800,
-            SEGMENT_PAUSE_SILENCE_SAMPLES = SAMPLE_RATE_HZ * 2,
+            MIN_SEGMENT_VOICED_SAMPLES = 6_400,
+            SEGMENT_PAUSE_SILENCE_SAMPLES = 14_400,
             QUIET_SPLIT_SEARCH_SAMPLES = SAMPLE_RATE_HZ * 2,
             QUIET_SPLIT_FRAME_SAMPLES = 320;
-    static final long SEGMENT_PAUSE_COMMIT_MS = 2_000L;
+    static final long SEGMENT_PAUSE_COMMIT_MS = 900L;
     private static final long MIN_PARTIAL_CAPTURE_ELAPSED_MS = 250L, CORRECTION_WINDOW_MS = 15_000L,
             RECORDER_REOPEN_DELAY_MS = 120L;
     static final int SILENCED_MIN_ZERO_SAMPLES = 24_000, START_CUE_MUTE_SAMPLES = 960, SPEECH_TRIM_PADDING_MS = 300;
@@ -53,6 +53,9 @@ public final class RamblerOfflineVoiceController {
         String getMissingModelMessage(Context ctx, String engineId, String languageCode);
         String transcribePartial(Context ctx, short[] pcm16, int count, String engineId, String languageCode) throws Exception;
         String transcribeFinal(Context ctx, short[] pcm16, int count, String engineId, String languageCode) throws Exception;
+        default String transcribeFinal(Context ctx, short[] pcm16, int count, String engineId, String languageCode, int layout) throws Exception {
+            return transcribeFinal(ctx, pcm16, count, engineId, languageCode);
+        }
     }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -76,6 +79,8 @@ public final class RamblerOfflineVoiceController {
     private static final class ActiveSession {
         final Context appCtx; final InputMethodService service; final EditorInfo startInfo;
         final HexOfflineSettings.Snapshot hexCfg; final String effectiveLanguage, effectiveEngine;
+        // Capture once: an orb switch while a segment is decoding must not re-route the utterance.
+        final int layout = GboardRamblerScriptFix.currentLayout3();
         final long startUptimeMs = SystemClock.uptimeMillis();
         final AtomicBoolean stopRequested = new AtomicBoolean(false), cancelled = new AtomicBoolean(false), partialInFlight = new AtomicBoolean(false);
         final AtomicInteger segmentEpoch = new AtomicInteger(0);
@@ -254,7 +259,11 @@ public final class RamblerOfflineVoiceController {
     public static void onInputViewStarted(InputMethodService s) {
         if (s == null) return;
         serviceRef = new WeakReference<>(s); Context app = appCtxOf(s);
-        if (RamblerEnhancementsSettings.isOfflineVoiceMode(app)) RamblerOfflineVoiceBackendClient.prewarmAsync(app);
+        if (RamblerEnhancementsSettings.isOfflineVoiceMode(app)) {
+            HexOfflineSettings.Snapshot cfg = HexOfflineSettings.snapshot(app);
+            String effLang = resolveEffectiveLanguage(app, cfg), effEngine = resolveEffectiveEngine(cfg, effLang);
+            RamblerOfflineVoiceBackendClient.prewarmForSessionAsync(app, effEngine, effLang);
+        }
         observePendingCorrection(s);
     }
 
@@ -262,7 +271,7 @@ public final class RamblerOfflineVoiceController {
         InputMethodService svc = serviceRef.get();
         observePendingCorrection(svc); cancelDelayedCorrectionChecks(); cancelActive(); HexInlineMenuView.dismiss();
         runOnMain(() -> { setKeepScreenOnMain(svc, false); HEADER_HOST.detach(); });
-        if (!backendExplicitlySetForTesting) try { RamblerOfflineVoiceBackendClient.getInstance().unbindIfIdle(); } catch (Throwable ignored) {}
+        // Retain warm :offline_voice binding across brief keyboard hides; IDLE_UNLOAD_DELAY_MS (90s) and onTrimMemory handle cleanup.
         serviceRef = new WeakReference<>(null);
     }
 
@@ -314,6 +323,7 @@ public final class RamblerOfflineVoiceController {
                     () -> { dismissUiOnMain(); launchOfflineStudio(appCtx, false); }));
             return true;
         }
+        if (!backendExplicitlySetForTesting) RamblerOfflineVoiceBackendClient.prewarmForSessionAsync(appCtx, effEngine, effLang);
         ActiveSession session;
         synchronized (SESSION_LOCK) {
             ActiveSession ex = currentSession; if (ex != null && !ex.cancelled.get()) { ex.stopRequested.set(true); return true; }
@@ -431,7 +441,7 @@ public final class RamblerOfflineVoiceController {
         if (audio.length == 0) { finishCleanNoText(s); return; }
         audio = SpeechEdgesTracker.trimSilenceWithPadding(audio, edges.firstSpeechSample, edges.lastSpeechSample, SAMPLE_RATE_HZ, SPEECH_TRIM_PADDING_MS);
         long asrStart = SystemClock.uptimeMillis(); String raw;
-        try { raw = backend.transcribeFinal(s.appCtx, audio, audio.length, s.effectiveEngine, s.effectiveLanguage); }
+        try { raw = backend.transcribeFinal(s.appCtx, audio, audio.length, s.effectiveEngine, s.effectiveLanguage, s.layout); }
         catch (Throwable err) {
             Log.w(TAG, "Offline final transcription failed: " + err.getMessage(), err);
             handleAsrFailure(s, err);
@@ -510,7 +520,7 @@ public final class RamblerOfflineVoiceController {
         SEGMENT_WORKER.execute(() -> {
             if (s.cancelled.get()) return;
             long asrStart = SystemClock.uptimeMillis(); String raw;
-            try { raw = backend.transcribeFinal(s.appCtx, trimmed, trimmed.length, s.effectiveEngine, s.effectiveLanguage); }
+            try { raw = backend.transcribeFinal(s.appCtx, trimmed, trimmed.length, s.effectiveEngine, s.effectiveLanguage, s.layout); }
             catch (Throwable err) {
                 Log.w(TAG, "Offline rolling segment transcription failed: " + err.getMessage(), err);
                 if (!s.cancelled.get() && (isMissingModelFailure(err) || isNativeRuntimeFailure(err))) {
@@ -536,7 +546,7 @@ public final class RamblerOfflineVoiceController {
             if (hasTailSpeech && finalAudio.length > 0) {
                 long asrStart = SystemClock.uptimeMillis();
                 try {
-                    String raw = backend.transcribeFinal(s.appCtx, finalAudio, finalAudio.length, s.effectiveEngine, s.effectiveLanguage);
+                    String raw = backend.transcribeFinal(s.appCtx, finalAudio, finalAudio.length, s.effectiveEngine, s.effectiveLanguage, s.layout);
                     long tailAsrMs = Math.max(1L, SystemClock.uptimeMillis() - asrStart);
                     if (s.cancelled.get()) return;
                     if (raw != null && !raw.trim().isEmpty()) {
@@ -588,19 +598,23 @@ public final class RamblerOfflineVoiceController {
     }
 
     static FormattedOfflineResult formatOfflineTranscript(Context appCtx, EditorInfo info, HexOfflineSettings.Snapshot cfg, String effLang, String raw, boolean applyTranslation) {
+        return formatOfflineTranscript(appCtx, info, cfg, effLang, raw, applyTranslation, GboardRamblerScriptFix.currentLayout3());
+    }
+
+    static FormattedOfflineResult formatOfflineTranscript(Context appCtx, EditorInfo info, HexOfflineSettings.Snapshot cfg, String effLang, String raw, boolean applyTranslation, int layout) {
         String safeRaw = raw == null ? "" : raw;
         HexOfflineSettings.Snapshot effCfg = cfg != null ? cfg : HexOfflineSettings.Snapshot.defaults();
         String lang = (effLang == null || effLang.trim().isEmpty()) ? HexOfflineSettings.LANG_AUTO : effLang.trim();
         boolean verbatim = HexOfflineSettings.STYLE_VERBATIM.equals(effCfg.style);
         String work = safeRaw, postBn = safeRaw;
-        if (!verbatim && shouldRunBanglaScriptFix(appCtx, lang, safeRaw)) {
-            try { String fx = GboardRamblerScriptFix.processVoice(appCtx, work); if (fx != null && !fx.isEmpty()) work = postBn = fx; }
+        if (!verbatim && shouldRunBanglaScriptFix(appCtx, lang, safeRaw, layout)) {
+            try { String fx = GboardRamblerScriptFix.processVoice(appCtx, work, layout); if (fx != null && !fx.isEmpty()) work = postBn = fx; }
             catch (Throwable err) { Log.w(TAG, "Offline Bangla script processing failed; continuing raw", err); }
         }
         HexVocabularyStore.VocabSnapshot vocab = HexVocabularyStore.snapshot(appCtx);
         List<HexLearnedFixesStore.FixRule> fixes = verbatim ? Collections.emptyList() : HexLearnedFixesStore.readActivePromoted(appCtx);
         HexSpokenText.FormattedOutput fmt = HexSpokenText.format(work, effCfg, vocab, fixes,
-                GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(appCtx) && HexSpokenText.containsBengali(safeRaw));
+                layout == 1 && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(appCtx) && HexSpokenText.containsBengali(safeRaw));
         String fin = fmt.text; int imeAct = 0;
         String pkg = (info != null && info.packageName != null) ? info.packageName : "";
         if (!verbatim && !fmt.clearedAll && !fin.isEmpty()) {
@@ -613,7 +627,7 @@ public final class RamblerOfflineVoiceController {
 
     private static void formatAndCommitOnMain(ActiveSession s, String raw, long capMs, long asrMs, int sampleLen) {
         long postNs = System.nanoTime();
-        FormattedOfflineResult res = formatOfflineTranscript(s.appCtx, s.startInfo, s.hexCfg, s.effectiveLanguage, raw);
+        FormattedOfflineResult res = formatOfflineTranscript(s.appCtx, s.startInfo, s.hexCfg, s.effectiveLanguage, raw, true, s.layout);
         long postMs = Math.max(0L, (System.nanoTime() - postNs) / 1_000_000L);
         double rtf = (asrMs / 1000.0) / Math.max(0.1, sampleLen / (double) SAMPLE_RATE_HZ);
         HexOfflineSettings.recordLastSessionMetrics(s.appCtx, capMs, asrMs, postMs, rtf, HexOfflineSettings.displayEngineName(s.effectiveEngine), res.formattedText);
@@ -835,7 +849,7 @@ public final class RamblerOfflineVoiceController {
         if (appCtx == null) return HexOfflineSettings.LANG_AUTO;
         try {
             RamblerVoiceOrbLanguageBridge.LanguageOption opt = RamblerVoiceOrbLanguageBridge.getActiveLanguage(appCtx);
-            if (opt != null) {
+            if (opt != null && opt.active) {
                 RamblerVoiceOrbLanguageBridge.syncScriptFix(opt);
                 int k = GboardRamblerScriptFix.classifyActiveKeyboard(opt.languageTag, opt.layoutId);
                 if (k == 1 || k == 2) return "bn";
@@ -855,7 +869,12 @@ public final class RamblerOfflineVoiceController {
         try {
             if (appCtx.getSystemService(Context.INPUT_METHOD_SERVICE) instanceof InputMethodManager imm) {
                 InputMethodSubtype st = imm.getCurrentInputMethodSubtype();
-                if (st != null) { String tag = st.getLanguageTag(), h = classifyHintFromTag((tag == null || tag.trim().isEmpty()) ? st.getLocale() : tag); if (h != null) return h; }
+                if (st != null) {
+                    String tag = st.getLanguageTag(), locale = st.getLocale();
+                    if (GboardRamblerScriptFix.classifyLayout3(locale, tag, st.hashCode()) != 3) return "bn";
+                    String h = classifyHintFromTag((tag == null || tag.trim().isEmpty()) ? locale : tag);
+                    if (h != null) return h;
+                }
             }
         } catch (Throwable ignored) {}
         return HexOfflineSettings.LANG_AUTO;
@@ -864,7 +883,7 @@ public final class RamblerOfflineVoiceController {
     private static String classifyHintFromTag(String rawTag) {
         if (rawTag == null || rawTag.trim().isEmpty()) return null;
         String tag = rawTag.trim().toLowerCase(Locale.ROOT).replace('_', '-');
-        if (tag.startsWith("bn")) return "bn";
+        if (tag.startsWith("bn")) return "en"; // Only the Latin pass-through subtype reaches here.
         if (tag.startsWith("en")) {
             if (GboardRamblerScriptFix.hasExplicitActiveKeyboard()) {
                 int l3 = GboardRamblerScriptFix.currentLayout3();
@@ -876,9 +895,9 @@ public final class RamblerOfflineVoiceController {
         return base.isEmpty() ? null : HexOfflineSettings.normalizeLanguage(base);
     }
 
-    private static boolean shouldRunBanglaScriptFix(Context appCtx, String lang, String raw) {
+    private static boolean shouldRunBanglaScriptFix(Context appCtx, String lang, String raw, int layout) {
         if (appCtx == null || raw == null || raw.isEmpty() || !GboardRamblerScriptFixSettings.isEnabled(appCtx)) return false;
-        return "bn".equals(lang) || (HexOfflineSettings.LANG_AUTO.equals(lang) && GboardRamblerScriptFix.currentLayout3() != 3)
+        return "bn".equals(lang) || (HexOfflineSettings.LANG_AUTO.equals(lang) && layout != 3)
                 || HexSpokenText.containsBengali(raw);
     }
 

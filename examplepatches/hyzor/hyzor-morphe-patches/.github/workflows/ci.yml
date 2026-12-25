@@ -43,7 +43,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '27'
 
       - name: Setup Gradle
@@ -207,7 +207,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '27'
 
       - name: Submit dependency graph

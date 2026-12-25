@@ -5,9 +5,9 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object BlackmagicCameraCompatibility {
-    // Versão única suportada: 3.5.2.0029 (versionCode 26111003). O suporte à 3.3.2.0001
-    // (versionCode 109) foi removido a pedido: os fingerprints com nomes R8 da versão antiga
-    // (settings.model.t / ebb, utils.j / hsc, ...) não são mais necessários.
+    // Versão única suportada: 3.6.1.0001 (versionCode 26121004). Substitui a 3.5.2.0029
+    // (26111003), seguindo o mesmo padrão do bump 3.3.2 -> 3.5.2: os fingerprints com nomes
+    // R8 mudam a cada versão, então manter as duas exigiria um fingerprint por versão.
     //
     // O app é GRATUITO: não há Play Billing, anúncios nem SDK de telemetria (conferido: nenhuma
     // string/classe de firebase, crashlytics, analytics, billing). A 3.5.2 adiciona o PairIP
@@ -21,7 +21,7 @@ object BlackmagicCameraCompatibility {
         packageName = "com.blackmagicdesign.android.blackmagiccam",
         apkFileType = ApkFileType.APKM,
         targets = listOf(
-            AppTarget(version = "3.5.2.0029", versionCode = 26111003, minSdk = 33),
+            AppTarget(version = "3.6.1.0001", versionCode = 26121004, minSdk = 33),
         )
     )
 }

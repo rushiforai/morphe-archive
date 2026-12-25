@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,6 +30,10 @@ import java.util.concurrent.TimeUnit;
  * The contact list itself has no menu in 588 and 589 (#339): the menu controller still builds one for
  * "contact_manager_long_click", but nothing passes that source any more, so holding someone there opens nothing at all.
  * The chat list's menu keeps the screen, the account and the chat's other person just like the contact menus do.
+ *
+ * Messenger's delete only works for someone saved as a contact on its server, which many people in the row at the top of
+ * the chat list aren't. Its delete crashed Messenger for them (#346), so the delete waits until the fetched contact shows
+ * a server id, and a person without one gets a toast that says they aren't saved in your contacts.
  */
 public final class RemoveContact {
     static final String KEY = "remove_contact";
@@ -37,6 +42,14 @@ public final class RemoveContact {
     static final String CHAT_ROW_NAME = "hush_remove_contact";
     static final String DONE = "remove_contact_done";
     static final String FAILED = "remove_contact_failed";
+    /** The toast for a person Messenger has no saved contact for, so there's nothing its delete could remove (#346). */
+    static final String NOT_SAVED = "remove_contact_not_saved";
+    /**
+     * The contact's id for Messenger's server delete. Messenger's delete_contact sends DELETE to this id, and a contact
+     * without one crashes Messenger: the request's path is null, the operation fails with a NullPointerException and the
+     * callback that started the delete rethrows it on Messenger's executor (#346, 588 and 590 alike).
+     */
+    static final String WRITE_ID = "mGraphApiWriteId";
     /** "Hu" and the issue number. Messenger's own rows use small ids, so this one can't be mistaken for any of them. */
     static final int ROW_ID = 0x48750253;
     /** Where search's menu for people who aren't your contacts says it came from. There's nothing to remove there. */
@@ -58,7 +71,11 @@ public final class RemoveContact {
 
     /** Messenger's removal. Tests swap it. */
     interface Removal {
-        /** Starts the removal. Answers the future the delete finishes, then the contact's fetch. */
+        /**
+         * Starts the removal. Answers the future the delete finishes, then the contact's fetch, and from the patch that
+         * waits for this check a third: the future Messenger's delete starts from, which only this class sets, with the
+         * fetched contact once it has a server id to delete.
+         */
         Object[] start(Object screen, Object session, String userId);
     }
 
@@ -148,34 +165,63 @@ public final class RemoveContact {
             String them = userId(StrangerSend.held(socket, USER));
             if (screen == null || session == null || them == null) throw new IllegalStateException("The contact menu has no screen, account or person");
             Object[] started = removal.start(screen, session, them);
-            if (started == null || started.length != 2 || !(started[0] instanceof Future) || !(started[1] instanceof Future))
+            if (started == null || (started.length != 2 && started.length != 3) || !(started[0] instanceof Future)
+                || !(started[1] instanceof Future) || (started.length == 3 && started[2] == null))
                 throw new IllegalStateException("Messenger's removal didn't start");
             Future<?> removed = (Future<?>) started[0];
             Future<?> fetched = (Future<?>) started[1];
-            Log.i(TAG, "remove_contact: Messenger's removal started");
-            worker.execute(() -> done(context, waitFor(fetched, removed)));
+            Object gate = started.length == 3 ? started[2] : null;
+            Log.i(TAG, "remove_contact: Messenger's removal started" + (gate == null ? "" : ", its delete waits for the contact check"));
+            worker.execute(() -> done(context, waitFor(fetched, gate, removed)));
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't start removing a contact", error);
-            done(context, false);
+            done(context, FAILED);
         }
         return true;
     }
 
     /**
-     * Whether Messenger's removal went through: the contact's fetch, then the delete it queued. A fetch that fails never
-     * finishes the delete's future, so that one is waited on first.
+     * How Messenger's removal went, as the toast's text id: the contact's fetch, then the delete it queued. A fetch that
+     * fails never finishes the delete's future, so that one is waited on first. With a [gate], Messenger's delete only
+     * starts once this sets it, and a contact with no server id never gets that far, since its delete would crash.
      */
-    static boolean waitFor(Future<?> fetched, Future<?> removed) {
+    static String waitFor(Future<?> fetched, Object gate, Future<?> removed) {
         try {
-            fetched.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            Object contact = fetched.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            if (gate != null) {
+                if (!deletable(contact)) {
+                    Log.i(TAG, "remove_contact: Messenger has no saved contact with a server id for this person, so nothing was deleted");
+                    return NOT_SAVED;
+                }
+                Method set = gate.getClass().getMethod("set", Object.class);
+                set.setAccessible(true);
+                set.invoke(gate, contact);
+            }
             removed.get(WAIT_SECONDS, TimeUnit.SECONDS);
-            return true;
+            return DONE;
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Messenger didn't remove a contact", error);
         }
-        return false;
+        return FAILED;
+    }
+
+    /**
+     * Whether Messenger's delete can take this contact: it's there and has a server id. A contact class without the id's
+     * field is a build this check doesn't know, which throws rather than guess.
+     */
+    static boolean deletable(Object contact) throws IllegalAccessException {
+        if (contact == null) return false;
+        for (Class<?> at = contact.getClass(); at != null && at != Object.class; at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != String.class || !field.getName().equals(WRITE_ID)) continue;
+                field.setAccessible(true);
+                Object id = field.get(contact);
+                return id instanceof String && !((String) id).isEmpty();
+            }
+        }
+        throw new IllegalStateException("Messenger's contact has no " + WRITE_ID);
     }
 
     /** Search's menu for people who aren't contacts keeps where it came from in a String, as every contact menu does. */
@@ -243,9 +289,9 @@ public final class RemoveContact {
         return context == null ? SettingsText.ENGLISH.get(ROW) : new SettingsText(context).get(ROW);
     }
 
-    private static void done(Context context, boolean removed) {
+    private static void done(Context context, String outcome) {
         if (context == null) return;
         new Handler(Looper.getMainLooper()).post(() ->
-            Toast.makeText(context, new SettingsText(context).get(removed ? DONE : FAILED), Toast.LENGTH_SHORT).show());
+            Toast.makeText(context, new SettingsText(context).get(outcome), Toast.LENGTH_SHORT).show());
     }
 }

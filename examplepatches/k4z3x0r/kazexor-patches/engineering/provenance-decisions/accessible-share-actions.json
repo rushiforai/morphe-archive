@@ -1,0 +1,18 @@
+{
+  "patch": "Accessible Share Actions",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "The verified Play 261201901 share layout has unlabeled send and retry image nodes and a Continue label sized in dp. Stock listener and string references were confirmed separately."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Adds existing localized resource references for screen reader labels and makes the stock Continue text follow Android font scaling. Changes only the verified share layout.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

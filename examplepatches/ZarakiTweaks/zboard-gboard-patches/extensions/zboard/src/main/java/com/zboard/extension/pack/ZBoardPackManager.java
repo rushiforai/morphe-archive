@@ -75,6 +75,7 @@ public final class ZBoardPackManager {
             return null;
         }
         CACHE.remove(target.getAbsolutePath());
+        com.zboard.extension.runtime.ZBoardKeyboardRuntime.clearFontCache();
         return target;
     }
 
@@ -95,6 +96,7 @@ public final class ZBoardPackManager {
     public static boolean deletePack(File file) {
         if (file == null) return false;
         CACHE.remove(file.getAbsolutePath());
+        com.zboard.extension.runtime.ZBoardKeyboardRuntime.clearFontCache();
         return file.delete();
     }
 

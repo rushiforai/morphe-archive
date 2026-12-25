@@ -6,6 +6,7 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { isRecord } from '../../lib/util.ts';
 import { isError, logged, missingConnection, post, refused, retrying, unreadable } from './call.ts';
+import { openAIBase } from './credentials.ts';
 import type { Credential, CredentialOf } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
@@ -126,11 +127,8 @@ function openAIWire(
   texts: ReadonlyArray<string>,
   { model, dimensions }: EmbedOptions,
 ): Wire {
-  const base = baseUrl
-    .replace(/\/+$/, '')
-    .replace(/\/(chat\/completions|responses|embeddings)$/, '');
   return {
-    url: `${base}/embeddings`,
+    url: `${openAIBase(baseUrl)}/embeddings`,
     headers: {
       'Content-Type': 'application/json',
       ...(key ? { Authorization: `Bearer ${key}` } : null),

@@ -1,7 +1,147 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.1",
   "patches": [
+    {
+      "name": "Allow screenshots",
+      "description": "Removes the FLAG_SECURE restriction Compose dialogs apply (androidx.compose.ui.window secure flag), so screenshots and screen recordings of the app's dialogs are no longer blocked or captured black.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.gov.uidai.pehchaan",
+          "name": "Aadhaar",
+          "description": "UIDAI Aadhaar app. These patches disarm the app's anti-tamper checks (PairIP signature/license layer, Splash gates and the merged security engine) so a re-signed build keeps working with debugging/root signals present.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "targets": [
+            {
+              "version": "1.5.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP signature and license checks",
+      "description": "Stops the PairIP startup layer from rejecting a re-signed build: signature verification becomes a no-op and the Play license check never starts. VMRunner context setup is kept, which the encrypted code paths need.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.gov.uidai.pehchaan",
+          "name": "Aadhaar",
+          "description": "UIDAI Aadhaar app. These patches disarm the app's anti-tamper checks (PairIP signature/license layer, Splash gates and the merged security engine) so a re-signed build keeps working with debugging/root signals present.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "targets": [
+            {
+              "version": "1.5.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Splash security gates",
+      "description": "Forces the five SplashActivity checks (root-tool blacklist, Xposed/frida presence, debugger/TracerPid, maps/tmp/stack scan, HTTP proxy) to return false, so startup proceeds with debugging/root signals present.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.gov.uidai.pehchaan",
+          "name": "Aadhaar",
+          "description": "UIDAI Aadhaar app. These patches disarm the app's anti-tamper checks (PairIP signature/license layer, Splash gates and the merged security engine) so a re-signed build keeps working with debugging/root signals present.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "targets": [
+            {
+              "version": "1.5.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Xposed-module marker scan",
+      "description": "Forces general.e (the scan of every installed app for Xposed-module markers) to return false, so merely having an Xposed-module app installed - even disabled - no longer trips the security violation dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.gov.uidai.pehchaan",
+          "name": "Aadhaar",
+          "description": "UIDAI Aadhaar app. These patches disarm the app's anti-tamper checks (PairIP signature/license layer, Splash gates and the merged security engine) so a re-signed build keeps working with debugging/root signals present.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "targets": [
+            {
+              "version": "1.5.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Disable analytics",
       "description": "Disables telemetry, screen tracking, and analytics reporting to Firebase and SnowPlow.",
@@ -91,6 +231,41 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable merged security engine",
+      "description": "Forces the merged engine (fb.a) to report no violation, retiring all 34 shuffled checks (native bitmask, Java re-implementations and the Xposed-module marker scan) in one edit.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.gov.uidai.pehchaan",
+          "name": "Aadhaar",
+          "description": "UIDAI Aadhaar app. These patches disarm the app's anti-tamper checks (PairIP signature/license layer, Splash gates and the merged security engine) so a re-signed build keeps working with debugging/root signals present.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "targets": [
+            {
+              "version": "1.5.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
               "description": null
             }
           ]

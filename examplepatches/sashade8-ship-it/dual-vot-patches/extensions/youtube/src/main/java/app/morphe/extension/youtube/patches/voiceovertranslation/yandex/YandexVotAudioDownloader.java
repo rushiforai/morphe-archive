@@ -141,11 +141,11 @@ final class YandexVotAudioDownloader {
     ) {
         boolean spoofIncluded = SpoofVideoStreamsPatch.isPatchIncluded();
         boolean spoofSetting = SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.get();
-        boolean externalPoTokenSetting = SharedYouTubeSettings.EXTERNAL_POTOKEN_PROVIDER.get();
+        boolean spoofAvailable = SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.isAvailable();
         YandexVotDiagnostics.sourceEnvironment(
                 spoofIncluded,
                 spoofSetting,
-                externalPoTokenSetting,
+                spoofAvailable,
                 YandexVotPlayerMediaTransport.snapshotCount());
         YandexVotPlayerMediaTransport.logDiagnosticSummary();
         YandexVotDiagnostics.source("enter", -1, YandexVotPlayerMediaTransport.snapshotCount());
@@ -160,8 +160,7 @@ final class YandexVotAudioDownloader {
             listener.onPreparing();
             ResolvedAudioFormat resolvedAudio = resolveAudioFormat(
                     videoId,
-                    shouldRefreshDedicatedPoToken(
-                            spoofIncluded, spoofSetting, externalPoTokenSetting));
+                    shouldRefreshDedicatedPoToken(spoofIncluded, spoofSetting));
             if (listener.isCancelled()) return finish(YandexVotAudioResult.CANCELLED);
             if (resolvedAudio == null || isEmpty(resolvedAudio.format().getUrl())) {
                 return finish(YandexVotAudioResult.SOURCE_UNAVAILABLE);
@@ -280,8 +279,9 @@ final class YandexVotAudioDownloader {
         }
 
         if (refreshDedicatedPoToken) {
-            // TV Simply's player PoToken is bound to the video. The shared Morphe cache is
-            // process-wide, so force a fresh binding only for this isolated fallback request.
+            // The player PoToken is bound to the video, while the shared Morphe cache is
+            // process-wide. With spoof playback off (including MicroG stream spoofing),
+            // force a fresh binding only for this isolated fallback request.
             PoTokenManager.reset();
             YandexVotDiagnostics.source(
                     "dedicated-potoken-refresh", -1,
@@ -300,10 +300,9 @@ final class YandexVotAudioDownloader {
 
     static boolean shouldRefreshDedicatedPoToken(
             boolean spoofIncluded,
-            boolean spoofSetting,
-            boolean externalPoTokenSetting
+            boolean spoofSetting
     ) {
-        return spoofIncluded && !spoofSetting && externalPoTokenSetting;
+        return spoofIncluded && !spoofSetting;
     }
 
     @Nullable

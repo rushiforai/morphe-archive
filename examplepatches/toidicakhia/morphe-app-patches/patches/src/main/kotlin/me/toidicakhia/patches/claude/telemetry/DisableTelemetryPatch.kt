@@ -21,7 +21,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * before any transport is installed; the current-hub options object
  * stays valid for the callers that tweak it afterwards.
  */
-private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "Lj46/c0;", name = "H",
+private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "Lj49/c1;", name = "F",
     parameters = listOf("Lio/sentry/SentryOptions;"),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
@@ -33,8 +33,8 @@ private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "L
  * uploaded to the Datadog intake.
  */
 private object DatadogRumEnableFingerprint : Fingerprint(
-    definingClass = "Lh00/c;",
-    name = "B4",
+    definingClass = "Lh01/c;",
+    name = "B6",
     parameters = listOf(
         "Z",
         "Ljava/util/Map;",
@@ -52,11 +52,11 @@ private object DatadogRumEnableFingerprint : Fingerprint(
  * for events (analytics, GrowthBook exposures) to go.
  */
 private object EventQueueInitFingerprint : Fingerprint(
-    definingClass = "Li76/bn;",
+    definingClass = "Li77/bl;",
     name = "R",
     parameters = listOf(
         "Ljava/util/List;",
-        "Lg84/c;",
+        "Lg85/c;",
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),

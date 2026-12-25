@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.14.1...v1.15.0) (2026-12-24)
+
+### ✨ New Features
+
+* **offlinegames:** add unlimited Save me, bound the 40% startup wait and close house ads on tap ([#38](https://github.com/ggYasin/ggyasin-morphe-patches/issues/38)) ([42a002d](https://github.com/ggYasin/ggyasin-morphe-patches/commit/42a002dc3783056105782868875a17891992e114))
+
 ## [1.14.1](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-23)
 
 ### 🐛 Bug Fixes

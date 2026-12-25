@@ -49,7 +49,7 @@ private val forsighSettingsManifestPatch = resourcePatch(
                 setAttribute("android:name", "io.github.forsigh.bundle_version")
                 setAttribute("android:value", PatchesVersion.VALUE)
             })
-            println("forsighSettingsPatch: settings activity declared")
+            patchLog("forsighSettingsPatch: settings activity declared")
         }
     }
 }
@@ -80,7 +80,7 @@ val forsighSettingsPatch = bytecodePatch(
             0,
             "invoke-static {p0}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->init(Landroid/content/Context;)V",
         )
-        println("forsighSettingsPatch: settings store initialised from Application.onCreate")
+        patchLog("forsighSettingsPatch: settings store initialised from Application.onCreate")
 
         if (hasPartnerModel529()) {
             // 5.29 never instantiates SettingsNavHostFragment: the entry is a node of Waze's settings
@@ -90,7 +90,7 @@ val forsighSettingsPatch = bytecodePatch(
             writeNodeIdStub(entry)
             hookGroupRows(SETTINGS_ENTRY)
             hookNodeView(SETTINGS_ENTRY)
-            println("forsighSettingsPatch: Forsigh Patches entry added below Settings > Voice & sound")
+            patchLog("forsighSettingsPatch: Forsigh Patches entry added below Settings > Voice & sound")
         } else {
             val host = mutableClassDefBy(SETTINGS_HOST)
             val onViewCreated = host.methods.firstOrNull { method ->
@@ -108,14 +108,14 @@ val forsighSettingsPatch = bytecodePatch(
                 0,
                 "invoke-static {p1}, $SETTINGS_BAR->attachFromView(Landroid/view/View;)V",
             )
-            println("forsighSettingsPatch: settings row hooked on SettingsNavHostFragment.onViewCreated")
+            patchLog("forsighSettingsPatch: settings row hooked on SettingsNavHostFragment.onViewCreated")
 
             // Older targets: the activity watcher puts the row next to the drawer's Settings entry.
             ApplicationOnCreateFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p0}, $SETTINGS_BAR->watchActivities(Landroid/app/Application;)V",
             )
-            println("forsighSettingsPatch: activity watcher registered from Application.onCreate")
+            patchLog("forsighSettingsPatch: activity watcher registered from Application.onCreate")
         }
     }
 
@@ -136,6 +136,6 @@ val forsighSettingsPatch = bytecodePatch(
             present.addInstructions(0, "const-string v0, \"${ids.joinToString(",")}\"\nreturn-object v0")
             manager.methods.add(present)
         }
-        println("forsighSettingsPatch: ${ids.size} patch(es) marked present")
+        patchLog("forsighSettingsPatch: ${ids.size} patch(es) marked present")
     }
 }

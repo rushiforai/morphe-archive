@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patches.pinterest.PinterestCompatibility.PINTEREST
 
 // ============================================================================
 // VERSÕES: analisado no Pinterest 14.47.0; a classe e o método existem, com a mesma forma, na 14.44,
@@ -72,7 +73,7 @@ val pinterestGlassNavBarPatch = bytecodePatch(
         required = true,
     ) { it == "separate" || it == "pill" }
 
-    compatibleWith("com.pinterest"("14.44.0", "14.45.0", "14.46.0", "14.47.0"))
+    compatibleWith(PINTEREST)
 
     // OBRIGATÓRIO: leva a classe GlassNavBar para o APK (mesmo caminho dos outros patches do Pinterest).
     extendWith("extensions/extension.mpe")

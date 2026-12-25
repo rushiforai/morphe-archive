@@ -26,10 +26,10 @@ import me.toidicakhia.patches.shared.Constants
 @Suppress("unused")
 val shopeeDailyCheckinPatch = patch(
     name = "Daily check-in",
-    description = "Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
+    description = "Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
 ) {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {

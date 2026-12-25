@@ -14,7 +14,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 
 // ChatView.Fa(Lbr4;)V: header action button dispatcher (BTN_VOICE_CALL, BTN_VIDEO_CALL, BTN_GROUP_CALL).
-private object ChatHeaderActionFingerprint : Fingerprint(
+internal object ChatHeaderActionFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/chat/ChatView;",
     returnType = "V",
     parameters = listOf("L"),
@@ -25,9 +25,9 @@ private object ChatHeaderActionFingerprint : Fingerprint(
 )
 
 internal val confirmBeforeCallPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // Owns only the local chat dialog, its view binding, and the Settings row.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

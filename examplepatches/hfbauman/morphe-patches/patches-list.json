@@ -1,7 +1,731 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
+    {
+      "name": "Accept AARE as car host",
+      "description": "Allows non-Google car hosts like AARE to show Waze's car screen.",
+      "default": false,
+      "category": "Android Auto",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Alert distances",
+      "description": "Choose how early alerts sound. Also has a speed-bump switch.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "level",
+          "title": "Alert distance level",
+          "description": "Starting level, changeable inside Waze on 5.29. Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard keeps Waze's own numbers.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Moderate",
+          "values": {
+            "Standard (1x)": "Standard",
+            "Moderate (about 1.5x)": "Moderate",
+            "Heavier (about 2.5x)": "Heavier"
+          }
+        },
+        {
+          "key": "bumps",
+          "title": "Speed bump (ramp) warnings",
+          "description": "Waze nags about speed bumps ahead. Off silences them; stock is on.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "police",
+          "title": "Police",
+          "description": "0 = keep the preset, Standard 600 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "hazard",
+          "title": "Hazards",
+          "description": "0 = keep the preset, Standard 600 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "accident",
+          "title": "Crashes",
+          "description": "0 = keep the preset, Standard 600 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "traffic",
+          "title": "Traffic jams",
+          "description": "0 = keep the preset, Standard 600 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "streets",
+          "title": "Speed cams - streets",
+          "description": "0 = keep the preset, Standard 500 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "highways",
+          "title": "Speed cams - highways",
+          "description": "0 = keep the preset, Standard 1000 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "freeways",
+          "title": "Speed cams - freeways",
+          "description": "0 = keep the preset, Standard 2000 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "blocked",
+          "title": "Blocked lanes",
+          "description": "0 = keep the preset, Standard 400 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "between",
+          "title": "Gap between alerts",
+          "description": "0 = keep the preset, Standard 300 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "cameras",
+          "title": "Speed cameras - all types",
+          "description": "0 = keep the preset. In most countries Waze uses this one distance for every camera type; set it if camera alerts do not move.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "zones",
+          "title": "Enforcement zones",
+          "description": "5.29 only. 0 = keep the preset. Where Waze announces a zone instead of a camera (France and similar countries), how far ahead the zone is announced. Waze's own is about 600 m.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Allow high refresh rate",
+      "description": "Runs above 60 Hz, up to your screen's limit.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "targetRefreshRate",
+          "title": "Target refresh rate (Hz)",
+          "description": "Refresh rate ceiling. 120 suits most phones; lower it if the phone gets hot.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 120,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Android Auto support",
+      "description": "Adds an Android Auto IoT CarAppService to control paired HotWired heated gear zones (Off, Low, Med, High, Max, and -1/+1 steps) directly from your Android Auto head unit.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hotwired.mec",
+          "name": "HotWired",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E65100",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Any audio app as a Waze audio partner",
+      "description": "Add almost any music app to Waze's audio player from inside Waze.",
+      "default": false,
+      "category": "Audio & Partners",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto zoom",
+      "description": "Keeps your auto-zoom choice from being reset.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mode",
+          "title": "Auto-zoom mode",
+          "description": "speed = zoom out progressively with speed, yes = always on, no = off.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "speed",
+          "values": {
+            "no": "no",
+            "yes": "yes",
+            "speed": "speed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bigger alert pins",
+      "description": "Makes alert pins bigger on the phone, car and map.",
+      "default": false,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "size",
+          "title": "Pin size",
+          "description": "Stock keeps Waze's own size.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.5",
+          "values": {
+            "stock": "Stock",
+            "1.25": "1.25x",
+            "1.5": "1.5x",
+            "2": "2x",
+            "3": "3x"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Brief voice guidance",
+      "description": "Shorter spoken directions.",
+      "default": true,
+      "category": "Driving & Voice",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Cameras & hazards",
+      "description": "Shows every camera and road hazard, with switches for the extra kinds.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "average",
+          "title": "Average-speed zones",
+          "description": "Average-speed zone feature and recommended speed. Stock: on.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "radarSound",
+          "title": "Camera chime below the limit",
+          "description": "Plays the camera sound even when you are under the limit. Stock: on.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "extraTypes",
+          "title": "The other camera types",
+          "description": "Phone, bus, carpool, HOV and noise cameras. Experimental.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "crosswalks",
+          "title": "Crosswalk hazards",
+          "description": "Highway and raised crosswalks drawn on the map and announced. Stock: off.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Car map zoom",
+      "description": "Zooms the map on the car screen.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "zoom",
+          "title": "Car map zoom",
+          "description": "Map scale on the car screen.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.5x",
+          "values": {
+            "1.0x (stock)": "1.0x",
+            "1.25x": "1.25x",
+            "1.5x": "1.5x",
+            "2.0x": "2.0x"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Car trip screen text",
+      "description": "Adds arrival time and time left to the car trip bar.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change Waze icon",
+      "description": "Swap the Waze icon for the Reaper, a recoloured ghost or your own picture.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "style",
+          "title": "Icon",
+          "description": "Forsigh Reaper, the stock Waze ghost, or your own picture.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "reaper",
+          "values": {
+            "reaper": "Forsigh Reaper",
+            "ghost": "Waze ghost (any colour)",
+            "custom": "Custom image"
+          }
+        },
+        {
+          "key": "background",
+          "title": "Ghost background",
+          "description": "Only used by the Waze ghost option. Stock is #FF33CCFF.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "#FF33CCFF",
+          "values": null
+        },
+        {
+          "key": "icon",
+          "title": "Custom image",
+          "description": "Square, 432x432 recommended, 192x192 minimum. PNG, JPG or WebP. Fills the icon.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Change package name",
       "description": "Changes the app package name and ContentProvider authorities so the patched app can be installed side-by-side with the official Colgate Connect app.",
@@ -35,6 +759,103 @@
           "required": false,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.colgate.hum.offline",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the HotWired package name (and optionally app label) so the patched app can be installed side-by-side with the official HotWired app.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hotwired.mec",
+          "name": "HotWired",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E65100",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "New Android package name (e.g. com.hotwired.mec.auto).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.hotwired.mec.auto",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Optional custom launcher/Android Auto label. Leave empty to keep the original name.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "HotWired Auto",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the Waze package name, ContentProvider authorities, and package-scoped permissions so the patched app can be installed side-by-side with the official Waze app.",
+      "default": false,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "New Android package name (e.g. com.waze.patched).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.waze.patched",
           "values": null
         }
       ]
@@ -86,6 +907,47 @@
       ]
     },
     {
+      "name": "Disable Play Store updates",
+      "description": "Stops the Play Store updating Waze.",
+      "default": false,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable app retirement",
       "description": "Disables the Dec 12, 2026 decommission kill-switch, local data wiper, and App Retirement nag popup.",
       "default": true,
@@ -113,6 +975,494 @@
       "options": []
     },
     {
+      "name": "Driving assistant",
+      "description": "Extra driving info in one place: cameras, speed limits, weather, police and stops.",
+      "default": true,
+      "category": "Driving & Voice",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable police & enforcement alerts",
+      "description": "Turns police and enforcement alerts on.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extra map info",
+      "description": "Adds switches for the compass and for toll prices on routes.",
+      "default": true,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "compass",
+          "title": "Always show compass",
+          "description": "Keeps the compass on the phone map (Waze has no compass on Android Auto). Stock: hidden.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "tolls",
+          "title": "Toll price on route",
+          "description": "Shows what the toll costs on each route. Stock: hidden.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Forsigh Waze Settings",
+      "description": "Adds the Forsigh Patches menu to Waze's own Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide recent destinations",
+      "description": "Adds a switch to hide recent destinations. Waze still stores them.",
+      "default": true,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instrument cluster support",
+      "description": "Shows the map and alerts on the car's cluster screen.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "large",
+          "title": "Light-commercial-vehicle mode (LCV)",
+          "description": "Forces AAOS_LCV_SUPPORT_ENABLED. It is Waze's large-commercial-vehicle support (dimension bounds in millimetres), not a cluster layout size - off by default.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Keep Waze alive",
+      "description": "Adds a switch to keep Waze running in the background.",
+      "default": true,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "where",
+          "title": "Where",
+          "description": "Which surface stays alive.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "everywhere",
+          "values": {
+            "Everywhere": "everywhere",
+            "Phone only": "phone",
+            "Android Auto only": "auto",
+            "Car unit only": "car"
+          }
+        },
+        {
+          "key": "minutes",
+          "title": "Minutes alive",
+          "description": "Phone background timeout and the Android Auto shutdown delay. Waze's own cap is 10.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 10,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Lane guidance",
+      "description": "Shows lane guidance, including straight-ahead hints.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Launch screen background colour",
+      "description": "Changes the background colour behind the Waze logo while it starts.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "splashPreset",
+          "title": "Background colour",
+          "description": "Pick a colour, or choose Custom colour and type your own hex.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "AMOLED black",
+          "values": {
+            "AMOLED black": "AMOLED black",
+            "Waze blue": "Waze blue",
+            "Green": "Green",
+            "Transparent": "Transparent",
+            "Custom colour": "Custom colour"
+          }
+        },
+        {
+          "key": "splashColor",
+          "title": "Custom colour",
+          "description": "Only used when Launch screen is set to Custom colour.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "#FF000000",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Live drive sharing",
+      "description": "Adds the hidden share-your-drive link.",
+      "default": false,
+      "category": "Driving & Voice",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Local database backup & restore",
       "description": "Replaces 'Email me my data' in Settings with a local .zip backup & restore picker, and automatically mirrors databases to Android/data/<pkg>/files/backup/.",
       "default": true,
@@ -132,6 +1482,129 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "New alert icons",
+      "description": "Uses Waze's newer alert icons.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No duplicate car alerts",
+      "description": "Keeps alerts on the map only, without the extra car alert card.",
+      "default": false,
+      "category": "Android Auto",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No usage stats",
+      "description": "Stops Waze collecting and uploading usage stats.",
+      "default": false,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -229,6 +1702,932 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Picture-in-picture",
+      "description": "Floats Waze in a small window when you leave the app. Touch doesn't work yet.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes ads.",
+      "default": true,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "beacons",
+          "title": "Block beacon popups",
+          "description": "Waze's promotional beacon popups. Stock: shown.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops crash reports and analytics leaving the app. Traffic and alerts still work.",
+      "default": false,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Rename app",
+      "description": "Changes the app's name in your launcher. The package stays com.waze.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "name",
+          "title": "App name",
+          "description": "Leave Waze for the stock name, or type your own (40 characters max).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Waze",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Resume drive prompt",
+      "description": "Adds a switch to hide Waze's offer to resume the last trip.",
+      "default": true,
+      "category": "Driving & Voice",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mode",
+          "title": "When Waze offers to resume the last trip",
+          "description": "Hide: installs the switch (prompt stays until you turn it off). Stock: no switch.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "hide",
+          "values": {
+            "Never ask (hide the prompt)": "hide",
+            "Leave it alone (stock)": "stock"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Show FPS counter",
+      "description": "Adds a switch to show the map's frame rate at the top of the screen.",
+      "default": true,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip sign-in",
+      "description": "Starts as a guest, straight to the map.",
+      "default": false,
+      "category": "Privacy & Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Smoother Android Auto map",
+      "description": "Smooths map movement on Android Auto.",
+      "default": false,
+      "category": "Android Auto",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speed cameras",
+      "description": "Shows fixed speed cameras from Radarbot, on the phone and Android Auto.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speed limits",
+      "description": "Keeps the limit sign on screen, warns when the limit drops and lets you report it.",
+      "default": true,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "alwaysOn",
+          "title": "Sign always shown",
+          "description": "Keeps the limit sign on screen when you are under the limit. Stock: hides.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "decrease",
+          "title": "Limit-drop warnings",
+          "description": "Warns when the limit falls, 1000 m ahead. Stock: on.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "report",
+          "title": "Report the speed limit",
+          "description": "Adds the report-limit option. Stock: off.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "style",
+          "title": "Sign style",
+          "description": "Waze picks one by country; this forces it.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "stock",
+          "values": {
+            "Stock (by country)": "stock",
+            "US (white rectangle)": "us",
+            "World (red circle)": "world"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Speedometer & limit sign",
+      "description": "Changes the size of the speedometer and limit sign, and keeps them visible.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "always",
+          "title": "Always show speedometer",
+          "description": "Keeps the speedometer on screen from the first drive. Stock: appears after a few sessions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "dial",
+          "title": "Speedometer size",
+          "description": "Ring, speed number and unit.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.0x",
+          "values": {
+            "1.0 (stock)": "1.0x",
+            "1.15x": "1.15x",
+            "1.3x": "1.3x",
+            "1.5x": "1.5x",
+            "2.0x": "2.0x"
+          }
+        },
+        {
+          "key": "sign",
+          "title": "Speed limit sign size",
+          "description": "The limit sign next to the speedometer.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.0x",
+          "values": {
+            "1.0 (stock)": "1.0x",
+            "1.15x": "1.15x",
+            "1.3x": "1.3x",
+            "1.5x": "1.5x",
+            "2.0x": "2.0x"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stop signs on the map",
+      "description": "Shows OpenStreetMap stop signs on the map, offline.",
+      "default": false,
+      "category": "Map & Alerts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Theme",
+      "description": "Picks the map theme for day and night.",
+      "default": true,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "dayTheme",
+          "title": "Day theme",
+          "description": "The day map's theme. Stock leaves it untouched.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Stock",
+          "values": {
+            "Stock": "Stock",
+            "AMOLED": "AMOLED",
+            "AMOLED Pop": "AMOLED Pop",
+            "AMOLED Carbon": "AMOLED Carbon",
+            "AMOLED Purple": "AMOLED Purple",
+            "AMOLED Emerald": "AMOLED Emerald",
+            "AMOLED Blue": "AMOLED Blue",
+            "AMOLED Amber": "AMOLED Amber",
+            "AMOLED Lilac": "AMOLED Lilac",
+            "AMOLED Mint": "AMOLED Mint",
+            "AMOLED Ice": "AMOLED Ice",
+            "AMOLED Peach": "AMOLED Peach",
+            "AMOLED Rose": "AMOLED Rose",
+            "AMOLED Copper": "AMOLED Copper",
+            "AMOLED Lime": "AMOLED Lime",
+            "AMOLED Sand": "AMOLED Sand",
+            "AMOLED Steel": "AMOLED Steel",
+            "Dark Purple": "Dark Purple",
+            "Dark Emerald": "Dark Emerald",
+            "Dark Blue": "Dark Blue",
+            "Dark Amber": "Dark Amber",
+            "Paper": "Paper",
+            "Lavender": "Lavender",
+            "Mint": "Mint",
+            "Coastal": "Coastal",
+            "In-app (pick inside Waze)": "In-app"
+          }
+        },
+        {
+          "key": "nightTheme",
+          "title": "Night theme",
+          "description": "The night map's theme. Stock leaves it untouched.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "AMOLED",
+          "values": {
+            "Stock": "Stock",
+            "AMOLED": "AMOLED",
+            "AMOLED Pop": "AMOLED Pop",
+            "AMOLED Carbon": "AMOLED Carbon",
+            "AMOLED Purple": "AMOLED Purple",
+            "AMOLED Emerald": "AMOLED Emerald",
+            "AMOLED Blue": "AMOLED Blue",
+            "AMOLED Amber": "AMOLED Amber",
+            "AMOLED Lilac": "AMOLED Lilac",
+            "AMOLED Mint": "AMOLED Mint",
+            "AMOLED Ice": "AMOLED Ice",
+            "AMOLED Peach": "AMOLED Peach",
+            "AMOLED Rose": "AMOLED Rose",
+            "AMOLED Copper": "AMOLED Copper",
+            "AMOLED Lime": "AMOLED Lime",
+            "AMOLED Sand": "AMOLED Sand",
+            "AMOLED Steel": "AMOLED Steel",
+            "Dark Purple": "Dark Purple",
+            "Dark Emerald": "Dark Emerald",
+            "Dark Blue": "Dark Blue",
+            "Dark Amber": "Dark Amber",
+            "Paper": "Paper",
+            "Lavender": "Lavender",
+            "Mint": "Mint",
+            "Coastal": "Coastal",
+            "In-app (pick inside Waze)": "In-app"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Traffic meter",
+      "description": "Shows the traffic meter on the car screen.",
+      "default": false,
+      "category": "Android Auto",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "UI Themes",
+      "description": "Changes Waze's colours, separately for light and dark mode.",
+      "default": false,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "lightTheme",
+          "title": "Light theme",
+          "description": "Applies in light mode: window, sheets, chips, text. Stock leaves light mode as Waze built it.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Stock",
+          "values": {
+            "Stock": "Stock",
+            "Pure White": "Pure White",
+            "Paper": "Paper",
+            "Porcelain": "Porcelain",
+            "Linen": "Linen"
+          }
+        },
+        {
+          "key": "darkTheme",
+          "title": "Dark theme",
+          "description": "Applies in light-off mode. Pure Black is the original AMOLED row; Stock leaves dark mode untouched.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "AMOLED Pure Black",
+          "values": {
+            "Stock": "Stock",
+            "AMOLED Pure Black": "AMOLED Pure Black",
+            "AMOLED Ink": "AMOLED Ink",
+            "AMOLED Slate": "AMOLED Slate",
+            "Dark Graphite": "Dark Graphite",
+            "Dark Navy": "Dark Navy"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unlock driver moods",
+      "description": "Unlocks all moods on the device.",
+      "default": true,
+      "category": "UI Customization",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keepMood",
+          "title": "Keep my mood after a restart",
+          "description": "Puts the mood you picked back when Waze starts again.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "YouTube Music as a Waze audio partner",
+      "description": "Lets Morphe and stock YouTube Music play through Waze's audio player.",
+      "default": true,
+      "category": "Audio & Partners",
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.4.900",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     }
   ]
 }

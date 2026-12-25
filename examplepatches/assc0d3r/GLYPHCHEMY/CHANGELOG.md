@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.15](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.5.14...v1.5.15) (2026-12-24)
+
+### Bug Fixes
+
+* **readme:** categorize newly added patches for README sync check ([e08d729](https://github.com/assc0d3r/GLYPHCHEMY/commit/e08d729dbbba5e93d21c1d3efefca3e8aebb7329))
+
 ## [1.5.14](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.5.13...v1.5.14) (2026-12-22)
 
 ### Bug Fixes

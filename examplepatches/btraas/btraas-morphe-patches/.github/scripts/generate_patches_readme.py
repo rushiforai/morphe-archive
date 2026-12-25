@@ -47,6 +47,8 @@ HIGHLIGHTS = {
     "com.myfitnesspal.android": "Classic UI, hide ads",
     "com.yahoo.mobile.client.android.fantasyfootball": "Classic UI, hide ads and specific sports",
     "com.google.android.apps.chromecast.app": "Longer video event retention",
+    "org.prowl.torque": "Modernization (modern SDK, arm64, edge-to-edge etc)",
+    "org.prowl.torquefree": "Modernization, fix theme browser, hide ads",
 }
 
 #

@@ -624,6 +624,16 @@ object Diagnostics {
         return (text as java.lang.String).indexOf("\"crashScreen\":false") < 0
     }
 
+    // Settings that hold what someone typed or picked: the AI text helper's API key, word lists, nicknames, chat lists.
+    // Reports are made to be shared, and a key of up to 60 characters used to be printed in full under Options.
+    private val TYPED = arrayOf("key", "secret", "endpoint", "url", "words", "list", "data", "custom", "domains",
+        "sites", "instruction", "macro", "rpc", "profiles", "branding", "scopes", "spots")
+
+    private fun typedText(lower: java.lang.String): Boolean {
+        for (part in TYPED) if (lower.indexOf(part) >= 0) return true
+        return false
+    }
+
     /** Which Fifix features are on and how they're set. Never sign-ins, tokens, accounts or anything else private. */
     private fun fifixSettings(c: Context): String {
         val text = prefs(c) ?: return "(no settings file yet)\n"
@@ -642,7 +652,7 @@ object Diagnostics {
                 if (!switcherSwitch && (lower.indexOf("auth") >= 0 || lower.indexOf("token") >= 0 || lower.indexOf("account") >= 0 ||
                     lower.indexOf("ids") >= 0 || lower.indexOf("grant") >= 0 || lower.indexOf("seen") >= 0 || lower.indexOf("users") >= 0)) continue
                 if (value is Boolean) { if (value) { if (on.length > 0) on.append(", "); on.append(key) } }
-                else if (value is Number || (value is String && value.length <= 60)) {
+                else if (value is Number || (value is String && value.length <= 60 && !typedText(lower))) {
                     if (options.length > 0) options.append(", ")
                     options.append(key).append('=').append(value.toString())
                 }

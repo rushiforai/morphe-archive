@@ -99,11 +99,24 @@ object MediaExport {
         runCatching { writeAndCommit(resolver, uri, target, writer) }
             .onFailure { resolver.delete(uri, null, null) }
             .getOrThrow()
-        // The unique id keeps MediaStore from renaming the file, so it sits at the requested path.
-        val file = File(picturesDirectory(), "$EXPORT_FOLDER/${target.name}")
+        // The unique id keeps the name free, but MediaStore still changes one whose extension it
+        // does not match to the type, and a copy looked for at the wrong path counts as deleted.
+        val file =
+            storedFile(resolver, uri) ?: File(picturesDirectory(), "$EXPORT_FOLDER/${target.name}")
         restoreCaptureDate(resolver, uri, file, target.captureMillis)
         return file
     }
+
+    @Suppress("DEPRECATION")
+    private fun storedFile(resolver: ContentResolver, uri: Uri): File? =
+        runCatching {
+                resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+            }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::File)
 
     private fun writeAndCommit(
         resolver: ContentResolver,

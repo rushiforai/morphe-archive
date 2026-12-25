@@ -7,6 +7,7 @@ package dev.hyzor.patches.imdb.braze
 
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 
 /**
@@ -24,6 +25,7 @@ val disableBrazePatch = patch(
     default = false,
 ) {
     compatibleWith(IMDB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // Take the app's own "Braze not allowed" path, as when you decline it in the privacy choices.

@@ -88,19 +88,20 @@ public final class ExpressiveBlurKit {
                     int behindPx = Math.max(1, Math.round(blurBehindRadiusDp * density * mult));
                     lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
                     lp.setBlurBehindRadius(behindPx);
-                    if (effectiveDim > 0f && blurDimRatio > 0f) {
-                        lp.dimAmount = Math.max(0f, Math.min(1f, effectiveDim * blurDimRatio));
-                    }
                     changed = true;
                 } else {
                     if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
                         lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
                         changed = true;
                     }
-                    if (effectiveDim > 0f && lp.dimAmount <= 0f) {
-                        lp.dimAmount = effectiveDim;
-                        changed = true;
-                    }
+                }
+                // Use the same dim ratio whether or not cross-window blur is available.
+                // Otherwise the sheet visibly changes brightness between devices/API levels.
+                float targetDim = blurDimRatio > 0f ? effectiveDim * blurDimRatio : effectiveDim;
+                targetDim = Math.max(0f, Math.min(1f, targetDim));
+                if (lp.dimAmount != targetDim) {
+                    lp.dimAmount = targetDim;
+                    changed = true;
                 }
                 if (changed) {
                     window.setAttributes(lp);

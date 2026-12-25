@@ -40,7 +40,7 @@ private const val ACCESSIBILITY_NODE_INFO = "Landroid/view/accessibility/Accessi
 internal val feedVideoActionsHookPatch = bytecodePatch(
     description = "Hooks the thumbnail actions of feed video cards.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, feedVideoCardsHookPatch)
 
     execute {
         // Feed cards are Litho components. Draw their actions after the host's layout.
@@ -55,10 +55,11 @@ internal val feedVideoActionsHookPatch = bytecodePatch(
         }
 
         // Only gestures that an extension action handles are withheld from the native card.
+        val touch = "$EXTENSION_CLASS->onComponentHostTouch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z"
         FeedComponentHostTouchFingerprint.method.addInstructionsWithLabels(
             0,
             """
-                invoke-static { p0, p1 }, $EXTENSION_CLASS->onComponentHostTouch(Lcom/facebook/litho/ComponentHost;Landroid/view/MotionEvent;)Z
+                invoke-static { p0, p1 }, $touch
                 move-result v0
                 if-eqz v0, :original
                 return v0

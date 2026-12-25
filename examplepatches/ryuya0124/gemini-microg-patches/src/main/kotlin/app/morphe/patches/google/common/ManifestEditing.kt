@@ -20,6 +20,10 @@ internal interface ManifestElement {
     fun android(name: String): String
     fun hasAndroid(name: String): Boolean
     fun setAndroid(name: String, value: String)
+    /** Preserve the original localized label when moving a launcher filter to a new alias. */
+    fun copyLabelFrom(source: ManifestElement) {
+        if (source.hasAndroid("label")) setAndroid("label", source.android("label"))
+    }
     fun setAndroidBoolean(name: String, value: Boolean)
     /** Removes an attribute by local name in any namespace, such as splitTypes. */
     fun removeAttribute(localName: String)
@@ -200,6 +204,10 @@ private class BinaryElement(private val element: ResXmlElement) : ManifestElemen
     override fun android(name: String): String = find(name)?.takeIf { it.dataType == DataType.STRING }?.dataAsString ?: ""
     override fun hasAndroid(name: String) = find(name) != null
     override fun setAndroid(name: String, value: String) = element.getOrCreateAndroidAttribute(name, id(name)).setDataAsString(value)
+    override fun copyLabelFrom(source: ManifestElement) {
+        val label = (source as BinaryElement).find("label") ?: return
+        element.getOrCreateAndroidAttribute("label", id("label")).merge(label)
+    }
     override fun setAndroidBoolean(name: String, value: Boolean) = element.getOrCreateAndroidAttribute(name, id(name)).setValueAsBoolean(value)
     override fun removeAttribute(localName: String) { element.removeAttributeIf { it.name == localName } }
     override fun attribute(name: String): String =

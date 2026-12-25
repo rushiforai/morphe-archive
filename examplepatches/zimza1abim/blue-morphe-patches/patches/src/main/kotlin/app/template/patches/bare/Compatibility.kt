@@ -11,9 +11,9 @@ internal const val BARE_PACKAGE_NAME = "org.barebrowser"
  * .github/workflows/compat-check.yml appends new versions through a pull request.
  */
 internal val BARE_VERSIONS = listOf(
-    "2.0.10",
     "2.1.1",
     "2.2.0",
+    "2.3.0",
 )
 
 internal fun bareCompatibility() = Compatibility(

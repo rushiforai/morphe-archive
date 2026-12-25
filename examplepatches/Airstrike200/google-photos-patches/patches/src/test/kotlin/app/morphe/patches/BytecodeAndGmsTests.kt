@@ -8,6 +8,7 @@ import app.morphe.patches.all.misc.transformation.IMethodCall
 import app.morphe.patches.all.misc.transformation.fromMethodReference
 import app.morphe.patches.googlephotos.branding.customBrandingPatch
 import app.morphe.patches.googlephotos.misc.backup.creationDownloaderPatch
+import app.morphe.patches.googlephotos.misc.backup.photosOnlyBackupPatch
 import app.morphe.patches.googlephotos.misc.backup.timelineFilterPatch
 import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
 import app.morphe.patches.googlephotos.misc.features.pixelXlBuildInfo
@@ -16,6 +17,7 @@ import app.morphe.patches.googlephotos.misc.flags.settingsPatch
 import app.morphe.patches.googlephotos.misc.flags.toolkitBindingsPatch
 import app.morphe.patches.googlephotos.misc.gms.findDeadLowRegistersAt
 import app.morphe.patches.googlephotos.misc.gms.gmsCoreSupportPatch
+import app.morphe.patches.googlephotos.misc.privacy.sharePrivacyPatch
 import app.morphe.patches.googlephotos.misc.theme.amoledDarkThemePatch
 import app.morphe.util.cloneMutable
 import app.morphe.util.containsLiteralInstruction
@@ -344,11 +346,13 @@ class BytecodeAndGmsTests {
             amoledDarkThemePatch,
             customBrandingPatch,
             timelineFilterPatch,
+            photosOnlyBackupPatch,
+            sharePrivacyPatch,
             spoofFeaturesPatch,
             toolkitBindingsPatch,
         )
-        assertEquals(6, patches.size)
-        assertEquals(6, patches.map { it.name }.toSet().size)
+        assertEquals(8, patches.size)
+        assertEquals(8, patches.map { it.name }.toSet().size)
 
         // Internal plumbing patches are unnamed and pulled in via dependencies
         assertNull(settingsPatch.name)
@@ -390,6 +394,8 @@ class BytecodeAndGmsTests {
         // UI/settings patches depend on Morphe settings
         val settingsDependents = listOf(
             timelineFilterPatch,
+            photosOnlyBackupPatch,
+            sharePrivacyPatch,
             creationDownloaderPatch,
             aiModelSeederPatch,
             toolkitBindingsPatch,

@@ -39,7 +39,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersTheClientTokenWithATemporaryOne() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
-        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client", new RedgifsApi(transport));
+        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client", new RedgifsApi(transport, 7));
 
         assertEquals(200, reply.status);
         assertEquals("application/json", reply.headers.get("content-type"));
@@ -52,7 +52,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersTheAddressWithTheTokensOwn() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
-        RedgifsApi api = new RedgifsApi(transport);
+        RedgifsApi api = new RedgifsApi(transport, 7);
 
         assertEquals("t1", json(RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client", api)).getString("access_token"));
         assertEquals("203.0.113.7", json(RedgifsRequests.answer("https://api.redgifs.com/info", api)).getString("remote-addr"));
@@ -62,7 +62,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersAnEmptyAddressWhenRedgifsNamedNone() throws Exception {
         FakeTransport transport = new FakeTransport().reply(200, "{\"token\":\"t1\"}");
-        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/info", new RedgifsApi(transport));
+        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/info", new RedgifsApi(transport, 7));
 
         assertEquals(200, reply.status);
         assertEquals("", json(reply).getString("remote-addr"));
@@ -72,7 +72,7 @@ public class RedgifsRequestsTest {
     public void answersAGifWithRedgifsReplyForItsLowercaseId() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1").reply(200, "{\"gif\":{\"id\":\"mixedcase\"}}");
         Http.Reply reply = RedgifsRequests.answer(
-                "https://api.redgifs.com/v2/gifs/MixedCase?user-addr=203.0.113.7&user-agent=Sync", new RedgifsApi(transport));
+                "https://api.redgifs.com/v2/gifs/MixedCase?user-addr=203.0.113.7&user-agent=Sync", new RedgifsApi(transport, 7));
 
         assertEquals(200, reply.status);
         assertEquals("mixedcase", json(reply).getJSONObject("gif").getString("id"));
@@ -83,7 +83,7 @@ public class RedgifsRequestsTest {
     @Test
     public void passesRedgifsRefusalsOn() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1").reply(404, "{\"error\":{}}");
-        assertEquals(404, RedgifsRequests.answer("https://api.redgifs.com/v2/gifs/gone", new RedgifsApi(transport)).status);
+        assertEquals(404, RedgifsRequests.answer("https://api.redgifs.com/v2/gifs/gone", new RedgifsApi(transport, 7)).status);
     }
 
     @Test
@@ -97,7 +97,7 @@ public class RedgifsRequestsTest {
     }
 
     private static void fails(Class<? extends Exception> expected, String url, FakeTransport transport) {
-        assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
+        assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport, 7)));
     }
 
     @Test
@@ -120,7 +120,7 @@ public class RedgifsRequestsTest {
     }
 
     /** Answers with the replies and errors queued, in order, and keeps the URLs asked for. */
-    private static final class FakeTransport implements RedgifsApi.Transport {
+    private static final class FakeTransport implements Http.Transport {
         final Deque<Object> replies = new ArrayDeque<>();
         final List<String> sent = new ArrayList<>();
 
@@ -139,7 +139,8 @@ public class RedgifsRequestsTest {
         }
 
         @Override
-        public Http.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
+        public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
+                boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
             sent.add(url);
             Object next = replies.remove();
             if (next instanceof IOException) throw (IOException) next;

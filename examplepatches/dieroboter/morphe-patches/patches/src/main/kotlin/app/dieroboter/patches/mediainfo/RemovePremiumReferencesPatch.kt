@@ -64,15 +64,6 @@ private val PREMIUM_STRING_FILES = listOf(
     "res/values-zh-rTW/strings.xml"
 )
 
-/** res/menu/menu_main.xml with the subscription item removed (stock content, decoded). */
-private val MENU_WITHOUT_SUBSCRIBE = """
-<?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@id/action_settings" android:title="@string/settings_title" />
-    <item android:id="@id/action_about" android:title="@string/about_title" />
-</menu>
-""".trimIndent() + "\n"
-
 /** Blanks every premium string defined in [document]; returns how many were blanked. */
 private fun blankPremiumStrings(document: Document): Int {
     val nodes = document.getElementsByTagName("string")
@@ -117,9 +108,10 @@ private fun blankPremiumStrings(document: Document): Int {
  *   them - the default file and all 38 locale overrides - so no premium
  *   wording survives anywhere the strings might still be resolved.
  *
- * The menu rewrite is guarded: if the staged menu does not mention
- * action_subscribe, the patch fails loudly instead of overwriting an
- * unexpected file.
+ * The menu edit is guarded: exactly one @id/action_subscribe item must
+ * be found and removed, or the patch fails loudly instead of editing an
+ * unexpected file. The other items are left as parsed, so a future menu
+ * addition survives instead of being wiped by a hardcoded rewrite.
  */
 @Suppress("unused")
 val removePremiumReferencesPatch = resourcePatch(
@@ -148,10 +140,10 @@ val removePremiumReferencesPatch = resourcePatch(
         }
         // ...and in every locale override that defines its own text.
         for (path in PREMIUM_STRING_FILES.drop(1)) {
-            try {
+            // Locale not present in this build's decoded resources: nothing
+            // to blank. A present file that fails to parse still throws.
+            if (get(path).exists()) {
                 document(path).use { document -> blankPremiumStrings(document) }
-            } catch (_: Exception) {
-                // Locale not present in this build's decoded resources; nothing to blank.
             }
         }
 
@@ -199,15 +191,33 @@ val removePremiumReferencesPatch = resourcePatch(
         transformer.setOutputProperty(OutputKeys.ENCODING, "utf-8")
         settingsFile.outputStream().use { transformer.transform(DOMSource(settingsDoc), StreamResult(it)) }
 
-        // Delete the subscription entry from the main menu.
-        val menuFile = get("res/menu/menu_main.xml")
-        val staged = menuFile.readText()
-        if ("action_subscribe" !in staged) {
+        // Delete the subscription entry from the main menu, leaving every
+        // other item and attribute as parsed.
+        val menuPath = "res/menu/menu_main.xml"
+        val menuFile = get(menuPath)
+        val menuDoc = DocumentBuilderFactory.newInstance()
+            .apply { isNamespaceAware = true }
+            .newDocumentBuilder()
+            .parse(menuFile)
+        val menuItems = menuDoc.getElementsByTagName("item")
+        val subscribeItems = mutableListOf<Node>()
+        for (i in 0 until menuItems.length) {
+            val element = menuItems.item(i) as Element
+            if (element.getAttribute("android:id") == "@id/action_subscribe") {
+                subscribeItems += element
+            }
+        }
+        if (subscribeItems.size != 1) {
             throw PatchException(
-                "MediaInfo anchor failed: staged res/menu/menu_main.xml does not mention " +
-                    "action_subscribe; refusing to overwrite an unexpected menu."
+                "MediaInfo anchor failed: expected exactly 1 @id/action_subscribe " +
+                    "item in $menuPath, found ${subscribeItems.size}."
             )
         }
-        menuFile.outputStream().use { it.write(MENU_WITHOUT_SUBSCRIBE.toByteArray(Charsets.UTF_8)) }
+        subscribeItems.forEach { it.parentNode?.removeChild(it) }
+        val menuTransformer = TransformerFactory.newInstance().newTransformer()
+        menuTransformer.setOutputProperty(OutputKeys.ENCODING, "utf-8")
+        menuFile.outputStream().use {
+            menuTransformer.transform(DOMSource(menuDoc), StreamResult(it))
+        }
     }
 }

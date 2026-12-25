@@ -44,15 +44,18 @@ public final class SyllableLyricsRenderer {
     private static final long ACTIVE_POST_HOLD_MS = 110L;
 
     private final float density;
+    private final float textScale;
+    private boolean fullscreenMode;
+    private boolean reducedMotion;
     private final TextPaint leadPaint;
     private final TextPaint bgPaint;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tempRect = new RectF();
     private final Matrix sweepMatrix = new Matrix();
 
-    private LinearGradient sharedSweepShader;
-    private int cachedSungRgb = 0;
-    private int cachedUnsungRgb = 0;
+    private final LinearGradient[] sweepShaders = new LinearGradient[2];
+    private final int[] cachedShaderSung = new int[2];
+    private final int[] cachedShaderUnsung = new int[2];
 
     private SyllableLyricsDocument document;
     private final List<LineVisualSlot> lineSlots = new ArrayList<>();
@@ -86,12 +89,19 @@ public final class SyllableLyricsRenderer {
         final float x;
         final float baselineY;
         final float width;
+        final float rawWidth;
         final float height;
         final float centerX;
         final float centerY;
+        final float fitScale;
         final SyllableSlice[] slices;
+        final boolean usePerGlyphWave;
+        final float[] glyphX;
+        final float[] glyphAdvance;
+        final float[] glyphCenterX;
 
         float sweepPx = 0f;
+        boolean sweepInitialized = false;
         float lift = 0f;
         float liftVel = 0f;
         float glow = 0f;
@@ -101,18 +111,30 @@ public final class SyllableLyricsRenderer {
                 float x,
                 float baselineY,
                 float width,
+                float rawWidth,
                 float height,
                 float centerY,
-                SyllableSlice[] slices
+                float fitScale,
+                SyllableSlice[] slices,
+                boolean usePerGlyphWave,
+                float[] glyphX,
+                float[] glyphAdvance,
+                float[] glyphCenterX
         ) {
             this.word = word;
             this.x = x;
             this.baselineY = baselineY;
             this.width = width;
+            this.rawWidth = rawWidth;
             this.height = height;
             this.centerX = x + width * 0.5f;
             this.centerY = centerY;
+            this.fitScale = fitScale;
             this.slices = slices;
+            this.usePerGlyphWave = usePerGlyphWave;
+            this.glyphX = glyphX;
+            this.glyphAdvance = glyphAdvance;
+            this.glyphCenterX = glyphCenterX;
         }
     }
 
@@ -125,6 +147,7 @@ public final class SyllableLyricsRenderer {
         final List<WordVisualSlot> bgWords = new ArrayList<>();
 
         float lineFocus = 0f;
+        float bgFocus = 0f;
         float currentBlurPx = 0f;
         float cascadeY = 0f;
         float cascadeVel = 0f;
@@ -141,21 +164,69 @@ public final class SyllableLyricsRenderer {
     }
 
     public SyllableLyricsRenderer(float density) {
+        this(density, density);
+    }
+
+    public SyllableLyricsRenderer(float density, float scaledDensity) {
         this.density = density;
+        this.textScale = scaledDensity > 0f && density > 0f ? scaledDensity / density : 1f;
 
         this.leadPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         this.leadPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        this.leadPaint.setTextSize(27f * density);
         this.leadPaint.setLetterSpacing(-0.015f);
         this.leadPaint.setTextAlign(Paint.Align.LEFT);
 
         this.bgPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         this.bgPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        this.bgPaint.setTextSize(17.5f * density);
         this.bgPaint.setLetterSpacing(-0.01f);
         this.bgPaint.setTextAlign(Paint.Align.LEFT);
 
+        applyTextSizes();
         this.fillPaint.setStyle(Paint.Style.FILL);
+    }
+
+    private void applyTextSizes() {
+        float leadDp = fullscreenMode ? 34f : 27f;
+        float bgDp = fullscreenMode ? 21f : 17.5f;
+        leadPaint.setTextSize(leadDp * density * textScale);
+        bgPaint.setTextSize(bgDp * density * textScale);
+    }
+
+    /**
+     * Uses a larger reading measure and type scale only while the immersive lyrics
+     * surface is active. Layout is invalidated once, not on every animation frame.
+     */
+    public void setFullscreenMode(boolean fullscreen) {
+        if (this.fullscreenMode == fullscreen) {
+            return;
+        }
+        this.fullscreenMode = fullscreen;
+        applyTextSizes();
+        invalidateLayout();
+    }
+
+    public void setReducedMotion(boolean reduced) {
+        if (this.reducedMotion == reduced) {
+            return;
+        }
+        this.reducedMotion = reduced;
+        breakBreathPhase = 0f;
+        for (int i = 0; i < lineSlots.size(); i++) {
+            LineVisualSlot slot = lineSlots.get(i);
+            slot.cascadeY = 0f;
+            slot.cascadeVel = 0f;
+            resetWordMotion(slot.leadWords);
+            resetWordMotion(slot.bgWords);
+        }
+    }
+
+    private static void resetWordMotion(List<WordVisualSlot> words) {
+        for (int i = 0; i < words.size(); i++) {
+            WordVisualSlot word = words.get(i);
+            word.lift = 0f;
+            word.liftVel = 0f;
+            word.glow = 0f;
+        }
     }
 
     public void setDocument(SyllableLyricsDocument doc) {
@@ -284,12 +355,16 @@ public final class SyllableLyricsRenderer {
     private static final class PlacedWordDraft {
         final WordGroup word;
         final float width;
+        final float rawWidth;
+        final float fitScale;
         final float trailingSpaceW;
         float x;
 
-        PlacedWordDraft(WordGroup word, float width, float trailingSpaceW) {
+        PlacedWordDraft(WordGroup word, float width, float rawWidth, float fitScale, float trailingSpaceW) {
             this.word = word;
             this.width = width;
+            this.rawWidth = rawWidth;
+            this.fitScale = fitScale;
             this.trailingSpaceW = trailingSpaceW;
         }
     }
@@ -311,11 +386,18 @@ public final class SyllableLyricsRenderer {
 
         List<PlacedWordDraft> curRow = new ArrayList<>();
         float curW = 0f;
-        float maxW = Math.max(80f * density, maxWidthPx * 0.95f);
+        float maxW = Math.max(80f * density, maxWidthPx * 0.91f);
 
         for (int i = 0; i < words.size(); i++) {
             WordGroup w = words.get(i);
-            float wordW = Math.max(0.5f, paint.measureText(w.text));
+            boolean perGlyph = SyllableLyricsMotion.shouldUsePerGlyphWave(
+                    w.text, w.endMs - w.startMs, w.syllables.size());
+            float rawWordW = perGlyph
+                    ? measureUnshapedText(paint, w.text)
+                    : paint.measureText(w.text);
+            rawWordW = Math.max(0.5f, rawWordW);
+            float fitScale = rawWordW > maxW ? Math.max(0.60f, maxW / rawWordW) : 1.0f;
+            float wordW = rawWordW * fitScale;
             float gap = (w.trailingSpace && i + 1 < words.size()) ? spaceW : 0f;
 
             if (!curRow.isEmpty() && curW + wordW > maxW + 0.5f) {
@@ -326,7 +408,7 @@ public final class SyllableLyricsRenderer {
                 curW = 0f;
             }
 
-            PlacedWordDraft draft = new PlacedWordDraft(w, wordW, gap);
+            PlacedWordDraft draft = new PlacedWordDraft(w, wordW, rawWordW, fitScale, gap);
             draft.x = curW;
             curRow.add(draft);
             curW += wordW + gap;
@@ -346,15 +428,45 @@ public final class SyllableLyricsRenderer {
 
             for (int j = 0; j < row.size(); j++) {
                 PlacedWordDraft d = row.get(j);
-                SyllableSlice[] slices = measureSyllableSlices(d.word, paint, d.width);
+                boolean perGlyph = SyllableLyricsMotion.shouldUsePerGlyphWave(
+                        d.word.text,
+                        d.word.endMs - d.word.startMs,
+                        d.word.syllables.size()
+                );
+                SyllableSlice[] slices = measureSyllableSlices(d.word, paint, d.rawWidth, perGlyph);
+                float[] glyphX = null;
+                float[] glyphAdv = null;
+                float[] glyphCenterX = null;
+                if (perGlyph) {
+                    int charLen = d.word.text.length();
+                    glyphX = new float[charLen];
+                    glyphAdv = new float[charLen];
+                    glyphCenterX = new float[charLen];
+                    float glyphCursor = 0f;
+                    for (int k = 0; k < charLen; k++) {
+                        // Measure each glyph independently. Shaped prefix widths include
+                        // kerning/ligatures and cannot be used as individual draw origins.
+                        float advance = Math.max(0.5f, paint.measureText(d.word.text, k, k + 1));
+                        glyphX[k] = glyphCursor;
+                        glyphAdv[k] = advance;
+                        glyphCenterX[k] = glyphCursor + advance * 0.5f;
+                        glyphCursor += advance;
+                    }
+                }
                 out.add(new WordVisualSlot(
                         d.word,
                         d.x + shiftX,
                         baselineY,
                         d.width,
+                        d.rawWidth,
                         lineH,
                         centerY,
-                        slices
+                        d.fitScale,
+                        slices,
+                        perGlyph,
+                        glyphX,
+                        glyphAdv,
+                        glyphCenterX
                 ));
             }
             relY += (r + 1 < rows.size()) ? rowStep : lineH;
@@ -368,22 +480,48 @@ public final class SyllableLyricsRenderer {
         return Math.max(0f, curW - last.trailingSpaceW);
     }
 
-    private static SyllableSlice[] measureSyllableSlices(WordGroup word, TextPaint paint, float totalW) {
+    private static float measureUnshapedPrefix(TextPaint paint, String text, int end) {
+        float width = 0f;
+        int limit = Math.max(0, Math.min(text.length(), end));
+        for (int i = 0; i < limit; i++) {
+            width += Math.max(0.5f, paint.measureText(text, i, i + 1));
+        }
+        return width;
+    }
+
+    private static float measureUnshapedText(TextPaint paint, String text) {
+        return measureUnshapedPrefix(paint, text, text.length());
+    }
+
+    private static SyllableSlice[] measureSyllableSlices(
+            WordGroup word, TextPaint paint, float rawTotalW, boolean perGlyph) {
         List<SyllableSpan> syls = word.syllables;
         if (syls == null || syls.isEmpty()) {
-            return new SyllableSlice[]{new SyllableSlice(word.startMs, word.endMs, 0f, totalW)};
+            return new SyllableSlice[]{new SyllableSlice(word.startMs, word.endMs, 0f, rawTotalW)};
         }
-        SyllableSlice[] slices = new SyllableSlice[syls.size()];
+        int count = syls.size();
+        long[] starts = new long[count];
+        long[] ends = new long[count];
+        for (int i = 0; i < count; i++) {
+            SyllableSpan s = syls.get(i);
+            starts[i] = s.startMs;
+            ends[i] = s.endMs;
+        }
+        SyllableLyricsMotion.normalizeSliceTimings(starts, ends);
+
+        SyllableSlice[] slices = new SyllableSlice[count];
         int charCursor = 0;
         float prevX = 0f;
         int fullLen = word.text.length();
-        for (int i = 0; i < syls.size(); i++) {
+        for (int i = 0; i < count; i++) {
             SyllableSpan s = syls.get(i);
             charCursor = Math.min(fullLen, charCursor + s.text.length());
-            float nextX = (i == syls.size() - 1)
-                    ? totalW
-                    : Math.min(totalW, paint.measureText(word.text, 0, charCursor));
-            slices[i] = new SyllableSlice(s.startMs, s.endMs, prevX, Math.max(0.5f, nextX - prevX));
+            float nextX = (i == count - 1)
+                    ? rawTotalW
+                    : Math.min(rawTotalW, perGlyph
+                    ? measureUnshapedPrefix(paint, word.text, charCursor)
+                    : paint.measureText(word.text, 0, charCursor));
+            slices[i] = new SyllableSlice(starts[i], ends[i], prevX, Math.max(0.5f, nextX - prevX));
             prevX = nextX;
         }
         return slices;
@@ -406,7 +544,7 @@ public final class SyllableLyricsRenderer {
         }
         boolean stillAnimating = playing;
 
-        if (playing) {
+        if (playing && !reducedMotion) {
             breakBreathPhase = (breakBreathPhase + 3.1f * dt) % ((float) (Math.PI * 2.0));
         }
 
@@ -465,13 +603,13 @@ public final class SyllableLyricsRenderer {
             activeLineChanged = true;
         }
 
-        float focusInLerp = 1f - (float) Math.exp(-10.5 * dt);
-        float focusOutLerp = 1f - (float) Math.exp(-6.2 * dt);
-        float blurSharpLerp = 1f - (float) Math.exp(-12.0 * dt);
-        float blurSoftLerp = 1f - (float) Math.exp(-6.5 * dt);
-        float glowInLerp = 1f - (float) Math.exp(-16.0 * dt);
-        float glowOutLerp = 1f - (float) Math.exp(-6.8 * dt);
-        float breakLerp = 1f - (float) Math.exp(-8.5 * dt);
+        float focusInLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-10.5 * dt);
+        float focusOutLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-6.2 * dt);
+        float blurSharpLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-12.0 * dt);
+        float blurSoftLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-6.5 * dt);
+        float glowInLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-16.0 * dt);
+        float glowOutLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-6.8 * dt);
+        float breakLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-8.5 * dt);
 
         boolean blurEnabled = MaterialYouConfig.isLyricsProgressiveBlurEnabled();
         float blurMult = MaterialYouConfig.getLyricsBlurMultiplier();
@@ -484,16 +622,25 @@ public final class SyllableLyricsRenderer {
 
             // Elastic per-line cascade parallax offset during auto-scroll
             int clampedDist = Math.max(-5, Math.min(5, dist));
-            float targetCascade = Math.max(
+            float targetCascade = reducedMotion ? 0f : Math.max(
                     -15f * density,
                     Math.min(15f * density, -scrollVelPxPerSec * 0.0052f * clampedDist)
             );
-            if (Math.abs(slot.cascadeY - targetCascade) > 0.08f || Math.abs(slot.cascadeVel) > 0.25f) {
+            if (reducedMotion) {
+                slot.cascadeY = 0f;
+                slot.cascadeVel = 0f;
+            } else if (Math.abs(slot.cascadeY - targetCascade) > 0.08f || Math.abs(slot.cascadeVel) > 0.25f) {
                 float k = 118f;
                 float c = 2f * 0.80f * (float) Math.sqrt(k);
-                float force = -k * (slot.cascadeY - targetCascade) - c * slot.cascadeVel;
-                slot.cascadeVel += force * dt;
-                slot.cascadeY += slot.cascadeVel * dt;
+                // Fixed substeps keep the spring stable on low-frame-rate devices.
+                float remaining = Math.min(0.064f, Math.max(0.001f, dt));
+                while (remaining > 0.0001f) {
+                    float h = Math.min(remaining, 1f / 240f);
+                    float force = -k * (slot.cascadeY - targetCascade) - c * slot.cascadeVel;
+                    slot.cascadeVel += force * h;
+                    slot.cascadeY += slot.cascadeVel * h;
+                    remaining -= h;
+                }
                 stillAnimating = true;
             } else {
                 slot.cascadeY = targetCascade;
@@ -529,9 +676,27 @@ public final class SyllableLyricsRenderer {
                 slot.lineFocus = targetFocus;
             }
 
+            boolean bgActive = false;
+            if (!slot.bgWords.isEmpty()) {
+                for (int b = 0; b < slot.bgWords.size(); b++) {
+                    WordGroup bw = slot.bgWords.get(b).word;
+                    if (posMs >= bw.startMs - ACTIVE_PRE_LEAD_MS && posMs <= bw.endMs + ACTIVE_POST_HOLD_MS) {
+                        bgActive = true;
+                        break;
+                    }
+                }
+            }
+            float targetBgFocus = bgActive ? 1f : 0f;
+            if (Math.abs(slot.bgFocus - targetBgFocus) > 0.003f) {
+                slot.bgFocus += (targetBgFocus - slot.bgFocus) * (bgActive ? focusInLerp : focusOutLerp);
+                stillAnimating = true;
+            } else {
+                slot.bgFocus = targetBgFocus;
+            }
+
             // Progressive depth-of-field blur target (clears smoothly on focus or scroll browsing)
             float targetBlurPx = 0f;
-            if (blurEnabled) {
+            if (blurEnabled && !reducedMotion) {
                 float baseDp = computeProgressiveBlurDp(dist);
                 targetBlurPx = baseDp * density * blurMult * (1f - slot.lineFocus) * browseClear;
             }
@@ -579,16 +744,24 @@ public final class SyllableLyricsRenderer {
             WordVisualSlot ws = words.get(j);
             WordGroup w = ws.word;
 
-            // 1. Syllable-accurate pixel sweep
+            // 1. Syllable-accurate pixel sweep (unscaled text space)
             float targetSweep;
             if (posMs <= w.startMs) {
                 targetSweep = 0f;
             } else if (posMs >= w.endMs) {
-                targetSweep = ws.width;
+                targetSweep = ws.rawWidth;
             } else {
                 targetSweep = computeSyllableSweepPx(ws, posMs);
             }
-            ws.sweepPx = targetSweep;
+            float previousSweep = ws.sweepPx;
+            boolean largeJump = !ws.sweepInitialized
+                    || Math.abs(targetSweep - ws.sweepPx) > Math.max(24f * density, ws.rawWidth * 0.35f);
+            ws.sweepPx = SyllableLyricsMotion.smoothSweepPosition(
+                    ws.sweepPx, targetSweep, dt, largeJump);
+            ws.sweepInitialized = true;
+            if (Math.abs(ws.sweepPx - previousSweep) > 0.01f) {
+                anim = true;
+            }
 
             // 2. Progress-coupled buoyant word lift + vocal swell + staggered wave settle
             boolean wordSinging = posMs >= w.startMs && posMs <= w.endMs;
@@ -627,11 +800,21 @@ public final class SyllableLyricsRenderer {
                 targetGlow = 0f;
             }
 
-            if (Math.abs(ws.lift - targetLift) > 0.002f || Math.abs(ws.liftVel) > 0.004f) {
+            if (reducedMotion) {
+                targetLift = 0f;
+                targetGlow = 0f;
+            }
+
+            if (!reducedMotion && (Math.abs(ws.lift - targetLift) > 0.002f || Math.abs(ws.liftVel) > 0.004f)) {
                 float d = 2f * damping * (float) Math.sqrt(stiffness);
-                float force = -stiffness * (ws.lift - targetLift) - d * ws.liftVel;
-                ws.liftVel += force * dt;
-                ws.lift = Math.max(-0.08f, Math.min(1.32f, ws.lift + ws.liftVel * dt));
+                float remaining = Math.min(0.064f, Math.max(0.001f, dt));
+                while (remaining > 0.0001f) {
+                    float h = Math.min(remaining, 1f / 240f);
+                    float force = -stiffness * (ws.lift - targetLift) - d * ws.liftVel;
+                    ws.liftVel += force * h;
+                    ws.lift = Math.max(-0.08f, Math.min(1.32f, ws.lift + ws.liftVel * h));
+                    remaining -= h;
+                }
                 anim = true;
             } else {
                 ws.lift = targetLift;
@@ -657,16 +840,11 @@ public final class SyllableLyricsRenderer {
                 return s.offsetX;
             }
             if (posMs <= s.endMs) {
-                long dur = Math.max(1L, s.endMs - s.startMs);
-                float t = clamp01((posMs - s.startMs) / (float) dur);
-                if (dur >= 320L) {
-                    float smooth = t * t * (3f - 2f * t);
-                    t = 0.72f * t + 0.28f * smooth;
-                }
+                float t = SyllableLyricsMotion.computeSliceProgress(posMs, s.startMs, s.endMs);
                 return s.offsetX + s.width * t;
             }
         }
-        return ws.width;
+        return ws.rawWidth;
     }
 
     public boolean consumeActiveLineChanged() {
@@ -690,10 +868,10 @@ public final class SyllableLyricsRenderer {
         int idx = Math.max(0, Math.min(lineSlots.size() - 1, primaryActiveLineIndex));
         LineVisualSlot slot = lineSlots.get(idx);
         float vpH = viewportHeight > 1f ? viewportHeight : 420f * density;
-        float itemCenter = slot.topY + slot.height * 0.5f;
-        float viewCenter = vpH * 0.34f;
+        float focusY = slot.topY + Math.min(slot.height * 0.5f, 44f * density);
+        float viewAnchor = vpH * 0.31f;
         float maxScroll = Math.max(0f, totalContentHeight - vpH);
-        return Math.max(0f, Math.min(maxScroll, itemCenter - viewCenter));
+        return Math.max(0f, Math.min(maxScroll, focusY - viewAnchor));
     }
 
     public int hitTestLineIndex(float localY) {
@@ -702,6 +880,9 @@ public final class SyllableLyricsRenderer {
             if (slot.line.isInstrumentalBreak) continue;
             float top = slot.topY - 8f * density;
             float bot = slot.topY + slot.height + 26f * density;
+            if (i + 1 < lineSlots.size()) {
+                bot = Math.min(bot, lineSlots.get(i + 1).topY - 8f * density);
+            }
             if (localY >= top && localY <= bot) {
                 return i;
             }
@@ -730,7 +911,6 @@ public final class SyllableLyricsRenderer {
             return;
         }
         ensureLayout(contentWidthPx, viewportHeight);
-        ensureShaders(activeTextRgb, inactiveTextRgb);
 
         float vpH = viewportHeight > 1f ? viewportHeight : 420f * density;
         float padTopCull = -72f * density;
@@ -793,7 +973,7 @@ public final class SyllableLyricsRenderer {
                 restingAlpha = 0.20f;
             }
             float unsungAlpha = Math.min(0.88f, restingAlpha + browseBoost * 0.36f);
-            float lineScale = 1.0f + 0.048f * slot.lineFocus;
+            float lineScale = reducedMotion ? 1f : 1.0f + 0.036f * slot.lineFocus;
             float pivotX = slot.line.isOppositeSide ? contentWidthPx : 0f;
 
             if (hwAccel && slot.currentBlurPx >= 0.35f) {
@@ -895,6 +1075,7 @@ public final class SyllableLyricsRenderer {
                 canvas,
                 slot.leadWords,
                 leadPaint,
+                0,
                 activeTextRgb,
                 inactiveTextRgb,
                 slot.lineFocus,
@@ -908,12 +1089,13 @@ public final class SyllableLyricsRenderer {
                     canvas,
                     slot.bgWords,
                     bgPaint,
+                    1,
                     activeTextRgb,
                     inactiveTextRgb,
                     slot.lineFocus,
                     unsungAlpha,
                     alphaReveal,
-                    0.82f
+                    0.74f + 0.18f * slot.bgFocus
             );
         }
     }
@@ -922,6 +1104,7 @@ public final class SyllableLyricsRenderer {
             Canvas canvas,
             List<WordVisualSlot> words,
             TextPaint paint,
+            int shaderSlotIdx,
             int activeTextRgb,
             int inactiveTextRgb,
             float lineFocus,
@@ -930,8 +1113,9 @@ public final class SyllableLyricsRenderer {
             float groupAlphaScale
     ) {
         float textSize = paint.getTextSize();
-        float maxLiftDip = (paint == bgPaint ? 2.2f : 4.2f) * density;
-        float maxScaleBoost = paint == bgPaint ? 0.022f : 0.040f;
+        float maxLiftDip = (paint == bgPaint ? 2.2f : 4.4f) * density;
+        float maxScaleBoost = paint == bgPaint ? 0.022f : 0.042f;
+        float waveSpreadPx = Math.max(textSize * 0.95f, 22f * density);
 
         int unsungAlphaInt = Math.round(255f * unsungAlpha * alphaReveal * groupAlphaScale);
         int sungAlphaInt = Math.round(255f * (unsungAlpha + (1f - unsungAlpha) * lineFocus) * alphaReveal * groupAlphaScale);
@@ -940,55 +1124,177 @@ public final class SyllableLyricsRenderer {
                 MaterialYouColorEngine.blendRgb(inactiveTextRgb, activeTextRgb, Math.max(0.15f, lineFocus)),
                 sungAlphaInt
         );
-        int sweepOverallAlpha = Math.round(255f * alphaReveal * groupAlphaScale);
+
+        LinearGradient sweepShader = null;
 
         for (int j = 0; j < words.size(); j++) {
             WordVisualSlot ws = words.get(j);
             WordGroup w = ws.word;
 
-            float swellLiftScale = w.isLongSwell ? 1.25f : 1.0f;
-            float swellScaleBoost = w.isLongSwell ? 1.32f : 1.0f;
-            float liftPx = -ws.lift * maxLiftDip * swellLiftScale;
-            float wordScale = 1.0f + ws.lift * maxScaleBoost * swellScaleBoost;
-
-            if (ws.sweepPx <= 0.5f) {
-                paint.setShader(null);
-                paint.setColor(unsungColor);
-            } else if (ws.sweepPx >= ws.width - 0.5f) {
-                paint.setShader(null);
-                paint.setColor(sungColor);
-            } else {
-                float p = clamp01(ws.sweepPx / Math.max(1f, ws.width));
-                float feather = Math.max(
-                        12f * density,
-                        Math.min(textSize * 0.56f, Math.max(14f * density, ws.width * 0.74f))
-                );
-                float transLeft = ws.x + (ws.width + feather) * p - feather;
-                sweepMatrix.setScale(feather, 1f);
-                sweepMatrix.postTranslate(transLeft, 0f);
-                sharedSweepShader.setLocalMatrix(sweepMatrix);
-                paint.setShader(sharedSweepShader);
-                paint.setAlpha(sweepOverallAlpha);
+            boolean hasFitScale = ws.fitScale < 0.999f;
+            if (hasFitScale) {
+                canvas.save();
+                canvas.scale(ws.fitScale, ws.fitScale, ws.x, ws.baselineY);
             }
 
-            if (ws.glow > 0.02f) {
-                int glowColor = MaterialYouColorEngine.withAlpha(
-                        activeTextRgb, Math.round(0x42 * ws.glow * alphaReveal * groupAlphaScale));
-                paint.setShadowLayer(12f * density * ws.glow, 0f, 1.2f * density, glowColor);
+            boolean isUnsung = ws.sweepPx <= 0.5f;
+            boolean isFullySung = ws.sweepPx >= ws.rawWidth - 0.5f;
+            boolean isSweeping = !isUnsung && !isFullySung;
+            boolean glyphMotion = ws.usePerGlyphWave && !reducedMotion && ws.glyphX != null
+                    && (isSweeping || ws.sweepPx > 0.5f || Math.abs(ws.lift) > 0.002f || ws.glow > 0.002f);
+            float p = clamp01(ws.sweepPx / Math.max(1f, ws.rawWidth));
+
+            if (isSweeping || glyphMotion) {
+                if (isSweeping) {
+                    if (sweepShader == null) {
+                        sweepShader = getSweepShader(shaderSlotIdx, sungColor, unsungColor);
+                    }
+                    float feather = SyllableLyricsMotion.computeSweepFeatherPx(ws.rawWidth, textSize, density);
+                    float transLeft = ws.x + (ws.rawWidth + feather) * p - feather;
+                    sweepMatrix.setScale(feather, 1f);
+                    sweepMatrix.postTranslate(transLeft, 0f);
+                    sweepShader.setLocalMatrix(sweepMatrix);
+                }
+
+                if (glyphMotion) {
+                    if (isSweeping) {
+                        paint.setShader(sweepShader);
+                        paint.setAlpha(255);
+                    } else {
+                        paint.setShader(null);
+                        paint.setColor(isUnsung ? unsungColor : sungColor);
+                    }
+                    for (int k = 0; k < ws.glyphX.length; k++) {
+                        float charCenterX = ws.glyphCenterX[k];
+                        float charLiftNorm = SyllableLyricsMotion.computeGlyphWaveLift(
+                                charCenterX, ws.sweepPx, ws.rawWidth, ws.lift, w.isLongSwell, waveSpreadPx);
+                        float charScale = SyllableLyricsMotion.computeGlyphWaveScale(
+                                charCenterX, ws.sweepPx, ws.lift, w.isLongSwell, waveSpreadPx, maxScaleBoost);
+                        float charSungFrac = SyllableLyricsMotion.computeGlyphSungFraction(
+                                ws.glyphX[k], ws.glyphAdvance[k], ws.sweepPx);
+                        float charLiftPx = -charLiftNorm * maxLiftDip;
+
+                        if (ws.glow > 0.02f && charSungFrac > 0.05f) {
+                            float dxNorm = (charCenterX - ws.sweepPx) / waveSpreadPx;
+                            float crest = (float) Math.exp(-0.5 * dxNorm * dxNorm);
+                            float gStrength = ws.glow * charSungFrac * (0.72f + 0.42f * crest);
+                            int glowColor = MaterialYouColorEngine.withAlpha(
+                                    activeTextRgb,
+                                    Math.min(0x64, Math.round(0x44 * gStrength * alphaReveal * groupAlphaScale))
+                            );
+                            paint.setShadowLayer(
+                                    12f * density * Math.min(1.25f, gStrength),
+                                    0f,
+                                    1.2f * density,
+                                    glowColor
+                            );
+                        } else {
+                            paint.clearShadowLayer();
+                        }
+
+                        if (Math.abs(charLiftPx) > 0.05f || charScale > 1.001f) {
+                            canvas.save();
+                            canvas.translate(0f, charLiftPx);
+                            if (charScale > 1.001f) {
+                                canvas.scale(charScale, charScale, ws.x + charCenterX, ws.centerY);
+                            }
+                            canvas.drawText(w.text, k, k + 1, ws.x + ws.glyphX[k], ws.baselineY, paint);
+                            canvas.restore();
+                        } else {
+                            canvas.drawText(w.text, k, k + 1, ws.x + ws.glyphX[k], ws.baselineY, paint);
+                        }
+                    }
+                    paint.clearShadowLayer();
+                    paint.setShader(null);
+                } else {
+                    float swellLiftScale = w.isLongSwell ? 1.25f : 1.0f;
+                    float swellScaleBoost = w.isLongSwell ? 1.32f : 1.0f;
+                    float liftPx = -ws.lift * maxLiftDip * swellLiftScale;
+                    float wordScale = 1.0f + ws.lift * maxScaleBoost * swellScaleBoost;
+                    boolean wideWordGlowClip = ws.rawWidth >= textSize * 2.2f && ws.glow > 0.03f;
+
+                    if (Math.abs(liftPx) > 0.05f || wordScale > 1.001f) {
+                        canvas.save();
+                        canvas.translate(0f, liftPx);
+                        if (wordScale > 1.001f) {
+                            canvas.scale(wordScale, wordScale, ws.x + ws.rawWidth * 0.5f, ws.centerY);
+                        }
+                    }
+
+                    if (wideWordGlowClip) {
+                        canvas.save();
+                        canvas.clipRect(
+                                ws.x - 14f * density,
+                                ws.centerY - ws.height,
+                                ws.x + ws.sweepPx,
+                                ws.centerY + ws.height
+                        );
+                        paint.setShader(null);
+                        paint.setColor(MaterialYouColorEngine.withAlpha(activeTextRgb, 0x16));
+                        int glowColor = MaterialYouColorEngine.withAlpha(
+                                activeTextRgb, Math.round(0x46 * ws.glow * alphaReveal * groupAlphaScale));
+                        paint.setShadowLayer(12f * density * ws.glow, 0f, 1.2f * density, glowColor);
+                        canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+                        canvas.restore();
+
+                        paint.clearShadowLayer();
+                        paint.setShader(sweepShader);
+                        paint.setAlpha(255);
+                        canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+                        paint.setShader(null);
+                    } else {
+                        paint.setShader(sweepShader);
+                        paint.setAlpha(255);
+                        if (ws.glow > 0.02f && p > 0.05f) {
+                            float gStrength = ws.glow * p;
+                            int glowColor = MaterialYouColorEngine.withAlpha(
+                                    activeTextRgb, Math.round(0x42 * gStrength * alphaReveal * groupAlphaScale));
+                            paint.setShadowLayer(12f * density * gStrength, 0f, 1.2f * density, glowColor);
+                        } else {
+                            paint.clearShadowLayer();
+                        }
+                        canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+                        paint.clearShadowLayer();
+                        paint.setShader(null);
+                    }
+
+                    if (Math.abs(liftPx) > 0.05f || wordScale > 1.001f) {
+                        canvas.restore();
+                    }
+                }
             } else {
+                float swellLiftScale = w.isLongSwell ? 1.25f : 1.0f;
+                float swellScaleBoost = w.isLongSwell ? 1.32f : 1.0f;
+                float liftPx = -ws.lift * maxLiftDip * swellLiftScale;
+                float wordScale = 1.0f + ws.lift * maxScaleBoost * swellScaleBoost;
+
+                paint.setShader(null);
+                paint.setColor(isUnsung ? unsungColor : sungColor);
+
+                if (!isUnsung && ws.glow > 0.02f) {
+                    int glowColor = MaterialYouColorEngine.withAlpha(
+                            activeTextRgb, Math.round(0x42 * ws.glow * alphaReveal * groupAlphaScale));
+                    paint.setShadowLayer(12f * density * ws.glow, 0f, 1.2f * density, glowColor);
+                } else {
+                    paint.clearShadowLayer();
+                }
+
+                if (Math.abs(liftPx) > 0.05f || wordScale > 1.001f) {
+                    canvas.save();
+                    canvas.translate(0f, liftPx);
+                    if (wordScale > 1.001f) {
+                        canvas.scale(wordScale, wordScale, ws.x + ws.rawWidth * 0.5f, ws.centerY);
+                    }
+                    canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+                    canvas.restore();
+                } else {
+                    canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+                }
                 paint.clearShadowLayer();
             }
 
-            if (Math.abs(liftPx) > 0.05f || wordScale > 1.001f) {
-                canvas.save();
-                canvas.translate(0f, liftPx);
-                if (wordScale > 1.001f) {
-                    canvas.scale(wordScale, wordScale, ws.centerX, ws.centerY);
-                }
-                canvas.drawText(w.text, ws.x, ws.baselineY, paint);
+            if (hasFitScale) {
                 canvas.restore();
-            } else {
-                canvas.drawText(w.text, ws.x, ws.baselineY, paint);
             }
         }
     }
@@ -1003,24 +1309,33 @@ public final class SyllableLyricsRenderer {
             boolean rightAlign,
             int contentWidthPx
     ) {
-        float scaleIn = 0.55f + 0.45f * easeOutCubic(reveal);
+        float endScale = 1f;
+        float endAlpha = 1f;
+        if (progress > 0.88f) {
+            float outT = clamp01((progress - 0.88f) / 0.12f);
+            endScale = 1f + 0.14f * (float) Math.sin(outT * Math.PI) - 0.40f * outT * outT;
+            endAlpha = 1f - outT * outT;
+        }
+        float scaleIn = (0.55f + 0.45f * easeOutCubic(reveal)) * Math.max(0.2f, endScale);
         float baseR = 4.8f * density * scaleIn;
         float spacing = 17f * density;
         float startX = rightAlign ? (contentWidthPx - 10f * density - spacing * 2f) : (10f * density);
+        float effectiveReveal = reveal * Math.max(0f, endAlpha);
 
         for (int d = 0; d < 3; d++) {
             float segStart = d / 3f;
             float segEnd = (d + 1) / 3f;
             float fillFrac = clamp01((progress - segStart) / (segEnd - segStart));
-            float wave = (float) Math.sin(breakBreathPhase - d * 0.95f);
-            float pulse = 0.5f + 0.5f * wave;
-            float floatY = -wave * 2.4f * density * reveal;
+            float wave = reducedMotion ? 0f : (float) Math.sin(breakBreathPhase - d * 0.95f);
+            float pulse = reducedMotion ? 0.5f : 0.5f + 0.5f * wave;
+            float floatY = reducedMotion ? 0f : -wave * 2.4f * density * effectiveReveal;
             float r = baseR * (0.86f + 0.26f * pulse);
             int rgb = MaterialYouColorEngine.blendRgb(inactiveTextRgb, activeTextRgb, fillFrac);
-            int alpha = Math.round(255f * (0.34f + 0.66f * fillFrac) * reveal);
+            int alpha = Math.round(255f * (0.34f + 0.66f * fillFrac) * effectiveReveal);
 
             if (fillFrac > 0.05f && fillFrac < 0.98f) {
-                fillPaint.setColor(MaterialYouColorEngine.withAlpha(activeTextRgb, Math.round(0x28 * fillFrac * reveal)));
+                fillPaint.setColor(MaterialYouColorEngine.withAlpha(
+                        activeTextRgb, Math.round(0x28 * fillFrac * effectiveReveal)));
                 canvas.drawCircle(startX + d * spacing, cy + floatY, r * 1.75f, fillPaint);
             }
             fillPaint.setColor(MaterialYouColorEngine.withAlpha(rgb, alpha));
@@ -1028,23 +1343,35 @@ public final class SyllableLyricsRenderer {
         }
     }
 
-    private void ensureShaders(int activeTextRgb, int inactiveTextRgb) {
-        int sung = MaterialYouColorEngine.withAlpha(activeTextRgb, 255);
-        int unsung = MaterialYouColorEngine.withAlpha(inactiveTextRgb, 118);
-        if (sharedSweepShader == null || cachedSungRgb != sung || cachedUnsungRgb != unsung) {
-            cachedSungRgb = sung;
-            cachedUnsungRgb = unsung;
-            int peakGlow = MaterialYouColorEngine.withAlpha(
-                    MaterialYouColorEngine.blendRgb(activeTextRgb, 0xFFFFFFFF, 0.30f),
-                    255
-            );
-            sharedSweepShader = new LinearGradient(
-                    0f, 0f, 1f, 0f,
-                    new int[]{sung, peakGlow, unsung},
-                    new float[]{0.0f, 0.44f, 1.0f},
-                    Shader.TileMode.CLAMP
-            );
+    private LinearGradient getSweepShader(int slotIdx, int sungColor, int unsungColor) {
+        LinearGradient existing = sweepShaders[slotIdx];
+        if (existing != null
+                && cachedShaderSung[slotIdx] == sungColor
+                && cachedShaderUnsung[slotIdx] == unsungColor) {
+            return existing;
         }
+        cachedShaderSung[slotIdx] = sungColor;
+        cachedShaderUnsung[slotIdx] = unsungColor;
+
+        int sungAlpha = (sungColor >>> 24) & 0xFF;
+        int unsungAlpha = (unsungColor >>> 24) & 0xFF;
+        int peakGlow = MaterialYouColorEngine.withAlpha(
+                MaterialYouColorEngine.blendRgb(sungColor, 0xFFFFFFFF, 0.34f),
+                sungAlpha
+        );
+        int midShoulder = MaterialYouColorEngine.withAlpha(
+                MaterialYouColorEngine.blendRgb(unsungColor, sungColor, 0.45f),
+                Math.round(unsungAlpha + (sungAlpha - unsungAlpha) * 0.52f)
+        );
+
+        LinearGradient created = new LinearGradient(
+                0f, 0f, 1f, 0f,
+                new int[]{sungColor, peakGlow, midShoulder, unsungColor},
+                new float[]{0.0f, 0.42f, 0.72f, 1.0f},
+                Shader.TileMode.CLAMP
+        );
+        sweepShaders[slotIdx] = created;
+        return created;
     }
 
     private static float easeOutCubic(float t) {

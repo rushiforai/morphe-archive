@@ -47,7 +47,6 @@ public class ScreenArtTest {
     private View appPage() {
         var screen = Robolectric.buildActivity(SettingsActivity.class).setup();
         View root = screen.get().getWindow().getDecorView();
-        root.findViewWithTag("tab_app").performClick();
         return root;
     }
 

@@ -50,7 +50,7 @@ public final class UnreadGlow {
     private UnreadGlow() { }
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_UNREAD_GLOW, false);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_UNREAD_GLOW, true);
     }
 
     /** Pure pulse intensity helper [0.35..1.0] for unit tests and frame rendering. */

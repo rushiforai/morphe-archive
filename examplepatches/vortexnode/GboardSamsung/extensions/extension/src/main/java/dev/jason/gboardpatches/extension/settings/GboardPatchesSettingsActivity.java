@@ -313,6 +313,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         GboardRestartPendingChanges.removeListener(restartPendingListener);
         applyOrchestration(settingsOrchestrator.accept(
                 GboardPatchesSettingsOrchestrator.Event.pause()));
+        stopRestartButtonAnimation();
         cancelDeferredRender();
         cancelOfflineSpeechLanguageQuery();
         super.onPause();

@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-25.
  * Modified by lavin33, 2026-12-19.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.youtube.patches;
 
@@ -240,6 +241,26 @@ public class WatchLaterBadgePlacementTest {
         Rect drawn = assertDrawnAt(20, 16, 54, 50);
         assertTrue(card.isBadgeHit(root, drawn.centerX(), drawn.centerY()));
         assertFalse(card.isBadgeHit(root, 375, drawn.centerY()));
+    }
+
+    @Test
+    public void localizedLiveBadgeIdentifiesTheFirstVideoBeforeLearningMenuDescriptions() {
+        for (String text : List.of("قائم", "\u200Fمباشر", "بث مباشر", "LIVE")) {
+            Host badge = new Host(root.getContext(), text);
+            mount(root, badge, 314, 182, 394, 218);
+            assertTrue(text, FeedVideoCardsPatch.isVideoBadgeText(text));
+            assertTrue(text, hasBadge());
+            badge.layout(314, 256, 394, 290);
+            assertFalse(text, hasBadge());
+            root.removeView(badge);
+        }
+        mount(root, new Host(root.getContext(), "قائمة تشغيل"), 300, 182, 394, 218);
+        assertFalse(hasBadge());
+    }
+
+    private boolean hasBadge() {
+        return ReflectionHelpers.callStaticMethod(FeedVideoActionsPatch.class, "hasVideoBadge",
+                ReflectionHelpers.ClassParameter.from(ComponentHost.class, root));
     }
 
     private Rect assertDrawnAt(int left, int top, int right, int bottom) {

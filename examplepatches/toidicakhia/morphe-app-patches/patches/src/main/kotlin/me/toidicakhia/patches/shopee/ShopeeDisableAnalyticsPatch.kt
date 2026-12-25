@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.SHOPEE_PH_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
@@ -33,7 +34,7 @@ val shopeeDisableAnalyticsPatch = patch(
     description = "Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.",
     default = true,
 ) {
-    compatibleWith(SHOPEE_COMPATIBILITY)
+    compatibleWith(SHOPEE_COMPATIBILITY, SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeAnalyticsManifestPatch)
 
     execute {

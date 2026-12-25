@@ -72,11 +72,11 @@ class LocalChatSearchTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(LOCAL_CHAT_SEARCH).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(LOCAL_CHAT_SEARCH).map { it.hookId() }.toSet()
 
     @Test fun thePickerNamesTheListForChatsThatAreNotEncrypted() {
         assertEquals(setOf(SYNTHETIC_LOCAL_SEARCH, SYNTHETIC_LOCAL_SEARCH_VIEW), found(localChatSearchFixture()))
-        validateControls(mirroredControls(localChatSearchFixture()), setOf(LOCAL_CHAT_SEARCH))
+        validateControls(findControls(localChatSearchFixture()), setOf(LOCAL_CHAT_SEARCH))
         assertEquals(setOf(SYNTHETIC_LOCAL_SEARCH, SYNTHETIC_LOCAL_SEARCH_VIEW), SYNTHETIC_PROFILE.hooks.getValue(LOCAL_CHAT_SEARCH))
         assertEquals(2, BASE_PROFILE.hooks.getValue(LOCAL_CHAT_SEARCH).size)
     }
@@ -96,7 +96,7 @@ class LocalChatSearchTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(LOCAL_CHAT_SEARCH)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(LOCAL_CHAT_SEARCH)) }
         }
     }
 

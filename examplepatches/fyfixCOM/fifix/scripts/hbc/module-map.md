@@ -519,6 +519,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 14584 | `modules/custom_typing_indicator/native/CustomTypingIndicatorAnnounceActionSheet.tsx` | default | CustomTypingIndicatorAnnounceActionSheet |
 | 14596 | `modules/custom_typing_indicator/native/useCanPlayAnimatedEmoji.tsx` | default | useCanPlayAnimatedEmoji |
 | 14601 | `modules/scheduled_messages/ScheduledMessageDraftCoachmarkHooks.tsx` | useScheduledMessageDraftCoachmarkState | ScheduledMessageDraftCoachmarkHooks (Hide upsells) |
+| 14602 | `modules/chat_input/native/useChatInputRefs.tsx` | default | useChatInputRefs (AI text helper: the open message bar) |
 | 14603 | `actions/TypingActionCreators.tsx` | default | TypingActionCreators |
 | 14641 | `modules/chat_input/native/useChatInputHeightWorklet.native.tsx` | default, getIsChatInputHeightWorkletEnabled | useChatInputHeightWorklet (Expand the message bar: the live height) |
 | 14646 | `modules/chat_input/native/action_buttons/ChatInputActions.tsx` | displayName, default | ChatInputSendAndGiftButton |

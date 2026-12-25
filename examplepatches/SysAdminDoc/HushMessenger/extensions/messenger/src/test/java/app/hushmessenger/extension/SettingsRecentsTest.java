@@ -65,7 +65,6 @@ public class SettingsRecentsTest {
             screen.restart().resume();
 
             View root = settings.getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             Switch keep = root.findViewWithTag(SettingsActivity.IN_RECENTS);
             assertNotNull(keep);
             assertFalse(keep.isChecked());

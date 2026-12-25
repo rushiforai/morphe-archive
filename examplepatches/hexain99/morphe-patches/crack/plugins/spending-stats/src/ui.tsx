@@ -3,6 +3,7 @@
 // modes and extras are worked out only when one of them opens.
 import { crack } from '../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section } from '../../lib/kit.tsx';
+import { crackExport } from '../../lib/modules.ts';
 import { Fragment, h, useEffect, useState, useSyncExternalStore } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
@@ -217,13 +218,11 @@ function RankedRows(props: {
 }
 
 function openStory(storyId: string) {
-  const [exports] = palace.modules.lookupModule(
-    palace.modules.withProps<{
-      navigationRef: { navigate(screen: string, params: object): void };
-    }>('navigationRef'),
+  const navigation = crackExport<{ navigate(screen: string, params: object): void }>(
+    'navigationRef',
   );
   // Crack's name for the story's ID here is characterId.
-  exports?.navigationRef.navigate('StoryInfoScreen', { characterId: storyId });
+  navigation?.navigate('StoryInfoScreen', { characterId: storyId });
 }
 
 function Failure(props: { text: string; onRetry: () => void }) {

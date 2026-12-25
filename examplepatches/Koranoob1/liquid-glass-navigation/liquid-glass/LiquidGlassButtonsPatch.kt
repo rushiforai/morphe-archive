@@ -10,10 +10,9 @@ import app.morphe.util.setExtensionIsPatchIncluded
 
 private const val BUTTONS_EXTENSION = "Lapp/morphe/extension/youtube/patches/LiquidGlassButtons;"
 
+/** Not shown in Manager: part of the "Liquid Glass UI" patch. */
 val liquidGlassButtonsPatch = patch(
-    name = "Liquid Glass buttons",
-    description = "Adds circular glass surfaces to Shorts action and Shorts top bar buttons. Preserves original actions.",
-    default = true
+    description = "Adds circular glass surfaces to Shorts action and Shorts top bar buttons. Preserves original actions."
 ) {
     dependsOn(navigationBarPatch, toolBarHookPatch, shortsActionButtonsLayoutPatch, shortsIconStylePatch)
     compatibleWith(COMPATIBILITY_YOUTUBE)

@@ -7,6 +7,7 @@ package dev.hyzor.patches.imdb.prompts
 
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 
 /**
@@ -21,6 +22,7 @@ val hideRatingPromptPatch = patch(
     default = true,
 ) {
     compatibleWith(IMDB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // Take show()'s own "not now" branch: it calls onDismissed and the startup carries on.

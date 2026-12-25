@@ -1,0 +1,7 @@
+# Zalo 26.12.01 (261201901) dev.12 verification
+
+Source f5074c0088268f905facdb75c51aee962a319b79, tag 47ae43ad7aa980d36cbd52e8313a5e8bd70f3764, feed 725a81d4. GitHub CI 51316148958, CodeQL 51316148941 and release 51316148796 PASS. Downloaded patches-1.163.0-dev.12.mpp SHA-256 `8abf4e1607f93e1c6ad1e1340f76ba040922f2f579b7d6307b17bf83c6424b7e` matches the release digest and GitHub attestation.
+
+Catalog and DEX inventory PASS with 79 Zalo titles, 72 recommended and 7 optional. The 14 research selections are included. Verified typed profile, OA and compact message entry points in patch and extension, the updated description, glass and solid diagnostics, native message menu and voice slider markers. An offline Vietnamese checklist passed simulated DOM checks for 79 rows, eight issue-specific entries, selection filters, accent-free search, persistence and CSV dispatch.
+
+Local focused Java suite 64 PASS and combined presentation/search/voice suite 22 PASS with overlapping coverage. Cached Kotlin compilation PASS. The initial catalog check between the two dev.11 publishing commits failed on version mismatch and passed after feed sync. T1 BLOCKED by available memory, T2 NOT_RUN, T3 BLOCKED without stock input, T4 and T5 NOT_RUN. No phone change. No claim of filtering every Zalo search surface. No issue closed. See [review and rollback](2026-12-23-zalo-runtime-review.md) for dev.11 and dev.10 digests and manual acceptance requirements.

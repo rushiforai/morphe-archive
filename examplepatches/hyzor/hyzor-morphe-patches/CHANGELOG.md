@@ -1,3 +1,46 @@
+## [1.25.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* keep Firebase push registration working in re-signed apps ([49b26c1](https://github.com/hyzor/hyzor-morphe-patches/commit/49b26c18e3b51856a88c65fc0ec3bd81079bd7b6)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+* **nova:** stop the Firebase wakelock when internet is removed ([ba067b5](https://github.com/hyzor/hyzor-morphe-patches/commit/ba067b5fb18a4ec21f398f08da366d8c511441ff)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+* **shared:** keep Firebase push registration working in re-signed apps ([402e997](https://github.com/hyzor/hyzor-morphe-patches/commit/402e9977e4c19b2ef0af63a6c00af501dbbdef1c)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+* **trakt:** require Android 12L for 3.34.1 ([9de1969](https://github.com/hyzor/hyzor-morphe-patches/commit/9de19690a1fe047c9b4f6a8ecbab3b3ac4d32e48))
+
+
+### 📱 Apps affected by shared changes
+
+* keep Firebase push registration working in re-signed apps: 1Weather, atvTools, Calm, Chess.com, Duolingo, IMDb, Nova Launcher, NYT Games, SnoreLab, Symfonium, Trakt
+
+## [1.25.1-dev.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1-dev.3...v1.25.1-dev.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **shared:** keep Firebase push registration working in re-signed apps ([402e997](https://github.com/hyzor/hyzor-morphe-patches/commit/402e9977e4c19b2ef0af63a6c00af501dbbdef1c)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+
+
+### 📱 Apps affected by shared changes
+
+* keep Firebase push registration working in re-signed apps: 1Weather, atvTools, Calm, Chess.com, Duolingo, IMDb, Nova Launcher, NYT Games, SnoreLab, Symfonium, Trakt
+
+## [1.25.1-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1-dev.2...v1.25.1-dev.3) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **trakt:** require Android 12L for 3.34.1 ([9de1969](https://github.com/hyzor/hyzor-morphe-patches/commit/9de19690a1fe047c9b4f6a8ecbab3b3ac4d32e48))
+
+## [1.25.1-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1-dev.1...v1.25.1-dev.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **nova:** stop the Firebase wakelock when internet is removed ([ba067b5](https://github.com/hyzor/hyzor-morphe-patches/commit/ba067b5fb18a4ec21f398f08da366d8c511441ff)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+
+## [1.25.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.0...v1.25.1-dev.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* keep Firebase push registration working in re-signed apps ([49b26c1](https://github.com/hyzor/hyzor-morphe-patches/commit/49b26c18e3b51856a88c65fc0ec3bd81079bd7b6)), closes [#203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)
+
 ## [1.25.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.24.1...v1.25.0) (2026-12-24)
 
 ### ✨ New Features

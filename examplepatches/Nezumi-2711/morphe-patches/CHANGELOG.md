@@ -1,3 +1,19 @@
+## [2.1.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/compare/v2.1.0-dev.4...v2.1.0-dev.5) (2026-12-24)
+
+### ✨ New Features
+
+* **Zalo:** add a setting to send videos in high quality ([e0d440f](https://github.com/Nezumi-2711/morphe-patches/commit/e0d440f399ced9536a2c272b24330fbe02432f7f)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** block telemetry ([26fdf2b](https://github.com/Nezumi-2711/morphe-patches/commit/26fdf2b3c64f4524da0c151e3ea5e02acfd93545)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** hide Zalo's update prompts ([e11b29a](https://github.com/Nezumi-2711/morphe-patches/commit/e11b29af847248797b815bff73a340056514572b)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** record voice messages in high quality ([553f15f](https://github.com/Nezumi-2711/morphe-patches/commit/553f15fc575c42c7fe942cfd080656418ccd51d2)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** remove metadata from sent photos ([aeae0f7](https://github.com/Nezumi-2711/morphe-patches/commit/aeae0f7c404f573d38d763f5ee5ce2d45827c351)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** send long text as file in group chats ([94b074a](https://github.com/Nezumi-2711/morphe-patches/commit/94b074a510e5996e9694984fee6bffff6c52e4b3)), closes [#101](https://github.com/Nezumi-2711/morphe-patches/issues/101)
+* **Zalo:** view Stories anonymously ([aee2739](https://github.com/Nezumi-2711/morphe-patches/commit/aee2739fa9af7c58b18ad7f0939a60bd1b7898ec)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** collapse the chat menu button too ([32b7a46](https://github.com/Nezumi-2711/morphe-patches/commit/32b7a46a3b3298c694fbf3c5256b46238f0380c3)), closes [#107](https://github.com/Nezumi-2711/morphe-patches/issues/107)
+
 ## [2.1.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/compare/v2.1.0-dev.3...v2.1.0-dev.4) (2026-12-23)
 
 ### ✨ New Features

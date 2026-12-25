@@ -69,15 +69,12 @@ public class NearbyScansTest {
         assertEquals("aa:bb:cc:dd:ee:ff", Settings.wifiBssid("aa:bb:cc:dd:ee:ff"));
     }
 
-    @Test public void theSwitchSitsUnderPrivacyStartsOffAndStaysOutOfTheQuickSetups() {
+    @Test public void theSwitchSitsUnderPrivacyStartsOff() {
         assertTrue(Settings.installed.contains("nearby_scans"));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals("nearby_scans")).findFirst().orElseThrow();
         assertEquals("Stop nearby scans", row[1]);
         assertEquals("tracking", row[3]);
         assertFalse(Settings.preferences.contains("nearby_scans"));
         assertFalse(Settings.wouldUse("nearby_scans"));
-        // Location features may lean on these checks, so a one-tap setup doesn't turn them off for anyone.
-        assertFalse(QuickSetups.PRIVACY.contains("nearby_scans"));
-        assertFalse(QuickSetups.QUIET.contains("nearby_scans"));
     }
 }

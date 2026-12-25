@@ -1,7 +1,99 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "patches": [
+    {
+      "name": "Add a song to multiple playlists",
+      "description": "Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Android Auto album and artist browsing",
       "description": "Browse a library album or artist in Android Auto and play its songs in order starting at the selected track.",
@@ -1136,6 +1228,190 @@
       ]
     },
     {
+      "name": "Fix Wear OS media controls",
+      "description": "Lets watch companion apps with notification access control playback and select upcoming songs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix album artist navigation",
+      "description": "Recovers the artist ID for album headers when Apple Music returns incomplete artist relationships, so tapping the artist name consistently opens the artist profile.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix playlist header metadata",
       "description": "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
       "default": false,
@@ -1282,6 +1558,98 @@
     {
       "name": "Immersive player",
       "description": "Expand Now Playing artwork edge to edge, hide system bars and fade controls after inactivity.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep playback controls visible in lyrics",
+      "description": "Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1651,6 +2019,98 @@
       "name": "Local LRC lyrics",
       "description": "Loads local LRC and Apple TTML files for individual songs or from an auto-matched folder, and accepts pasted plain text, LRC, or Apple TTML. Works offline with per-song overrides, timing offsets, LRC export, and a source indicator. Works standalone or alongside LRCLIB lyrics.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local smart playlists",
+      "description": "Builds local smart playlists from grouped playlist and song rules, with optional limits, sorting, and live updates.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -2990,7 +3450,7 @@
     },
     {
       "name": "Tablet split-view Now Playing",
-      "description": "Arranges Now Playing, lyrics and Up Next in two columns on landscape phones, tablets and unfolded devices.",
+      "description": "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
       "default": true,
       "category": null,
       "compatiblePackages": [

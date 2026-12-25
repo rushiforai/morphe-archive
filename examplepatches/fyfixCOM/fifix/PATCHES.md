@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.25`)
+# Fifix Patches (`v0.1.26`)
 
-Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **218** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -8,6 +8,7 @@ Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 
 | Patch | Risk | Default | Description |
 | --- | --- | --- | --- |
+| `AI text helper` | Client-Only | On | Client-only: Rewrites text with your own OpenAI-compatible endpoint and key. Text goes only to the endpoint you set; Fifix has no server in the middle. |
 | `Account & server creation dates` | Safe | On | Shows exact creation dates and ages decoded from Discord Snowflakes on user profiles and server menus. |
 | `Account switcher` | Safe | On | Switch between multiple Discord accounts from the You tab, your profile bar or Settings. |
 | `Alert when you're removed` | Safe | On | Get a heads-up when a friend unfriends you, or a server kicks or bans you. Based on RemovedConnectionAlerts by iyu46. |
@@ -45,6 +46,8 @@ Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 | `Copy Spotify track & cover art` | Safe | On | One-tap menu on user profiles to copy the song/artist, track URL, open in Spotify, or download 640px album cover art. |
 | `Copy bot & webhook embeds` | Safe | On | Adds a Copy Embed action to message hold menus to copy formatted embed titles, fields, descriptions, and links. |
 | `Copy code blocks` | Safe | On | Adds a Copy code block row to message hold menus to copy fenced code blocks cleanly without surrounding text. |
+| `Copy emoji name` | Safe | On | Safe: Adds Copy emoji name to the emoji long-press sheet, so you can paste :name: anywhere. |
+| `Copy link in the leaving warning` | Safe | On | Safe: Adds a Copy link button to Discord's question before it opens a link outside the app. |
 | `Copy profile bios` | Safe | On | Hold a bio to select and copy it. |
 | `Copy profile info & connections` | Safe | On | One-tap copy sheet on user profiles for bio, display name, pronouns, status, and linked platform accounts. |
 | `Copy with sender and time` | Safe | On | Adds a copy option to a message's menu that includes who sent it and when. |
@@ -56,7 +59,7 @@ Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 | `Custom themes` | Client-Only | On | Client-only: Install color themes from a link and switch between them. Works with Revenge and Vendetta themes. |
 | `Custom typing indicator` | Client-Only | On | Client-only: The emoji, animation and suggestion Nitro pays for, chosen from Discord's own editor and drawn on this phone only. |
 | `Delete without a trace` | Account Risk | On | Account risk: Blanks your message before deleting it, creating extra rapid API calls per delete. |
-| `Detailed message reactors` | Safe | On | Adds a View all reactors sheet to message hold menus that auto-loads reactors with one-tap ID copying. |
+| `Detailed message reactors` | Safe | On | Adds a View all reactors sheet to message hold menus that auto-loads reactors with one-tap ID copying, and can show who reacted as small avatars on each reaction in chat. |
 | `Dice and coin shortcuts` | Safe | On | Send /flip, /roll 2d6 or /pick a, b, c to get a random result in chat. |
 | `Direct friend invite links` | Safe | On | Create, share, and revoke direct discord.gg friend invite links straight from Fifix settings. |
 | `Disable advertising identifiers` | Safe | On | Stops Discord and AppsFlyer from reading your Google advertising ID. Always on once patched. |
@@ -178,7 +181,7 @@ Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 | `Server member & online count` | Safe | On | Displays live online and total member counts in server menus and headers using GuildMemberCountStore. |
 | `Share media as file` | Client-Only | On | Client-only: Share in the full-screen viewer sends the picture or video itself, not its link. Turns on Discord's own file sharing, which Discord is still testing. Only on this phone. |
 | `Share message as quote` | Safe | On | Adds a Share as quote action to message hold menus to send a formatted quote to any Android app via the system share sheet. |
-| `Sharp emoji corners` | Client-Only | On | Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23). |
+| `Sharp emoji corners` | Client-Only | On | Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones, including emojis sent as links. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23). |
 | `Shorten repeated characters` | Safe | On | Turns soooooo into sooo and !!!!!! into !!! before sending. Code and links are left alone. |
 | `Show device indicators` | Safe | On | Desktop, mobile, web, console or VR icons next to names, colored by status. |
 | `Show file sizes when attaching` | Safe | On | Photos and videos in the picker show their size. |
@@ -194,6 +197,7 @@ Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 | `Skip server onboarding` | Safe | On | Automatically dismisses mandatory multi-page server onboarding quizzes when opening Community servers. |
 | `Spoiler shortcut` | Safe | On | Start a message with /spoiler to hide the rest behind a spoiler tag. |
 | `Startup & memory profiler` | Safe | On | Surfaces measured Discord cold-start phase timings, live Hermes JS heap stats, and one-tap cache trimming. |
+| `Stay in empty calls` | Client-Only | On | Client-only: Discord no longer drops you from a call after you have been alone in it for 3 minutes. You stay until you leave. |
 | `Suspicious link shield` | Safe | On | Warns before opening punycode, direct-IP, @-redirect, lookalike, or blocked-domain links and flags them in chat. |
 | `Tap mentions to open profiles` | Safe | On | Tap an @mention in the message bar to see who it is. Based on ClickableMentions by mwittrien. |
 | `Tidy outgoing messages` | Safe | On | Trims extra spaces and collapses long runs of blank lines before sending. Code blocks are left alone. |

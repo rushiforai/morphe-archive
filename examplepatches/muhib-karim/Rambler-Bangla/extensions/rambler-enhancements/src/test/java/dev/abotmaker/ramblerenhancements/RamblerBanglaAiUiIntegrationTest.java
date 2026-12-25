@@ -78,7 +78,7 @@ public final class RamblerBanglaAiUiIntegrationTest {
             String afterRw = RamblerTestFixtures.collectText(act.findViewById(android.R.id.content)); assertTrue(afterRw.contains("Default rewrite mode") && afterRw.contains("Show Bangla AI toolbar button"));
             toggleRow(act.findViewById(android.R.id.content), "Bangla Smart Replies (Short / Polite / Formal)"); assertTrue(RamblerBanglaAiSettings.readSmartRepliesEnabled(act));
             Switch clipSw = RamblerTestFixtures.findSwitchForRowText(act.findViewById(android.R.id.content), "Use safe clipboard text as reply prompt"); assertNotNull(clipSw); assertFalse(clipSw.isChecked());
-            toggleRow(act.findViewById(android.R.id.content), "Context-Aware Bangla Suggestions"); assertTrue(RamblerBanglaAiSettings.readContextSuggestionsEnabled(act));
+            toggleRow(act.findViewById(android.R.id.content), "Context-Aware Suggestions"); assertTrue(RamblerBanglaAiSettings.readContextSuggestionsEnabled(act));
             assertTrue(RamblerTestFixtures.collectText(act.findViewById(android.R.id.content)).contains("Prioritize Bangla context chips"));
             toggleRow(act.findViewById(android.R.id.content), "Personal Writing-Style Learning"); assertTrue(RamblerBanglaAiSettings.readStyleLearningEnabled(act));
 
@@ -153,6 +153,62 @@ public final class RamblerBanglaAiUiIntegrationTest {
         assertFalse(replies.isEmpty()); row.getChildAt(0).performClick(); assertFalse(RamblerBanglaAiSheet.isShowing()); assertEquals(replies.get(0).replyText, ic.getText());
         assertTrue(RamblerBanglaAiSheet.show(ime)); ime.decorView.findViewWithTag(RamblerBanglaAiSheet.TAG_SETTINGS_BTN).performClick(); assertFalse(RamblerBanglaAiSheet.isShowing());
         Intent launched = Shadows.shadowOf(app).getNextStartedActivity(); assertNotNull(launched); assertEquals(RamblerEnhancementsActivity.SECTION_BANGLA_AI, launched.getStringExtra(RamblerEnhancementsActivity.EXTRA_SECTION));
+    }
+
+    @Test public void englishPhraseTapAfterSpacesAppendsWithoutDeletingAndBackspaceRestoresInput() {
+        RecInputConn ic = new RecInputConn(app);
+        FakeImeService ime = new FakeImeService(app, new FakeBundle(), ic);
+        ime.editorInfo = RamblerTestFixtures.textEditor(null);
+        RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+        for (String spaces : new String[]{"", " ", "  "}) {
+            String prefix = "I wanted to" + spaces;
+            ic.setText(prefix);
+            ic.resetCounts();
+            var phrase = RamblerEnglishPhraseSuggester.suggest(prefix, 1).get(0);
+            var tag = RamblerAtMentionStripRuntime.NativeMentionTag.contextSuggestion(phrase.label, phrase.commitText, phrase.deleteCount);
+            FakeCandidate candidate = new FakeCandidate(phrase.label, null, tag, 1);
+            assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(
+                    new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, candidate))));
+            assertEquals(prefix + (spaces.isEmpty() ? " " : "") + "say that ", ic.getText());
+            if (!spaces.isEmpty()) assertEquals(0, ic.deleteCalls);
+            assertTrue(RamblerAtMentionStripRuntime.tryUndoLastSuggestionOnBackspace(ime));
+            assertEquals(prefix, ic.getText());
+        }
+        assertTrue(RamblerEnglishPhraseSuggester.suggest("I wanted to. ", 1).isEmpty());
+    }
+
+    @Test @Config(sdk = {30, 35}) public void translationUndoInEditTextRespectsCaretAndSelection() {
+        EditText editor = new EditText(app);
+        editor.setText("Prefix: Hello. Next");
+        editor.setSelection(9);
+        var ic = editor.onCreateInputConnection(new EditorInfo());
+        assertNotNull(ic);
+        assertFalse(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "Hello.", "হ্যালো।"));
+        assertEquals("Prefix: Hello. Next", editor.getText().toString());
+        editor.setSelection(15);
+        assertTrue(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "Hello.", "হ্যালো।"));
+        assertEquals("Prefix: হ্যালো। Next", editor.getText().toString());
+        editor.setSelection(8, "Prefix: হ্যালো।".length());
+        assertTrue(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "হ্যালো।", "Hello."));
+        assertEquals("Prefix: Hello. Next", editor.getText().toString());
+    }
+
+    @Test public void translationUndoPreservesRawTextAndSurroundingContent() {
+        RecInputConn ic = new RecInputConn(app);
+        String raw = "cafe\u0301";
+        ic.setText("Prefix: কফি ");
+        ic.afterBuf.append("next");
+        ic.rejectNextCommit = true;
+        assertFalse(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "কফি", raw));
+        assertEquals("Prefix: কফি ", ic.getText());
+        assertEquals("", ic.selected);
+        assertEquals("next", ic.afterBuf.toString());
+        assertEquals(0, ic.deleteCalls);
+        ic.rejectNextCommit = false;
+        assertTrue(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "কফি", raw));
+        assertEquals("Prefix: " + raw + " ", ic.getText());
+        assertEquals("next", ic.afterBuf.toString());
+        assertFalse(RamblerVoiceTranslateRuntime.replaceTranslatedTail(ic, "কফি", raw));
     }
 
     @Test public void nativeStripSupportsSmartRepliesContextChipsAiRewriteUndoAndFailsClosed() {
@@ -255,6 +311,34 @@ public final class RamblerBanglaAiUiIntegrationTest {
         FakeCandidate undoCand = (FakeCandidate) bundle.k.s.lastShown.get(0);
         assertTrue("Expected compact Undo label <= 24 chars, got: " + undoCand.a, undoCand.a.toString().length() <= 24);
         assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, undoCand))));
+        RamblerTestFixtures.idle();
+        assertEquals(orig + " ", ic.getText());
+        assertNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+        assertNull(RamblerVoiceTranslateRuntime.peekPendingUndo());
+
+        // A failed revert keeps the Undo chip so a later tap can restore the original text.
+        ic.setText(trans + " ");
+        undo = new RamblerVoiceTranslateRuntime.PendingTranslationUndo(orig, trans, 1500L);
+        try {
+            java.lang.reflect.Field f = RamblerVoiceTranslateRuntime.class.getDeclaredField("pendingUndo");
+            f.setAccessible(true); f.set(null, undo);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        RamblerAtMentionStripRuntime.onTranslationCommitted(ime, undo); RamblerTestFixtures.idle();
+        assertTrue(RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(del, 5));
+        FakeCandidate retryCand = (FakeCandidate) bundle.k.s.lastShown.get(0);
+        ic.selected = "selected";
+        assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, retryCand))));
+        assertEquals(trans + " ", ic.getText());
+        assertNotNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+        assertNotNull(RamblerVoiceTranslateRuntime.peekPendingUndo());
+        ic.selected = "";
+        ic.rejectNextCommit = true;
+        assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, retryCand))));
+        assertEquals(trans + " ", ic.getText());
+        assertNotNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+        assertNotNull(RamblerVoiceTranslateRuntime.peekPendingUndo());
+        ic.rejectNextCommit = false;
+        assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, retryCand))));
         RamblerTestFixtures.idle();
         assertEquals(orig + " ", ic.getText());
         assertNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());

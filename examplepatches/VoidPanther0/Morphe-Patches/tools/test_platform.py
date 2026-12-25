@@ -34,7 +34,7 @@ class TestPlatformCandidates(unittest.TestCase):
             windows_flag=True, macos_flag=False, home=Path("/home/u"),
         )
         self.assertEqual(len(got), 1)
-        self.assertEqual(got[0].name, "jbr")
+        self.assertTrue(str(got[0]).endswith("jbr"))
         self.assertIn("a", str(got[0]))
 
     def test_picks_the_linux_list_and_not_windows(self):

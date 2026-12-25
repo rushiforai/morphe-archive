@@ -7,14 +7,19 @@
 
 package app.zaxor.patches.locket.widget
 
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_WIDGET
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketConstants.PACKAGE_LOCKET
 import app.zaxor.patches.locket.shared.LocketConstants.QUICK_TILE_SERVICE_CLASS
 import app.zaxor.patches.locket.shared.LocketFeatureId
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
+import app.zaxor.patches.locket.shared.installWidgetImageStyling
 import app.zaxor.patches.locket.shared.installWidgetUpdates
 import org.w3c.dom.Element
 
@@ -48,6 +53,30 @@ val locketWidgetMinimalPrivacyPatch = bytecodePatch(
     dependsOn(widgetUpdates)
     execute {
         markLocketFeatureApplied(LocketFeatureId.WIDGET_PRIVACY)
+    }
+}
+
+@Suppress("unused")
+val locketWidgetImageStylingPatch = bytecodePatch(
+    name = "Locket Widget Image Styling",
+    description = "Round widget photo corners or dim photos at night on their next update.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_WIDGET)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        installWidgetImageStyling()
+        markLocketFeatureApplied(LocketFeatureId.WIDGET_IMAGE_STYLE)
     }
 }
 

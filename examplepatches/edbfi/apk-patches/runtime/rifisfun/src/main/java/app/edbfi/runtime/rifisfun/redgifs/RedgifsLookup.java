@@ -5,7 +5,6 @@ import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
-import app.edbfi.runtime.redgifs.api.RedgifsClient;
 
 /**
  * Lets rif's own Redgifs lookup, {@code GET https://api.redgifs.com/v2/gifs/<id>}, work again with Redgifs' temporary
@@ -15,7 +14,10 @@ import app.edbfi.runtime.redgifs.api.RedgifsClient;
 public final class RedgifsLookup {
     private static final String TAG = "edbfi";
     // rif's own requests time out after 20 seconds.
-    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(Http.NETWORK, 20_000));
+    private static final RedgifsApi API = new RedgifsApi(Http.NETWORK, 20_000);
+
+    /** The token this thread's lookup got last: rif tries again on the same thread. */
+    private static final ThreadLocal<String> SENT = new ThreadLocal<>();
 
     private RedgifsLookup() {}
 
@@ -26,7 +28,9 @@ public final class RedgifsLookup {
      */
     public static String token(int previousStatus) {
         try {
-            return API.session(previousStatus).token;
+            String token = API.session(previousStatus == 0 ? null : SENT.get()).token;
+            SENT.set(token);
+            return token;
         } catch (Exception error) {
             Log.w(TAG, "Redgifs token request failed", error);
             return null;

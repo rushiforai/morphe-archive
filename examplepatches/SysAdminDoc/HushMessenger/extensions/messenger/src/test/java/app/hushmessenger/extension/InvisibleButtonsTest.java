@@ -810,6 +810,32 @@ public class InvisibleButtonsTest {
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
+    /**
+     * #419: a real finger reaches the waiting tap through the window, which makes it the window's touch target, and
+     * taking a touch target off hands it a cancel first. That cancel took it off a second time from inside the first,
+     * and Messenger crashed in removeFromArray.
+     */
+    @Test public void aTapThroughTheWindowPicksWithoutTheWaitingTapComingOffTwice() {
+        try (var screen = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = screen.get();
+            View call = at(button(activity, "Call", 48), 200, 0, 48, 40);
+            chat(activity, call);
+            ViewGroup window = (ViewGroup) activity.getWindow().getDecorView();
+            InvisibleButtons.screenShown(activity);
+            Settings.preferences.edit().putBoolean(InvisibleButtonsPick.KEY, true).commit();
+            InvisibleButtons.look(window, true);
+            layWindow(window, 600);
+            assertTrue(window.findViewWithTag(InvisibleButtonsPick.DOT).performClick());
+            assertNotNull(window.findViewWithTag(InvisibleButtonsPick.CATCHER));
+            // The waiting tap gets its size, so the window hands the finger to it as its touch target.
+            layWindow(window, 600);
+
+            tap(window, middleOf(call));
+            assertNull(window.findViewWithTag(InvisibleButtonsPick.CATCHER));
+            assertNotNull("the levels still open", window.findViewWithTag(InvisibleButtonsPick.CARD));
+        }
+    }
+
     @Test public void theRoundButtonPicksTheButtonTappedAndOpensItsLevelsRightThere() {
         try (var screen = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = screen.get();

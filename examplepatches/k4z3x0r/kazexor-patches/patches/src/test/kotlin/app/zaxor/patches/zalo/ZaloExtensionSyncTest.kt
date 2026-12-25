@@ -165,6 +165,12 @@ class ZaloExtensionSyncTest {
             "fixVideoCallVolumePatch",
             "labAudio",
             "labMaps",
+            "accessibleShareActionsPatch",
+            "compactBirthdayCardsPatch",
+            "quietReactionPickerPatch",
+            "readableChatResumePatch",
+            "readableMentionJumpPatch",
+            "readablePhotoSelectionCountPatch",
         )
         val patchDeclRe = Regex("""val\s+(\w+)\s*=\s*patch\s*\(([\s\S]*?)\)\s*\{""")
         val nameRe = Regex("""name\s*=\s*"([^"]+)"""")
@@ -187,7 +193,7 @@ class ZaloExtensionSyncTest {
         val research = File(patchesRoot, "ZaloResearchLab.kt")
         val declarations = patchDeclRe.findAll(research.readText()).map { it.groupValues[1] }.toList()
         assertTrue(declarations == listOf("floatingCallWindowPatch", "glassRimPatch", "labAlerts", "labInbox", "labDrafts", "labArchive", "labOA", "labNetwork", "labComposer", "labColors", "labAudio", "labProfile", "labOcr", "labMaps"), "Unexpected Zalo research declarations")
-        val expected = 79
+        val expected = 85
         assertTrue(totalNamed == expected, "Expected $expected Zalo patches, found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,
@@ -213,7 +219,7 @@ class ZaloExtensionSyncTest {
     }
 
     @Test
-    fun `MapsMicroG 16KB preflight, Full-Bleed Liquid Glass opt-in, and GPU Video Call Beauty hooks stay synced`() {
+    fun `MapsMicroG 16KB preflight, Full-Bleed Liquid Glass, and GPU Video Call Beauty hooks stay synced`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/GoogleMapsMicroGPatch.kt").readText()
         val mapsExt = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/backup/MapsMicroG.java").readText()
@@ -225,10 +231,12 @@ class ZaloExtensionSyncTest {
 
         val glassPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/LiquidGlassNavigationBarPatch.kt").readText()
         val glassExt = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/LiquidGlassNav.java").readText()
+        val glassSettings = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java").readText()
         assertTrue(glassPatch.contains("->pagerTop(Landroid/view/View;II)I"), "LiquidGlassNavigationBarPatch must hook MainTabFrameLayout.onLayout")
         assertTrue(
-            glassExt.contains("ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false"),
-            "Full-Bleed Floating Liquid Glass must remain opt-in (default = false)",
+            glassExt.contains("ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, true)") &&
+                glassSettings.contains("ZaxorPrefs.rawBool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, true)"),
+            "Full-Bleed must use the same enabled fallback in runtime and Settings",
         )
 
         val videoPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/EnhanceVideoCallsPatch.kt").readText()

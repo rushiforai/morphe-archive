@@ -86,7 +86,7 @@ class OpenChatSoundTest {
 
     @Test fun theFinderAndItsMirrorTakeThePicker() {
         assertEquals(setOf(SYNTHETIC_OPEN_CHAT_SOUND), findOpenChatSound(openChatSoundFixture()).map { it.hookId() }.toSet())
-        assertEquals(setOf(SYNTHETIC_OPEN_CHAT_SOUND), mirroredControls(openChatSoundFixture()).getValue(OPEN_CHAT_SOUND).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_OPEN_CHAT_SOUND), findControls(openChatSoundFixture()).getValue(OPEN_CHAT_SOUND).map { it.hookId() }.toSet())
     }
 
     /** The dropped answer goes to the extension; a yes lands on the in-app sound with the sounds object, a no on the stock return. */

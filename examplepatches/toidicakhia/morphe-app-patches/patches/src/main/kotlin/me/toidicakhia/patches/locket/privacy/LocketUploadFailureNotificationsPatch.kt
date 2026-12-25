@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,12 @@ package me.toidicakhia.patches.locket.privacy
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Lets Locket post a notification when a moment upload fails by publishing
+ * `android_upload_failure_notification_enabled`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketUploadFailureNotificationsPatch = locketConfigTogglePatch(name = "Upload failure notifications",
     description = "Notifies you when a moment upload fails. Applies after restart.",

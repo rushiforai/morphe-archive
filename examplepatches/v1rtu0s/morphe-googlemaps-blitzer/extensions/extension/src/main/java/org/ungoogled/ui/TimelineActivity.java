@@ -48,7 +48,7 @@ public final class TimelineActivity extends UiScreen {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         db = new TimelineService.Db(this);
-        frame("Timeline");
+        frame(I18n.tr("Timeline", "Zeitachse"));
     }
 
     @Override protected void onResume() {
@@ -64,13 +64,16 @@ public final class TimelineActivity extends UiScreen {
 
     private void render() {
         body.removeAllViews();
-        body.addView(hint("A private record of where this phone has been. It stays in this app on this phone: "
-                + "no account, nothing uploaded. Recording shows a notification and uses some battery."));
+        body.addView(hint(I18n.tr(
+                "A private record of where this phone has been. It stays in this app on this phone: no account, nothing uploaded. Recording shows a notification and uses some battery.",
+                "Ein privates Protokoll Ihrer Standorte. Es bleibt lokal in dieser App: kein Konto, kein Upload. Die Aufzeichnung zeigt eine Benachrichtigung und ben\u00F6tigt etwas Akku.")));
 
         // A root mount install keeps stock Maps' manifest, so the recorder service does not exist there.
         boolean recorder = Screens.declared(this, TimelineService.class);
-        LinearLayout record = rowBase("Record my timeline",
-                !recorder ? "Not on a root mount install" : TimelineService.isRunning() ? "On" : "Off");
+        LinearLayout record = rowBase(
+                I18n.tr("Record my timeline", "Zeitachse aufzeichnen"),
+                !recorder ? I18n.tr("Not on a root mount install", "Bei Root-Mount-Installation nicht verf\u00FCgbar")
+                        : TimelineService.isRunning() ? I18n.on() : I18n.off());
         Switch sw = new Switch(this);
         sw.setChecked(TimelineService.isRunning());
         sw.setEnabled(recorder);
@@ -85,27 +88,38 @@ public final class TimelineActivity extends UiScreen {
         sw.setOnCheckedChangeListener((b, on) -> { if (on) start(); else stop(); });
         body.addView(record);
         if (!recorder) {
-            body.addView(hint("Recording runs as a background service, and a root mount install can only use the ones "
-                    + "stock Maps declares. Install the patched app normally to record."));
+            body.addView(hint(I18n.tr(
+                    "Recording runs as a background service, and a root mount install can only use the ones stock Maps declares. Install the patched app normally to record.",
+                    "Die Aufzeichnung l\u00E4uft als Hintergrunddienst; eine Root-Mount-Installation kann nur die Dienste der Original-App nutzen. Installieren Sie die gepatchte App normal, um aufzuzeichnen.")));
         }
 
         List<TimelineService.Db.Point> pts = db.all();
-        body.addView(action("Export GPX", pts.size() + " points recorded", v -> {
-            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/gpx+xml").putExtra(Intent.EXTRA_TITLE, "ungoogled-maps-timeline.gpx");
-            startActivityForResult(i, EXPORT_GPX);
-        }));
-        body.addView(action("Delete timeline", "Removes everything recorded", v -> new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
-                .setTitle("Delete your timeline?")
-                .setMessage("Everything recorded on this phone is removed.")
-                .setPositiveButton("Delete", (d, w) -> { db.clear(); render(); })
-                .setNegativeButton("Cancel", null)
-                .show()));
+        body.addView(action(
+                I18n.tr("Export GPX", "GPX exportieren"),
+                I18n.isGerman() ? (pts.size() + " Punkte aufgezeichnet") : (pts.size() + " points recorded"),
+                v -> {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/gpx+xml").putExtra(Intent.EXTRA_TITLE, "ungoogled-maps-timeline.gpx");
+                    startActivityForResult(i, EXPORT_GPX);
+                }));
+        body.addView(action(
+                I18n.tr("Delete timeline", "Zeitachse l\u00F6schen"),
+                I18n.tr("Removes everything recorded", "Entfernt alle aufgezeichneten Daten"),
+                v -> new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
+                        .setTitle(I18n.tr("Delete your timeline?", "Zeitachse l\u00F6schen?"))
+                        .setMessage(I18n.tr("Everything recorded on this phone is removed.",
+                                "Alle auf diesem Ger\u00E4t aufgezeichneten Standorte werden gel\u00F6scht."))
+                        .setPositiveButton(I18n.tr("Delete", "L\u00F6schen"), (d, w) -> { db.clear(); render(); })
+                        .setNegativeButton(I18n.cancel(), null)
+                        .show()));
 
         List<Entry> entries = group(pts, db.sessions(), System.currentTimeMillis(), TimelineService.isRunning());
         if (entries.isEmpty()) {
-            body.addView(section("Your days"));
-            body.addView(hint(recorder ? "Nothing recorded yet. Switch on Record my timeline." : "Nothing recorded yet."));
+            body.addView(section(I18n.tr("Your days", "Ihre Tage")));
+            body.addView(hint(recorder
+                    ? I18n.tr("Nothing recorded yet. Switch on Record my timeline.",
+                            "Noch nichts aufgezeichnet. Aktivieren Sie \"Zeitachse aufzeichnen\".")
+                    : I18n.tr("Nothing recorded yet.", "Noch nichts aufgezeichnet.")));
             return;
         }
         String day = null;
@@ -114,13 +128,14 @@ public final class TimelineActivity extends UiScreen {
             String d = dayOf(e.start);
             if (!d.equals(day)) { body.addView(section(d)); day = d; }
             if (e.stay) {
-                LinearLayout r = rowBase(timeOf(e.start) + " – " + timeOf(e.end) + "  ·  " + duration(e.end - e.start), label(e.lat, e.lng));
+                LinearLayout r = rowBase(timeOf(e.start) + " \u2013 " + timeOf(e.end) + "  ·  " + duration(e.end - e.start), label(e.lat, e.lng));
                 r.setOnClickListener(v -> openSpot(e.lat, e.lng, label(e.lat, e.lng)));
                 body.addView(r);
             } else {
-                LinearLayout r = rowBase(String.format(Locale.getDefault(), "On the move  ·  %.1f km", e.meters / 1000f),
-                        timeOf(e.start) + " – " + timeOf(e.end));
-                r.setOnClickListener(v -> openSpot(e.lat, e.lng, "On the move"));
+                String moving = I18n.tr("On the move", "Unterwegs");
+                LinearLayout r = rowBase(String.format(I18n.displayLocale(), "%s  ·  %.1f km", moving, e.meters / 1000f),
+                        timeOf(e.start) + " \u2013 " + timeOf(e.end));
+                r.setOnClickListener(v -> openSpot(e.lat, e.lng, moving));
                 body.addView(r);
             }
         }
@@ -222,8 +237,8 @@ public final class TimelineActivity extends UiScreen {
         float bestM = NEAR_SAVED_M;
         float[] out = new float[1];
         List<Object[]> candidates = new ArrayList<>();
-        if (SavedStore.home != null) candidates.add(new Object[]{"Home", SavedStore.home});
-        if (SavedStore.work != null) candidates.add(new Object[]{"Work", SavedStore.work});
+        if (SavedStore.home != null) candidates.add(new Object[]{I18n.tr("Home", "Zuhause"), SavedStore.home});
+        if (SavedStore.work != null) candidates.add(new Object[]{I18n.tr("Work", "Arbeit"), SavedStore.work});
         for (SavedStore.Place p : SavedStore.places.values()) candidates.add(new Object[]{p.name, p});
         for (Object[] c : candidates) {
             SavedStore.Place p = (SavedStore.Place) c[1];
@@ -252,7 +267,8 @@ public final class TimelineActivity extends UiScreen {
 
     private static String duration(long ms) {
         long min = Math.max(1, ms / 60_000L);
-        return min < 60 ? min + " min" : (min / 60) + " h " + (min % 60) + " min";
+        String h = I18n.isGerman() ? " Std. " : " h ";
+        return min < 60 ? min + " min" : (min / 60) + h + (min % 60) + " min";
     }
 
     // ---- GPX ----------------------------------------------------------------------------
@@ -272,9 +288,9 @@ public final class TimelineActivity extends UiScreen {
         try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
             if (out == null) throw new java.io.IOException("cannot write");
             out.write(g.toString().getBytes(StandardCharsets.UTF_8));
-            Toast.makeText(this, "Exported", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.tr("Exported", "Exportiert"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "That didn't work: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.tr("That didn't work: ", "Das hat nicht funktioniert: ") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Resources;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
@@ -63,6 +64,8 @@ public class OwnChatSoundsTest {
     private Context app;
     private Predicate<File> playCheck;
     private String[] stockHashes;
+    private java.util.function.Function<Context, Resources> resources;
+    private OwnChatSounds.Player player;
 
     @Before public void reset() {
         app = RuntimeEnvironment.getApplication();
@@ -76,6 +79,8 @@ public class OwnChatSoundsTest {
         playCheck = OwnChatSounds.playCheck;
         stockHashes = OwnChatSounds.stockHashes.clone();
         OwnChatSounds.playCheck = copy -> true;
+        resources = OwnChatSounds.resources;
+        player = OwnChatSounds.player;
         OwnChatSounds.forget();
     }
 
@@ -86,6 +91,8 @@ public class OwnChatSoundsTest {
         CrashGuard.resetForTests();
         OwnChatSounds.playCheck = playCheck;
         OwnChatSounds.stockHashes = stockHashes;
+        OwnChatSounds.resources = resources;
+        OwnChatSounds.player = player;
         OwnChatSounds.forget();
     }
 
@@ -417,7 +424,8 @@ public class OwnChatSoundsTest {
             View root = activity.getWindow().getDecorView();
             assertNotNull(root.findViewWithTag("own_chat_sounds_list"));
             for (String sound : OwnChatSounds.SOUNDS) {
-                assertTrue(sound, label(root, sound).endsWith("Messenger's sound"));
+                // Messenger has no Delivered sound, so nothing plays for it until one is picked.
+                assertTrue(sound, label(root, sound).endsWith(sound.equals("delivered") ? "No sound" : "Messenger's sound"));
                 assertNull(sound, root.findViewWithTag("own_chat_sounds_remove_" + sound));
             }
             assertTrue(label(root, "in_app").startsWith("In-app message"));
@@ -505,6 +513,107 @@ public class OwnChatSoundsTest {
         ChoiceFiles.Result damaged = ChoiceFiles.restore(app, Settings.preferences, odd.files, installed);
         assertEquals("the sound's own copy turns down what isn't a sound", 1, damaged.damaged);
         assertFalse(OwnChatSounds.file(app, "sent").exists());
+    }
+
+    /** The volume picked on the page moves every sound it lists, and only those, and only with the switch in effect. */
+    @Test public void theVolumePickMovesEveryListedSoundAndNothingElse() throws Exception {
+        SoundResources resources = new SoundResources();
+        OwnChatSounds.resources = context -> resources;
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "media").commit();
+        assertEquals("off", AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(SEND, AudioManager.STREAM_SYSTEM));
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).remove(OwnChatSounds.VOLUME).commit();
+        assertEquals("System volume until one is picked", AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(SEND, AudioManager.STREAM_SYSTEM));
+        assertTrue(Settings.activeAt.isEmpty());
+
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "media").commit();
+        assertEquals(AudioManager.STREAM_MUSIC, OwnChatSounds.stream(SEND, AudioManager.STREAM_SYSTEM));
+        assertEquals("Messenger's own sound moves too", AudioManager.STREAM_MUSIC, OwnChatSounds.stream(SENT, AudioManager.STREAM_SYSTEM));
+        assertEquals(AudioManager.STREAM_MUSIC, OwnChatSounds.stream(GROUP_SEEN, AudioManager.STREAM_SYSTEM));
+        assertEquals("another raw sound", AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(OTHER, AudioManager.STREAM_SYSTEM));
+        assertEquals("the name on a picture", AudioManager.STREAM_RING, OwnChatSounds.stream(NOT_RAW, AudioManager.STREAM_RING));
+        assertTrue(Settings.activeAt.containsKey(OwnChatSounds.KEY));
+
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "notification").commit();
+        assertEquals(AudioManager.STREAM_NOTIFICATION, OwnChatSounds.stream(TYPING, AudioManager.STREAM_SYSTEM));
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "loud").commit();
+        assertEquals("a volume this build doesn't offer", AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(TYPING, AudioManager.STREAM_SYSTEM));
+
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "media").putBoolean("paused", true).commit();
+        assertEquals("paused", AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(SEND, AudioManager.STREAM_SYSTEM));
+        Settings.preferences.edit().putBoolean("paused", false).commit();
+
+        resources.broken = new IllegalStateException("table gone");
+        assertEquals(AudioManager.STREAM_SYSTEM, OwnChatSounds.stream(IN_APP, AudioManager.STREAM_SYSTEM));
+        assertTrue("the failure is recorded", Settings.hookErrors.containsKey(OwnChatSounds.KEY));
+    }
+
+    /** Delivered plays only a file picked for it, on the picked volume, and never Messenger's or a quiet copy. */
+    @Test public void theDeliveredSoundPlaysOnlyAPickedFileOnThePickedVolume() throws Exception {
+        java.util.List<String> played = new java.util.ArrayList<>();
+        OwnChatSounds.player = (file, stream) -> played.add(file.getName() + "@" + stream);
+        pick("delivered", ogg(" delivered"));
+        OwnChatSounds.delivered();
+        assertTrue("off", played.isEmpty());
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        OwnChatSounds.delivered();
+        assertEquals(java.util.List.of(OwnChatSounds.FILE + "delivered@" + AudioManager.STREAM_SYSTEM), played);
+        assertTrue(Settings.activeAt.containsKey(OwnChatSounds.KEY));
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "notification").commit();
+        OwnChatSounds.delivered();
+        assertEquals(OwnChatSounds.FILE + "delivered@" + AudioManager.STREAM_NOTIFICATION, played.get(1));
+
+        assertTrue(OwnChatSounds.silence(app, "delivered"));
+        OwnChatSounds.delivered();
+        assertTrue(OwnChatSounds.file(app, "delivered").delete());
+        OwnChatSounds.delivered();
+        assertEquals("No sound and nothing picked play nothing", 2, played.size());
+
+        pick("delivered", ogg(" delivered"));
+        OwnChatSounds.player = (file, stream) -> { throw new java.io.IOException("no player"); };
+        OwnChatSounds.delivered();
+        assertTrue("the failure is recorded", Settings.hookErrors.containsKey(OwnChatSounds.KEY));
+    }
+
+    @Test public void theDeliveredRowStartsQuietAndTheVolumeChoiceSavesATap() throws Exception {
+        pick("delivered", ogg(" delivered"));
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        OpenSections.all();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            assertTrue(label(root, "delivered").startsWith("Delivered"));
+            assertTrue(label(root, "delivered").endsWith("Your sound"));
+            assertNull("Remove is the way to quiet it", root.findViewWithTag("own_chat_sounds_silent_delivered"));
+            root.findViewWithTag("own_chat_sounds_remove_delivered").performClick();
+            assertEquals("That sound is off now.", ShadowToast.getTextOfLatestToast());
+            assertTrue(label(root, "delivered").endsWith("No sound"));
+            assertNull(root.findViewWithTag("own_chat_sounds_remove_delivered"));
+            assertNotNull(root.findViewWithTag("own_chat_sounds_choose_delivered"));
+
+            android.widget.RadioGroup group = root.findViewWithTag("own_chat_sounds_volume_choices");
+            assertEquals(OwnChatSounds.VOLUMES.length, group.getChildCount());
+            android.widget.RadioButton system = root.findViewWithTag(OwnChatSounds.VOLUME + "_system");
+            assertTrue("System volume shows until one is picked", system.isChecked());
+            android.widget.RadioButton media = root.findViewWithTag(OwnChatSounds.VOLUME + "_media");
+            assertEquals("Media volume", media.getText().toString());
+            media.performClick();
+            assertEquals("media", Settings.preferences.getString(OwnChatSounds.VOLUME, null));
+            assertTrue(media.isChecked());
+            assertFalse(system.isChecked());
+            assertEquals("Chat sounds: Media volume", ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    @Test public void aBackupCarriesTheVolumeOnlyWithTheSwitchAndDropsOneItDoesntOffer() {
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).putString(OwnChatSounds.VOLUME, "notification").commit();
+        String backup = ChoiceCodec.encode(Settings.preferences, Set.of(OwnChatSounds.KEY));
+        assertEquals("notification", ChoiceCodec.parse(backup).get(OwnChatSounds.VOLUME));
+        assertFalse(ChoiceCodec.encode(Settings.preferences, Set.of("stories")).contains(OwnChatSounds.VOLUME));
+        ChoiceCodec.Value spec = ChoiceCodec.value(OwnChatSounds.VOLUME);
+        assertNotNull(spec);
+        assertEquals("media", ChoiceCodec.clean(spec, "media"));
+        assertNull("a volume this build doesn't offer", ChoiceCodec.clean(spec, "ring"));
     }
 
     /** The name of the sound the raw resource [id] is, or null. */

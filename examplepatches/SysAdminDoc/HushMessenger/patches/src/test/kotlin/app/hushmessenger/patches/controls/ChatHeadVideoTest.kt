@@ -106,8 +106,8 @@ class ChatHeadVideoTest {
 
     @Test fun findsThePlayersConstructor() {
         assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), findChatHeadVideo(chatHeadVideoFixture()).map { it.hookId() })
-        assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), mirroredControls(chatHeadVideoFixture()).getValue(CHAT_HEAD_VIDEO).map { it.hookId() })
-        validateControls(mirroredControls(chatHeadVideoFixture()), setOf(CHAT_HEAD_VIDEO))
+        assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), findControls(chatHeadVideoFixture()).getValue(CHAT_HEAD_VIDEO).map { it.hookId() })
+        validateControls(findControls(chatHeadVideoFixture()), setOf(CHAT_HEAD_VIDEO))
         assertEquals(setOf(SYNTHETIC_CHAT_HEAD_VIDEO), SYNTHETIC_PROFILE.hooks.getValue(CHAT_HEAD_VIDEO))
         assertEquals(FLAG, player().chatHeadVideoFlag().toString())
         assertEquals(FLAG, player(PLAYER_BODY.replace("$COPY\n", "").replace(READ, "iget-boolean v1, p3, $FLAG"))
@@ -147,7 +147,7 @@ class ChatHeadVideoTest {
         )
         for ((case, classes) in cases) {
             assertTrue(findChatHeadVideo(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_HEAD_VIDEO)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_HEAD_VIDEO)) }
         }
     }
 
@@ -185,7 +185,7 @@ class ChatHeadVideoTest {
 
     @Test fun findsTheNewerPlayersSurfaceMaker() {
         assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), findGrootTexture(grootTextureFixture()).map { it.hookId() })
-        assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), mirroredControls(grootTextureFixture()).getValue(GROOT_TEXTURE).map { it.hookId() })
+        assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), findControls(grootTextureFixture()).getValue(GROOT_TEXTURE).map { it.hookId() })
         val owner = grootTextureFixture().first { it.type == GROOT_PLAYER }
         assertEquals(GROOT_TEXTURE_MAKER, findGrootTexture(grootTextureFixture()).single().validateGrootTexture(owner).hookId())
     }
@@ -208,7 +208,7 @@ class ChatHeadVideoTest {
         )
         for ((label, classes) in cases) {
             assertEquals(emptyList(), findGrootTexture(classes).map { it.hookId() }, label)
-            assertEquals(emptyList(), mirroredControls(classes).getValue(GROOT_TEXTURE).map { it.hookId() }, label)
+            assertEquals(emptyList(), findControls(classes).getValue(GROOT_TEXTURE).map { it.hookId() }, label)
         }
     }
 

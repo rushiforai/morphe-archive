@@ -67,7 +67,7 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.14.1](https://github.com/ggYasin/ggyasin-morphe-patches/releases/tag/v1.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
+> **[v1.15.0](https://github.com/ggYasin/ggyasin-morphe-patches/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;23 patches total
 <details open>
 <summary>📦 Bale&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
@@ -126,7 +126,7 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 </details>
 
 <details open>
-<summary>📦 Offline Games&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 Offline Games&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -136,10 +136,11 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Fast Offline Games startup](#fast-offline-games-startup) | Stops the loading screen waiting for Firebase/Remote Config and country lookup, and initializes ads in the background. Network requests may continue after startup. |  |
-| [In-house ad not clickable](#in-house-ad-not-clickable) | Stops the in-house ad from opening the Play Store when tapped, so an accidental click does not leave the game. The ad and its close button are otherwise unchanged. |  |
+| [Fast Offline Games startup](#fast-offline-games-startup) | Stops the loading screen waiting for Firebase/Remote Config and country lookup, and initializes ads in the background. On 3.17.1 the consent information request gets a one-second timeout. |  |
 | [In-house ad only](#in-house-ad-only) | Stops Offline Games from requesting rewarded ads, so the game always falls back to its own in-house ad. Banners and interstitials are untouched. |  |
 | [Instant in-house ad close](#instant-in-house-ad-close) | Shows the house-ad close button on opening, hides the countdown, and initializes its counter as complete. Loads patched native code for mounted installs. |  |
+| [Tap to close in-house ads](#tap-to-close-in-house-ads) | Tapping the ad closes it just like the X button, including the usual reward callback. |  |
+| [Unlimited Save me](#unlimited-save-me) | Removes the per-run limit in Jump and the stage and session limits in Matching Numbers when a rescue is available. The usual reward and board checks still apply. |  |
 
 </details>
 

@@ -9,6 +9,7 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.SHOPEE_PH_COMPATIBILITY
 
 private const val FB_LOGIN_BEHAVIOR_FIELD = "loginBehavior"
 private const val FB_LOGIN_BEHAVIOR_TYPE = "Lcom/facebook/login/LoginBehavior;"
@@ -26,7 +27,7 @@ val shopeeFacebookLoginPatch = patch(
     description = "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
     default = true,
 ) {
-    compatibleWith(SHOPEE_COMPATIBILITY)
+    compatibleWith(SHOPEE_COMPATIBILITY, SHOPEE_PH_COMPATIBILITY)
 
     execute {
         val requestCtor = ShopeeFacebookLoginRequestFingerprint.matchSingle().method

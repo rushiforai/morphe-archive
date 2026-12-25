@@ -46,6 +46,7 @@
     [
       "@semantic-release/exec",
       {
+        "generateNotesCmd": "python3 .github/scripts/shared_change_notes.py ${lastRelease.gitHead} ${nextRelease.gitHead}",
         "prepareCmd": "./gradlew generatePatchesList \
           && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json \
           && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md"

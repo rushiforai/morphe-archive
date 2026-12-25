@@ -1,4 +1,6 @@
 """Regression tests for the release catalog, issue forms and offline Markdown checks."""
+import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -13,6 +15,14 @@ from check_docs import problems
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / ".github/scripts/generate_patches_readme.py"
 REPO = "k4z3x0r/kazexor-patches"
+
+
+def load_zalo_preview_verifier():
+    spec = importlib.util.spec_from_file_location(
+        "zalo_preview_verifier", ROOT / "engineering/zalo-901-preview/verify.py")
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    return verifier
 
 
 class CatalogTests(unittest.TestCase):
@@ -38,10 +48,17 @@ class CatalogTests(unittest.TestCase):
 
     def test_candidate_catalog_and_baseline(self):
         data = json.loads(self.catalog.read_text(encoding="utf-8"))
-        expected = {'com.locket.Locket': 47, 'com.google.android.apps.photos': 35,
-                    'com.netflix.mediaclient': 50, 'com.zing.zalo': 79}
+        self.assert_candidate_catalog_and_baseline(data)
+
+    def assert_candidate_catalog_and_baseline(self, data):
+        expected = {'com.locket.Locket': 59, 'com.google.android.apps.photos': 35,
+                    'com.netflix.mediaclient': 50, 'com.zing.zalo': 85, 'com.lemon.lvoverseas': 2}
         names = set()
         counts = {}
+        audited_zalo = {"Accessible Share Actions", "Readable Chat Resume Button",
+                        "Readable Mention Jump Buttons"}
+        preview_contract = load_zalo_preview_verifier()
+        preview_zalo = set()
         for patch in data["patches"]:
             self.assertTrue(patch["description"].strip())
             name = patch["name"].strip().casefold()
@@ -51,18 +68,85 @@ class CatalogTests(unittest.TestCase):
             package, = patch["compatiblePackages"]
             key = package["packageName"]
             if key == "com.zing.zalo":
-                self.assertEqual([(t["version"], t["minSdk"], t["isExperimental"]) for t in package["targets"]],
-                                 [("26.12.01", 32, False)])
+                old, *extra = package["targets"]
+                self.assertEqual((old["version"], old["minSdk"], old["isExperimental"]),
+                                 ("26.12.01", 32, False))
+                if extra:
+                    self.assertIn(patch["name"], preview_contract.PREVIEW_SELECTIONS)
+                    self.assertEqual(patch["default"], patch["name"] in preview_contract.DEFAULT_PREVIEW_SELECTIONS)
+                    preview, = extra
+                    self.assertEqual((preview["version"], preview["minSdk"], preview["isExperimental"]),
+                                     ("26.12.02", 29, True))
+                    self.assertEqual(preview["versionCodes"], {"ARM64_V8A": 261202903})
+                    preview_zalo.add(patch["name"])
+            if patch["name"] in {"Locket Widget Image Styling", "Locket Camera Zoom Stops", "Locket Profile Contact Mask",
+                                 "Locket Camera JPEG Size Limit", "Locket Pocket Shutter Protection", "Locket Video Upload Size", "Locket Photo Upload Size"}:
+                target, = package["targets"]
+                self.assertEqual(target["version"], "2.6.2")
+                self.assertEqual(target["versionCodes"], {"ARM64_V8A": 688})
+                self.assertEqual(target["minSdk"], 32)
             counts[key] = counts.get(key, 0) + 1
         self.assertEqual(counts, expected)
+        # The release snapshot may predate the preview or the photo follow-up.
+        # Once present, the initial three entries must move together.
+        if preview_zalo:
+            self.assertTrue(audited_zalo <= preview_zalo)
         baseline = json.loads((ROOT / "docs/compatibility/app-baseline.json").read_bytes())
         self.assertEqual({a["packageName"]: a["patchRegistry"]["patchCount"]
                           for a in baseline["apps"]}, expected)
+        capcut = next(a for a in baseline["apps"] if a["slug"] == "capcut")
+        self.assertEqual(capcut["activeBaseline"]["versionCode"], 20800100)
+        self.assertFalse(capcut["verification"]["deviceTested"])
         registry = json.loads((ROOT / "docs/provenance-registry.json").read_bytes())
         self.assertEqual({a["packageName"]: a["patchCount"] for a in registry["applications"]}, expected)
 
+    def test_zalo_bundle_preview_verifier(self):
+        verifier = load_zalo_preview_verifier()
+        catalog = json.loads(self.catalog.read_bytes())
+        candidates = []
+        for patch in catalog["patches"]:
+            for package in patch["compatiblePackages"]:
+                if package["packageName"] != "com.zing.zalo":
+                    continue
+                del package["targets"][1:]
+                if patch["name"] in verifier.PREVIEW_SELECTIONS:
+                    candidates.append(package)
+        verifier.verify_catalog(catalog)
+        with self.assertRaisesRegex(ValueError, "Missing preview targets"):
+            verifier.verify_catalog(catalog, require_preview=True)
+        for package in candidates:
+            package["targets"].append({"version": "26.12.02", "minSdk": 29, "isExperimental": True,
+                                       "versionCodes": {"ARM64_V8A": 261202903}})
+        verifier.verify_catalog(catalog, require_preview=True)
+        # Exercise the post-build catalog path even if the checked-in release snapshot is older.
+        self.assert_candidate_catalog_and_baseline(catalog)
+        candidates[0]["targets"][1]["versionCodes"]["ARM64_V8A"] += 1
+        with self.assertRaisesRegex(ValueError, "Invalid preview target"):
+            verifier.verify_catalog(catalog, require_preview=True)
+
+        nodes = {str(i): (name, [], [], "fixture.kt")
+                 for i, name in enumerate(sorted(verifier.PREVIEW_SELECTIONS))}
+        verifier.verify_preview_dependencies(nodes)
+        nodes["0"][1].append("shared")
+        with self.assertRaisesRegex(ValueError, "Unresolved preview dependency"):
+            verifier.verify_preview_dependencies(nodes)
+        nodes["shared"] = (None, ["nativeSignaturePatch"], [], "fixture.kt")
+        nodes["nativeSignaturePatch"] = (None, [], [], "fixture.kt")
+        with self.assertRaisesRegex(ValueError, "Legacy protection dependency"):
+            verifier.verify_preview_dependencies(nodes)
+
     def test_review_decisions_match_generated_catalog(self):
         review = json.loads((ROOT / "engineering/catalog-review.json").read_bytes())
+        restored_now = set()
+        for row in review["entries"]:
+            if row["decision"] == "RESTORED":
+                self.assertEqual(row.pop("restorationCommit"), "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c")
+                self.assertEqual(row["reviewDecision"], "QUARANTINED")
+                restored_now.add((row["packageName"], row["name"]))
+                row["decision"] = row.pop("reviewDecision")
+        # Reconstruct the complete original ledger including every historical hold and rationale.
+        historic = (json.dumps(review, indent=2, ensure_ascii=False) + "\n").encode()
+        self.assertEqual(hashlib.sha256(historic).hexdigest(), "3931183b7ac4fc5e9c12872c4da092ffa014d13434bf140c01711d507cddeba9")
         entries = review["entries"]
         self.assertEqual(len(entries), 200)
         self.assertEqual(len({(e["packageName"], e["name"]) for e in entries}), 200)
@@ -86,11 +170,33 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(allowed), 85)  # Historical candidate, before restoration.
         restored = {(e["packageName"], e["name"]) for e in entries
                     if e["decision"] == "QUARANTINED" and e["name"] != "Locket TLS Pinning & Integrity Guard"}
+        self.assertEqual(restored_now, restored)
         additions = json.loads((ROOT / "engineering/zalo-901-preview/selections.json").read_bytes())
         research = {("com.zing.zalo", name) for name in additions}
         self.assertEqual(len(research), 14)
         self.assertFalse(research & (allowed | restored))
-        self.assertEqual(allowed | restored | research,
+        capcut = {("com.lemon.lvoverseas", name) for name in
+                  ("CapCut Creator Accessibility", "CapCut Isolated Workspace")}
+        locket_additions = set()
+        for slug in ("locket-widget-image-styling", "locket-camera-zoom-stops",
+                     "locket-film-strip-poster", "locket-studio-share-sheet",
+                     "locket-monthly-media-zip", "locket-profile-contact-mask",
+                     "locket-camera-jpeg-size-limit", "locket-offline-caption-phrases", "locket-pocket-shutter-protection", "locket-camera-model-for-jpeg-copies", "locket-video-upload-size", "locket-photo-upload-size"):
+            addition = json.loads((ROOT / f"engineering/provenance-decisions/{slug}.json").read_bytes())
+            self.assertEqual(addition["classification"], "ORIGINAL")
+            locket_additions.add((addition["package"], addition["patch"]))
+        zalo_ui = set()
+        for slug in ("accessible-share-actions", "compact-close-friend-birthday-cards",
+                     "quiet-reaction-picker", "readable-chat-resume-button",
+                     "readable-mention-jump-buttons", "readable-photo-selection-count"):
+            addition = json.loads((ROOT / f"engineering/provenance-decisions/{slug}.json").read_bytes())
+            self.assertEqual((addition["package"], addition["classification"]), ("com.zing.zalo", "ORIGINAL"))
+            zalo_ui.add((addition["package"], addition["patch"]))
+        self.assertEqual(len(zalo_ui), 6)
+        for patch in catalog:
+            if (patch["compatiblePackages"][0]["packageName"], patch["name"]) in zalo_ui:
+                self.assertFalse(patch["default"])
+        self.assertEqual(allowed | restored | research | capcut | locket_additions | zalo_ui,
                          {(p["compatiblePackages"][0]["packageName"], p["name"]) for p in catalog})
         for patch in catalog:
             package, = patch["compatiblePackages"]
@@ -155,10 +261,10 @@ class CatalogTests(unittest.TestCase):
         for svg in (self.root / ".github/assets").glob("kazexor-banner-*.svg"):
             text = ElementTree.parse(svg).find(".//*[@data-catalog='total']")
             self.assertEqual(text.text, "2 Apps · 1 Patch")
-        for form in self.form.parent.glob("*.yml"):
-            if form.name != "config.yml":
-                options = form.read_text(encoding="utf-8").split("# catalog:start")[1].split("# catalog:end")[0]
-                self.assertEqual(options.count("        - "), 2)
+        for name in ("bug_report.yml", "feature_request.yml", "apk_update.yml"):
+            form = self.form.parent / name
+            options = form.read_text(encoding="utf-8").split("# catalog:start")[1].split("# catalog:end")[0]
+            self.assertEqual(options.count("        - "), 2)
         self.assertIn("Khác / Other", self.form.read_text(encoding="utf-8"))
 
     def test_drift_is_reported_without_rewriting(self):

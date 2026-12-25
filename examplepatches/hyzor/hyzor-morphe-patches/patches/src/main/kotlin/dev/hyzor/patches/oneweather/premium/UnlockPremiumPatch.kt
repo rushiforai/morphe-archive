@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.oneweather.shared.Constants.LIFETIME_PLAN
 import dev.hyzor.patches.oneweather.shared.Constants.ONE_WEATHER
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 
 @Suppress("unused")
@@ -22,6 +23,7 @@ val unlockPremiumPatch = patch(
     description = "Unlocks premium and removes ads.",
 ) {
     compatibleWith(ONE_WEATHER)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // The persisted flag every direct premium check reads.

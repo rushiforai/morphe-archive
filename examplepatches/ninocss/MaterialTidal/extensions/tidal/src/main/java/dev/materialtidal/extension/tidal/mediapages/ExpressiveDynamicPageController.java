@@ -48,6 +48,7 @@ final class ExpressiveDynamicPageController {
     private final float density;
     private final View rootView;
     private final ExpressivePalette palette;
+    private ExpressivePalette activeHeaderPalette;
 
     private final int idArtwork;
     private final int idArtistName;
@@ -156,6 +157,7 @@ final class ExpressiveDynamicPageController {
         this.context = rootView.getContext();
         this.density = context.getResources().getDisplayMetrics().density;
         this.palette = ExpressiveMediaStyleKit.buildMonetPalette();
+        this.activeHeaderPalette = this.palette;
 
         idArtwork = ExpressiveMediaStyleKit.getId(context, "artwork");
         idArtistName = ExpressiveMediaStyleKit.getId(context, "artistName");
@@ -224,9 +226,10 @@ final class ExpressiveDynamicPageController {
                         return;
                     }
                     int scrollY = computeHeaderScrollY(rv);
+                    int toolbarH = toolbar != null ? toolbar.getHeight() : 0;
                     ExpressiveAlbumHeaderController album = albumHeaderRef != null ? albumHeaderRef.get() : null;
                     if (album != null) {
-                        album.onScrollUpdated(scrollY);
+                        album.onScrollUpdated(scrollY, toolbarH);
                     }
                     ExpressiveArtistHeaderController artist = artistHeaderRef != null ? artistHeaderRef.get() : null;
                     if (artist != null) {
@@ -235,6 +238,12 @@ final class ExpressiveDynamicPageController {
                     MixHeaderController mix = mixHeaderRef != null ? mixHeaderRef.get() : null;
                     if (mix != null) {
                         mix.onScrollUpdated(scrollY);
+                    }
+                    int heroH = resolveActiveHeaderHeroHeightPx();
+                    if (isFadingToolbar && heroH > 0) {
+                        float collapse = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                                scrollY, heroH, toolbarH, density);
+                        onToolbarCollapseUpdated(collapse);
                     }
                 }
             });
@@ -296,74 +305,126 @@ final class ExpressiveDynamicPageController {
                     .ExpressiveToolbarBlurView(toolbar.getContext());
             int insertIdx = Math.max(0, parent.indexOfChild(toolbar));
             parent.addView(toolbarBlurView, insertIdx,
-                    new ViewGroup.LayoutParams(
-                            Math.max(1, toolbar.getWidth()),
-                            Math.max(1, toolbar.getHeight())));
+                    ExpressiveMediaStyleKit.createToolbarBlurLayoutParams(parent, toolbar));
         }
         toolbarBlurView.attach(parent, toolbar, recyclerView);
+        ExpressivePalette cur = currentPalette();
         float bgFrac = ExpressiveMediaStyleKit.smoothstep(0.52f, 0.94f, lastCollapseFraction);
-        toolbarBlurView.updateAppearance(bgFrac, palette.surfaceBase);
+        boolean useBlur = ExpressiveMediaStyleKit.isToolbarBlurActive();
+        toolbarBlurView.updateAppearance(useBlur ? bgFrac : 0f, cur.surfaceBase);
+    }
+
+    private ExpressivePalette currentPalette() {
+        return activeHeaderPalette != null ? activeHeaderPalette : palette;
+    }
+
+    private int resolveActiveHeaderHeroHeightPx() {
+        ExpressiveAlbumHeaderController album = albumHeaderRef != null ? albumHeaderRef.get() : null;
+        if (album != null && album.getHeroCoverHeightPx() > 0) {
+            return album.getHeroCoverHeightPx();
+        }
+        ExpressiveArtistHeaderController artist = artistHeaderRef != null ? artistHeaderRef.get() : null;
+        if (artist != null && artist.getHeroCoverHeightPx() > 0) {
+            return artist.getHeroCoverHeightPx();
+        }
+        return 0;
     }
 
     private void refreshToolbarStyling() {
         if (toolbar == null || destroyed) {
             return;
         }
+        ExpressivePalette cur = currentPalette();
         if (isFadingToolbar) {
-            ExpressiveMediaStyleKit.styleToolbarChrome(toolbar, toolbarScrims, lastCollapseFraction, palette, density);
+            ExpressiveMediaStyleKit.styleToolbarChrome(toolbar, toolbarScrims, lastCollapseFraction, cur, density);
+            ExpressiveMediaStyleKit.applyCollapsingToolbarVisuals(
+                    toolbar, toolbarBgDrawable, toolbarBlurView, toolbarScrims,
+                    null, lastCollapseFraction, cur, density);
         } else {
-            ExpressiveMediaStyleKit.tintToolbarMenuAndNav(toolbar, palette.onSurface);
-        }
-        for (int i = 0; i < toolbar.getChildCount(); i++) {
-            View child = toolbar.getChildAt(i);
-            if (child instanceof TextView) {
-                TextView tv = (TextView) child;
-                tv.setTextColor(palette.onSurface);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, isFadingToolbar ? 18f : 20f);
-                tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+            ExpressiveMediaStyleKit.tintToolbarMenuAndNav(toolbar, cur.onSurface);
+            for (int i = 0; i < toolbar.getChildCount(); i++) {
+                View child = toolbar.getChildAt(i);
+                if (child instanceof TextView) {
+                    TextView tv = (TextView) child;
+                    tv.setTextColor(cur.onSurface);
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+                    tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+                }
             }
         }
     }
 
-    private void onToolbarCollapseUpdated(float collapse) {
-        this.lastCollapseFraction = collapse;
+    private void onToolbarCollapseUpdated(float incomingAlphaFraction) {
         if (toolbar == null) {
             return;
         }
-        float bgFrac = ExpressiveMediaStyleKit.smoothstep(0.52f, 0.94f, collapse);
-        boolean useToolbarBlur = toolbarBlurView != null
-                && dev.materialtidal.extension.tidal.theme.ExpressiveBlurKit.isHardwareBlurSupported()
-                && dev.materialtidal.extension.tidal.theme.MaterialYouConfig.isExpressiveBlurEnabled()
-                && !dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine.isEffectiveAmoledBlack();
-        if (toolbarBlurView != null) {
-            toolbarBlurView.updateAppearance(useToolbarBlur ? bgFrac : 0f, palette.surfaceBase);
+        int heroH = resolveActiveHeaderHeroHeightPx();
+        float collapse;
+        if (heroH > 0 && recyclerView != null) {
+            // Ignore Lo6g$a's fixed 200px ramp (~66dp) when an expressive hero header is active.
+            int scrollY = computeHeaderScrollY(recyclerView);
+            collapse = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                    scrollY, heroH, toolbar.getHeight(), density);
+        } else {
+            collapse = ExpressiveMediaStyleKit.clamp01(incomingAlphaFraction);
         }
-        if (toolbarBgDrawable != null) {
-            toolbarBgDrawable.setColor(palette.surfaceBase);
-            toolbarBgDrawable.setAlpha(useToolbarBlur ? 0 : Math.round(bgFrac * 255f));
-            if (toolbar.getBackground() != toolbarBgDrawable) {
-                toolbar.setBackground(toolbarBgDrawable);
-            }
-        }
-        ExpressiveMediaStyleKit.updateToolbarScrims(toolbarScrims, collapse);
+        this.lastCollapseFraction = collapse;
+        ExpressivePalette cur = currentPalette();
+        ExpressiveMediaStyleKit.applyCollapsingToolbarVisuals(
+                toolbar, toolbarBgDrawable, toolbarBlurView, toolbarScrims,
+                null, collapse, cur, density);
         if (toolbarScrims.isEmpty()) {
-            refreshToolbarStyling();
+            ExpressiveMediaStyleKit.styleToolbarChrome(toolbar, toolbarScrims, collapse, cur, density);
         }
-        for (int i = 0; i < toolbar.getChildCount(); i++) {
-            View child = toolbar.getChildAt(i);
-            if (child instanceof TextView) {
-                TextView tv = (TextView) child;
-                tv.setTextColor(palette.onSurface);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-                tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
-                if (collapse <= 0.68f) {
-                    tv.setAlpha(0f);
-                    tv.setVisibility(View.GONE);
-                } else {
-                    float titleFrac = ExpressiveMediaStyleKit.smoothstep(0.70f, 1.0f, collapse);
-                    tv.setVisibility(View.VISIBLE);
-                    tv.setAlpha(titleFrac);
-                    tv.setTranslationY((1f - titleFrac) * ExpressiveMediaStyleKit.dpf(density, 6f));
+    }
+
+    void syncHeaderAndToolbarState(ExpressivePalette headerPalette, int heroCoverHeightPx) {
+        if (destroyed) {
+            return;
+        }
+        if (recyclerView != null && recyclerView.getPaddingTop() != 0) {
+            recyclerView.setPadding(
+                    recyclerView.getPaddingLeft(),
+                    0,
+                    recyclerView.getPaddingRight(),
+                    recyclerView.getPaddingBottom());
+        }
+        if (headerPalette != null) {
+            onHeaderPaletteUpdated(headerPalette);
+        } else if (isFadingToolbar && heroCoverHeightPx > 0 && recyclerView != null) {
+            float collapse = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                    computeHeaderScrollY(recyclerView), heroCoverHeightPx,
+                    toolbar != null ? toolbar.getHeight() : 0, density);
+            onToolbarCollapseUpdated(collapse);
+        }
+    }
+
+    void onHeaderPaletteUpdated(ExpressivePalette headerPalette) {
+        if (destroyed || headerPalette == null) {
+            return;
+        }
+        this.activeHeaderPalette = headerPalette;
+        rootView.setBackgroundColor(headerPalette.surfaceBase);
+        if (recyclerView != null) {
+            recyclerView.setBackgroundColor(headerPalette.surfaceBase);
+        }
+        if (progressBar != null) {
+            progressBar.setIndeterminateTintList(ColorStateList.valueOf(headerPalette.primaryAccent));
+        }
+        int heroH = resolveActiveHeaderHeroHeightPx();
+        if (isFadingToolbar && heroH > 0 && recyclerView != null) {
+            lastCollapseFraction = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                    computeHeaderScrollY(recyclerView), heroH,
+                    toolbar != null ? toolbar.getHeight() : 0, density);
+        }
+        refreshToolbarStyling();
+        if (recyclerView != null && MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
+            for (int i = 0; i < recyclerView.getChildCount(); i++) {
+                View child = recyclerView.getChildAt(i);
+                View opts = ExpressiveMediaStyleKit.findView(child, idOptions);
+                if (opts != null) {
+                    ExpressiveMediaStyleKit.styleCleanTrackRow(
+                            child, headerPalette, density, idArtwork, idArtistName, idOptions);
                 }
             }
         }
@@ -386,7 +447,9 @@ final class ExpressiveDynamicPageController {
         ExpressiveAlbumHeaderController album = ExpressiveAlbumHeaderController.findForItemView(child);
         if (album != null) {
             attachAlbumHeader(album);
-            album.onScrollUpdated(computeHeaderScrollY(recyclerView));
+            int toolbarH = toolbar != null ? toolbar.getHeight() : 0;
+            album.onScrollUpdated(computeHeaderScrollY(recyclerView), toolbarH);
+            syncHeaderAndToolbarState(album.getActivePalette(), album.getHeroCoverHeightPx());
             return;
         }
         ExpressiveArtistHeaderController artist = ExpressiveArtistHeaderController.findForItemView(child);
@@ -423,10 +486,11 @@ final class ExpressiveDynamicPageController {
 
         // Apply clean row polish (rounded ripple, subtle metadata tint) only to media track rows;
         // leave title text colors untouched so TIDAL's default active-track highlight remains native.
+        ExpressivePalette cur = currentPalette();
         if (opts != null && MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
             ExpressiveMediaStyleKit.styleCleanTrackRow(
                     child,
-                    palette,
+                    cur,
                     density,
                     idArtwork,
                     idArtistName,
@@ -440,7 +504,7 @@ final class ExpressiveDynamicPageController {
                 mask.setCornerRadius(ExpressiveMediaStyleKit.dpf(density, 16f));
                 mask.setColor(0xFFFFFFFF);
                 child.setForeground(new android.graphics.drawable.RippleDrawable(
-                        ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x26)),
+                        ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(cur.primaryAccent, 0x26)),
                         null,
                         mask
                 ));

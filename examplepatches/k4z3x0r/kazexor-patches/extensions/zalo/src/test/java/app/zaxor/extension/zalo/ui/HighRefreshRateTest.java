@@ -6,6 +6,25 @@ import org.junit.Test;
 
 public class HighRefreshRateTest {
     @Test
+    public void releasingOverrideRestoresHostRequestAndPreservesNewHostChanges() {
+        HighRefreshRate.DisplayRequest original = new HighRefreshRate.DisplayRequest(3, 60f);
+        HighRefreshRate.DisplayRequest applied = new HighRefreshRate.DisplayRequest(7, 120f);
+        HighRefreshRate.RefreshOverride override = new HighRefreshRate.RefreshOverride(original, applied);
+        HighRefreshRate.DisplayRequest restored = override.release(applied);
+        assertEquals(3, restored.modeId);
+        assertEquals(60f, restored.rate, 0f);
+
+        HighRefreshRate.DisplayRequest hostChangedMode =
+            override.release(new HighRefreshRate.DisplayRequest(4, 120f));
+        assertEquals(4, hostChangedMode.modeId);
+        assertEquals(60f, hostChangedMode.rate, 0f);
+        HighRefreshRate.DisplayRequest hostChangedRate =
+            override.release(new HighRefreshRate.DisplayRequest(7, 90f));
+        assertEquals(3, hostChangedRate.modeId);
+        assertEquals(90f, hostChangedRate.rate, 0f);
+    }
+
+    @Test
     public void normalizesSupportedModesAndRejectsUnknown() {
         assertEquals(HighRefreshRate.MODE_DEFAULT, HighRefreshRate.normalizeMode(0));
         assertEquals(HighRefreshRate.MODE_MAX, HighRefreshRate.normalizeMode(1));

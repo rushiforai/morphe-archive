@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.addFreeRegisters
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -23,7 +24,10 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.materialtidal.patches.shared.COMPATIBILITY_TIDAL
 import dev.materialtidal.patches.shared.EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS
+import dev.materialtidal.patches.shared.EXPRESSIVE_HOME_BRIDGE_CLASS
+import dev.materialtidal.patches.shared.EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS
 import dev.materialtidal.patches.shared.EXTENSION_PATH
+import dev.materialtidal.patches.shared.LOADING_INDICATOR_CLASS
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
 import dev.materialtidal.patches.shared.MATERIAL_YOU_ENGINE_CLASS
 
@@ -139,8 +143,15 @@ val materialYouThemePatch = patch(
         required = true,
     )
 
-    val blurIntensityOption by stringOption(
-        key = "blurIntensity",
+    val expressiveLoadingIndicatorsOption by booleanOption(
+        key = "expressiveLoadingIndicators",
+        default = true,
+        title = "M3 shape-morphing loading indicators",
+        description = "Replaces TIDAL's spinning loading circles (including Compose CircularProgressIndicator) with the Material 3 Expressive shape-morphing indicator (also adjustable live in Settings → MaterialTidal → Theme & Shapes).",
+        required = true,
+    )
+
+    val blurIntensityOption by stringOption(        key = "blurIntensity",
         default = "balanced",
         values = BLUR_INTENSITY_CHOICES,
         title = "Blur intensity",
@@ -160,6 +171,8 @@ val materialYouThemePatch = patch(
             .returnEarly(expressiveShapesOption ?: true)
         configClass.methods.single { it.name == "defaultExpressiveBlurEnabled" }
             .returnEarly(expressiveGlassBlurOption ?: true)
+        configClass.methods.single { it.name == "defaultExpressiveLoadingIndicatorsEnabled" }
+            .returnEarly(expressiveLoadingIndicatorsOption ?: true)
         configClass.methods.single { it.name == "defaultBlurIntensity" }
             .returnEarly(blurIntensityToCode(blurIntensityOption))
 
@@ -421,6 +434,40 @@ val materialYouThemePatch = patch(
             )
         }
 
+        // 1g2. Replace Material3 CircularProgressIndicator's indeterminate drawing with the
+        //     shape-morphing loading indicator, rendered straight into the Compose DrawScope
+        //     canvas. The extension returns false when the live setting is off, so the original
+        //     arc drawing then runs unchanged.
+        ComposeIndeterminateCircularIndicatorFingerprint.matchSingle().method.let { m ->
+            // static (DrawScope, F, F, F, J, Stroke): p0, p1, p2, p3, p4+p5, p6 = 8 register slots
+            val paramRegisters = 8
+            val locals = (m.implementation?.registerCount ?: 0) - paramRegisters
+            if (locals < 4) {
+                throw PatchException("Need >= 4 local registers in ${m.definingClass}.${m.name}, found $locals")
+            }
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                    move-result-object v0
+                    invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                    move-result-object v0
+                    invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                    move-result-object v0
+                    invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                    move-result-wide v1
+                    invoke-static { p4, p5 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                    move-result v3
+                    invoke-static { v0, v1, v2, v3 }, $LOADING_INDICATOR_CLASS->drawCompose(Landroid/graphics/Canvas;JI)Z
+                    move-result v0
+                    if-eqz v0, :mt_skip_morph_indicator
+                    return-void
+                    :mt_skip_morph_indicator
+                    nop
+                """,
+            )
+        }
+
         // 1h. Disable legacy View AlphaAnimation (fade_in / fade_out) in Lll7;->a strictly for
         //     HomeScreenFragment and MyCollectionScreenFragment (entering & back-stack popEnter)
         //     so HWUI never blackens nested Compose RenderNodes while Search & Explore keep theirs.
@@ -575,9 +622,25 @@ val materialYouThemePatch = patch(
             }
         }
 
-        // 1j. Paint MyCollectionContent scrollable root with Monet surfaceBase and notify the
-        //     Compose host when collection content mounts/reloads.
-        MyCollectionContentFingerprint.matchSingle().method.let { m ->
+        // 1j. Reorder MyCollectionContent modifier chain so the progressive top-blur and vertical
+        //     Monet Ambient Top Glow wrap the entire viewport (behind the pinned TopAppBar) while
+        //     top padding is applied inside verticalScroll so content scrolls underneath the header.
+        MyCollectionContentFingerprint.matchSingle().method.let { origMethod ->
+            val (m, _) = origMethod.addFreeRegisters(8)
+            val regCount = m.implementation!!.registerCount
+            val t0 = regCount - 8
+            val t1 = regCount - 7
+            val t2 = regCount - 6
+            val t3 = regCount - 5
+            val t4 = regCount - 4
+            val t5 = regCount - 3
+            val t6 = regCount - 2
+            val t7 = regCount - 1
+            if (t7 > 255) {
+                throw PatchException(
+                    "Scratch register v$t7 exceeds 8-bit register limit in ${m.definingClass}.${m.name}"
+                )
+            }
             val vsIndices = m.instructions.withIndex()
                 .filter { (_, insn) ->
                     insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
@@ -591,6 +654,25 @@ val materialYouThemePatch = patch(
                 throw PatchException("Expected 1 verticalScroll\$default call in ${m.definingClass}.${m.name}, found ${vsIndices.size}")
             }
             val vsIdx = vsIndices.single()
+            val padIndices = m.instructions.withIndex()
+                .filter { (idx, insn) ->
+                    idx < vsIdx &&
+                        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == "Landroidx/compose/foundation/layout/PaddingKt;" &&
+                                it.name == "padding-qDBjuR0\$default"
+                        } == true
+                }
+                .map { it.index }
+            if (padIndices.size != 1) {
+                throw PatchException("Expected 1 padding-qDBjuR0\$default call before verticalScroll\$default in ${m.definingClass}.${m.name}, found ${padIndices.size}")
+            }
+            val padInsn = m.getInstruction(padIndices.single()) as RegisterRangeInstruction
+            if (padInsn.registerCount != 7) {
+                throw PatchException("Unexpected padding-qDBjuR0\$default registerCount=${padInsn.registerCount}")
+            }
+            val padStart = padInsn.startRegister
+            val padEnd = padStart + 6
             val moveObj = m.getInstruction(vsIdx + 1)
             if (moveObj.opcode != Opcode.MOVE_RESULT_OBJECT) {
                 throw PatchException("Expected move-result-object after verticalScroll\$default in ${m.definingClass}.${m.name}, got ${moveObj.opcode}")
@@ -600,28 +682,86 @@ val materialYouThemePatch = patch(
             if (rangeInsn.registerCount != 7) {
                 throw PatchException("Unexpected verticalScroll\$default registerCount=${rangeInsn.registerCount}")
             }
-            val s0 = rangeInsn.startRegister
-            val s1 = s0 + 1
-            val s3 = s0 + 3
-            val s4 = s0 + 4
-            val s5 = s0 + 5
-            if (s5 >= m.p0Register) {
+            val vsModReg = rangeInsn.startRegister
+            val scrollStateReg = vsModReg + 1
+            if (padStart + 7 > vsModReg) {
                 throw PatchException(
-                    "Scratch register v$s5 overlaps p0=${m.p0Register} in ${m.definingClass}.${m.name}"
+                    "Padding range v$padStart..v$padEnd overlaps verticalScroll range starting at v$vsModReg in ${m.definingClass}.${m.name}"
                 )
             }
+            val drawModifierClass = mutableClassDefBy("Landroidx/compose/ui/draw/DrawModifierKt;")
+            val drawWithContentMethod = drawModifierClass.methods.singleOrNull {
+                it.name == "drawWithContent" && it.parameterTypes.size == 2
+            } ?: throw PatchException("Missing DrawModifierKt.drawWithContent")
+            val function1Type = drawWithContentMethod.parameterTypes[1].toString()
+            val topBlurDrawAdapterClass = mutableClassDefBy(EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS)
+            if (!topBlurDrawAdapterClass.interfaces.contains(function1Type)) {
+                topBlurDrawAdapterClass.interfaces.add(function1Type)
+            }
+            // Apply edits in descending index order so vsIdx remains valid.
             m.addInstructions(
                 vsIdx + 2,
                 """
-                    move-object/from16 v$s0, v$modReg
-                    invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getSurfaceBaseCompose()J
-                    move-result-wide v$s1
-                    const/16 v$s3, 0x0
-                    const/16 v$s4, 0x2
-                    const/16 v$s5, 0x0
-                    invoke-static/range { v$s0 .. v$s5 }, Landroidx/compose/foundation/BackgroundKt;->background-bw27NRU${'$'}default(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+                    move-object/from16 v$padStart, v$modReg
+                    invoke-static/range { v$padStart .. v$padEnd }, Landroidx/compose/foundation/layout/PaddingKt;->padding-qDBjuR0${'$'}default(Landroidx/compose/ui/Modifier;FFFFILjava/lang/Object;)Landroidx/compose/ui/Modifier;
                     move-result-object v$modReg
                     invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->notifyFragmentContentMounted()V
+                """,
+            )
+            m.addInstructionsWithLabels(
+                vsIdx,
+                """
+                    move-object/from16 v$t1, v$scrollStateReg
+                    invoke-static/range { v$t1 .. v$t1 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getOrCreateTopBlurDrawAdapter(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$t1
+                    check-cast v$t1, $function1Type
+                    move-object/from16 v$t0, v$padStart
+                    invoke-static/range { v$t0 .. v$t1 }, Landroidx/compose/ui/draw/DrawModifierKt;->drawWithContent(Landroidx/compose/ui/Modifier;$function1Type)Landroidx/compose/ui/Modifier;
+                    move-result-object v$t7
+                    invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->isHomeAmbientGlowEnabled()Z
+                    move-result v$t0
+                    if-eqz v$t0, :mt_col_solid_bg
+                    new-instance v$t0, Ljava/util/ArrayList;
+                    const/16 v$t1, 0x2
+                    invoke-direct/range { v$t0 .. v$t1 }, Ljava/util/ArrayList;-><init>(I)V
+                    invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getHomeAmbientGlowTopCompose()J
+                    move-result-wide v$t2
+                    invoke-static/range { v$t2 .. v$t3 }, Landroidx/compose/ui/graphics/Color;->box-impl(J)Landroidx/compose/ui/graphics/Color;
+                    move-result-object v$t1
+                    invoke-virtual/range { v$t0 .. v$t1 }, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                    invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getHomeTopBarBgCompose()J
+                    move-result-wide v$t2
+                    invoke-static/range { v$t2 .. v$t3 }, Landroidx/compose/ui/graphics/Color;->box-impl(J)Landroidx/compose/ui/graphics/Color;
+                    move-result-object v$t1
+                    invoke-virtual/range { v$t0 .. v$t1 }, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                    move-object/from16 v$t1, v$t0
+                    sget-object v$t0, Landroidx/compose/ui/graphics/Brush;->Companion:Landroidx/compose/ui/graphics/Brush${'$'}Companion;
+                    const/high16 v$t2, 0x43700000
+                    const/high16 v$t3, 0x44430000
+                    const/16 v$t4, 0x0
+                    const/16 v$t5, 0x8
+                    const/16 v$t6, 0x0
+                    invoke-static/range { v$t0 .. v$t6 }, Landroidx/compose/ui/graphics/Brush${'$'}Companion;->verticalGradient-8A-3gB4${'$'}default(Landroidx/compose/ui/graphics/Brush${'$'}Companion;Ljava/util/List;FFIILjava/lang/Object;)Landroidx/compose/ui/graphics/Brush;
+                    move-result-object v$t1
+                    move-object/from16 v$t0, v$t7
+                    const/16 v$t2, 0x0
+                    const/16 v$t3, 0x0
+                    const/16 v$t4, 0x6
+                    const/16 v$t5, 0x0
+                    invoke-static/range { v$t0 .. v$t5 }, Landroidx/compose/foundation/BackgroundKt;->background${'$'}default(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/ui/graphics/Shape;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+                    move-result-object v$vsModReg
+                    goto :mt_col_bg_done
+                    :mt_col_solid_bg
+                    move-object/from16 v$t0, v$t7
+                    invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getSurfaceBaseCompose()J
+                    move-result-wide v$t1
+                    const/16 v$t3, 0x0
+                    const/16 v$t4, 0x2
+                    const/16 v$t5, 0x0
+                    invoke-static/range { v$t0 .. v$t5 }, Landroidx/compose/foundation/BackgroundKt;->background-bw27NRU${'$'}default(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+                    move-result-object v$vsModReg
+                    :mt_col_bg_done
+                    nop
                 """,
             )
         }

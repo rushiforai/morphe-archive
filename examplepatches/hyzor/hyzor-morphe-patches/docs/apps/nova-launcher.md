@@ -235,6 +235,18 @@ including the Firebase collection endpoints its crash reporter would use through
 Services. The core launcher keeps working — home screen, drawer, gestures, widgets, local
 backup/restore and local search are all local.
 
+The patch also adds `firebase_messaging_auto_init_enabled=false` to the manifest.
+`FirebaseInitProvider` stays enabled, but the flag stops Firebase Messaging from starting its
+token sync task (`rp/r.run()` in 9.0.8). Without the flag, which stock Nova does not declare,
+that task takes the `fiid-sync` partial wakelock while it waits for a push token. With `INTERNET`
+removed the wait never ended, so the wakelock was held for good and the device never reached deep
+sleep ([issue #203](https://github.com/hyzor/hyzor-morphe-patches/issues/203)).
+
+The SDK would prefer an `auto_init` value saved in the `com.google.firebase.messaging`
+preferences over the flag, but nothing in Nova 9.0.5, 9.0.7 or 9.0.8 writes one: the only use of
+that key in their DEX files is the read (`setAutoInitEnabled` was stripped). Re-check this when
+porting.
+
 The cost is the internet-facing surface: weather, Nova Now promo cards, Sesame integrations,
 Nova AI and update checks stay empty. The patch is enabled by default; deselect it if those
 online features are needed.
@@ -267,6 +279,19 @@ online features are needed.
 
 Nothing in this flow needs an account.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, *Enable Prime* and *Disable
+telemetry* depend on it; *Remove internet & tracking permissions* does not, because it disables
+push on purpose. Checked statically on 9.0.8 (2026-12-24): the default patch set applies with
+`--validate` and the stock SHA-1 is in the patched DEX.
+
+A user's log in [issue #203](https://github.com/hyzor/hyzor-morphe-patches/issues/203) shows
+Firebase registration returning HTTP 403 on a patched 9.0.8 without this fix. The fix has not
+been run on a device for Nova, and push delivery was not tested.
+
 ## Verification
 
 ### 9.0.8 (current target)
@@ -280,6 +305,10 @@ Toolchain: Morphe CLI **2.7.0** (2.8.0 update offered, not installed), bundle
   methods plus the three string literals — after re-resolving every method anchor (the first run
   missed all seven, as in 9.0.7 and 9.0.5).
 - `./gradlew :patches:buildAndroid` passed, including `checkAndroidApi`.
+- `fiid-sync` wakelock (issue #203; 2026-12-24, Morphe CLI 2.8.0, same AVD): an older default
+  build took it at launch and still held it when last checked. After an in-place update to the
+  build with the messaging flag it was absent at 10, 30 and 50 seconds and after a restart, with
+  no fatal exception. Real deep sleep was not measured, because that needs a phone.
 - The default set applied with `--validate` (`Changed 7 of 57221 classes to mutable`), applying
   `Disable telemetry`, `Enable Prime` and `Remove internet & tracking permissions` together;
   `Disable telemetry` alone also applied with `--validate`.

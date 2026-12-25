@@ -1,0 +1,172 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Find ad code (debug)",
+      "description": "Changes nothing. Lists where this version of Yahoo Mail loads ads, to help update the \"Hide ads\" patch. Use it with Morphe Desktop and read the log.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.mail",
+          "name": "Yahoo Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.3",
+              "versionCodes": {
+                "ARM64_V8A": 2005690,
+                "ARMEABI_V7A": 2005680,
+                "X86_64": 2005680,
+                "X86": 2005680
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Use the APKS or APKM file, not the plain APK"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix notifications (experimental)",
+      "description": "Google refuses to register a patched app for new mail notifications. This tells Google that the app still has Yahoo's original signature, in that one request only. It may stop working at any time.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.mail",
+          "name": "Yahoo Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.3",
+              "versionCodes": {
+                "ARM64_V8A": 2005690,
+                "ARMEABI_V7A": 2005680,
+                "X86_64": 2005680,
+                "X86": 2005680
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Use the APKS or APKM file, not the plain APK"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Help with sign-in",
+      "description": "Android 12 and newer stop a patched app from finishing the Yahoo sign-in until you allow a link. This shows what to do, opens the right settings screen, and then continues the sign-in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.mail",
+          "name": "Yahoo Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.3",
+              "versionCodes": {
+                "ARM64_V8A": 2005690,
+                "ARMEABI_V7A": 2005680,
+                "X86_64": 2005680,
+                "X86": 2005680
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Use the APKS or APKM file, not the plain APK"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ads",
+      "description": "Stops the ad SDKs in Yahoo Mail from loading or showing ads, so ads in the inbox, in messages and full screen ads are not shown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.mail",
+          "name": "Yahoo Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.3",
+              "versionCodes": {
+                "ARM64_V8A": 2005690,
+                "ARMEABI_V7A": 2005680,
+                "X86_64": 2005680,
+                "X86": 2005680
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Use the APKS or APKM file, not the plain APK"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "extraAdPackages",
+          "title": "More ad packages",
+          "description": "Optional. More packages to block, separated by commas, such as com.yahoo.mail.flux.ads. Use this when the \"Find ad code\" patch or jadx shows that Yahoo Mail loads ads from a package this patch does not know yet.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

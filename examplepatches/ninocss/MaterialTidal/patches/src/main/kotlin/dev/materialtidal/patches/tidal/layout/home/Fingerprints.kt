@@ -33,11 +33,26 @@ internal object ShortcutCardFingerprint : Fingerprint(
     ),
 )
 
+internal object ShortcutListContainerFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutsModule.<anonymous> (ShortcutListModule.kt:80)"),
+    ),
+)
+
 internal object ShortcutPlayableItemFingerprint : Fingerprint(
     definingClass = "Lcom/tidal/android/feature/home/ui/composables/shortcutlist/ShortcutListModuleKt;",
     returnType = "V",
     filters = listOf(
         string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListPlayableContentItem (ShortcutListModule.kt:317)"),
+    ),
+)
+
+internal object ShortcutDeeplinkContentItemFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/android/feature/home/ui/composables/shortcutlist/ShortcutListModuleKt;",
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListDeeplinkContentItem (ShortcutListModule.kt:384)"),
     ),
 )
 

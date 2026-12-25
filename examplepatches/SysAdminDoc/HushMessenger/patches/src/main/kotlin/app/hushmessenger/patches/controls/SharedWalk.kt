@@ -22,7 +22,8 @@ import java.util.logging.Logger
  *
  * A check is built from a function that makes its test, so a StringMatch or MemberMatch the test uses lives for one walk
  * and never in the check (CodeMatch.kt says why). A test reads the method it's given and keeps nothing: the walk hands
- * it a stand-in that shares the decoded code, and what a finder gets back is always Messenger's own method.
+ * it a stand-in that shares the decoded code, and what a finder gets back is always Messenger's own method. findControls'
+ * scan, which keeps what it finds as it goes, rides the walk as a VisitCheck, so it decodes nothing again either.
  */
 
 internal typealias MethodTest = (ClassDef, Method) -> Boolean
@@ -48,6 +49,19 @@ internal class ClassCheck(newTest: () -> MethodTest) : WalkCheck(newTest) {
         return classes.filter { cls -> cls.methods.any { test(cls, it) } }
     }
 }
+
+/**
+ * A finder that keeps what it finds as it goes rather than answering for each method, findControls' scan: its test is
+ * shown every method in walk order, keeps Messenger's own method ([ownMethod]) and never the stand-in, and answers
+ * false. [ran] says whether the walk took it over every method of [classes] without a throw; when it didn't, the finder
+ * starts over with a fresh test and walks on its own.
+ */
+internal class VisitCheck(newTest: () -> MethodTest) : WalkCheck(newTest) {
+    fun ran(classes: Iterable<ClassDef>): Boolean = sharedWalk?.ran(this, classes) == true
+}
+
+/** Messenger's own method behind the stand-in the walk hands a test, or [this] when it isn't one. */
+internal fun Method.ownMethod(): Method = (this as? SharedCode)?.method ?: this
 
 /**
  * The methods of [classes] whose code may reference one of [methods] (ids as hookId writes them) or [types], with their
@@ -197,6 +211,8 @@ private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<W
     private fun slot(check: WalkCheck, of: Iterable<ClassDef>): Int? =
         if (of !== classes) null else slots[check]?.takeUnless { broken[it] }
 
+    fun ran(check: VisitCheck, of: Iterable<ClassDef>): Boolean = slot(check, of) != null
+
     @Suppress("UNCHECKED_CAST")
     fun sites(check: MethodCheck, of: Iterable<ClassDef>): List<Pair<ClassDef, Method>>? =
         slot(check, of)?.let { found[it] as List<Pair<ClassDef, Method>> }
@@ -215,7 +231,7 @@ internal class CodeKeys(val dex: DexBackedDexFile?, val members: IntArray, val s
 internal fun Method.codeKeys(): CodeKeys? = (this as? SharedCode)?.keys
 
 /** A method whose code is decoded the first time a test reads it, and kept for the walk's other tests. */
-private class SharedCode(private val method: Method, private val scratch: KeyScratch) : Method by method {
+private class SharedCode(val method: Method, private val scratch: KeyScratch) : Method by method {
     private val code: MethodImplementation? by lazy(LazyThreadSafetyMode.NONE) { method.implementation?.let(::DecodedCode) }
 
     val keys: CodeKeys? by lazy(LazyThreadSafetyMode.NONE) {

@@ -46,7 +46,7 @@ val radarbotPatch = bytecodePatch(
         } ?: throw PatchException("radarbotPatch: MainActivity.onCreate not found")
 
         onCreate.addInstructions(0, "invoke-static {}, $RADARS->startNow()V")
-        println("radarbotPatch: feed starts on MainActivity.onCreate")
+        patchLog("radarbotPatch: feed starts on MainActivity.onCreate")
 
         hookCar()
         hookBannerArbiter()
@@ -75,7 +75,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookRoute() {
         method.addInstructions(0, "invoke-static {}, $RADARS->$hook()V")
         cleared++
     }
-    println("radarbotPatch: route geometry hooked, $cleared clear callback(s)")
+    patchLog("radarbotPatch: route geometry hooked, $cleared clear callback(s)")
 
     // Waze's own word on a navigation in progress (a route alone may be a preview): alerts and the
     // driving assistant, which depends on this row, go on in the background only then.
@@ -115,7 +115,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookCar() {
             ?.reference?.toString()?.contains("noCarAlertCardEnabled") == true
     } ?: false
     if (alreadyWrapped) {
-        println("radarbotPatch: showAlert already wraps car alerts from the no-car-alert gate")
+        patchLog("radarbotPatch: showAlert already wraps car alerts from the no-car-alert gate")
     } else {
         showAlert.addInstructions(
             0,
@@ -128,7 +128,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookCar() {
     }
     appManager.methods.single { it.name == "dismissAlert" && it.parameterTypes.singleOrNull() == "I" }
         .addInstructions(0, "invoke-static {p1}, $CAR_CARD->alertDismissed(I)V")
-    println("radarbotPatch: car card hooked on ${sessions.size} session entry point(s)")
+    patchLog("radarbotPatch: car card hooked on ${sessions.size} session entry point(s)")
 }
 
 private const val WAZE_CAMERAS = "Lio/github/forsigh/waze/extension/audioapps/radars/WazeCameras;"
@@ -149,5 +149,5 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookBannerArbiter() {
         throw PatchException("radarbotPatch: banner arbiter takes ${arbiter.parameterTypes}")
     }
     arbiter.addInstructions(0, "invoke-static {p1}, $WAZE_CAMERAS->seen(Ljava/util/List;)V")
-    println("radarbotPatch: banner arbiter hooked")
+    patchLog("radarbotPatch: banner arbiter hooked")
 }

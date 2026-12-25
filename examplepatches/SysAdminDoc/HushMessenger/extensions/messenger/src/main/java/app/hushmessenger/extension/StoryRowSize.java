@@ -1,6 +1,7 @@
 package app.hushmessenger.extension;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -45,6 +46,8 @@ public final class StoryRowSize {
 
     private static final Map<View, Boolean> watched = new WeakHashMap<>();
     private static final Map<View, Sized> sized = new WeakHashMap<>();
+    /** New sideways lists [rebound] said it passed over, so each is logged once. */
+    private static final Map<View, Boolean> passedOver = new WeakHashMap<>();
     /** The list being sized. */
     private static WeakReference<View> row;
     /** The chat list row the stories row was last found in, which can be found again anywhere on the list. */
@@ -58,6 +61,7 @@ public final class StoryRowSize {
     static void resetForTests() {
         watched.clear();
         sized.clear();
+        passedOver.clear();
         row = null;
         home = null;
         lastScrollLook = 0;
@@ -233,9 +237,17 @@ public final class StoryRowSize {
         if (chats.canScrollVertically(-1)) return null;
         for (int i = 0; i < chats.getChildCount() && i < TOP_ROWS; i++) {
             View child = chats.getChildAt(i);
-            if (child == known || child.getTop() != known.getTop()) continue;
+            if (child == known) continue;
             View list = sideways(child, DEPTH);
             if (list == null || list == found || sized.containsKey(list)) continue;
+            if (child.getTop() != known.getTop()) {
+                // A pull to refresh showed the new row at Messenger's size for about 2 s on the S22 (#240): say where it was.
+                if (passedOver.put(list, Boolean.TRUE) == null) {
+                    android.util.Log.i("HushMessenger", "story_row_size: passed over a new sideways list at " + child.getTop()
+                        + " px, row " + i + ", while the sized one's row is at " + known.getTop() + " px");
+                }
+                continue;
+            }
             home = new WeakReference<>(child);
             android.util.Log.i("HushMessenger", "story_row_size: sized the stories row Messenger bound again");
             return list;
@@ -366,6 +378,35 @@ public final class StoryRowSize {
                 restore(detached);
             }
         });
+    }
+
+    /**
+     * Runs in place of View.getLocalVisibleRect wherever Litho reads what of a view is on screen, to decide which of its
+     * parts to mount. Android's answer keeps an ancestor's scale in the rect, so a tile of the row this drew at 75% reads
+     * as only its top-left 75%, and the names under the faces, below that line, were never mounted (#240). Under a row
+     * this sized the rect goes back to the tile's own units; anywhere else it stays Android's answer.
+     */
+    public static boolean visibleRect(View view, Rect rect) {
+        boolean visible = view.getLocalVisibleRect(rect);
+        if (!visible || sized.isEmpty()) return visible;
+        try {
+            float scaleX = 1f, scaleY = 1f;
+            boolean underRow = false;
+            View at = view;
+            for (int depth = 0; at != null && depth < DEPTH; depth++) {
+                scaleX *= at.getScaleX();
+                scaleY *= at.getScaleY();
+                if (sized.containsKey(at)) underRow = true;
+                at = at.getParent() instanceof View ? (View) at.getParent() : null;
+            }
+            if (underRow && scaleX > 0f && scaleY > 0f && (scaleX != 1f || scaleY != 1f)) {
+                rect.set((int) Math.floor(rect.left / scaleX), (int) Math.floor(rect.top / scaleY),
+                    (int) Math.ceil(rect.right / scaleX), (int) Math.ceil(rect.bottom / scaleY));
+            }
+        } catch (RuntimeException error) {
+            Settings.hookFailedPrivately(KEY, "Can't show the names under the stories row", error);
+        }
+        return visible;
     }
 
     /** Puts [list] and its holder back the way Messenger had them. */

@@ -18,10 +18,14 @@ gh attestation verify patches-VERSION.mpp --repo k4z3x0r/kazexor-patches
 
 ## Maintainers
 
+Each GitHub Release generated with the credits workflow links to both credits tables and the `NOTICE` at that release tag. For older releases, open `NOTICE` and the provenance registry from the tag’s source tree.
+
 The [release catalog](../patches-list.json) supplies both indexes, the [full reference](../PATCHES.md), the banners, and the application dropdowns. The [bundle manifest](../patches-bundle.json) identifies the download. To validate the published files offline, run these commands from the repository root.
 
 ```sh
 python3 .github/scripts/generate_patches_readme.py --check
+python3 scripts/generate_patch_credits.py --check
+python3 scripts/check_locket_credits.py --docs-only
 python3 scripts/check_docs.py
 python3 scripts/test_catalog.py
 ```

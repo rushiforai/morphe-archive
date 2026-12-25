@@ -75,6 +75,13 @@ public final class GboardKeyEffectsRuntime {
         GboardKeySoundsEngine.preloadIfEnabled(ims);
     }
 
+    public static void onWindowHidden() {
+        try {
+            stopDeleteHoldFeedback();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void installWindowCallbackIfNeeded(InputMethodService ims) {
         try {
             Dialog dialog = ims.getWindow();

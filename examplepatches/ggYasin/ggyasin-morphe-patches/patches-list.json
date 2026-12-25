@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Allow copy, forward and save in protected chats",
@@ -194,7 +194,7 @@
     },
     {
       "name": "Fast Offline Games startup",
-      "description": "Stops the loading screen waiting for Firebase/Remote Config and country lookup, and initializes ads in the background. Network requests may continue after startup.",
+      "description": "Stops the loading screen waiting for Firebase/Remote Config and country lookup, and initializes ads in the background. On 3.17.1 the consent information request gets a one-second timeout.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -374,54 +374,6 @@
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "In-house ad not clickable",
-      "description": "Stops the in-house ad from opening the Play Store when tapped, so an accidental click does not leave the game. The ad and its close button are otherwise unchanged.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.JindoBlu.OfflineGames",
-          "name": "Offline Games",
-          "description": null,
-          "apkFileType": "XAPK_REQUIRED",
-          "appIconColor": "#263238",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "3.17.1",
-              "versionCodes": {
-                "ARM64_V8A": 3483
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.15.3",
-              "versionCodes": {
-                "ARM64_V8A": 3327
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.14.1",
-              "versionCodes": {
-                "ARMEABI_V7A": 3204
-              },
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -802,6 +754,84 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tap to close in-house ads",
+      "description": "Tapping the ad closes it just like the X button, including the usual reward callback.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.OfflineGames",
+          "name": "Offline Games",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#263238",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.15.3",
+              "versionCodes": {
+                "ARM64_V8A": 3327
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.14.1",
+              "versionCodes": {
+                "ARMEABI_V7A": 3204
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited Save me",
+      "description": "Removes the per-run limit in Jump and the stage and session limits in Matching Numbers when a rescue is available. The usual reward and board checks still apply.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.OfflineGames",
+          "name": "Offline Games",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#263238",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]

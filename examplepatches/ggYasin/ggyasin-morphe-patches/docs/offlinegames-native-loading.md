@@ -81,8 +81,8 @@ does not test the counter again.
 The revised close patch explicitly activates the close button in `Open()`, hides
 the countdown wrapper, and initializes the counter to zero. The normal close /
 reward callback remains intact. The real `OpenStorePage()` calls
-`JungleFrogApp.GetPlayStoreURL` followed by `ApplicationUtil.OpenURL`; it is now
-the target of the no-click patch. The in-house-only patch routes the shared
+`JungleFrogApp.GetPlayStoreURL` followed by `ApplicationUtil.OpenURL`; the tap patch now
+branches directly to `ClosePressed` at `0x15B7750` before URL resolution. The in-house-only patch routes the shared
 rewarded decision to the existing house-ad closure after callback setup and
 disables only the rewarded adapter's load function.
 
@@ -128,7 +128,7 @@ The output verifier checks the final ZIP payloads, manifest hashes, changed DEX
 resolver and extension definitions. Unicorn executes the actual patched ARM
 blocks: opening with counters 0/1/3/15/60 always activates the button and hides
 the counter; initialization writes zero; the normal coroutine completes; the
-real store handler and rewarded download adapter return immediately; and the
+ad tap enters ClosePressed, the rewarded download adapter returns immediately, and the
 rewarded branch enters the existing house-ad path. Unity calls are stubbed.
 
 Selecting **only Instant in-house ad close** on the pristine XAPK also rebuilt
@@ -142,7 +142,7 @@ Reproduce the all-selected check using a built bundle and the original inputs:
 ```sh
 java -Xmx2g -jar morphe-desktop-1.17.0-all.jar patch Offline_Games_3.14.1.apks \
   -p patches.mpp --exclusive -e 'In-house ad only' \
-  -e 'Instant in-house ad close' -e 'In-house ad not clickable' \
+  -e 'Instant in-house ad close' -e 'Tap to close in-house ads' \
   --unsigned -t work -o patched.apk -r result.json
 python scripts/verify_offlinegames.py Offline_Games_3.14.1.apks patched.apk
 ```

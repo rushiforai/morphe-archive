@@ -36,6 +36,17 @@ final class GboardLiquidGlassPopup {
     private GboardLiquidGlassPopup() {
     }
 
+    static void onWindowHidden() {
+        try {
+            for (PopupState state : STATES.values()) {
+                if (state != null && state.showing) {
+                    state.exit();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     static void onPopupAttached(final View v) {
         if (v == null) return;
         try {

@@ -28,6 +28,13 @@ const BULLET_RE = /^\s*[*+-]\s+(?:\*\*[^*]+:\*\*\s*)?(.+)$/;
 const HEADING_RE = /^###\s+(.+)$/;
 const COMMIT_LINK_RE = /\s*\(\[[a-f0-9]{7,40}\]\([^)]+\)\)\s*$/i;
 
+const FORBIDDEN_RAW_COMMIT_PATTERNS = [
+  { re: /\(\[[a-f0-9]{7,40}\]\(https?:\/\/[^)]*\/commit\/[^)]+\)\)/i, label: 'raw commit hash link' },
+  { re: /\b\d+\.\d+\.\d+-test\d+\b/i, label: 'internal test build suffix' },
+  { re: /^(?:[*+-]\s+)?(feat|fix|chore|refactor|test|ci|docs|perf|style)(\([^)]*\))?:\s*/i, label: 'raw conventional commit prefix' },
+  { re: /\b(JVM unit tests|settings access baseline|previewHandler|targetPreferences|GboardWhatsNewSheet|GboardLogManager|GboardLiquidGlassRuntime|IOException|ACTION_DOWN|SemHaptic|mType=\d+|USAGE_IME|USAGE_TOUCH)\b/, label: 'internal code or test identifier' },
+];
+
 export function validateReleaseNotesText(description) {
   const errors = [];
 
@@ -63,6 +70,12 @@ export function validateReleaseNotesText(description) {
       totalBullets += 1;
       if (currentSection) {
         sectionCounts.set(currentSection, (sectionCounts.get(currentSection) ?? 0) + 1);
+      }
+
+      for (const { re, label } of FORBIDDEN_RAW_COMMIT_PATTERNS) {
+        if (re.test(line)) {
+          errors.push(`Forbidden ${label} in release notes: "${line}".`);
+        }
       }
 
       const cleanedText = bulletMatch[1]

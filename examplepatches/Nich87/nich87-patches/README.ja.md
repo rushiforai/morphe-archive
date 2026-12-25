@@ -159,3 +159,6 @@ Android 向けパッチバンドルは `patches/build/libs/patches-*.mpp` に出
 ## ライセンス
 
 [GPLv3](LICENSE) の下でライセンスされています（[NOTICE](NOTICE) に記載されている名称制限事項を含みます）。
+
+同梱のライブラリや追加でダウンロードするデータについては、[サードパーティライセンスとクレジット](THIRD_PARTY_LICENSES.md) を参照してください。
+Apple Music の **設定 → Nich87 Patches → サードパーティライセンス** では、適用したパッチに関するライセンス表記を確認できます。

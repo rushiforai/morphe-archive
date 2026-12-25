@@ -123,7 +123,8 @@ module.exports = [{
       const { p, ctx, errors } = await opened({ theme });
       try {
         await p.waitForTimeout(1500); const cdp = await ctx.newCDPSession(p);
-        for (const [what, sel, most] of [["opening Feed", "#pickGrid [data-group=g_feed]", 8], ["Back from it", "#btnBack", 20], ["opening Player", "#pickGrid [data-group=g_player]", 8], ["Back from it", "#btnBack", 20]]) {
+        // (Back: up to 28, of which 10 are the arrow's own small piece, once a frame while its shade fades in and out)
+        for (const [what, sel, most] of [["opening Feed", "#pickGrid [data-group=g_feed]", 8], ["Back from it", "#btnBack", 32], ["opening Player", "#pickGrid [data-group=g_player]", 8], ["Back from it", "#btnBack", 32]]) {
           const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
           await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["cc", "devtools.timeline", "disabled-by-default-devtools.timeline"] } });
           await p.locator(sel).tap(); await p.waitForTimeout(900);
@@ -151,7 +152,8 @@ module.exports = [{
       await p.waitForTimeout(1500);
       await p.evaluate(() => { window.held = 0; const look = () => { const g = document.querySelector(".editor")._grow; if (g && g.playState === "running") { document.getAnimations().forEach(a => a.pause()); held = 1; } else requestAnimationFrame(look); }; requestAnimationFrame(look); });
       await p.locator("#pickGrid [data-group=g_feed]").tap(); await p.waitForFunction(() => held);
-      const at = await p.evaluate(() => { document.getAnimations().forEach(a => { a.currentTime = 260; }); const e = document.querySelector(".editor"), r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), right: Math.round(r.right), radius: parseFloat(e.style.borderRadius) }; });
+      const at = await p.evaluate(() => { const e = document.querySelector(".editor"); let r; // (as it reaches the page's size: the spring takes it past, with square corners)
+        for (let t = 100; t < 300 && !(r && r.left < .5); t++) { document.getAnimations().forEach(a => { a.currentTime = t; }); r = e.getBoundingClientRect(); } return { x: Math.round(r.left), y: Math.round(r.top), right: Math.round(r.right), radius: parseFloat(e.style.borderRadius) }; });
       ok(at.radius > 8 && at.x === 0, "the held screen is not full size with round corners: " + JSON.stringify(at));
       const corner = async () => { // (the whole page is drawn: a small clip does not leave the menu out)
         await p.waitForTimeout(100); const png = (await p.screenshot()).toString("base64");

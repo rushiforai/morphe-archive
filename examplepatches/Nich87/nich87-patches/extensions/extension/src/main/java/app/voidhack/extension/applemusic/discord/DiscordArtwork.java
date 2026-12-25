@@ -1,57 +1,75 @@
 package app.voidhack.extension.applemusic.discord;
 
-import android.media.MediaMetadata;
-import android.net.Uri;
-import android.util.LruCache;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-import java.util.List;
+import java.io.IOException;
+import java.net.URI;
+import java.util.regex.Pattern;
 
-import static app.voidhack.extension.applemusic.library.UnavailableCatalog.isArtworkAuthority;
 import static app.voidhack.extension.applemusic.library.UnavailableCatalog.normalizeArtworkUrl;
 
+/** Only exact public catalog results and their private cache entries can create artwork. */
 final class DiscordArtwork {
-    private static final String[] KEYS = {MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
-            MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI};
-    private final LruCache<String, String> resolved = new LruCache<>(16);
+    private static final Pattern STORE_ID = Pattern.compile("[1-9][0-9]{0,18}");
 
-    String from(MediaMetadata metadata, String packageName) {
-        String previous = null;
-        for (String key : KEYS) {
-            String raw = metadata.getString(key);
-            if (raw == null || raw.isEmpty() || raw.equals(previous)) continue;
-            previous = raw;
-            String image = resolved.get(raw);
-            if (image != null) return image;
-            image = normalizeArtworkUrl(raw.startsWith("content://") ? libraryUrl(Uri.parse(raw), packageName) : raw, 512);
-            if (!image.isEmpty() && image.length() <= 300) {
-                resolved.put(raw, image);
-                return image;
-            }
-        }
-        return null;
+    final String storeId;
+    final String url;
+
+    private DiscordArtwork(String storeId, String url) {
+        this.storeId = storeId;
+        this.url = url;
     }
 
-    private static String libraryUrl(Uri uri, String packageName) {
-        if (!isArtworkAuthority(packageName, uri.getAuthority())) return null;
-        List<String> path = uri.getPathSegments();
-        if (path.size() < 3 || !"library".equals(path.get(0))) return null;
+    static String storeId(String mediaId, long persistentId) {
+        if (mediaId == null || !STORE_ID.matcher(mediaId).matches()) return null;
         try {
-            int type = Integer.parseInt(path.get(1));
-            long id = Long.parseLong(path.get(2));
-            String track = uri.getQueryParameter("trackPid");
-            String token = uri.getQueryParameter("token");
-            long trackId = track == null ? 0 : Long.parseLong(track);
-            // The provider's database lookup can return early while the media library is opening.
-            String cached = normalizeArtworkUrl(cachedArtwork(id, token), 512);
-            if (cached.isEmpty() && trackId != 0) cached = normalizeArtworkUrl(cachedArtwork(trackId, token), 512);
-            return cached.isEmpty() ? resolveLibraryArtwork(type, id, trackId, token) : cached;
-        } catch (RuntimeException ignored) {
+            return Long.parseLong(mediaId) == persistentId ? null : mediaId;
+        } catch (NumberFormatException overflow) {
             return null;
         }
     }
 
-    // Bound to ArtworkContentProvider's original URL lookup at patch time.
-    private static String resolveLibraryArtwork(int type, long id, long track, String token) { return null; }
+    interface Lookup {
+        JSONObject get(String country, String id) throws IOException, JSONException, InterruptedException;
+    }
 
-    private static String cachedArtwork(long id, String token) { return null; }
+    static DiscordArtwork lookup(Lookup lookup, String country, String id)
+            throws IOException, JSONException, InterruptedException {
+        if (storeId(id, 0) == null || country == null || !country.matches("[a-z]{2}")) return null;
+        JSONObject match = exactTrack(lookup.get(country, id), id);
+        if (match == null && !"us".equals(country)) match = exactTrack(lookup.get("us", id), id);
+        return match == null ? null : verified(id, match.opt("artworkUrl100"));
+    }
+
+    private static JSONObject exactTrack(JSONObject response, String id) throws JSONException {
+        JSONArray results = response.getJSONArray("results");
+        for (int i = 0; i < results.length(); i++) {
+            JSONObject item = results.optJSONObject(i);
+            if (item == null || !"track".equals(item.opt("wrapperType"))) continue;
+            Object kind = item.opt("kind");
+            if (!"song".equals(kind) && !"music-video".equals(kind)) continue;
+            Object trackId = item.opt("trackId");
+            if ((trackId instanceof Integer || trackId instanceof Long) && trackId.toString().equals(id)) return item;
+        }
+        return null;
+    }
+
+    static DiscordArtwork fromCache(String id, JSONObject entry) {
+        return verified(id, entry.opt("url"));
+    }
+
+    private static DiscordArtwork verified(String id, Object value) {
+        if (!(value instanceof String)) return null;
+        String raw = (String) value;
+        if (raw.length() > 300 || !raw.startsWith("https://") || !raw.equals(raw.trim())) return null;
+        String url = normalizeArtworkUrl(raw, 512);
+        if (url.isEmpty() || url.length() > 300) return null;
+        // normalizeArtworkUrl checks the HTTPS scheme, mzstatic.com host and user info.
+        URI uri = URI.create(url);
+        if (!uri.getHost().equals(uri.getRawAuthority()) || uri.getRawQuery() != null || uri.getRawFragment() != null
+                || !uri.getRawPath().matches(".*/512x512[^/]*")) return null;
+        return new DiscordArtwork(id, url);
+    }
 }

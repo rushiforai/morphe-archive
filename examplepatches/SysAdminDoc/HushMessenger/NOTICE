@@ -29,9 +29,14 @@ GmsCore support is adapted from HushPinterest's port of MorpheApp/morphe-patches
 Hide Meta AI's Muse inbox button hook comes from csagataj2's pull request
 SysAdminDoc/HushMessenger#402, under GPL-3.0.
 The runtime settings and checked Messenger integrations are HushMessenger changes.
-The settings page layout (its centered header, cards, title gradient and
-icons) is ported from HushGram (https://github.com/SysAdminDoc/HushGram),
-the Instagram member of the Hush family, under GPL-3.0. Its icons came to
+The settings page layout (its header, groups of categories with colored
+tiles, account notice, cards, title gradient and icons), the red ! on
+switches Meta can see, the green Tap to apply changes button, the category
+chips, Reset to defaults, the ? help sheet and the pictures of look settings
+are ported from HushGram (https://github.com/SysAdminDoc/HushGram),
+the Instagram member of the Hush family, under GPL-3.0. Lock these
+settings keeps its PIN the way HushGram's PinLock does and asks for a
+fingerprint or face the way its MessagesLock does. The icons came to
 HushGram from Hushfacebook (https://github.com/SysAdminDoc/Hushfacebook).
 
   HushMessenger               https://github.com/SysAdminDoc/HushMessenger

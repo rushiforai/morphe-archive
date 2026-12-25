@@ -211,13 +211,13 @@ class MediaCaptionTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MEDIA_CAPTION).map { it.hookId() }.toSet()
 
-    private fun foundEditor(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet()
+    private fun foundEditor(classes: List<MutableClass>) = findControls(classes).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet()
 
     @Test fun theEditorsSendIsFoundBesideTheComposersSend() {
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_EDITOR), foundEditor(mediaCaptionFixture()))
-        validateControls(mirroredControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR))
+        validateControls(findControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR))
         val method = editor()
         val site = method.validateMediaCaptionEditor()
         assertEquals(method.code().indexOfFirst { it.opcode == Opcode.INVOKE_STATIC_RANGE }, site.at)
@@ -270,7 +270,7 @@ class MediaCaptionTest {
         )
         for ((case, classes) in cases) {
             assertTrue(foundEditor(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_EDITOR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_EDITOR)) }
         }
         // The composer's own send keeps its hook when only the editor's changed.
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION), found(mediaCaptionFixture(rest = listOf(reader(), editorChanged(EDITOR_SEND, "$EDITOR_SEND\n$EDITOR_SEND")))))
@@ -321,7 +321,7 @@ class MediaCaptionTest {
 
     @Test fun theSendIsFoundWhereThePlainMediaSendStarts() {
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION), found(mediaCaptionFixture()))
-        validateControls(mirroredControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION))
+        validateControls(findControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION))
         val method = send()
         val code = method.code()
         val site = method.validateMediaCaption()
@@ -374,7 +374,7 @@ class MediaCaptionTest {
         for ((case, method) in cases) {
             val classes = mediaCaptionFixture(method)
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION)) }
         }
     }
 

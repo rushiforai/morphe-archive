@@ -1,6 +1,6 @@
 # Feature guide
 
-Patch names, descriptions and defaults are taken from the v0.1.49 Kotlin declarations. A default-enabled patch can still be deselected in Manager. Runtime settings may be separate from patch selection.
+Patch names, descriptions and defaults are taken from the v0.2.1 Kotlin declarations. A default-enabled patch can still be deselected in Manager. Runtime settings may be separate from patch selection.
 
 ## General
 
@@ -29,7 +29,8 @@ Patch names, descriptions and defaults are taken from the v0.1.49 Kotlin declara
 
 | Patch | Default | Description |
 | --- | --- | --- |
-| Default video quality | Off | Automatically requests the highest available live video quality up to a preferred limit on supported direct camera connections. |
+| Auto-play SD card recordings | On (runtime setting Off) | Adds a persistent App Settings switch. When enabled, eligible camera Activity events directly dispatch the native View on SD Card action; when off, the original two-step flow remains. Cloud playback is unchanged. |
+| Default video quality | Off | Selects Auto or the highest supported live quality up to a per-camera preferred limit (SD, HD, FHD, 2K, 2.5K, 3K, 4K) on direct connections. |
 | Digital zoom | Off | Adds local focal-point pinch-to-zoom and drag for the received single-camera image (1–4x). |
 | Fix player overlay | On | Fixes playback-controls shade and restores the portrait video layout after rotation. |
 | Picture-in-Picture | On | Adds an optional native Picture-in-Picture mode for single-camera preview (Android 8+). |

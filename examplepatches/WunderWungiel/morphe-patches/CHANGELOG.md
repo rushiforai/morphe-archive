@@ -1,3 +1,34 @@
+## [1.11.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-24)
+
+### Features
+
+* **niagara:** add Open-Meteo weather and Open Breezy Weather ([b8a4979](https://github.com/WunderWungiel/morphe-patches/commit/b8a49794c35f0ab0be48ddd83ec2afa1a719b89c))
+* **niagara:** close apps into their icon on One UI ([da1f91e](https://github.com/WunderWungiel/morphe-patches/commit/da1f91eaf10a9a3188e196e7cc7846b065907718))
+* **niagara:** fix the One UI touch delay after swiping home ([cac3a8d](https://github.com/WunderWungiel/morphe-patches/commit/cac3a8deb24a3b474ba0d93688dc4432d5a30906))
+* **niagara:** forward touches through an accessibility overlay ([2230eb5](https://github.com/WunderWungiel/morphe-patches/commit/2230eb5232a2a7e162763f5b494452394eb7471f))
+* **niagara:** open apps without waiting for the closing animation ([f366578](https://github.com/WunderWungiel/morphe-patches/commit/f366578f80b6b682f99838c908f0bc9e419aa3a9))
+* **niagara:** set up the touch delay fix through Shizuku ([81ea24d](https://github.com/WunderWungiel/morphe-patches/commit/81ea24df52289389319a127ba4b98147108c92a9))
+* **niagara:** unlock premium ([41b6a12](https://github.com/WunderWungiel/morphe-patches/commit/41b6a12b656127e92638cc5551295ab6c93cb160))
+
+### Bug Fixes
+
+* **niagara:** handle focus changes and new touches while a tap is held ([8c0fa3b](https://github.com/WunderWungiel/morphe-patches/commit/8c0fa3be0e3720a18e3c931da3f2e54f7001800c))
+* **niagara:** keep icon positions when the list is scrolled ([e51fa2f](https://github.com/WunderWungiel/morphe-patches/commit/e51fa2f967232cb7d6278a5c5546fcf714f8da15))
+* **niagara:** keep retrying Open-Meteo without an account ([bba95c2](https://github.com/WunderWungiel/morphe-patches/commit/bba95c2828cca936fcb64c2834f607d799cadaa8))
+* **niagara:** keep the touch overlay clear of notifications ([a4f22fd](https://github.com/WunderWungiel/morphe-patches/commit/a4f22fd52b7b1ce78678aeb2ac29387924ac8660))
+* **niagara:** leave out sun times when the sun does not rise or set ([d3879fe](https://github.com/WunderWungiel/morphe-patches/commit/d3879fef77d08a5f4f8b1961a04925ea1ec5cc80))
+* **niagara:** mark the One UI touch delay patch experimental ([62b860a](https://github.com/WunderWungiel/morphe-patches/commit/62b860a2d394cbcbdf9e5898bea4526421fa735c))
+* **niagara:** restore icon positions after SystemUI restarts ([a3d2a05](https://github.com/WunderWungiel/morphe-patches/commit/a3d2a053a4f3df9af15b30cfa466bc52f85c8328))
+* **niagara:** retry Open-Meteo once after a server error ([f499374](https://github.com/WunderWungiel/morphe-patches/commit/f4993740a70d25f24b5ae8561fab9b94ae24f103))
+* **niagara:** select weather patches by default and mark touch delay fix stable ([1a0aaca](https://github.com/WunderWungiel/morphe-patches/commit/1a0aaca7f54a1207670f6e40e56f26492e826c43))
+* **niagara:** show Open-Meteo conditions in the phone's language ([934fad5](https://github.com/WunderWungiel/morphe-patches/commit/934fad5cae708fa23409e7ffa18b754e8cd8300d))
+* **niagara:** stop freezes after swiping home ([afc15d4](https://github.com/WunderWungiel/morphe-patches/commit/afc15d4285fd562534b90d8e39ce5e9240750cc0))
+
+### 🚀 Updated App Support
+
+* **flame:** support 1.16.3 ([24a85ba](https://github.com/WunderWungiel/morphe-patches/commit/24a85ba352ff8763c51c0ae3a9b2b08140405625))
+* **niagara:** support 1.16.42 ([c910886](https://github.com/WunderWungiel/morphe-patches/commit/c91088612e45f1be5ef1c9ceaed0e7a50679ced3))
+
 ## [1.10.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-23)
 
 ### Features

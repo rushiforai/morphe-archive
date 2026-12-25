@@ -3,17 +3,15 @@
     "use strict";
     if (global.__fifixPatches) return;
     const features = /*__FEATURES__*/{};
-    // Inspected Metro IDs for the SHA-256-pinned 352.17 bundle; never scan or eagerly require modules.
+    // Inspected Metro IDs for the SHA-256-pinned 355.10 bundle; never scan or eagerly require modules.
     // Metro IDs Fifix wraps, as a dense table: decorateDefine checks it for all ~17.7k modules at startup, and an
-    // indexed read is ~3x cheaper than Set.has on Hermes. 120 is RN's initializer.
+    // indexed read is ~3x cheaper than Set.has on Hermes.
     // IDs past the end read as undefined, so a module added in a later bundle is simply left alone.
     // Big enough for this build's highest hooked id (20517 in 355.10). Sized by the ids rather than a round number so a
     // later port that renumbers past the end fails in tests/early_modules_behaviour.cjs instead of silently dropping a
     // feature: the table used to stop at 32,768 and every module above it was skipped without a word.
     const targetModules = new Uint8Array(32768);
     function selectModules(ids) { for (let i = 0; i < ids.length; i++) targetModules[ids[i]] = 1; }
-    // 120 is React Native's own initializer. It must be in this list: its wrapper is what flips environmentReady, which
-    // the boot self-test and the report read. Hooks themselves no longer wait for it (see the dispatcher below).
     // 504 is packages/flux/index: the object Discord's stores and action creators dispatch through. The old 584 is an
     // empty require shim in 355.10, so hooking it wrapped nothing and every event-driven feature stayed asleep.
     // Every module a `case N:` label names has to be registered here, or the dispatcher never hands it to
@@ -25,7 +23,7 @@
     // 6259 AlertActionCreators, 1113 i18n (intl/index.native.tsx), 12633 the message menu.
     // 502 AuthenticationStore is always selected: the session keeper (#22) is a fix, not a feature, so minimizing
     // Discord can never sign you out regardless of which features are built in.
-    selectModules([17, 19, 27, 120, 504, 502, 572, 575, 577, 578, 579, 1113, 1149, 2189, 5542, 6259, 6880, 8857, 12408, 12633, 12983, 17062, 17216]);
+    selectModules([17, 19, 27, 504, 502, 572, 575, 577, 578, 579, 1113, 1149, 2189, 5542, 6259, 6880, 8857, 12408, 12633, 12983, 17062, 17216]);
     if (features.picker) targetModules[414] = 1;
     if (features.voice) selectModules([1285, 8873, 8846]);
     if (features.anonFiles) selectModules([8846, 8899]);
@@ -93,7 +91,7 @@
     if (features.bulkDelete) selectModules([572, 1072, 1083, 1388, 5155, 5209, 5238, 6362, 8660, 9159, 11865, 12633, 12004, 12461]);
     if (features.experiments) selectModules([572, 1388, 1404]);
     if (features.hideAnything) selectModules([7940, 7983, 8558, 9531, 10509, 11252, 11642, 12530, 12633, 12670, 13264, 13265, 13511, 14646, 14650, 14654, 14662, 14663, 14696, 14901, 15469, 15480, 15635, 15774, 15853, 15872, 15879, 16350, 16417, 16423, 16431, 16479, 17038, 17218, 17219, 17695, 17786, 18343, 18750, 18751, 18855, 18857, 19565, 19577, 19664]);
-    if (features.voiceOptions) { targetModules[572] = 1; targetModules[11033] = 1; targetModules[6925] = 1; }
+    if (features.voiceOptions) { targetModules[572] = 1; targetModules[11033] = 1; targetModules[11037] = 1; targetModules[6925] = 1; }
     if (features.cleanLinks) selectModules([5998, 5999, 7946, 8660]);
     if (features.hideUpsells) selectModules([9301, 10708, 14114, 6881, 11177, 9035, 9571, 11278, 11280, 11281, 11293, 15661, 15883, 17072, 17116, 17176, 17164, 17187, 17188, 17250, 18492, 19541, 19649, 10044, 14601, 17528, 17541, 18343, 18344, 18345, 18888, 18889, 18891, 19230, 19639, 19653, 19654, 19829, 19834, 20541]);
     if (features.localBookmarks) selectModules([5155, 5177, 12633, 1099]);
@@ -112,7 +110,7 @@
     if (features.unlockSpotifyFree) selectModules([7311, 15751]);
     if (features.noVoiceCancel) selectModules([14572, 14573, 14664]);
     if (features.unlockSoundboard) selectModules([1388, 1401, 10081, 10082, 13023, 19226]);
-    if (features.whoReacted) selectModules([1388, 8863, 12633]);
+    if (features.whoReacted) selectModules([1388, 9159, 12633]);
     if (features.bypassSlowmode) selectModules([8660, 8792, 8793]);
     if (features.typingNames || features.typingAvatars) selectModules([1388, 14576, 14580, 16619]);
     if (features.typingIndicatorUnlock) selectModules([1388, 1394, 1401, 2110, 2174, 10081, 10082, 14576, 14579, 14581, 14584, 14596, 17136, 17981, 17982, 17985, 17986, 17987, 17988, 18033]);
@@ -165,6 +163,7 @@
     if (features.callVibration) selectModules([572, 1072, 1388, 5209, 5971]);
     if (features.charCounter) selectModules([572, 1388, 5209, 8725, 13808, 14570]);
     if (features.persistentDrafts) selectModules([572, 1388, 5209, 8725, 9004]);
+    if (features.aiTextHelper) selectModules([5209, 8725, 9004, 14602, 14849]);
     if (features.privacyQuickPanel) selectModules([5131, 14603]);
     if (features.amoledPreset) selectModules([575, 577, 578, 579, 1192, 5323, 5324, 13114]);
     if (features.quietHours) selectModules([11018, 11031]);
@@ -172,6 +171,8 @@
     if (features.voiceVolumeBoost) selectModules([13019]);   // VolumeSlider.tsx; 11654 is an empty require shim now
     if (features.voiceSleepTimer) selectModules([572, 5209, 6925]);
     if (features.autoLeaveEmpty) selectModules([572, 1388, 5209, 5971, 6925]);
+    if (features.stayInCalls) targetModules[20194] = 1;          // CallIdleManager.tsx: leaves a call you're alone in
+    if (features.linkAlertCopy) targetModules[15957] = 1;        // MaskedLinkModal.tsx: the "Leaving Discord" question
     if (features.callSummary || features.callReminder || features.leaveWhenDeafened || features.mutedJoinReminder || features.callJoinCount || features.aloneAlert || features.voiceSessionTotal || features.lateCallNotice) selectModules([572, 1388, 5209, 5971, 6925]);
     if (features.quietInCalls) selectModules([11018, 11031, 5209]);
     if (features.copyCodeBlocks) selectModules([12633]);
@@ -201,29 +202,27 @@
     if (features.quickPins) selectModules([5155, 5209, 10895, 12589, 12649, 15640, 18839]);
     if (features.voicePlayback) selectModules([14573, 17027, 17028]);
     if (features.hideIcymi) selectModules([10205, 10220]);
-    if (features.sharpEmojiCorners) selectModules([9385, 11307]);   // transformEmbeds.tsx + CustomEmojiContent.tsx
+    if (features.sharpEmojiCorners) selectModules([7894, 11307]);   // Emoji.tsx and CustomEmojiContent.tsx, the emoji sheet (#23)
+    if (features.copyEmojiName) targetModules[11299] = 1;        // MessageEmojiActionSheet.tsx: Copy :name:
     if (features.messageRequests) selectModules([1388, 5155, 7030, 7031, 10987]);
     if (features.pollTools) selectModules([5155, 5209, 8861, 10895, 12633, 13539]);
     if (features.codecControl) selectModules([6100, 6147, 16849]);
-    const revision = "0.1.25";
+    const revision = "0.1.26";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "355.10";
     // The exact Discord build these patches were compiled for (DiscordPatches.kt versionCode). Diagnostics compare it
     // with the build actually installed, so a report immediately shows an APKM that doesn't match the patch bundle.
     const DISCORD_VERSION_CODE = 355010;
-    // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
-    // Defer every feature hook until that initializer returns successfully.
-    let environmentReady = false;
     // Metro factories this build hands to `__d` while Fifix is still starting. Metro caches a factory the first
     // time it is required, so a module Discord opened *before* our own code ran kept its unwrapped exports: the
     // whole feature then did nothing while its settings row said it was on. Those modules are re-hooked below.
     const earlyModules = new Map();
     // Every feature starts off: nothing changes in Discord until you turn it on. Options inside a feature keep
     // their own defaults, so turning a feature on does what it says straight away.
-    const settings = { hubBackgroundMode:"default", hubBackgroundColor:"#22334a", debugLog: false, crashScreen: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, favouriteAnythingTags:"[]", freeNitro: false, emojis: false, stickers: false, hyperlinks: false,
+    const settings = { hubBackgroundMode:"default", hubBackgroundColor:"#22334a", debugLog: false, crashScreen: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, favouriteAnythingTags:"[]", freeNitro: false, emojis: false, stickers: false, hyperlinks: false, emojiPadding: false,
         noTyping: false, noTypingScope: "all", noTypingAllowlist: "", quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteMaxDays: 0, noDeleteEdits: false, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: false, noDeleteLogEdits: false, noDeleteLogOwn: false, noDeleteLogBots: false,
         jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: false, pastelize:false, pastelAll:false, pastelContent:false, platformIndicators:false, piDmHeader:true, piUserList:true, piProfile:true, piHideMobile:true, reviewDB:false, reviewWarning:true, readAll:false, readAllMode:"guilds",
-        quests:false, questsVideo:true, questsPlay:false, questsActivity:false, questsEnroll:true, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:"",
+        quests:false, questsVideo:true, questsPlay:false, questsActivity:false, questsSkipDesktop:false, questsEnroll:true, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:"",
         badges:false, badgesGameTime:true, badgesUniqueGames:true, badgesCycleMinutes:15, badgesGamesAtOnce:2, systemFont:false, systemFontSource:"phone",
         systemEmoji:false, systemEmojiSource:"phone", gestures:false, gestureOwn:"edit", gestureOther:"reply", gestureTripleDelete:true, gestureHaptic:true,
         validUser:false, youBarSettings:false, splitMessages:false,
@@ -232,7 +231,7 @@
         accountSwitcher:false, accountSwitcherYouBar:true, accountSwitcherShare:false, accountSwitcherNotify:true, appIcons:false, nitroThemes:false, customThemes:false, customThemesBackground:true, materialYou:false, materialYouColor:"wallpaper", materialYouTint:"balanced",
         iconPacks:false, iconPacksTheme:true,
         messageHighlight:false, messageHighlightThickness:2, messageHighlightBrightness:50, messageHighlightPingColor:"default", serverInfo:false, serverInfoFriends:true, serverEdit:false,
-        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", fixEmbedsSkipSpoilers:false, fixEmbedsCustomHosts:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, fullImagesWifiOnly:false, fullImagesZoom:false, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, expandBarHeight:"full", expandBarAuto:false, silentLeave:false, silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, language:"auto", hiddenFeatures:"",
+        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", fixEmbedsSkipSpoilers:false, fixEmbedsCustomHosts:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundMoved:true, voiceOptionsSoundDisconnect:true, voiceOptionsSoundMute:true, voiceOptionsSoundDeafen:true, voiceOptionsSoundCamera:true, voiceOptionsSoundPtt:true, voiceOptionsSoundStream:true, voiceOptionsSoundViewer:true, voiceOptionsSoundActivity:true, voiceOptionsSoundCalling:true, voiceOptionsSoundRinging:true, voiceOptionsSoundMessage:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, fullImagesWifiOnly:false, fullImagesZoom:false, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, expandBarHeight:"full", expandBarAuto:false, silentLeave:false, silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, language:"auto", hiddenFeatures:"",
         hypeSquad:false, customIdle:false, customIdleMinutes:10, pauseInvites:false, fastDeleteChannels:false, fastDeleteChannelsConfirm:true, fastDeleteChannelsMenu:true, mutualGroupDMs:false, platformSpoof:false, platformSpoofDevice:"desktop",
         silentDeleteDms:false, cleanLinks:false, cleanLinksSend:true, cleanLinksCopy:true, cleanLinksOpen:true, hideUpsells:false, localBookmarks:false, partialCopy:false,
         callConfirm:false, callConfirmMode:"ask", silentMessages:false, messageTimestamps:false, messageTimestampsEdit:true, messageTimestamps24h:true,
@@ -242,7 +241,7 @@
         reduceAnimations:false, reduceAnimationsBurst:true, reduceAnimationsTyping:true, reduceAnimationsStickers:true, reduceAnimationsGifs:true, reduceAnimationsEffects:true, externalBrowser:false,
         pinnedFeatures:"",
         unlockStreamQuality:false, unlockStreamQualityPreset:"1080p60", unlockSpotifyFree:false, noVoiceCancel:false, noVoiceCancelGuardLock:true, noVoiceCancelAppSwitch:true, noVoiceCancelToast:false, unlockSoundboard:false,
-        whoReacted:false, bypassSlowmode:false, bypassSlowmodeQueue:true, typingNames:false, typingAvatars:false, typingAvatarsMax:3, typingIndicatorUnlock:false, typingIndicatorUnlockPreview:true,
+        whoReacted:false, whoReactedAvatars:false, bypassSlowmode:false, bypassSlowmodeQueue:true, typingNames:false, typingAvatars:false, typingAvatarsMax:3, typingIndicatorUnlock:false, typingIndicatorUnlockPreview:true,
         hideSystemMessages:false, hideSystemMessagesJoin:true, hideSystemMessagesBoost:true, hideSystemMessagesPin:true, hideSystemMessagesThread:false, hideSystemMessagesPoll:false, hideSystemMessagesPrompts:true, hideSystemMessagesCalls:false, hideSystemMessagesCosmetic:false,
         quickBlockIgnore:false, skipOnboarding:false, alwaysDeveloperMode:false, disableStickerAutopreview:false,
         performanceBoost:false, perfStopTrackers:true, perfFreezeMedia:false, perfAutoTrimBg:true,
@@ -282,7 +281,7 @@
         shareAsQuote:false, shareAsQuoteMeta:true,
         voiceVolumeBoost:false, voiceVolumeBoostMax:400,
         voiceSleepTimer:false, voiceSleepTimerMinutes:30,
-        autoLeaveEmpty:false, autoLeaveEmptyMinutes:30,
+        autoLeaveEmpty:false, autoLeaveEmptyMinutes:30, stayInCalls:false, linkAlertCopy:false,
         callSummary:false, callReminder:false, callReminderMinutes:60, leaveWhenDeafened:false, leaveWhenDeafenedMinutes:30,
         quietInCalls:false, mutedJoinReminder:false,
         callJoinCount:false, aloneAlert:false, voiceSessionTotal:false, lateCallNotice:false,
@@ -303,7 +302,9 @@
         betterFolders:false, betterFoldersSingle:true, betterFoldersCollapseStart:false,
         wordMute:false, wordMuteList:"", wordMuteMode:"collapse", wordMuteMaxChars:0, wordMuteMaxLines:0, wordMuteOwn:true, wordMuteDms:true,
         lastSeen:false, lastSeenMessages:true, lastSeenTyping:true, lastSeenVoice:true, lastSeenPresence:true,
-        noMosaic:false, noMosaicAttachments:true, noMosaicEmbeds:true, sharpEmojiCorners:false, sharpEmojiCornersAnimatedOnly:true,
+        noMosaic:false, noMosaicAttachments:true, noMosaicEmbeds:true, sharpEmojiCorners:false,
+        copyEmojiName:false,
+        aiTextHelper:false, aiTextHelperEndpoint:"", aiTextHelperModel:"", aiTextHelperKey:"", aiTextHelperInstruction:"Rewrite this to be clearer and shorter. Keep the meaning.",
         shareMediaAsFile:false, originalQuality:false, originalQualityWifiOnly:false,
         silentRead:false, silentReadScope:"all", silentReadAckOnSend:true,
         channelNotes:false,
@@ -799,8 +800,11 @@
         if (key === "codecControlMode") return CODEC_MODES.includes(value) ? value : undefined;
         return typeof value === "number" && !Number.isFinite(value) ? undefined : value;
     }
+    // Settings that must never reach a log or a backup.
+    const SECRET_SETTINGS = new Set(["aiTextHelperKey"]);
     function setSetting(key, value) {
-        if (settings.debugLog || debugLog.early) dlog("I", "settings", key + " = " + dlogText(value));
+        // A log is made to be shared, so a secret is only ever written as set or cleared, never as its value.
+        if (settings.debugLog || debugLog.early) dlog("I", "settings", key + " = " + (SECRET_SETTINGS.has(key) ? value ? "(set, hidden)" : "(cleared)" : dlogText(value)));
         // The settings language isn't a feature: it's always there.
         if (key === "language") {
             if (!isLanguage(value)) return false;
@@ -1025,7 +1029,8 @@
             key === "wordMuteList" || key === "wordMuteMode" || key === "wordMuteMaxChars" || key === "wordMuteMaxLines" ||
             key === "noTypingScope" || key === "noTypingAllowlist" || key === "expandBarHeight" || key === "silentReadScope" ||
             key === "typingAvatarsMax" || key === "hideReactionsMode" || key === "unreadDigestFilter" || key === "linkSafetyDomains" ||
-            key === "voicePlaybackSpeed" || key === "codecControlMode") {
+            key === "voicePlaybackSpeed" || key === "codecControlMode" ||
+            key === "aiTextHelperEndpoint" || key === "aiTextHelperModel" || key === "aiTextHelperKey" || key === "aiTextHelperInstruction") {
             const clean = acceptedSetting(key, value);
             if (clean === undefined) return false;
             if (settings[key] === clean && status.storage !== "loading" && status.storage !== "waiting") return true;
@@ -1037,6 +1042,7 @@
             if (key === "expandBarHeight" && features.expandBar) expandBarSyncScale();
             if (key === "noDeleteMaxDays" && features.noDelete) noDeletePruneByAge(true);
             if (key === "amoledPresetAccent" && features.amoledPreset) customThemesApply();
+            callTimingChanged(key);
             if (features.customRPC && featureFor(key) === "customRPC") customRPCQueue(key === "customRPCLargeImg" || key === "customRPCSmallImg" ? 300 : 0);
             return true;
         }
@@ -1096,6 +1102,12 @@
         if (features.amoledPreset && key === "amoledPreset") { customThemesApply(); if (features.iconPacks) iconPacksApply(); }
         if (features.persistentDrafts && key === "persistentDrafts" && value) persistentDraftsLoad();
         if (features.lastSeen && key === "lastSeen" && value) lastSeenLoad();
+        // Off means off for a countdown that's already running, and a call you're alone in counts from when it's switched on.
+        if (features.voiceSleepTimer && key === "voiceSleepTimer" && !value) voiceSleepCancel(true);
+        callTimingChanged(key);
+        if (features.remindMe && key === "remindMe") { if (value) remindLoad(); remindArm(); }
+        if (features.stayInCalls && key === "stayInCalls" && value) stayInCallsNow();
+        if (features.whoReacted && (featureFor(key) === "whoReacted" || featureFor(key) === "screenshotRedactor")) reactionFacesSync();
         if (features.channelNotes && key === "channelNotes" && value) channelNotesLoad();
         if (features.readingAnchor && key === "readingAnchor" && value) readingAnchorLoad();
         if (features.wordMute && ((key === "wordMute" && !value) || key === "wordMuteOwn" || key === "wordMuteDms")) { wordMuteHiddenKeys.clear(); wordMuteCollapsedKeys.clear(); }
@@ -1112,7 +1124,9 @@
         if (features.bulkDelete && (key === "bulkDeleteIncludeCached" || key === "noDelete") && bulkDelete.active) { bulkDeletePruneKept(); bulkDeleteRedrawAll(); }
         if (features.experiments && key === "experiments") { if (value) experimentsEnable(); else if (experiments.unlocked && !backup.restoring) later(experimentsAskReopen, 0); }
         if (features.quests || features.badges || features.userNotif || features.removedAlerts) backgroundSync();
-        if (CHAT_REFRESH_FEATURES.has(featureFor(key))) later(refreshOpenChats, 0);
+        // The native half of Sharp emoji corners reads the settings file, so the chat is redrawn only once that is written.
+        if (featureFor(key) === "sharpEmojiCorners") save().then(() => later(refreshOpenChats, 0));
+        else if (CHAT_REFRESH_FEATURES.has(featureFor(key))) later(refreshOpenChats, 0);
         if (featureFor(key) === "pinDMs") later(pinDMsChanged, 0);
         if (featureFor(key) === "performanceBoost") later(performanceSync, 0);
         if (RELOAD_REQUIRED_KEYS.has(key) && !backup.restoring && status.storage !== "loading" && status.storage !== "waiting") {
@@ -1223,7 +1237,7 @@
             if (features.backgroundMedia) { backgroundMediaStart(); if (enabled("backgroundMedia")) patchHit("backgroundMedia"); }
             if (features.nitroThemes && settings.nitroThemes) { nitroThemeRecheck(); patchHit("nitroThemes"); }
             if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) later(nitroThemeReapply, 0);
-            if (!starter.done && Object.keys(FEATURE_ICONS).some(key => features[key] && settings[key])) starter.done = true;
+            if (!starter.done && activeFeatureKeys().length) starter.done = true;
             fontInUse = settings.systemFont;
             fontSourceInUse = settings.systemFontSource; emojiSourceInUse = settings.systemEmojiSource;
             emojiInUse = settings.systemEmoji;
@@ -1249,6 +1263,8 @@
             if (features.hideBlocked && enabled("hideBlocked")) { hideBlockedChanged(); patchHit("hideBlocked"); }
             if (features.experiments && enabled("experiments")) { experimentsEnable(); patchHit("experiments"); }
             if (features.lastSeen && enabled("lastSeen")) lastSeenLoad();
+            if (features.remindMe && enabled("remindMe")) remindLoad();
+            if (features.whoReacted) reactionFacesSync();
             if (features.channelNotes && enabled("channelNotes")) channelNotesLoad();
             if (features.readingAnchor && enabled("readingAnchor")) readingAnchorLoad();
             if (features.customRPC && enabled("customRPC")) customRPCQueue(1500);
@@ -1626,7 +1642,7 @@
     const featureFor = key => {
         const cached = featureTable[key];
         if (cached !== undefined) return cached;
-        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^favouriteAnything[A-Z]/.test(key) ? "favouriteAnything" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^sharpEmojiCorners[A-Z]/.test(key) ? "sharpEmojiCorners" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : /^originalQuality[A-Z]/.test(key) ? "originalQuality" : /^collapseCategories[A-Z]/.test(key) ? "collapseCategories" : /^quickPins[A-Z]/.test(key) ? "quickPins" : /^noVoiceCancel[A-Z]/.test(key) ? "noVoiceCancel" : /^forceKrisp[A-Z]/.test(key) ? "forceKrisp" : /^voicePlayback[A-Z]/.test(key) ? "voicePlayback" : /^hideIcymi[A-Z]/.test(key) ? "hideIcymi" : /^messageRequests[A-Z]/.test(key) ? "messageRequests" : /^pollTools[A-Z]/.test(key) ? "pollTools" : /^codecControl[A-Z]/.test(key) ? "codecControl" : /^modView[A-Z]/.test(key) ? "modView" : key;
+        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^whoReacted[A-Z]/.test(key) ? "whoReacted" : /^favouriteAnything[A-Z]/.test(key) ? "favouriteAnything" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" || key === "emojiPadding" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^aiTextHelper[A-Z]/.test(key) ? "aiTextHelper" : key === "copyEmojiName" ? "copyEmojiName" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : /^originalQuality[A-Z]/.test(key) ? "originalQuality" : /^collapseCategories[A-Z]/.test(key) ? "collapseCategories" : /^quickPins[A-Z]/.test(key) ? "quickPins" : /^noVoiceCancel[A-Z]/.test(key) ? "noVoiceCancel" : /^forceKrisp[A-Z]/.test(key) ? "forceKrisp" : /^voicePlayback[A-Z]/.test(key) ? "voicePlayback" : /^hideIcymi[A-Z]/.test(key) ? "hideIcymi" : /^messageRequests[A-Z]/.test(key) ? "messageRequests" : /^pollTools[A-Z]/.test(key) ? "pollTools" : /^codecControl[A-Z]/.test(key) ? "codecControl" : /^modView[A-Z]/.test(key) ? "modView" : key;
     };
     // Section titles are read whenever Discord draws the list, so they follow the language too. "Fifix" is a name.
     function section(label, keys) {
@@ -1653,7 +1669,7 @@
     }
     // Discord's own icon for each feature row, from its design system. Resolved when a row first draws, never
     // while Discord builds its settings, and the Account icon stands in if one ever goes missing.
-    const FEATURE_ICONS = {noDelete:[6030, "TrashIcon"], fakeDeafen:[10600, "HeadphonesSlashIcon"], translate:[10505, "LanguageIcon"], gestures:[10409, "ReactionIcon"],
+    const FEATURE_ICONS = Object.assign({noDelete:[6030, "TrashIcon"], fakeDeafen:[10600, "HeadphonesSlashIcon"], translate:[10505, "LanguageIcon"], gestures:[10409, "ReactionIcon"],
         quickDelete:[7629, "CircleXIcon"], jumpToTop:[12356, "ArrowLargeUpIcon"], favouriteAnything:[10183, "StarIcon"],
         freeNitro:[9436, "NitroWheelIcon"], voice:[11071, "WaveformIcon"], splitMessages:[9125, "PaperIcon"], noTyping:[11858, "KeyboardIcon"],
         picker:[11048, "AttachmentIcon"], anonFiles:[7633, "EyeSlashIcon"], pastelize:[17885, "PaintPaletteIcon"], platformIndicators:[17493, "LaptopPhoneIcon"],
@@ -1688,20 +1704,25 @@
         voiceSleepTimer:[6032, "ClockIcon"], copyCodeBlocks:[11073, "FileIcon"],
         screenshotRedactor:[7633, "EyeSlashIcon"], hideMessage:[13991, "ChatShieldIcon"], sendGuardRail:[11224, "ShieldIcon"],
         saveAttachments:[6025, "DownloadIcon"], remindMe:[10996, "BellIcon"], pronounTags:[8087, "AtIcon"],
-        autoLeaveEmpty:[9102, "PhoneCallIcon"],
+        autoLeaveEmpty:[9102, "PhoneCallIcon"], stayInCalls:[9102, "PhoneCallIcon"], linkAlertCopy:[6019, "LinkIcon"],
         callSummary:[6032, "ClockIcon"], callReminder:[10996, "BellIcon"], leaveWhenDeafened:[7432, "VoiceNormalIcon"],
         quietInCalls:[11928, "BellZIcon"], mutedJoinReminder:[7432, "VoiceNormalIcon"],
         callJoinCount:[7432, "VoiceNormalIcon"], aloneAlert:[9102, "PhoneCallIcon"],
         voiceSessionTotal:[6032, "ClockIcon"], lateCallNotice:[6032, "ClockIcon"],
         messageLinkPreview:[6019, "LinkIcon"], favoriteChannels:[10183, "StarIcon"], serverEmojiBrowser:[15961, "ChatSmileIcon"],
         localNicknames:[9521, "TagIcon"], betterFolders:[8072, "FolderIcon"], wordMute:[13803, "FiltersHorizontalIcon"], lastSeen:[6032, "ClockIcon"],
-        noMosaic:[10735, "ImagesIcon"], silentRead:[7633, "EyeSlashIcon"], sharpEmojiCorners:[15961, "ChatSmileIcon"], channelNotes:[9125, "PaperIcon"], readingAnchor:[10539, "PinIcon"],
+        noMosaic:[10735, "ImagesIcon"], silentRead:[7633, "EyeSlashIcon"], copyEmojiName:[15961, "ChatSmileIcon"], aiTextHelper:[13355, "SparklesIcon"], channelNotes:[9125, "PaperIcon"], readingAnchor:[10539, "PinIcon"],
         swipeGuards:[8069, "ChatIcon"], hideReactions:[10409, "ReactionIcon"], unreadDigest:[10996, "BellIcon"], linkSafety:[11224, "ShieldIcon"],
         shareMediaAsFile:[12289, "ShareIcon"], originalQuality:[10733, "UploadIcon"],
         collapseCategories:[10560, "ChevronSmallDownIcon"], quickPins:[10539, "PinIcon"],
         voicePlayback:[11071, "WaveformIcon"], hideIcymi:[7633, "EyeSlashIcon"],
         messageRequests:[8069, "ChatIcon"], pollTools:[12100, "ArrowsUpDownIcon"],
-        codecControl:[10467, "ScreenIcon"], modView:[11224, "ShieldIcon"]};
+        codecControl:[10467, "ScreenIcon"], modView:[11224, "ShieldIcon"]}, features.freeNitro ? null : {sharpEmojiCorners:[15961, "ChatSmileIcon"]});
+    // Sharp emoji corners is about the same thing as Whole emoji corners for everyone, so with Send Nitro stickers and emojis as
+    // links patched in, its switch sits on that page instead of being a feature of its own. It works without the page's main
+    // switch, so turning everything off covers it too.
+    const PAGE_SWITCHES = features.freeNitro ? ["sharpEmojiCorners"] : [];
+    function activeFeatureKeys() { return Object.keys(FEATURE_ICONS).concat(PAGE_SWITCHES).filter(key => features[key] && settings[key]); }
     const bcIcons = new Map();
     function bcIcon(id, name, fallback) {
         const slot = id + ":" + name;
@@ -1735,7 +1756,7 @@
     // Features list search (#68): every row is found by its title, its description, its page's title, its group and the
     // names of the options on its page, in the language Fifix is shown in and in English, ignoring case and accents.
     const FEATURE_KEYWORDS = {hideAnything:["Removal mode", "Message menu", "Quick reactions", "Voice message button", "Video call button", "Message requests", "Add Friends button", "New message button", "Quests banner", "Attach menu", "Polls", "Photos"], systemFont:["Import a font", "Font file"], systemEmoji:["Import an emoji font", "Emoji font"], noDelete:["Show edit history", "Keep after restarting", "Color", "Brightness", "Keep up to", "No limit", "Message log", "What to log", "Dismiss message", "Remove edit history"], translate:["Show the original language", "Show the original text", "Another language", "How you ask", "Top bar", "Message menu", "Don't translate"],
-        freeNitro:["Emojis", "Stickers", "Short links", "Mask links", "Masked link", "CDN", "Hyperlinks"], pastelize:["Replace role colors", "Color message text"],
+        freeNitro:["Emojis", "Stickers", "Short links", "Mask links", "Masked link", "CDN", "Hyperlinks", "Sharp emoji corners", "Emoji corners", "Square emoji", "Rounded emoji", "wsrv.nl"], pastelize:["Replace role colors", "Color message text"],
         platformIndicators:["In DMs", "In lists", "On profiles", "Hide the phone badge"], reviewDB:["Show the be-respectful note"],
         userNotif:["Change status", "Start typing", "Send a message", "Phone notifications", "Activity log", "What to log"], accountSwitcher:["Button on the profile bar", "Add account", "Create a new account", "Export accounts", "Import accounts", "Notifications from every account", "Same theme on every account"],
         hiddenChannels:["Show its details"], serverEdit:["Edit locally", "Name", "Icon", "Server icon", "Choose from your phone", "Use a link"], serverInfo:["Look up friends in the server", "Boosts", "Owner", "Server ID"], customThemes:["Show theme background image", "Browse Revenge themes"],
@@ -1776,7 +1797,7 @@
         cleanChannels:["Emoji", "Symbols and dividers", "Fancy letters", "Spaces instead of dashes", "Spaces in channel names", "general chat", "Categories", "Channel names", "Decorations"],
         experiments:["Dev Tools", "Experiments", "Experiment", "Developer", "Staff"],
         noHandsfree:["Bluetooth", "Headphones", "Hands-free", "Calls", "Voice channels", "Microphone"],
-        voiceOptions:["Soundboard", "Goodbye sound", "Call volume", "Chime volume", "Mute everyone", "Speaker", "Earpiece", "Bluetooth", "Wired headset", "Headphones", "Output", "Join chime", "Leave chime", "Voice channels", "Notification", "Mute"],
+        voiceOptions:["Soundboard", "Goodbye sound", "Call volume", "Chime volume", "Mute everyone", "Speaker", "Earpiece", "Bluetooth", "Wired headset", "Headphones", "Output", "Join chime", "Leave chime", "Voice channels", "Notification", "Mute", "Sounds", "Ringtone", "Message sound", "Push to talk", "Camera", "Deafen", "Stream"],
         fakeDeafen:["Deafen", "Fake deafen", "Headphones", "Calls", "Voice channels", "Microphone"],
         bulkDelete:["Select Messages", "Select all", "Delete", "Clear kept deleted messages", "Include kept deleted messages", "Ask before deleting"],
         badges:["Game time", "Unique games", "Switch games every", "Games at once", "Add hours now", "Advanced", "Hours Played", "Unique Games Played", "Years Active", "Personalization"],
@@ -1798,7 +1819,7 @@
         unlockSpotifyFree:["Spotify", "Listen along", "Free Spotify", "Premium"],
         noVoiceCancel:["Voice note", "Voice message", "Cancel", "Lock recording", "Microphone"],
         unlockSoundboard:["Soundboard", "Sounds", "Cross server", "Voice channel"],
-        whoReacted:["Reactions", "Reactors", "Who reacted", "Emoji reactions"],
+        whoReacted:["Reactions", "Reactors", "Who reacted", "Emoji reactions", "Avatars", "Profile pictures"],
         bypassSlowmode:["Slowmode", "Cooldown", "Timer", "Composer"],
         typingNames:["Typing", "Several people", "Typing indicator", "Usernames"],
         typingAvatars:["Typing", "Avatars", "Pictures", "Typing bar", "Indicator", "People"],
@@ -1862,6 +1883,8 @@
         voiceVolumeBoost:["Volume boost", "400%", "500%", "Loud", "Gain", "Voice slider", "User volume"],
         voiceSleepTimer:["Sleep timer", "Auto disconnect", "Bedtime", "Call timer", "Voice leave"],
         autoLeaveEmpty:["Empty call", "Auto leave", "Alone", "Disconnect", "Idle voice", "Leave call"],
+        stayInCalls:["Empty call", "Alone", "Idle voice", "Disconnect", "Kicked from call", "3 minutes"],
+        linkAlertCopy:["Leaving Discord", "Copy link", "Link warning", "Copy URL", "Suspicious link"],
         callSummary:["Call length", "Call duration", "Call summary", "Voice time", "Left call"],
         callReminder:["Call reminder", "Voice time", "Long call", "Timer", "Reminder"],
         leaveWhenDeafened:["Deafen", "Deafened", "AFK", "Auto leave", "Disconnect", "Leave call"],
@@ -1886,7 +1909,9 @@
         wordMute:["Mute word", "Filter", "Regex mute", "Spoiler mute", "Collapse long message", "Wall of text"],
         lastSeen:["Last seen", "Last active", "Online log", "Activity tracker", "Offline"],
         noMosaic:["Mosaic", "Media grid", "Photo collage", "Gallery", "Attachments", "Stack photos"],
-        sharpEmojiCorners:["Emoji corners", "Sharp corners", "Square emoji", "Animated emoji", "Nitro emoji", "Rounded emoji"],
+        sharpEmojiCorners:["Emoji corners", "Sharp corners", "Square emoji", "Rounded emoji", "Chat emoji"],
+        copyEmojiName:["Emoji name", "Copy emoji", "Emoji tag", "Emoji code", "Custom emoji"],
+        aiTextHelper:["AI", "Rewrite", "Text helper", "Assistant", "Endpoint", "OpenAI", "Improve writing"],
         shareMediaAsFile:["Share", "Share file", "Send file", "Share picture", "Share video", "Share sheet"],
         originalQuality:["Original quality", "Full quality", "No compression", "Uncompressed", "HD", "Upload quality", "Photo quality", "Video quality", "Wi-Fi", "Mobile data"],
         silentRead:["Ghost read", "Silent read", "Unread", "Read receipt", "No ack", "Lurk"],
@@ -1928,6 +1953,19 @@
         featureSearch.query = next;
         featureSearch.listeners.forEach(fn => fn());
     }
+    // Hub search: the same matches as the Features list, as rows for the Hub. A row with its own page opens it; a plain
+    // switch opens the Features list, which the same query still filters.
+    function hubSearchRows(nav, query) {
+        const trimmed = String(query == null ? "" : query).trim(), out = [];
+        if (!trimmed) return out;
+        const ids = featureMatches(trimmed);
+        featureSearch.rows.forEach(row => {
+            if (!ids.has(row.id) || out.length >= 40) return;
+            out.push({key:row.id, feature:row.key, title:row.title, sub:row.hint || row.page || row.group || "",
+                open:function () { try { if (nav && typeof nav.navigate === "function") nav.navigate(row.route || "FIFIX_PLUGINS"); } catch (e) { dlog("W", "nav", e); } }});
+        });
+        return out;
+    }
     // Typing only redraws the Features page and its search bar, never the rest of Discord's settings.
     function useFeatureSearch() {
         const [, update] = React.useState(0);
@@ -1940,19 +1978,24 @@
     const SEARCH_EMPTY_DARK = {badge:{width:56, height:56, borderRadius:28, alignItems:"center", justifyContent:"center", backgroundColor:"#4e50584d"}};
     // Discord's own search field (SearchField 7016, the one its settings and friends lists use) above the Features list.
     // It is one stable element in the list's header, so the keyboard stays up while the rows below it filter.
-    function FeatureSearchBar() {
+    // The same field on the Features list and in the Hub, so a word typed in one place is the same query in the other.
+    function featureSearchField() {
+        const ui = reviewUI(), SearchField = inspectedExport(7825, "SearchBar"), label = tr("Search features");
+        const props = {placeholder:label, accessibilityLabel:label, value:featureSearch.query, onChange:setFeatureSearch, autoCorrect:false, autoCapitalize:"none", returnKeyType:"search"};
+        return SearchField ? el(SearchField, props) : ui.TextInput ? el(ui.TextInput, props) :
+            el(RN.TextInput, Object.assign({}, props, {onChangeText:setFeatureSearch, style:{fontSize:16, padding:12}}));
+    }
+    function FeatureSearchBar(props) {
         useFeatureSearch(); useSettings();
         if (!React || !RN) return null;
-        const ui = reviewUI(), SearchField = inspectedExport(7825, "SearchBar"), Text = inspectedExport(5919, "Text");
+        const Text = inspectedExport(5919, "Text");
         const s = useThemed("featureSearch", c => ({badge:Object.assign({}, SEARCH_EMPTY_DARK.badge, {backgroundColor:c.BACKGROUND_MOD_SUBTLE})}), SEARCH_EMPTY_DARK);
-        const query = featureSearch.query, label = tr("Search features");
-        const props = {placeholder:label, accessibilityLabel:label, value:query, onChange:setFeatureSearch, autoCorrect:false, autoCapitalize:"none", returnKeyType:"search"};
-        const field = SearchField ? el(SearchField, props) : ui.TextInput ? el(ui.TextInput, props) :
-            el(RN.TextInput, Object.assign({}, props, {onChangeText:setFeatureSearch, style:{fontSize:16, padding:12}}));
+        const query = featureSearch.query;
+        const field = featureSearchField();
         const none = !!query.trim() && !featureMatches(query).size;
         const text = (value, variant, color, fallback) => Text ? el(Text, {variant, color, style:{textAlign:"center"}}, value) : el(RN.Text, {style:[fallback, {textAlign:"center"}]}, value);
         // Called directly (not as its own component), so the header keeps the same hooks whether the card shows or not.
-        const setup = starterCard();
+        const setup = props && props.hideStarter ? null : starterCard();
         return el(RN.View, {style:{paddingTop:12, paddingBottom:4}},
             query.trim() ? null : setup,
             field,
@@ -1970,7 +2013,7 @@
         if (featureList.edit) return false;
         if (starter.justOn) return true;
         if (starter.done || status.storage === "waiting" || status.storage === "loading") return false;
-        return starterKeys().length >= 3 && !Object.keys(FEATURE_ICONS).some(key => features[key] && settings[key]);
+        return starterKeys().length >= 3 && !activeFeatureKeys().length;
     }
     function starterTurnOn() {
         const keys = starterKeys().filter(key => !settings[key]);
@@ -2036,7 +2079,7 @@
     let hiddenCache = null;
     function hiddenFeatureKeys() {
         const text = settings.hiddenFeatures || "";
-        if (!hiddenCache || hiddenCache.text !== text) hiddenCache = {text, keys:text ? text.split(",").filter(key => features[key]) : []};
+        if (!hiddenCache || hiddenCache.text !== text) hiddenCache = {text, keys:text ? text.split(",").filter(key => features[key] && PAGE_SWITCHES.indexOf(key) < 0) : []};
         return hiddenCache.keys;
     }
     function featureHidden(key) { return !!settings.hiddenFeatures && hiddenFeatureKeys().indexOf(key) >= 0; }
@@ -2056,7 +2099,7 @@
     let pinnedCache = null;
     function pinnedFeatureKeys() {
         const text = settings.pinnedFeatures || "";
-        if (!pinnedCache || pinnedCache.text !== text) pinnedCache = {text, keys:text ? text.split(",").filter(key => features[key]) : []};
+        if (!pinnedCache || pinnedCache.text !== text) pinnedCache = {text, keys:text ? text.split(",").filter(key => features[key] && PAGE_SWITCHES.indexOf(key) < 0) : []};
         return pinnedCache.keys;
     }
     function featurePinned(key) { return !!settings.pinnedFeatures && pinnedFeatureKeys().indexOf(key) >= 0; }
@@ -2086,7 +2129,7 @@
         power:["viewRaw", "localBookmarks", "partialCopy", "messageTimestamps", "roleMembers", "saveMediaAssets", "serverInfo", "expandBar", "voiceDownload", "whoReacted", "alwaysDeveloperMode", "copyEmbeds", "creationDate", "pinDMs", "revealMaskedLinks"]
     };
     const RELOAD_REQUIRED_KEYS = new Set(["systemFont", "systemEmoji", "platformSpoof", "experiments", "landscapeFull", "performanceBoost", "appIcons", "iconPacks", "materialYou", "customThemes", "nitroThemes"]);
-    const CHAT_REFRESH_FEATURES = new Set(["hideCosmetics", "bypassGates", "hideSystemMessages", "messageTimestamps", "disableStickerAutopreview", "revealMaskedLinks", "keywordAlerts", "pastelize", "staffTag", "timeoutDuration", "performanceBoost", "showMeYourName", "noteIndicators", "localNicknames", "wordMute", "noMosaic", "hideReactions", "linkSafety", "reduceAnimations", "sharpEmojiCorners", "sharpEmojiCornersAnimatedOnly"]);
+    const CHAT_REFRESH_FEATURES = new Set(["hideCosmetics", "bypassGates", "hideSystemMessages", "messageTimestamps", "disableStickerAutopreview", "revealMaskedLinks", "keywordAlerts", "pastelize", "staffTag", "timeoutDuration", "performanceBoost", "showMeYourName", "noteIndicators", "localNicknames", "wordMute", "noMosaic", "hideReactions", "linkSafety", "reduceAnimations", "sharpEmojiCorners"]);
     function refreshOpenChats() {
         chatStreamVersion++;
         try {
@@ -2143,7 +2186,7 @@
                     el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, tr("Restart now"))));
     }
     function exitSafeMode(disableAll) {
-        const keys = disableAll ? Object.keys(FEATURE_ICONS).filter(k => features[k] && settings[k]) : [];
+        const keys = disableAll ? activeFeatureKeys() : [];
         keys.forEach(k => setSetting(k, false));
         const clearDone = () => {
             safeModeState.active = false;
@@ -2196,7 +2239,7 @@
         reviewToast(reviewUI(), label, bcIcon(7930, "CircleCheckIcon"));
     }
     function disableAllFeatures() {
-        const keys = Object.keys(FEATURE_ICONS).filter(key => features[key] && settings[key]);
+        const keys = activeFeatureKeys();
         if (!keys.length) return;
         confirmAction("Turn off all features?", "Switches off every active Fifix feature without deleting your saved settings, themes or accounts.", "Turn off all", () => {
             animateLayout(); haptic("IMPACT_MEDIUM");
@@ -2267,7 +2310,6 @@
             eyeIcon:{color:c.ICON_BRAND || c.TEXT_BRAND}, eyeOffIcon:{color:c.ICON_MUTED || c.TEXT_MUTED}, starIcon:FEATURE_BAR_DARK.starIcon}), FEATURE_BAR_DARK);
     }
     function openCategorySheet() {
-        const ui = reviewUI();
         const opts = [{label:tr("All categories") + (featureList.category === "all" ? " \u2713" : ""), IconComponent:bcIcon(19684, "PuzzlePieceIcon"),
             onPress:() => setFeatureFilterCategory("all")}];
         FEATURE_GROUPS.forEach(([group, label, iconId, iconName]) => {
@@ -2445,7 +2487,7 @@
         localNicknames:1, wordMute:1, lastSeen:1, noMosaic:1, silentRead:1, shareMediaAsFile:1, sharpEmojiCorners:1};
     // Kept out of RISKY_FEATURES on purpose: these send nothing to Discord and never touch the account. The one
     // exception below (pronounTags) reaches PronounDB with a user ID, which is why it says so in its own description.
-    const NETWORK_FEATURES = {pronounTags:1, translate:1, translateOutgoing:1, reviewDB:1, tenorGifs:1, fixEmbeds:1};
+    const NETWORK_FEATURES = {pronounTags:1, translate:1, translateOutgoing:1, reviewDB:1, tenorGifs:1, fixEmbeds:1, aiTextHelper:1};
     function featureCapabilityTag(key) {
         if (RISKY_FEATURES[key]) return "risky";
         if (CLIENT_ONLY_FEATURES[key]) return "client_only";
@@ -2484,7 +2526,7 @@
     }
     function descriptionHookFor(key, hint) {
         if (!hint) return undefined;
-        if (RISKY_FEATURES[key]) return () => el(RiskyDescription, {hint});
+        if (RISKY_FEATURES[key]) return () => el(RiskyDescription, {hint, setting:key});
         if (CLIENT_ONLY_FEATURES[key]) return () => el(CapabilityDescription, {hint});
         return () => {
             useSettings(key);
@@ -2521,10 +2563,15 @@
     // The row's description with the Account Risk chip above it, tinted in Discord's danger red.
     function RiskyDescription(props) {
         useLanguage();
+        useSettings("badges"); useSettings("quests");
         const s = useRiskChips();
         const Text = inspectedExport(5919, "Text");
+        // A feature that stopped after a refusal says so on its own row, so the Features list shows the pause too.
+        const paused = (props.setting === "badges" && badges.authPaused) || (props.setting === "quests" && quest.authPaused);
         return el(RN.View, {accessible:true, accessibilityLabel:tr("Account Risk") + ". " + tr(props.hint)},
             riskChips(s),
+            paused ? Text ? el(Text, {variant:"text-sm/semibold", color:"text-feedback-critical", style:{color:"#f23f43"}}, tr("Stopped after Discord refused a request.")) :
+                el(RN.Text, {style:{color:"#f23f43", fontSize:14, fontWeight:"600"}}, tr("Stopped after Discord refused a request.")) : null,
             Text ? el(Text, {variant:"text-sm/medium", color:"text-muted"}, tr(props.hint)) : el(RN.Text, {style:{color:"#949ba4", fontSize:14}}, tr(props.hint)));
     }
     function riskChips(s, flush) {
@@ -2653,7 +2700,8 @@
             if (!features[key]) return;
             groups.keys[group].push(key);
             const id = "FIFIX_" + key.toUpperCase(); groups[group].push(id);
-            featureSearch.rows.push({id, key, title, hint, group:groupLabel(group)});
+            // A plain switch has no page of its own: its result opens the Features list with the same word filtering it.
+            featureSearch.rows.push({id, key, title, hint, group:groupLabel(group), route:null});
             next[id] = settingNode(key, title, hint, P);
             if (hint) next[id].useDescription = descriptionHookFor(key, hint);
             next[id].IconComponent = iconFor(key);
@@ -2677,7 +2725,7 @@
                 catch (_) { try { navigation.navigate(screen.route); } catch (__) { void __; } }
             };
             groups[group].push(rowId);
-            featureSearch.rows.push({id:rowId, key, title, hint, page:pageTitle, group:groupLabel(group)});
+            featureSearch.rows.push({id:rowId, key, title, hint, page:pageTitle, group:groupLabel(group), route:id});
             next[rowId] = { type: "pressable", parent: P, unsearchable: true, useTitle: () => { useLanguage(); return tr(title); }, onPress: open, IconComponent: iconFor(key),
                 useTrailing: function () {
                     // Called as a hook by Discord's row, so it can read the settings stack it's in.
@@ -2689,13 +2737,16 @@
             if (hint) next[rowId].useDescription = descriptionHookFor(key, hint);
         }
         // Option IDs are the ones earlier releases used, so nothing that points at them moves.
-        const OPTION_IDS = {emojis:"FIFIX_EMOJIS", stickers:"FIFIX_STICKERS", hyperlinks:"FIFIX_HYPERLINKS", pastelAll:"FIFIX_PASTELALL", pastelContent:"FIFIX_PASTELCONTENT", piDmHeader:"FIFIX_PI_DM", piUserList:"FIFIX_PI_LIST", piProfile:"FIFIX_PI_PROFILE", piHideMobile:"FIFIX_PI_MOBILE"};
+        const OPTION_IDS = {emojis:"FIFIX_EMOJIS", stickers:"FIFIX_STICKERS", hyperlinks:"FIFIX_HYPERLINKS", emojiPadding:"FIFIX_EMOJIPADDING", pastelAll:"FIFIX_PASTELALL", pastelContent:"FIFIX_PASTELCONTENT", piDmHeader:"FIFIX_PI_DM", piUserList:"FIFIX_PI_LIST", piProfile:"FIFIX_PI_PROFILE", piHideMobile:"FIFIX_PI_MOBILE"};
         const option = (key, title, hint, parent) => {
             const id = OPTION_IDS[key], owner = featureFor(key), node = settingNode(key, title, hint, parent);
             // Greyed out while the main switch on the features list is off.
             node.useIsDisabled = function () { useSettings(owner); return !settings[owner]; };
             next[id] = node; return id;
         };
+        // Not greyed out with the page's main switch: it also squares what others send.
+        const sharpSwitch = () => { next.FIFIX_SHARPEMOJICORNERS = settingNode("sharpEmojiCorners", "Sharp corners on my screen",
+            "Only on this phone, for emojis sent as links by you or anyone else. Works even while sending as links is off.", "FIFIX_FREENITRO"); return "FIFIX_SHARPEMOJICORNERS"; };
         // Messages
         withOptions("messages", "noDelete", "FIFIX_NODELETE", "Keep deleted messages", "Deleted messages stay in chat, and edits keep their history.", "Deleted messages", NoDeleteSettings);
         withOptions("messages", "bulkDelete", "FIFIX_BULKDELETE", "Bulk delete messages", "Select multiple messages in chat and delete them all at once.", "Bulk delete", BulkDeleteSettings);
@@ -2716,7 +2767,9 @@
         withOptions("sending", "freeNitro", "FIFIX_FREENITRO", "Send Nitro stickers and emojis as links", "Sends Nitro emojis and stickers as links that show as the image.", "Nitro stickers and emojis",
             () => ({page:FreeNitroSettings, sections:[section("Send as links", [option("emojis", "Emojis", "Emojis from other servers, and animated emojis.", "FIFIX_FREENITRO"),
                 option("stickers", "Stickers", "Stickers from other servers. Animated ones may not move.", "FIFIX_FREENITRO")]),
-             section("Link style", [option("hyperlinks", "Mask links with name", "Sends emojis and stickers as [name](link) instead of showing the raw Discord CDN URL in chat, copies, or quotes.", "FIFIX_FREENITRO")])]}));
+             section("Link style", [option("hyperlinks", "Mask links with name", "Sends emojis and stickers as [name](link) instead of showing the raw Discord CDN URL in chat, copies, or quotes.", "FIFIX_FREENITRO")]),
+             section("Emoji corners", (features.sharpEmojiCorners ? [sharpSwitch()] : []).concat([
+                option("emojiPadding", "Whole emoji corners for everyone", "For emojis you send from now on: adds a clear edge, so nobody sees their corners cut off. These links go through wsrv.nl, a free image service that isn't run by Discord.", "FIFIX_FREENITRO")]))]}));
         withOptions("sending", "tenorGifs", "FIFIX_TENORGIFS", "Bring back Tenor GIFs", "Tenor GIFs show in Discord's GIF picker again.", "Tenor GIFs", TenorSettings);
         withOptions("sending", "fixEmbeds", "FIFIX_FIXEMBEDS", "Fix link previews", "Links to X, Instagram, TikTok, Tumblr and more show the post.", "Link previews", FixEmbedsSettings);
         toggle("sending", "voice", "Send audio as voice messages", "Audio files are sent as voice messages. Android 10 or newer.");
@@ -2793,7 +2846,7 @@
         withOptions("sending", "noVoiceCancel", "FIFIX_NOVOICECANCEL", "Prevent voice note cancel", "Stops accidental gesture slips or app switches from cancelling voice recordings.", "Prevent cancel", NoVoiceCancelSettings);
         withOptions("sending", "voicePlayback", "FIFIX_VOICEPLAYBACK", "Voice note speed & background play", "Play voice messages at 1.0x-2.0x speed and keep listening when switching apps.", "Voice playback", VoicePlaybackSettings);
         toggle("advanced", "unlockSoundboard", "Unlock soundboard sounds", "Unlocks cross-server soundboard buttons & previews with local audio fallback.");
-        toggle("messages", "whoReacted", "Detailed message reactors", "Auto-loads every reaction and reactor with one-tap ID copying from a message's hold menu.");
+        withOptions("messages", "whoReacted", "FIFIX_WHOREACTED", "Detailed message reactors", "Auto-loads every reaction and reactor with one-tap ID copying from a message's hold menu.", "Detailed message reactors", WhoReactedSettings);
         withOptions("sending", "bypassSlowmode", "FIFIX_BYPASSSLOWMODE", "Bypass client slowmode lock", "Unlocks the composer during slowmode and auto-queues early messages to send when slowmode ends.", "Slowmode bypass", BypassSlowmodeSettings);
         toggle("messages", "typingNames", "Full typing usernames", "Shows full usernames instead of \"Several people are typing...\" in the typing bar.");
         withOptions("messages", "typingAvatars", "FIFIX_TYPINGAVATARS", "Avatars in the typing bar", "Shows the avatar of everyone typing instead of plain dots, with a +N badge when more people are typing than fit.", "Typing avatars", TypingAvatarsSettings);
@@ -2807,6 +2860,7 @@
         withOptions("messages", "pinDMs", "FIFIX_PINDMS", "Pin DMs to top", "Pin favorite direct messages and group DMs to the top of your Direct Messages list.", "Pinned DMs", PinDMsSettings);
         withOptions("people", "creationDate", "FIFIX_CREATIONDATE", "Account & server creation dates", "Shows account/server creation dates and Friends Since duration on profiles.", "Creation dates", CreationDateSettings);
         toggle("messages", "copyEmbeds", "Copy bot & webhook embeds", "Copies formatted embed titles, fields, descriptions, and media links from message hold menus.");
+        toggle("messages", "linkAlertCopy", "Copy link in the leaving warning", "Adds a Copy link button to Discord's question before it opens a link outside the app.");
         toggle("messages", "revealMaskedLinks", "Reveal masked links", "Shows the real destination domain next to disguised Markdown links in chat.");
         withOptions("messages", "confirmReactions", "FIFIX_CONFIRMREACTIONS", "Confirm before reacting", "Asks before adding reactions on older messages or all messages to prevent mis-taps.", "Confirm reactions", ConfirmReactionsSettings);
         withOptions("messages", "keywordAlerts", "FIFIX_KEYWORDALERTS", "Local keyword highlights", "Highlights messages matching your custom keywords and notifies you locally.", "Keyword highlights", KeywordAlertsSettings);
@@ -2849,6 +2903,7 @@
         withOptions("servers", "voiceVolumeBoost", "FIFIX_VOICEVOLUMEBOOST", "Voice volume boost (up to 400%)", "Raises per-user and stream voice volume sliders above Discord's 200% cap.", "Volume boost", VoiceVolumeBoostSettings);
         withOptions("servers", "voiceSleepTimer", "FIFIX_VOICESLEEPTIMER", "Voice call sleep timer", "Automatically disconnects from voice calls after a chosen countdown.", "Voice sleep timer", VoiceSleepTimerSettings);
         withOptions("servers", "autoLeaveEmpty", "FIFIX_AUTOLEAVEEMPTY", "Leave empty voice calls", "Leaves a voice call by itself after you have been alone in it for a while.", "Leave empty calls", AutoLeaveEmptySettings);
+        toggle("servers", "stayInCalls", "Stay in empty calls", "Discord normally drops you from a call after you've been alone in it for 3 minutes. With this on, you stay until you leave.");
         toggle("servers", "callSummary", "Voice call summary", "Shows how long you were in a voice call when you leave it.");
         withOptions("servers", "callReminder", "FIFIX_CALLREMINDER", "Voice call reminder", "Reminds you now and then how long you have been in a voice call.", "Voice call reminder", CallReminderSettings);
         withOptions("servers", "leaveWhenDeafened", "FIFIX_LEAVEWHENDEAFENED", "Leave when deafened", "Leaves a voice call after you have stayed deafened in it for a while.", "Leave when deafened", LeaveWhenDeafenedSettings);
@@ -2873,7 +2928,9 @@
         withOptions("messages", "wordMute", "FIFIX_WORDMUTE", "Mute keywords & long messages", "Collapse or hide chat messages matching your words, regex patterns, or a length limit, only on this phone.", "Muted keywords", WordMuteSettings);
         withOptions("people", "lastSeen", "FIFIX_LASTSEEN", "Local last seen tracker", "Records locally when users were last seen sending messages, typing, in voice, or online.", "Last seen", LastSeenSettings);
         withOptions("appearance", "noMosaic", "FIFIX_NOMOSAIC", "Disable media mosaic grid", "Shows multiple photos and videos one per row instead of cropping them into a mosaic collage.", "Media mosaic", NoMosaicSettings);
-        withOptions("appearance", "sharpEmojiCorners", "FIFIX_SHARPEMOJICORNERS", "Sharp emoji corners", "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).", "Sharp emoji corners", SharpEmojiCornersSettings);
+        if (!features.freeNitro) toggle("appearance", "sharpEmojiCorners", "Sharp emoji corners", "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).");
+        toggle("messages", "copyEmojiName", "Copy emoji name", "Adds Copy emoji name to the emoji long-press sheet, so you can paste :name: anywhere.");
+        withOptions("sending", "aiTextHelper", "FIFIX_AITEXTHELPER", "AI text helper", "Rewrites text with your own AI endpoint. Text and key go only to the endpoint you set.", "AI text helper", AiTextHelperSettings);
         withOptions("messages", "silentRead", "FIFIX_SILENTREAD", "Ghost read (no read receipts)", "Keeps channels and DMs unread when you open them until you mark them read manually.", "Ghost read", SilentReadSettings);
         withOptions("servers", "channelNotes", "FIFIX_CHANNELNOTES", "Local channel notes", "Save private notes per channel, thread, or DM. Stored offline on this phone.", "Channel notes", ChannelNotesSettings);
         withOptions("messages", "readingAnchor", "FIFIX_READINGANCHOR", "Local reading anchor", "Pin one resume-reading message per channel and jump back to it anytime.", "Reading anchor", ReadingAnchorSettings);
@@ -3784,6 +3841,8 @@
     }
     function backupText(settingsOnly, excluded) {
         const out = {app:BACKUP_APP, format:BACKUP_FORMAT, version:revision, created:new Date().toISOString(), settings:Object.assign({}, settings)};
+        // The AI key stays on this phone: a backup that left the phone would hand the key to whoever holds the file.
+        SECRET_SETTINGS.forEach(key => { delete out.settings[key]; });
         // Optional local collections can contain messages, notes, IDs and theme URLs.
         // Settings themselves may still contain private text; never call this an anonymous backup.
         if (settingsOnly === true) return JSON.stringify(out, null, 1);
@@ -4595,24 +4654,37 @@
         // ~ | # too: a sticker called ||surprise|| or ~~old~~ turned the link text into a spoiler or strikethrough.
         return settings.hyperlinks && name ? "[" + String(name).replace(/([\\\[\]()*_`<>@~|#])/g, "\\$1").replace(/[\r\n]/g, " ") + "](" + uri + ")" : uri;
     }
+    // Discord rounds every image preview by 16 dp on the phone of whoever reads it, which cuts about a tenth off a 48 px
+    // emoji (#23). Its CDN can't add space around an image, so with emojiPadding on, wsrv.nl puts the same 48 px emoji in the
+    // middle of a clear 60 px square and the rounding only takes empty space. Off by default: it's a third-party service.
+    function emojiLink(id, animated, padded) {
+        const type = animated ? "gif" : "webp";
+        if (!padded) return "https://cdn.discordapp.com/emojis/" + id + "." + type + "?size=48&quality=lossless";
+        // Still ones as PNG: wsrv.nl's WebP is lossy.
+        const kind = animated ? "gif" : "png";
+        return "https://wsrv.nl/e." + kind + "?url=cdn.discordapp.com/emojis/" + id + "." + kind + "%3Fsize=48" + (animated ? "&n=-1" : "") + "&w=60&h=60&fit=contain&we&cbg=0000";
+    }
     // anyLength: Send long messages splits the result, so the longer links may take it past the limit.
     function emojiMessage(message, channelId, anyLength) {
         if (!enabled("emojis") || !message || typeof message.content !== "string" || !message.content.includes("<") || !emojiStore || !channelStore) return message;
         const user = currentUser(), channel = channelStore.getChannel(channelId);
         if (!user || !channel) return message;
         const everywhere = capability("canUseEmojisEverywhere", user), animated = capability("canUseAnimatedEmojis", user);
-        const converted = new Set();
+        const converted = new Set(), limit = user.premiumType === 2 ? 4000 : 2000;
         // Do not rewrite code blocks, inline code, escaped tokens or Markdown link targets.
-        const content = message.content.replace(/```[\s\S]*?(?:```|$)|``[^\n]*?(?:``|$)|`[^`\n]*(?:`|$)|\\[\s\S]|\]\([^\n)]*\)|<(a?):([\w]+):(\d+)>/g, function (match, animation, name, id) {
+        const convert = padded => message.content.replace(/```[\s\S]*?(?:```|$)|``[^\n]*?(?:``|$)|`[^`\n]*(?:`|$)|\\[\s\S]|\]\([^\n)]*\)|<(a?):([\w]+):(\d+)>/g, function (match, animation, name, id) {
             if (!id) return match;
             const emoji = emojiStore.getCustomEmojiById(id);
             if (!emoji || emoji.available === false || !emoji.guildId) return match;
             if ((everywhere || emoji.guildId === channel.guild_id) && (!(animation || emoji.animated) || animated)) return match;
             converted.add(id);
-            const uri = "https://cdn.discordapp.com/emojis/" + id + (animation || emoji.animated ? ".gif" : ".webp") + "?size=48&quality=lossless";
-            return shareLink(name, uri);
+            return shareLink(name, emojiLink(id, !!(animation || emoji.animated), padded));
         });
-        if (!converted.size || !anyLength && content.length > (user.premiumType === 2 ? 4000 : 2000)) return message;
+        const padded = enabled("emojiPadding");
+        let content = convert(padded);
+        // The padded links are longer: a message they'd take past the limit gets Discord's own links instead.
+        if (padded && content.length > limit) content = convert(false);
+        if (!converted.size || !anyLength && content.length > limit) return message;
         const next = Object.assign({}, message, { content });
         // Keep unrelated invalid emoji diagnostics intact.
         for (const key of ["invalidEmojis", "validNonShortcutEmojis"]) if (Array.isArray(message[key]))
@@ -4678,7 +4750,7 @@
     let msgStore, msgActions, permissions, viewPermission, locale, dispatcher, messageRecords, chatHeight, jumpPill, jumpIcon;
     // Keep deleted messages is a store story: Discord deletes the record, Fifix puts a copy back so the row survives.
     // Both halves need the same two objects, and they arrive one deferred module at a time, so each arrival re-arms them.
-    let fluxModule = null, messageStoreModule = null;
+    let fluxModule = null;
     function rearmDispatcher() {
         // Wrapping `default.dispatch` alone is not enough: Discord dispatches through whichever entry point the caller
         // imported, so wrap the prototype too and read the live object on every call instead of a captured one.
@@ -7102,7 +7174,50 @@
     // Based on the community quest scripts (aamiaa's gist, CompleteDiscordQuest, Questify), rebuilt on
     // 352.17's own modules: QuestStore (7656), fetchCurrentQuests (9474), questUserStatusFromServer (7664)
     // and the HTTP client (1297). Video, Play and Activity tasks are run; stream tasks need a real Go Live.
-    const QUEST_VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"], QUEST_ACTIVITY_TASK = "PLAY_ACTIVITY", QUEST_PLAY_TASK = "PLAY_ON_DESKTOP";
+    const QUEST_VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"], QUEST_ACTIVITY_TASK = "PLAY_ACTIVITY", QUEST_PLAY_TASK = "PLAY_ON_DESKTOP", QUEST_STREAM_TASK = "STREAM_ON_DESKTOP";
+    // Issue #25: these two only count on Discord for Windows, so a phone has to send them as the Windows app, and
+    // Discord can answer that with a sign-out.
+    const QUEST_DESKTOP_ONLY_TASKS = [QUEST_PLAY_TASK, QUEST_STREAM_TASK];
+    // True when this Quest asks for a desktop-only task at all. Video Quests are checked first, so a Quest that
+    // also offers a native video task still runs through that one.
+    function questDesktopOnly(tasks) {
+        for (let i = 0; i < QUEST_DESKTOP_ONLY_TASKS.length; i++) {
+            const entry = tasks[QUEST_DESKTOP_ONLY_TASKS[i]];
+            if (entry && Number(entry.target) > 0) return true;
+        }
+        return false;
+    }
+    // The task map of a Quest, whichever shape Discord sends it in.
+    function questTasks(item) {
+        const config = item && item.config, tasks = config && (config.taskConfigV2 || config.taskConfig), all = tasks && tasks.tasks;
+        return all && typeof all === "object" ? all : null;
+    }
+    function questActivityMobile(item) {
+        const config = item && item.config, features = config && config.features;
+        return !!(Array.isArray(features) && features.includes(QUEST_MOBILE_ACTIVITY));
+    }
+    // The Activity task Discord's own phone app reports, if the Quest has a usable one.
+    function questMobileActivity(item, all) {
+        const task = all[QUEST_ACTIVITY_TASK], target = task && Number(task.target);
+        if (!(target > 0) || !questActivityMobile(item)) return null;
+        const app = questApplication(item, task);
+        return app ? {type:QUEST_ACTIVITY_TASK, target, kind:"activity", applicationId:app, mobile:true} : null;
+    }
+    // The same question for a whole Quest: nothing it offers counts from a phone. Only the tasks a setting would run
+    // count, and a mobile Activity Quest comes before Play and Stream, because the phone's own app reports it.
+    function questDesktopOnlyQuest(item) {
+        const all = questTasks(item);
+        if (!all) return false;
+        if (settings.questsVideo) for (let i = 0; i < QUEST_VIDEO_TASKS.length; i++) {
+            const entry = all[QUEST_VIDEO_TASKS[i]];
+            if (entry && Number(entry.target) > 0) return false;
+        }
+        if (settings.questsActivity && questMobileActivity(item, all)) return false;
+        if (questDesktopOnly(all)) return true;
+        // An Activity Quest without the mobile flag goes out as Discord for Windows, but only while Fifix runs it.
+        const activity = all[QUEST_ACTIVITY_TASK], target = activity && Number(activity.target);
+        return !!(settings.questsActivity && target > 0 && questApplication(item, activity));
+    }
     // QuestContent.QUEST_HOME_MOBILE: where Discord's own app says a quest was accepted from.
     const QUEST_HOME_MOBILE = 12;
     // Video progress may run at most ~10 s ahead of the time since accepting; report about every 7 s like the player.
@@ -7131,18 +7246,26 @@
     // Heartbeats in a row that Discord answers without counting any more time before Quest Completer gives up for now.
     const QUEST_STALLED_BEATS = 5;
     const quest = {store:null, dispatcher:null, generation:0, running:null, enrolling:false, skip:new Map(), enrollBlockedUntil:0,
-        desktopBlockedUntil:0, authPaused:false, scanTimer:undefined, refetchTimer:undefined, user:null, completed:0, last:"", error:"", desktop:null,
+        desktopBlockedUntil:0, authPaused:false, pausedAt:0, pausedCode:0, scanTimer:undefined, refetchTimer:undefined, user:null, completed:0, last:"", error:"", desktop:null,
         executables:new Map(), videoAt:new Map()};
     function questIsAuthFailure(error) {
         if (!error) return false;
         const code = error.body && error.body.code;
         return error.status === 401 || code === 40001 || code === 40002 || code === 50014;
     }
-    function questPauseOnAuth(error, name) {
+    function questPauseOnAuth(error, name, desktopSpoof) {
         const code = error && error.status || (error && error.body && error.body.code) || 401;
         // Stop immediately without sending a terminal desktop heartbeat; repeated requests after a refusal risk token revocation (close 4004).
         questsStop(false);
-        quest.authPaused = true;
+        // Issue #25: a Play or Activity Quest sent as the Windows app is the kind Discord refuses on a phone, and the
+        // kind that can end in a sign-out. After a refusal, keep those two off, so switching the feature back on
+        // cannot arm the same request again. Native Video Quests stay on; they are what the phone app itself does.
+        // The options go off before the pause is set, so their own handlers cannot clear it.
+        if (desktopSpoof) {
+            if (settings.questsPlay) setSetting("questsPlay", false);
+            if (settings.questsActivity) setSetting("questsActivity", false);
+        }
+        quest.authPaused = true; quest.pausedAt = Date.now(); quest.pausedCode = code;
         dlog("W", "quests", "paused after auth refusal (" + code + ")");
         questStatus("Couldn't finish {name}: {problem}", true, {
             name: name || "Quests",
@@ -7334,13 +7457,19 @@
     }
     // The first task this phone can do, in the order the settings allow.
     function questTask(item) {
-        const config = item && item.config, tasks = config && (config.taskConfigV2 || config.taskConfig);
-        const all = tasks && tasks.tasks;
-        if (!all || typeof all !== "object") return null;
+        const all = questTasks(item);
+        if (!all) return null;
         if (settings.questsVideo) for (let i = 0; i < QUEST_VIDEO_TASKS.length; i++) {
             const type = QUEST_VIDEO_TASKS[i], entry = all[type], target = entry && Number(entry.target);
             if (target > 0) return {type, target, kind:"video"};
         }
+        // With the desktop-only skip on, a Quest with no task this phone can report is left alone completely:
+        // never accepted, never beaten.
+        if (settings.questsSkipDesktop && questDesktopOnlyQuest(item)) return null;
+        const mobile = settings.questsActivity ? questMobileActivity(item, all) : null;
+        // Anywhere but here a mobile Activity Quest would lose to Play, but with the skip on Play would be sent as
+        // Discord for Windows, the request that gets the phone signed out. The phone's own app reports the Activity.
+        if (mobile && settings.questsSkipDesktop) return mobile;
         // "Play <game> for 15 minutes": the same heartbeat Discord's desktop app sends while the game runs.
         if (settings.questsPlay) {
             const play = all[QUEST_PLAY_TASK], playTarget = play && Number(play.target);
@@ -7349,14 +7478,12 @@
                 if (playApp) return {type:QUEST_PLAY_TASK, target:playTarget, kind:"play", applicationId:playApp};
             }
         }
+        if (mobile) return mobile;
         if (settings.questsActivity) {
             const activity = all[QUEST_ACTIVITY_TASK], target = activity && Number(activity.target);
             if (target > 0) {
                 const activityApp = questApplication(item, activity);
-                if (activityApp) {
-                    const features = config.features, mobile = Array.isArray(features) && features.includes(QUEST_MOBILE_ACTIVITY);
-                    return {type:QUEST_ACTIVITY_TASK, target, kind:"activity", applicationId:activityApp, mobile};
-                }
+                if (activityApp) return {type:QUEST_ACTIVITY_TASK, target, kind:"activity", applicationId:activityApp, mobile:false};
             }
         }
         return null;
@@ -7482,8 +7609,8 @@
             if (settings.questsNotifyDone) reviewToast(reviewUI(), tr("Quest completed: {name}", {name:entry.name}), bcIcon(7930, "CircleCheckIcon"));
         }, error => {
             if (entry.generation !== quest.generation) return;
-            if (questIsAuthFailure(error)) { questPauseOnAuth(error, entry.name); return; }
             const isDesktopTask = entry.task.kind === "play" || (entry.task.kind === "activity" && !entry.task.mobile);
+            if (questIsAuthFailure(error)) { questPauseOnAuth(error, entry.name, isDesktopTask); return; }
             if (error && error.status === 403 && isDesktopTask) {
                 quest.desktopBlockedUntil = Math.max(quest.desktopBlockedUntil, Date.now() + QUEST_REFUSED_MS);
                 dlog("W", "quests", "paused desktop Play/Activity heartbeats for 6h after HTTP 403");
@@ -7711,7 +7838,16 @@
         quest.scanTimer = undefined; quest.refetchTimer = undefined;
         backgroundSync();
     }
-    function questsReset() { questsStop(); quest.authPaused = false; quest.desktopBlockedUntil = 0; quest.videoAt.clear(); quest.completed = 0; quest.last = ""; quest.error = ""; notify("quests"); }
+    function questsReset() { questsStop(); quest.authPaused = false; quest.pausedAt = 0; quest.pausedCode = 0; quest.desktopBlockedUntil = 0; quest.videoAt.clear(); quest.completed = 0; quest.last = ""; quest.error = ""; notify("quests"); }
+    // The paused card's Try again does what the switch needs two taps for: off, then on, which asks Discord again.
+    // False when there is nothing to lift.
+    function questsTryAgain() {
+        if (!quest.authPaused) return false;
+        quest.error = ""; quest.pausedAt = 0; quest.pausedCode = 0;
+        setSetting("quests", false);
+        setSetting("quests", true);
+        return !quest.authPaused;
+    }
     function questsConnected(event) {
         const id = event && event.user && event.user.id;
         if (id && quest.user && id !== quest.user) questsReset();
@@ -7735,19 +7871,22 @@
         if (quest.user && !quest.authPaused && quest.refetchTimer === undefined && !quest.running) questsStart(8000);
     }
     function questsSettingChanged(key, value) {
-        if (key === "quests" && !value) { quest.authPaused = false; questsStop(true); return; }
+        if (key === "quests" && !value) { quest.authPaused = false; quest.pausedAt = 0; quest.pausedCode = 0; questsStop(true); return; }
         if (!enabled("quests")) return;
-        if (key === "quests") { quest.authPaused = false; quest.desktopBlockedUntil = 0; quest.error = ""; questsStart(1000); return; }
+        if (key === "quests") { quest.authPaused = false; quest.pausedAt = 0; quest.pausedCode = 0; quest.desktopBlockedUntil = 0; quest.error = ""; questsStart(1000); return; }
         // Turning off risky desktop quest types after an auth pause lets native Video Quests resume cleanly.
         if (!value && quest.authPaused && (key === "questsPlay" || key === "questsActivity")) {
             quest.authPaused = false; quest.error = "";
             questsStart(1000);
             return;
         }
-        // Turning a quest type off stops that kind if it's the one running.
+        // Turning a quest type off stops that kind if it's the one running. Turning the desktop-only skip on
+        // stops a running Play Quest, or an Activity Quest sent as Discord for Windows: a phone must not keep
+        // sending those Windows heartbeats.
         const running = quest.running && quest.running.task;
         if (!value && running && (key === "questsVideo" && running.kind === "video" || key === "questsActivity" && running.kind === "activity" ||
-            key === "questsPlay" && running.kind === "play")) {
+            key === "questsPlay" && running.kind === "play") ||
+            value && running && key === "questsSkipDesktop" && (running.kind === "play" || running.kind === "activity" && !running.mobile)) {
             questTerminate(quest.running);
             quest.generation++; quest.running = null; quest.enrolling = false;
             if (quest.scanTimer !== undefined && global.clearTimeout) global.clearTimeout(quest.scanTimer);
@@ -7872,7 +8011,9 @@
             riskCard("risk", "Auto-completes Quests in the background using desktop heartbeats. Discord may pause Quests or restrict accounts that automate them."),
             on ? statusCard("status", questStatusText(), {title:questStatusTitle(), IconComponent:bcIcon(quest.error ? 14885 : quest.running ? 12557 : 10562,
                 quest.error ? "ChatWarningIcon" : quest.running ? "TimerIcon" : "QuestsIcon"),
-                footer:questShare() != null ? el(FifixProgress, {key:"progress:" + quest.running.id, value:questShare()}) : null}) : offCard("status", bcIcon(10562, "QuestsIcon"), "quests"),
+                footer:cardFooter(
+                questShare() != null ? el(FifixProgress, {key:"progress:" + quest.running.id, value:questShare()}) : null,
+                quest.authPaused ? pauseActions({key:"quests", title:"Complete Quests automatically", code:quest.pausedCode, at:quest.pausedAt, retry:questsTryAgain}) : null)}) : offCard("status", bcIcon(10562, "QuestsIcon"), "quests"),
             el(Group, {key:"live", title:tr("Available Quests ({n})", {n:items.length})},
                 Row && items.length ? items.slice(0, 15).map(item => {
                     const task = questTask(item), skipped = skippedSet.has(item.id);
@@ -7880,8 +8021,11 @@
                     const claimed = !!(item.userStatus && item.userStatus.claimedAt);
                     const cur = task ? questProgress(item, task.type) : 0;
                     const reward = questRewardLabel(item);
+                    // A Quest left alone by the desktop-only skip says so, instead of looking like an unsupported one.
+                    const desktopSkip = !task && settings.questsSkipDesktop && questDesktopOnlyQuest(item);
                     const stateTag = claimed ? tr("Claimed") : done ? tr("Ready to claim") : skipped ? tr("Skipped") :
-                        task ? (questFormatSec(cur) + " / " + questFormatSec(task.target) + " (" + task.kind + ")") : tr("Stream / unsupported");
+                        task ? (questFormatSec(cur) + " / " + questFormatSec(task.target) + " (" + task.kind + ")") :
+                        desktopSkip ? tr("Skipped: desktop only") : tr("Stream / unsupported");
                     return el(Row, {key:"q:" + item.id, label:questName(item), subLabel:reward + " \u00b7 " + stateTag,
                         icon:rowIcon(done ? 7930 : 10562, done ? "CircleCheckIcon" : "QuestsIcon"), arrow:true,
                         onPress:() => questItemMenu(item, task, skipped)});
@@ -7891,6 +8035,7 @@
             el(Group, {key:"types", title:tr("Quests to complete")},
                 toggle("questsVideo", "Video Quests", "Reported as watched at normal speed, without playing the video.", rowIcon(11046, "VideoIcon")),
                 toggle("questsPlay", "Play Quests", "Play time counts without installing or opening the game.", rowIcon(7438, "GameControllerIcon")),
+                toggle("questsSkipDesktop", "Skip desktop-only Quests", "Play, Stream and desktop Activity Quests need a Windows client, and Discord can answer them with a sign-out (#25).", rowIcon(8160, "WarningIcon")),
                 toggle("questsActivity", "Activity Quests", "Activity time counts without starting the Activity.", rowIcon(10528, "MagicWandIcon"))),
             radioGroup(ui, "prio", "Queue priority", "questsPriority", on, [
                 ["expiring", "Expiring soonest (Recommended)", "Finishes Quests closest to their deadline first."],
@@ -7900,7 +8045,7 @@
             el(Group, {key:"enroll", title:tr("Automation & Alerts")},
                 toggle("questsEnroll", "Accept new Quests", "Accepts new Quests for you, one at a time.", rowIcon(7930, "CircleCheckIcon")),
                 toggle("questsNotifyDone", "Toast when Quest finishes", "Shows an in-app toast when a Quest completes.", rowIcon(10996, "BellIcon"))),
-            resetFeatureRow(ui, {questsVideo:true, questsPlay:false, questsActivity:false, questsEnroll:true, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:""}),
+            resetFeatureRow(ui, {questsVideo:true, questsPlay:false, questsActivity:false, questsSkipDesktop:false, questsEnroll:true, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:""}),
             footnote("note", "Stream Quests need a real Go Live stream, so they are skipped. Tap any Quest above to prioritize, skip, or claim its reward.")];
         return settingsBody(ui, groups);
     }
@@ -8047,9 +8192,9 @@
         ["940810636273795162","Lost Ark","win64/lostark.exe","steam","2f35f5396609d5cee274b05cb95c06f9"],
         ["1402418374851432561","Black Desert","blackdesert32.exe","steam","112e60c67a42d9d8f6c9e1f3c60e843b"]
     ].map(([id, name, exePath, distributor, icon]) => ({id, name, exePath, distributor:distributor || null, icon:icon || null}));
-    const badges = {generation:0, user:null, catalog:null, catalogAt:0, catalogLoading:null, current:null, heartbeatTimer:undefined,
+    const badges = {generation:0, user:null, authPaused:false, pausedAt:0, pausedCode:0, catalog:null, catalogAt:0, catalogLoading:null, current:null, heartbeatTimer:undefined,
         activityTimer:undefined, cycleTimer:undefined, startTimer:undefined, tickTimer:undefined, played:new Set(), cycled:0,
-        secondsSession:0, last:null, error:"", authPaused:false, extra:[], grants:{}, legacyGrant:null, granting:null, roomCache:null, directoryAt:0, badgeStore:null, attached:false, patchedRunning:false, analytics:{},
+        secondsSession:0, last:null, error:"", extra:[], grants:{}, legacyGrant:null, granting:null, roomCache:null, directoryAt:0, badgeStore:null, attached:false, patchedRunning:false, analytics:{},
         // Per account: games played ({user: Set}), and which accounts have the feature on. Before 1.21 both were one
         // list and one switch for the whole phone (legacyPlayed / legacyOn), given to the first account that signs in.
         playedAll:{}, accounts:new Set(), legacyOn:false, legacyPlayed:null, switching:false, switchTimer:undefined};
@@ -8269,6 +8414,7 @@
             badgePresence(null, 0);
             for (let i = 1; i <= extraCount; i++) badgePresence(null, i);
             badges.error = status || (error && error.body && error.body.code) || 401;
+            badges.pausedAt = Date.now(); badges.pausedCode = badges.error;
             if (typeof dlog === "function") dlog("W", "badges", "paused after auth refusal (" + badges.error + ")");
             backgroundSync(); notify("badges");
             return;
@@ -8278,6 +8424,7 @@
     }
     // Play time on your game stats, the same POST /activities body as ActivityTrackingStore.updateActivity.
     async function badgeActivity(entry, closed) {
+        if (badges.authPaused) return false;
         const user = entry.user, authorization = badgeAuth(user);
         if (!authorization || !closed && user !== badges.user) return false;
         const now = Date.now(), elapsed = entry.activityAt != null ? now - entry.activityAt : 0;
@@ -8321,7 +8468,7 @@
     // One timer for every game: a game that starts or switches joins the next batch, so a switch never pushes back the
     // heartbeats of the games that keep running.
     function badgeScheduleHeartbeat() {
-        if (!badgeEntries().length || badges.heartbeatTimer !== undefined) return;
+        if (badges.authPaused || !badgeEntries().length || badges.heartbeatTimer !== undefined) return;
         badges.heartbeatTimer = later(() => {
             badges.heartbeatTimer = undefined;
             const all = badgeEntries();
@@ -8448,11 +8595,11 @@
         if (badges.attached || !dispatcher || typeof dispatcher.subscribe !== "function") return;
         badges.attached = true;
         dispatcher.subscribe("CONNECTION_OPEN", badgesConnected);
-        dispatcher.subscribe("LOGOUT", () => { badges.authPaused = false; badges.error = ""; badgesStop(); badgeSetUser(null); });
+        dispatcher.subscribe("LOGOUT", () => { badges.authPaused = false; badges.error = ""; badges.pausedAt = 0; badges.pausedCode = 0; badgesStop(); badgeSetUser(null); });
         // Discord's account switcher sends this before it swaps the token. Games stop here, while their final reports can
         // still go out as their own account, and nothing new is sent until the next account's CONNECTION_OPEN.
         dispatcher.subscribe("MULTI_ACCOUNT_SWITCH_START", () => {
-            badges.authPaused = false; badges.error = ""; badgesStop(); badges.switching = true;
+            badges.authPaused = false; badges.error = ""; badges.pausedAt = 0; badges.pausedCode = 0; badgesStop(); badges.switching = true;
             badgeClear("switchTimer"); badges.switchTimer = later(badgeSwitchDone, 60000, false);
         });
         dispatcher.subscribe("UPDATE_CONSENTS", () => { if (enabled("badges")) notify("badges"); });
@@ -8462,11 +8609,67 @@
         badgeAdoptLegacyGrant();
         if (badges.user && !badges.current && !badges.authPaused) badgesStart(4000);
     }
+    // The pause card's Try again button does what the switch needs two taps for: off, then on, which asks Discord for a
+    // fresh attempt. False when there is nothing to lift.
+    function badgeTryAgain() {
+        if (!badges.authPaused) return false;
+        // The old refusal is not news any more: without this the card keeps its warning line and icon after a retry.
+        badges.error = ""; badges.pausedAt = 0; badges.pausedCode = 0;
+        setSetting("badges", false);
+        setSetting("badges", true);
+        return !badges.authPaused;
+    }
+    // Every feature that stopped after Discord refused a request, with where it lives and how to start it again. The Hub
+    // shows this list, so a pause is not hidden behind the page that explains it.
+    // The row titles live in the Features list; these are the same words, for the moment before that list is built.
+    const ATTENTION_TITLES = {badges:"Complete badges automatically", quests:"Complete Quests automatically"};
+    function attentionState() {
+        const out = [];
+        const add = (key, route, paused, code, at, retry) => {
+            if (!paused || !features[key] || !settings[key]) return;
+            const row = featureSearch.rows.find(entry => entry && entry.key === key);
+            out.push({key, route, code, at, retry, title:row ? row.title : ATTENTION_TITLES[key] || key});
+        };
+        add("badges", "FIFIX_BADGES", badges.authPaused, badges.pausedCode, badges.pausedAt, badgeTryAgain);
+        add("quests", "FIFIX_QUESTS", quest.authPaused, quest.pausedCode, quest.pausedAt, questsTryAgain);
+        return out;
+    }
+    // The one line under a paused row: what happened, in words and with Discord's own code when there is one.
+    function attentionLine(entry) {
+        const code = entry && entry.code ? " \u00b7 HTTP " + entry.code : "";
+        return tr("Stopped after Discord refused a request.") + code;
+    }
+    // What the Copy details button puts on the clipboard: enough for a bug report without any private data.
+    function attentionDetails(entry) {
+        const when = entry && entry.at ? new Date(entry.at).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "";
+        return [inAppBrandLabel() + " " + revision, "Discord " + DISCORD_VERSION, tr(entry.title), tr("Stopped after Discord refused a request."),
+            entry.code ? "HTTP " + entry.code : "", when].filter(Boolean).join("\n");
+    }
+    // Copy details and Try again, side by side on a card that says a feature stopped.
+    function pauseActions(entry) {
+        const Press = RN.Pressable || RN.View;
+        const chip = (key, label, iconId, iconName, onPress) => el(Press, {key, onPress, accessibilityRole:"button", accessibilityLabel:tr(label),
+                style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:7, borderRadius:14, backgroundColor:"#4e50584d"}},
+            el(bcIcon(iconId, iconName), {size:"xs"}),
+            el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr(label)));
+        return el(RN.View, {key:"pause-actions", style:{flexDirection:"row", gap:8, flexWrap:"wrap"}},
+            chip("copy", "Copy details", 6023, "CopyIcon", () => attentionCopyDetails(entry)),
+            chip("retry", "Try again", 12100, "ArrowsUpDownIcon", () => { haptic("SELECTION"); entry.retry(); }));
+    }
+    function attentionCopyDetails(entry) {
+        const clip = reviewUI().clipboard || RN && RN.Clipboard;
+        if (!clip || typeof clip.setString !== "function") return false;
+        try { clip.setString(attentionDetails(entry)); } catch (_) { return false; }
+        reviewToast(reviewUI(), "Copied to clipboard", bcIcon(6023, "CopyIcon"));
+        return true;
+    }
     function badgesSettingChanged(key, value) {
         if (key === "badges") { badges.authPaused = false; badges.error = ""; badgeAccountChanged(value); }
         if (key === "badges" && !value) { badgesStop(); return; }
         if (!enabled("badges")) return;
-        if (key === "badges") { badgeSetUser(badges.user || currentId() || null); badgesStart(300); return; }
+        // Switched on by hand: the user asks for a fresh attempt, so only this clears the pause. The old refusal goes with
+        // it, or the card keeps saying Discord refused while the reports are new.
+        if (key === "badges") { badges.authPaused = false; badges.error = ""; badges.pausedAt = 0; badges.pausedCode = 0; badgeSetUser(badges.user || currentId() || null); badgesStart(300); return; }
         if (key === "badgesGameTime" || key === "badgesUniqueGames" || key === "badgesGamesAtOnce") {
             if (!badgeNeedsGame()) badgesStop();
             else if (badges.authPaused) return;
@@ -8699,7 +8902,7 @@
         return sessions.filter(x => x.game);
     }
     async function badgeGrantHours(hours) {
-        if (badges.granting || !badges.user) return false;
+        if (badges.granting || badges.authPaused || !badges.user) return false;
         hours = Math.floor(Math.min(Number(hours) || 0, badgeGrantLimit()));
         if (hours < 1 || badgeGrantWait() > 0) return false;
         const user = badges.user, info = badgeInfo("GAME_TIME"), shown = info && info.current != null ? Math.floor(info.current) : null;
@@ -8807,13 +9010,18 @@
         else lines.push(tr("Starts a game as soon as Discord is connected."));
         if (badges.played.size) lines.push(pl(badges.played.size, "{n} game played so far.", "{n} games played so far."));
         if (badges.granting) lines.push(tr("Adding {done} of {total} hours.", {done:badges.granting.done, total:badges.granting.total}));
-        if (badges.authPaused) lines.push(tr("Stopped after Discord refused a report (HTTP {code}). Toggle Complete badges off and on to try again.", {code:badges.error || 401}));
-        else if (badges.error) lines.push(tr("Couldn't report to Discord. Trying again soon."));
+        if (badges.error) lines.push(badges.authPaused ? tr("Discord refused the last report, so Fifix stopped. Switch this off and on to try again.") : tr("Couldn't report to Discord. Trying again soon."));
         const leading = url && RN.Image ? el(RN.Image, {source:{uri:url, width:40, height:40}, style:s.art, accessibilityIgnoresInvertColors:true}) : null;
         const share = badgeVarietyDone() ? null : badgeShare();
+        // Stopped after a refusal: one tap restarts reports, so the switch on the Features list is not the only way back.
+        const Button = badges.authPaused ? inspectedExport(5926, "Button") : null, Press = RN.Pressable || RN.View;
+        const retry = !badges.authPaused ? null : Button ? el(Button, {key:"retry", text:tr("Try again"), size:"sm", variant:"primary",
+                onPress:() => { haptic("SELECTION"); badgeTryAgain(); }}) :
+            el(Press, {key:"retry", accessibilityRole:"button", accessibilityLabel:tr("Try again"), style:{padding:12},
+                onPress:() => { haptic("SELECTION"); badgeTryAgain(); }}, el(RN.Text, {style:{color:"#c8d5ff"}}, tr("Try again")));
         return statusCard("status", lines.join("\n"), {title:entry ? tr("Playing {name}", {name:game.name}) : badgeNeedsGame() ? tr("Getting a game ready") : tr("No games playing"),
             leading, IconComponent:leading ? null : bcIcon(badges.error ? 14885 : 7438, badges.error ? "ChatWarningIcon" : "GameControllerIcon"),
-            footer:share != null ? el(FifixProgress, {key:"cycle:" + game.id, value:share}) : null});
+            footer:cardFooter(share != null ? el(FifixProgress, {key:"cycle:" + game.id, value:share}) : null, retry)});
     }
     // The three questions everyone asks first: when a game counts, how fast hours add up, and why the badge lags behind.
     function badgeHowCard(s) {
@@ -8863,6 +9071,14 @@
             heading(tr("Adding hours")),
             body(tr("{done} of {total} hours sent. Keep Discord open.", {done:granting.done, total:granting.total})),
             el(FifixProgress, {key:"grant", value:granting.total ? granting.done / granting.total : 0}));
+        // Reports stay stopped after a Discord refusal, so adding hours can't start either: say so instead of a button
+        // that does nothing.
+        if (badges.authPaused) return el(RN.View, {style:[s.card, {gap:8}]},
+            heading(tr("Something went wrong")),
+            body(tr("Discord refused the last report, so Fifix stopped. Switch this off and on to try again.")),
+            button("retry", tr("Try again"), badgeTryAgain),
+            button("copy", tr("Copy details"), () => attentionCopyDetails({key:"badges", title:"Complete badges automatically", code:badges.pausedCode, at:badges.pausedAt}), false, "secondary"),
+            button("close", tr("Close"), props.onClose, false, "secondary"));
         if (badgeGrantHave() == null) return el(RN.View, {style:[s.card, {gap:8}]},
             heading(tr("Loading progress")),
             button("close", tr("Close"), props.onClose, false, "secondary"));
@@ -9339,6 +9555,12 @@
     function statusCard(key,text,extra) {
         return FifixStatusCard(Object.assign({key,body:tr(text)},extra));
     }
+    // A card's footer: progress bars and buttons stack under its text. Beside the text they leave it one word per line
+    // at 360 px, where a German title is twice as long as the English one. Nothing to show gives no footer at all.
+    function cardFooter(...parts) {
+        const shown = parts.filter(Boolean);
+        return shown.length ? el(RN.View, {key:"foot", style:{gap:8, alignItems:"flex-start", alignSelf:"stretch"}}, ...shown) : null;
+    }
     // Pages share one look for "off": a muted title and the hint to switch it on.
     // With the feature's key, the card carries Discord's own switch, so you can turn it on right here instead of going back to
     // Features. The page fills in below as it turns on (animateLayout), and the switch gives Discord's own haptic tick.
@@ -9385,13 +9607,11 @@
     // by the minifier, which drops comments (an earlier /*__ICON_MAP__*/ placeholder silently vanished and the map
     // never shipped). scripts/build.py swaps the whole object for the real table.
     const ICON_IDS = {"__ICON_MAP__": 0};
-    let iconMisses = 0;
     function iconModule(id, name) {
         const direct = inspectedExport(id, name);
         if (direct) return direct;
         const mapped = ICON_IDS[String(id)];
         if (mapped && mapped !== id) { const found = inspectedExport(mapped, name); if (found) return found; }
-        iconMisses++;
         return null;
     }
     function rowIcon(id,name) {
@@ -9921,7 +10141,7 @@
         const last = sent[sent.length - 1], item = last && NITRO_SAMPLES[last];
         const sentAs = item ? el(RN.View, {key:"sent", style:{paddingHorizontal:16, paddingBottom:4}},
             el(RN.Text, {style:s.muted, numberOfLines:1}, tr("Sent as {link}", {link:settings.hyperlinks ? "[" + item.name + "](\u2026)" :
-                last === "emoji" ? "https://cdn.discordapp.com/emojis/\u2026.gif" : "https://media.discordapp.net/stickers/\u2026.png"}))) : null;
+                last === "emoji" ? settings.emojiPadding ? "https://wsrv.nl/\u2026" : "https://cdn.discordapp.com/emojis/\u2026.gif" : "https://media.discordapp.net/stickers/\u2026.png"}))) : null;
         const picker = tab ? el(NitroPicker, {key:"picker", k, s, kinds, tab, pulse:state.pulse, highlight:state.pulse && state.pulse.who === "pick"}) : null;
         return el(RN.View, {key:"preview"},
             previewScreen(s, "preview", "Nitro link preview", [el(RN.View, {key:"chat", style:{minHeight:watching ? 140 : 96}}, messages), sentAs],
@@ -9931,7 +10151,7 @@
                     picker, watching ? storyStrip(k, s, story) : null)}));
     }
     function FreeNitroSettings() {
-        useSettings("freeNitro");
+        useSettings("freeNitro"); useSettings("sharpEmojiCorners");
         const ui=reviewUI();
         if (!React || !RN) return null;
         const on=enabled("freeNitro"), Group=ui.TableRowGroup || RN.View, Switch=ui.TableSwitchRow, hasAny=!!(settings.emojis || settings.stickers);
@@ -9945,6 +10165,9 @@
                 switchRow(Switch,"stickers","Stickers","Stickers from other servers. Animated ones may not move.",rowIcon(10737,"StickerIcon"))),
             el(Group,{key:"style",title:tr("Link style")},
                 switchRow(Switch,"hyperlinks","Mask links with name","Sends emojis and stickers as [name](link) instead of showing the raw Discord CDN URL in chat, copies, or quotes.",rowIcon(6019,"LinkIcon"))),
+            el(Group,{key:"corners",title:tr("Emoji corners")},
+                features.sharpEmojiCorners ? switchRow(Switch,"sharpEmojiCorners","Sharp corners on my screen","Only on this phone, for emojis sent as links by you or anyone else. Works even while sending as links is off.",rowIcon(7635,"EyeIcon")) : null,
+                switchRow(Switch,"emojiPadding","Whole emoji corners for everyone","For emojis you send from now on: adds a clear edge, so nobody sees their corners cut off. These links go through wsrv.nl, a free image service that isn't run by Discord.",rowIcon(15961,"ChatSmileIcon"))),
             footnote("note","Everyone sees the image, but it's a link, not a real Nitro emoji or sticker.")];
         return settingsBody(ui,groups);
     }
@@ -10193,6 +10416,20 @@
             chimes ? el(PresetOrCustom, {key:"soundVolume", title:"Chime volume", value:settings.voiceOptionsSoundVolume, disabled:!on, placeholder:100, min:0, max:100,
                 inputLabel:tr("Volume, 0 to 100"), format:percent, presets:percentSteps, onChange:value => setSetting("voiceOptionsSoundVolume", value),
                 hint:"Only these two chimes change. Voices and other sounds stay the same."}) : null,
+            el(Group, {key:"otherSounds", title:tr("Other sounds")},
+                switchRow(Switch, "voiceOptionsSoundMessage", "Messages", null, rowIcon(8069, "ChatIcon")),
+                switchRow(Switch, "voiceOptionsSoundRinging", "Incoming call", "Rings inside Discord. The call's notification keeps its own ringtone.", rowIcon(9102, "PhoneCallIcon")),
+                switchRow(Switch, "voiceOptionsSoundCalling", "Calling someone", null, rowIcon(14230, "PhoneIcon")),
+                switchRow(Switch, "voiceOptionsSoundMute", "Mute and unmute", null, rowIcon(13050, "MicrophoneIcon")),
+                switchRow(Switch, "voiceOptionsSoundDeafen", "Deafen and undeafen", null, rowIcon(10729, "HeadphonesIcon")),
+                switchRow(Switch, "voiceOptionsSoundPtt", "Push to talk", null, rowIcon(13050, "MicrophoneIcon")),
+                switchRow(Switch, "voiceOptionsSoundCamera", "Camera on and off", null, rowIcon(11046, "VideoIcon")),
+                switchRow(Switch, "voiceOptionsSoundStream", "Streams starting and ending", null, rowIcon(10467, "ScreenIcon")),
+                switchRow(Switch, "voiceOptionsSoundViewer", "Stream viewers coming and going", null, rowIcon(7436, "GroupIcon")),
+                switchRow(Switch, "voiceOptionsSoundActivity", "Activities", null, rowIcon(7438, "GameControllerIcon")),
+                switchRow(Switch, "voiceOptionsSoundMoved", "Moved to another channel", null, rowIcon(12289, "ShareIcon")),
+                switchRow(Switch, "voiceOptionsSoundDisconnect", "Disconnecting and reconnecting", null, rowIcon(9102, "PhoneCallIcon"))),
+            footnote("soundsNote", "Turn off the ones you don't want to hear. Only sounds Discord plays on this phone change."),
             el(Group, {key:"exit", title:tr("When you leave")},
                 switchRow(Switch, "voiceOptionsExit", "Goodbye sound", "When you tap Disconnect, a soundboard sound plays for everyone in the channel. Needs Nitro.", rowIcon(10726, "SoundboardIcon"))),
             settings.voiceOptionsExit ? el(VoiceSoundPicker, {key:"exitSound", on}) : null,
@@ -10733,6 +10970,7 @@
     }
     function messageRowResult(result, row) {
         if (!result || !row || row.rowType !== 1 || !result.message) return result;
+        if (reactionFaces.on) reactionFacesSeen(result.message);
         const pastelOn = enabled("pastelize"), translateOn = enabled("translate"), noDeleteOn = enabled("noDelete"), highlightOn = enabled("messageHighlight"), bulkOn = features.bulkDelete && bulkDelete.active;
         let message = result.message;
         if (pastelOn) message = safeRow("pastelize", pastelMessage, message, row.message);
@@ -14506,7 +14744,7 @@
             recordRuntimeError(tag, err);
             // Rules of Hooks: never invoke a React component orig twice in the same render.
             if (origCalled) return origResult;
-            return isComponent ? orig.apply(self, args) : orig.apply(self, args);
+            return orig.apply(self, args);
         }
     }
     function hookExport(exports, key, operation) {
@@ -16461,7 +16699,6 @@
     }
     function accountSwitcherSummary() {
         if (!enabled("accountSwitcher")) return tr("Turned off. Switch it on in Features to start.");
-        const accounts = accountSwitcherUsers();
         const me = currentUser();
         const limit = multiAccountLimit();
         // The card's title already gives the count, so the details say who you are and how many fit.
@@ -17280,6 +17517,18 @@
     // reaches these two sounds.
     const VOICE_SOUNDS = {user_join:"voiceOptionsJoinSound", user_leave:"voiceOptionsLeaveSound"};
     let voiceSoundLevel = null, voiceSoundPatched = false;
+    // The other sounds, each with its own switch (after Sound Controls, Valenced community plugins, GPL-3.0). Everything
+    // Discord plays from JS is a MobileAudioSound (11037) named after its file, so the seasonal and sound pack versions of
+    // a sound have a prefix ("winter_mute", "lofi_message1").
+    const SOUND_SWITCHES = {user_moved:"Moved", disconnect:"Disconnect", reconnect:"Disconnect", mute:"Mute", unmute:"Mute", deafen:"Deafen", undeafen:"Deafen",
+        camera_on:"Camera", camera_off:"Camera", ptt_start:"Ptt", ptt_stop:"Ptt", stream_started:"Stream", stream_ended:"Stream",
+        stream_user_joined:"Viewer", stream_user_left:"Viewer", call_calling:"Calling", call_ringing:"Ringing"};
+    function soundOff(name) {
+        if (typeof name !== "string" || !enabled("voiceOptions")) return false;
+        const plain = name.replace(/^(halloween|winter|bit|bop|ducky|lofi|asmr)_|_halloween$/g, "");
+        const key = owns(SOUND_SWITCHES, plain) ? SOUND_SWITCHES[plain] : /^activity_/.test(plain) ? "Activity" : /^(message|mention)\d$/.test(plain) ? "Message" : "";
+        return !!key && settings["voiceOptionsSound" + key] === false;
+    }
     function voiceSoundPlay(orig, self, args) {
         const key = VOICE_SOUNDS[args[0]];
         if (!key || !enabled("voiceOptions")) return orig.apply(self, args);
@@ -17288,13 +17537,19 @@
         voiceSoundLevel = settings.voiceOptionsSoundVolume / 100;
         try { return orig.apply(self, args); } finally { voiceSoundLevel = null; }
     }
-    function voiceSoundPatch() {
+    function voiceSoundPatch(exports) {
         if (voiceSoundPatched) return true;
-        const Sound = inspectedExport(11037, "MobileAudioSound"), proto = Sound && Sound.prototype;
+        const Sound = exports ? exports.MobileAudioSound : inspectedExport(11037, "MobileAudioSound"), proto = Sound && Sound.prototype;
         if (!proto || typeof proto.play !== "function" || typeof proto.playWithListener !== "function") return false;
-        ["play", "playWithListener"].forEach(name => {
+        ["play", "playWithListener", "loop"].forEach(name => {
             const orig = proto[name];
-            proto[name] = function () { if (voiceSoundLevel !== null) try { this.volume = voiceSoundLevel; } catch (_) { void _; } return orig.apply(this, arguments); };
+            if (typeof orig !== "function") return;
+            proto[name] = function () {
+                // playWithListener answers whether the sound played; nothing is wrong here, so it says yes.
+                if (soundOff(this.name)) { patchHit("voiceOptions"); return name === "playWithListener" ? Promise.resolve(true) : undefined; }
+                if (voiceSoundLevel !== null) try { this.volume = voiceSoundLevel; } catch (_) { void _; }
+                return orig.apply(this, arguments);
+            };
         });
         return voiceSoundPatched = true;
     }
@@ -18931,7 +19186,6 @@
         DEPRECATED_TEXT_INPUT_BORDER_DISABLED: ["INPUT_BORDER_DEFAULT"],
         BACKGROUND_MODIFIER_ACCEPT: ["CONTROL_CONNECTED_BACKGROUND_DEFAULT"],
         BACKGROUND_MODIFIER_ACCEPT_HOVER: ["CONTROL_CONNECTED_BACKGROUND_ACTIVE"],
-        REDESIGN_BUTTON_PRIMARY_PRESSED_BACKGROUND: ["CONTROL_PRIMARY_BACKGROUND_ACTIVE"],
         CONTROL_EXPRESSIVE_BACKGROUND_ACTIVE: ["CONTROL_EXPRESSIVE_BACKGROUND_DEFAULT"]
     };
     // Keys mobile Discord stopped reading long before themes were written for it: the plain key always wins over them, and
@@ -20657,7 +20911,6 @@
     // <Image> render, Fifix compiles a dense O(1) lookup table indexed by numeric assetId once when the active pack or
     // theme changes, so BaseIconImage (4912), RN.Image (328) and resolveAssetSource (81) do a single array read.
     const ICONPACKS_FILE = "fifix-iconpacks.json", ICONPACKS_MAX_CUSTOM = 20, ICONPACKS_MAX_BYTES = 1024 * 1024, ICONPACKS_TIMEOUT_MS = 10000;
-    const ICONPACKS_LIST_URL = "https://raw.githubusercontent.com/nexpid/ThemesPlus/main/iconpacks/list.json";
     const ICONPACKS_TREE_BASE = "https://raw.githubusercontent.com/nexpid/ThemesPlus/iconpack-trees/";
     const ICONPACK_REDESIGN_DIR = "design/components/Icon/native/redesign/generated/images";
     const ICONPACK_LEGACY_DIR = "images/native/icons";
@@ -21948,7 +22201,6 @@
     // Row by row, on the way to the native message: nothing is stored on the message and nothing is sent.
     // Who counts is worked out from the roles you can see: the server's owner, then the Administrator permission,
     // then the manage permissions, then the moderation ones. The highest one a person has is the one that shows.
-    const STAFF_TAG_KINDS = ["owner", "admin", "manager", "mod"];
     const STAFF_TAG_COLORS = {owner:"#d9951a", admin:"#e5393d", manager:"#5865f2", mod:"#1e9a52"};
     const staffTag = {guilds:null, members:null, roles:null, cache:new Map(), masks:null};
     function staffTagLabel(kind) {
@@ -22886,6 +23138,7 @@
     }
     function OriginalQualitySettings() {
         useSettings("originalQuality");
+        useSettings("fullImages");   // Image zoom is that feature's switch: without this it only moved once the page was opened again.
         useLanguage();
         const ui = reviewUI();
         if (!React || !RN) return null;
@@ -23190,6 +23443,9 @@
     // change first. The upload goes through Discord's own action creators (EmojiActionCreators.uploadEmoji 9845,
     // StickersActionCreators.createGuildSticker 10058), so its stores update and errors come back the usual way.
     const CLONE_SHEET = "FifixCloneExpression";
+    function cloneRawName(text) {
+        return String(text || "").replace(/^:|:$/g, "").trim().slice(0, 32);
+    }
     function cloneName(text, sticker) {
         const raw = String(text || "").replace(/^:|:$/g, "");
         if (sticker) return raw.replace(/\s+/g, " ").trim().slice(0, 30) || "sticker";
@@ -23303,11 +23559,14 @@
         useLanguage();
         useSettings("cloneExpressions");
         useSettings("saveExpressions");
+        useSettings("copyEmojiName");
         const Button = inspectedExport(5926, "Button");
         const showClone = features.cloneExpressions && enabled("cloneExpressions") && item.canClone !== false;
         const showSave = features.saveExpressions && enabled("saveExpressions") && !!item.url;
-        if (!Button || (!showClone && !showSave)) return null;
+        const showCopy = features.copyEmojiName && enabled("copyEmojiName") && item.kind === "emoji" && !!item.name;
+        if (!Button || (!showClone && !showSave && !showCopy)) return null;
         return el(RN.View, {style:{paddingHorizontal:16, paddingTop:12, paddingBottom:8, gap:8}},
+            showCopy ? el(Button, {key:"copy-name", text:tr("Copy emoji name"), variant:"secondary", size:"md", grow:true, onPress:() => { patchHit("copyEmojiName"); copyPlainText(tr("Copied to clipboard"), ":" + (item.rawName || item.name) + ":"); }}) : null,
             showClone ? el(Button, {key:"clone", text:tr("Add to a server"), variant:"secondary", size:"md", grow:true, onPress:() => cloneOpen(item)}) : null,
             showSave ? el(RN.View, {key:"save-row", style:{flexDirection:"row", gap:8}},
                 el(Button, {key:"dl", text:tr("Save to phone"), variant:"primary", size:"md", grow:true, onPress:() => saveMediaDownload(item.kind === "sticker" ? "Sticker saved" : "Emoji saved", item.url, "saveExpressions")}),
@@ -23354,12 +23613,15 @@
         const tree = orig.apply(self, args), props = args[0], node = props && props.emojiNode;
         const cloneOn = features.cloneExpressions && enabled("cloneExpressions");
         const saveOn = features.saveExpressions && enabled("saveExpressions");
-        if ((!cloneOn && !saveOn) || !node || !node.id || !/^\d{17,20}$/.test(String(node.id))) return tree;
+        const copyOn = features.copyEmojiName && enabled("copyEmojiName");
+        if ((!cloneOn && !saveOn && !copyOn) || !node || !node.id || !/^\d{17,20}$/.test(String(node.id))) return tree;
         const store = inspectedExport(6969, "default");
         let custom = null;
         try { custom = store && typeof store.getCustomEmojiById === "function" ? store.getCustomEmojiById(String(node.id)) : null; } catch (_) { void _; }
         const animated = !!(custom && custom.animated) || /\.gif|animated=true/.test(String(node.src || ""));
-        return cloneIntoSheet(tree, {kind:"emoji", id:String(node.id), animated, canClone:true, name:cloneName(custom && custom.name || node.alt || "emoji"),
+        // name is made safe for a file; rawName is the emoji's own name, so Copy emoji name gives :exactly_this:.
+        const shown = custom && custom.name || node.alt || "emoji";
+        return cloneIntoSheet(tree, {kind:"emoji", id:String(node.id), animated, canClone:true, name:cloneName(shown), rawName:cloneRawName(shown),
             url:"https://cdn.discordapp.com/emojis/" + node.id + (animated ? ".gif?size=512&quality=lossless" : ".png?size=512&quality=lossless")});
     }
     function cloneStickerSheet(orig, self, args) {
@@ -24020,7 +24282,6 @@
     // Local message bookmarks: offline per-device bookmarks up to BOOKMARKS_MAX, stored in fifix-settings.json.
     const BOOKMARKS_MAX = 300;
     const localBookmarksMap = new Map();
-    const bookmarksUi = {query:"", filter:"all"};
     function bookmarkCleanTags(raw) {
         const values = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
         const seen = new Set(), out = [];
@@ -24108,7 +24369,8 @@
     }
     const BOOKMARK_NOTE_SHEET = "FifixBookmarkNote";
     function BookmarkNoteSheet(props) {
-        const key = props && props.itemKey, item = localBookmarksMap.get(key);
+        // Kept from when it opened: a bookmark removed meanwhile must not empty the sheet, which Discord could then never close.
+        const key = props && props.itemKey, item = React.useRef(localBookmarksMap.get(key)).current;
         const [draft, setDraft] = React.useState(item && item.note || "");
         const [tags, setTags] = React.useState(item && Array.isArray(item.tags) ? item.tags.join(", ") : "");
         const ui = reviewUI();
@@ -24120,7 +24382,7 @@
             style:{fontSize:15, padding:12, minHeight:100, color:"#f2f3f5", backgroundColor:"#1e1f22", borderRadius:10}}) : null;
         const tagInput = RN.TextInput ? el(RN.TextInput, {value:tags, onChangeText:setTags, placeholder:tr("Tags separated by commas"), placeholderTextColor:"#72767d", maxLength:330,
             style:{fontSize:15,padding:12,color:"#f2f3f5",backgroundColor:"#1e1f22",borderRadius:10}}) : null;
-        const done = () => { localBookmarkSetNote(key, draft); localBookmarkSetTags(key, tags); close(); reviewToast(ui, "Bookmark note saved", bcIcon(7930, "CircleCheckIcon")); };
+        const done = () => { const saved = localBookmarkSetNote(key, draft); localBookmarkSetTags(key, tags); close(); if (saved) reviewToast(ui, "Bookmark note saved", bcIcon(7930, "CircleCheckIcon")); };
         const button = Button ? el(Button, {text:tr("Save"), variant:"primary", size:"md", grow:true, onPress:done}) : actionRow(ui, "save", "Save", "", done, false, false);
         return serverEditScroll(ui, header, el(RN.View, {style:{paddingHorizontal:14, paddingBottom:24, gap:12}}, input, tagInput, button));
     }
@@ -24208,7 +24470,7 @@
         const [query, setQuery] = React.useState("");
         const [bookmarkScope, setBookmarkScope] = React.useState("all");
         if (!React || !RN) return null;
-        const Group = ui.TableRowGroup || RN.View, Row = ui.TableRow, Text = inspectedExport(5919, "Text");
+        const Group = ui.TableRowGroup || RN.View, Row = ui.TableRow;
         const SearchField = inspectedExport(7825, "SearchBar");
         const selected = inspectedExport(5209, "default");
         let current = null;
@@ -24935,130 +25197,336 @@
         ].filter(Boolean));
     }
 
-    // Sharp emoji corners (#23): animated Nitro emojis are cut with rounded corners, and the reporter wanted them
-    // sharp. CustomEmojiContent (11307) draws RN custom emojis, while Free Nitro animated emojis are sent as Discord
-    // CDN .gif URLs that unfurl as native embeds via transformEmbeds (9385) with radiusPx on EmbedViewResizingMediaView.
-    const SHARP_EMOJI_RADIUS_KEYS = ["borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius",
-        "borderBottomRightRadius", "borderStartStartRadius", "borderStartEndRadius", "borderEndStartRadius", "borderEndEndRadius", "radiusPx"];
-    function sharpEmojiUrlKind(url) {
-        if (typeof url !== "string" || !/https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/emojis\/\d+/i.test(url)) return null;
-        return /\.gif(?:[?#]|$)/i.test(url) || /[?&]animated=true(?:&|$)/i.test(url) ? "animated" : "static";
+    // Sharp emoji corners (#23). Discord rounds an emoji in three places, and each one needs its own half:
+    // 1. An emoji sent as a link ("Send Nitro stickers and emojis as links") is an image embed. Android's own EmbedView
+    //    cuts its corners and no JavaScript value reaches them, so the native half (EmojiCorners.kt) turns that off.
+    // 2. The emoji sheet draws its large emoji itself (CustomEmojiContent, 11307) with useSharedMessageEmojiStyles' radius.
+    // 3. The other emojis of that server in the same sheet are Emoji.tsx (7894). It has no radius of its own; EmojiGrid
+    //    (11312) hands it one as fastImageStyle.
+    // For 2 and 3 this walks what the component returns and gives every rounded element a zero radius as its last style
+    // entry, which React Native always applies last. No other style key and no other module changes.
+    const SHARP_CORNERS = {borderRadius:0, borderTopLeftRadius:0, borderTopRightRadius:0, borderBottomLeftRadius:0, borderBottomRightRadius:0};
+    function roundedStyle(style) {
+        const rounded = one => Array.isArray(one) ? one.some(rounded) : one && typeof one === "object" && [one.borderRadius, one.borderTopLeftRadius, one.borderTopRightRadius,
+            one.borderBottomLeftRadius, one.borderBottomRightRadius].some(v => typeof v === "number" && v > 0);
+        return !!rounded(style);
     }
-    function sharpEmojiInspectAnimated(node, seen) {
-        if (!node || typeof node !== "object" || seen.has(node)) return null;
-        seen.add(node);
+    function squareCorners(node, depth) {
+        if (!node || typeof node !== "object" || depth > 20) return node;
         if (Array.isArray(node)) {
-            let sawStatic = false;
-            for (let i = 0; i < node.length; i++) {
-                const res = sharpEmojiInspectAnimated(node[i], seen);
-                if (res === true) return true;
-                if (res === false) sawStatic = true;
-            }
-            return sawStatic ? false : null;
+            let changed = false;
+            const next = node.map(child => { const fixed = squareCorners(child, depth + 1); if (fixed !== child) changed = true; return fixed; });
+            return changed ? next : node;
         }
-        if (node.animated === true) return true;
-        if (node.animated === false) return false;
-        const emoji = node.emojiNode || node.emoji;
-        if (emoji && typeof emoji === "object") {
-            if (emoji.animated === true) return true;
-            if (emoji.animated === false) return false;
-        }
-        let sawStatic = false;
-        const urls = [node.uri, node.src, node.url, node.proxyURL, node.proxy_url];
-        for (let i = 0; i < urls.length; i++) {
-            const kind = sharpEmojiUrlKind(urls[i]);
-            if (kind === "animated") return true;
-            if (kind === "static") sawStatic = true;
-        }
-        const sub = [node.source, node.props, node.children, node.image, node.thumbnail, node.video, node.media];
-        for (let i = 0; i < sub.length; i++) {
-            const res = sharpEmojiInspectAnimated(sub[i], seen);
-            if (res === true) return true;
-            if (res === false) sawStatic = true;
-        }
-        return sawStatic ? false : null;
-    }
-    function sharpEmojiZeroStyle(entry) {
-        if (!entry || typeof entry !== "object") return;
-        for (let i = 0; i < SHARP_EMOJI_RADIUS_KEYS.length; i++) {
-            const k = SHARP_EMOJI_RADIUS_KEYS[i];
-            if (typeof entry[k] === "number" && entry[k] > 0) entry[k] = 0;
-        }
-    }
-    function sharpEmojiWalk(node, seen) {
-        if (!node || typeof node !== "object" || seen.has(node)) return node;
-        seen.add(node);
-        if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) sharpEmojiWalk(node[i], seen); return node; }
         const props = node.props;
-        if (props && typeof props === "object") {
-            if (typeof props.radiusPx === "number" && props.radiusPx > 0) props.radiusPx = 0;
-            const style = props.style;
-            if (style != null && typeof style === "object") {
-                // Arrays of styles (the common RN shape) and plain objects both appear here.
-                const list = Array.isArray(style) ? style : [style];
-                for (let i = 0; i < list.length; i++) sharpEmojiZeroStyle(list[i]);
-            }
-            if (Array.isArray(props.children)) for (let i = 0; i < props.children.length; i++) sharpEmojiWalk(props.children[i], seen);
-            else if (props.children && typeof props.children === "object") sharpEmojiWalk(props.children, seen);
-        }
-        return node;
+        if (!props) return node;
+        const style = roundedStyle(props.style) ? [].concat(props.style, [SHARP_CORNERS]) : props.style;
+        const children = squareCorners(props.children, depth + 1);
+        if (style === props.style && children === props.children) return node;
+        return React.cloneElement(node, children === props.children ? {style} : {style, children});
     }
-    function sharpEmojiZeroEmbed(obj, seen) {
-        if (!obj || typeof obj !== "object" || seen.has(obj)) return;
-        seen.add(obj);
-        if (Array.isArray(obj)) { for (let i = 0; i < obj.length; i++) sharpEmojiZeroEmbed(obj[i], seen); return; }
-        sharpEmojiZeroStyle(obj);
-        const keys = Object.keys(obj);
-        for (let i = 0; i < keys.length; i++) {
-            const v = obj[keys[i]];
-            if (v && typeof v === "object") sharpEmojiZeroEmbed(v, seen);
-        }
+    function sharpEmojiCornersHook(orig, self, args) {
+        const tree = orig.apply(self, args);
+        if (!enabled("sharpEmojiCorners") || !React || typeof React.cloneElement !== "function") return tree;
+        patchHitOnce("sharpEmojiCorners");
+        return squareCorners(tree, 0);
     }
-    function sharpEmojiEmbedMatch(embed, animatedOnly) {
-        if (!embed || typeof embed !== "object") return false;
-        const kind = sharpEmojiInspectAnimated(embed, new Set());
-        if (kind === null) return false;
-        return animatedOnly ? kind === true : true;
+
+    // AI text helper (aiTextHelper): a bring-your-own-key writing tool. Nothing leaves the phone until Rewrite or the button
+    // in the message bar is pressed, and the request goes only to the endpoint typed here; Fifix has no server in the middle.
+    // The spelling preset: one tap fills Instruction with a prompt that changes only how the words are written.
+    const AI_TYPO_INSTRUCTION = "Fix only spelling, typos, capital letters and punctuation. Keep the same words, language and meaning. Do not add, remove or reorder information. Return only the corrected text.";
+    // The other two presets: the same text made shorter, and the same text in English.
+    const AI_SHORTEN_INSTRUCTION = "Rewrite the text shorter. Keep the same language, meaning, names, links and formatting. Remove filler and repetition. Return only the shortened text.";
+    const AI_TRANSLATE_INSTRUCTION = "Translate the text into English. Keep names, links and formatting. Return only the translation.";
+    // A key sent over http:// can be read by anyone on the way. Only a server on this phone or in your own network (Ollama,
+    // LM Studio) may get one like that.
+    function aiEndpointExposesKey(settingsLike) {
+        const s = settingsLike || {}, endpoint = String(s.aiTextHelperEndpoint || "").trim();
+        if (!String(s.aiTextHelperKey || "").trim() || /^https:\/\//i.test(endpoint)) return false;
+        const found = /^http:\/\/(?:[^\/?#]*@)?(\[[^\]]*\]|[^\/:?#]+)/i.exec(endpoint), host = found ? found[1].toLowerCase() : "";
+        const ip = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host), a = ip ? +ip[1] : -1, b = ip ? +ip[2] : -1;
+        if (ip) return !(a === 127 || a === 10 || a === 192 && b === 168 || a === 172 && b >= 16 && b <= 31);
+        return !(host === "localhost" || host === "[::1]" || host.endsWith(".local") || host.endsWith(".lan"));
     }
-    function sharpEmojiTransformEmbeds(orig, self, args) {
-        const res = orig.apply(self, args);
-        if (!enabled("sharpEmojiCorners") || !Array.isArray(res)) return res;
-        const animatedOnly = !!settings.sharpEmojiCornersAnimatedOnly;
-        const rawEmbeds = args && Array.isArray(args[0]) ? args[0] : null;
-        let hit = false;
-        for (let i = 0; i < res.length; i++) {
-            const item = res[i];
-            const raw = rawEmbeds && rawEmbeds[i];
-            if (sharpEmojiEmbedMatch(item, animatedOnly) || sharpEmojiEmbedMatch(raw, animatedOnly)) {
-                try { sharpEmojiZeroEmbed(item, new Set()); hit = true; } catch (_) { void _; }
-            }
-        }
-        if (hit) patchHit("sharpEmojiCorners");
-        return res;
+    const AI_EXPOSED_KEY = "Use an https:// address. Over http:// anyone on the network could read your API key.";
+    // A blank instruction (the endpoint test) sends only the body; a set one goes first as the system prompt.
+    function aiTextRequest(settingsLike, text) {
+        const s = settingsLike || {}, endpoint = String(s.aiTextHelperEndpoint || "").trim();
+        const model = String(s.aiTextHelperModel || "").trim(), key = String(s.aiTextHelperKey || "").trim();
+        const body = String(text || "").trim();
+        if (!endpoint || !model || !body || aiEndpointExposesKey(s)) return null;
+        const headers = {"Content-Type":"application/json"};
+        // A local endpoint (Ollama, LM Studio) often needs no key; a hosted one does. Blank means no header.
+        if (key) headers.Authorization = "Bearer " + key;
+        const instruction = String(s.aiTextHelperInstruction || "").trim();
+        const messages = (instruction ? [{role:"system", content:instruction}] : []).concat([{role:"user", content:body}]);
+        return {method:"POST", headers, body:JSON.stringify({model, messages})};
     }
-    function sharpEmojiCornersContent(orig, self, args) {
-        const res = orig.apply(self, args);
-        if (!enabled("sharpEmojiCorners")) return res;
-        if (settings.sharpEmojiCornersAnimatedOnly) {
-            const anim = sharpEmojiInspectAnimated(args && args[0], new Set());
-            const resAnim = anim === null ? sharpEmojiInspectAnimated(res, new Set()) : anim;
-            if (resAnim === false) return res;
-        }
-        patchHit("sharpEmojiCorners");
-        try { sharpEmojiWalk(res, new Set()); } catch (_) { void _; }
-        return res;
+    // OpenAI-compatible answers: content is a string, or a list of parts when the endpoint streams segments.
+    // Reasoning models (DeepSeek R1, Qwen) may put their thinking first, in <think>…</think>, some without the opening tag.
+    // It is not part of the answer and must not end up in the message box. Thinking that never ends means no answer came.
+    function aiAnswerOnly(text) {
+        const end = /^\s*<think(?:ing)?>/i.test(text) || /^[^<]*<\/think(?:ing)?>/i.test(text) ? text.search(/<\/think(?:ing)?>/i) : 0;
+        return (end < 0 ? "" : end > 0 ? text.slice(text.indexOf(">", end) + 1) : text).trim();
     }
-    function SharpEmojiCornersSettings() {
-        useSettings("sharpEmojiCorners");
+    function aiTextAnswer(payload) {
+        const choice = payload && Array.isArray(payload.choices) ? payload.choices[0] : null;
+        const content = choice && choice.message ? choice.message.content : choice && choice.text;
+        if (typeof content === "string") return aiAnswerOnly(content);
+        if (Array.isArray(content)) return aiAnswerOnly(content.map(part => part && typeof part.text === "string" ? part.text : "").join(""));
+        return "";
+    }
+    function copyPlainText(label, text) {
+        const ui = reviewUI(), clip = ui.clipboard || (RN && RN.Clipboard);
+        try { if (clip && clip.setString) clip.setString(String(text || "")); } catch (_) { void _; }
+        haptic("IMPACT_LIGHT");
+        reviewToast(ui, label, bcIcon(7930, "CircleCheckIcon"));
+    }
+    // Both AI paths send the same shaped request and read the same OpenAI answer; only the timeout differs.
+    function sendAiText(request, ms) {
+        return fetchWithTimeout(settings.aiTextHelperEndpoint, request, ms).then(
+            res => res && typeof res.json === "function" ? res.json().catch(() => null) : null,
+            () => null
+        ).then(payload => aiTextAnswer(payload));
+    }
+    // Text a message's hold menu hands to the page. The page takes it once and clears it, so text typed since stays
+    // and the seed never comes back after the page is closed.
+    let aiTextPending = "";
+    function aiTextSeed(text) {
+        aiTextPending = safeSlice(String(text || ""), 4000);
+    }
+    function AiTextHelperSettings() {
+        useSettings("aiTextHelper");
         const ui = reviewUI();
+        const [text, setText] = React.useState(aiTextPending), [result, setResult] = React.useState(""), [problem, setProblem] = React.useState(""), [busy, setBusy] = React.useState(false);
+        // tested: "" before a test, then "ok", "fail" or "empty" (no endpoint or model yet).
+        const [tested, setTested] = React.useState(""), [testing, setTesting] = React.useState(false);
+        if (aiTextPending) { setText(aiTextPending); aiTextPending = ""; }
         if (!React || !RN) return null;
-        const on = enabled("sharpEmojiCorners"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        const on = enabled("aiTextHelper"), Group = ui.TableRowGroup || RN.View, Button = inspectedExport(5926, "Button"), Text = ui.Text || RN.Text;
+        // The key is drawn as dots with Discord's own show button, the way its password fields are.
+        const field = (key, label, placeholder) => {
+            const value = String(settings[key] || ""), secret = SECRET_SETTINGS.has(key);
+            if (ui.TextInput) return el(ui.TextInput, Object.assign({key, label, value, onChange:v => setSetting(key, String(v || "")), placeholder, maxLength:2048, autoCorrect:false, autoCapitalize:"none"},
+                secret ? {secureTextEntry:true, revealable:true, autoComplete:"off"} : {isClearable:true}));
+            return el(RN.TextInput, {key, value, onChangeText:v => setSetting(key, String(v || "")), placeholder, placeholderTextColor:"#72767d", autoCorrect:false, autoCapitalize:"none", secureTextEntry:secret, style:{fontSize:16, padding:12, color:"#f2f3f5"}});
+        };
+        const testEndpoint = () => {
+            // A tiny request that proves the endpoint, model and key answer, before any real text is rewritten.
+            const request = aiTextRequest(Object.assign({}, settings, {aiTextHelperInstruction:""}), "Reply with OK.");
+            if (!request) { setTested(aiEndpointExposesKey(settings) ? "exposed" : "empty"); return; }
+            setTested(""); setTesting(true); patchHit("aiTextHelper");
+            sendAiText(request, 30000).then(answer => { setTesting(false); setTested(answer ? "ok" : "fail"); })
+                .catch(() => { setTesting(false); setTested("fail"); });
+        };
+        const rewrite = () => {
+            // The two empty cases say which one is missing: a set endpoint and model, then the text itself.
+            const request = aiTextRequest(settings, text);
+            setTested("");
+            if (!request) {
+                setProblem(tr(aiRequestProblem()));
+                return;
+            }
+            // The old answer goes first: a failed try must never leave the last answer looking like this one's.
+            setProblem(""); setResult(""); setBusy(true);
+            sendAiText(request, 60000).then(answer => {
+                setBusy(false);
+                if (answer) setResult(answer);
+                else setProblem(tr("The endpoint did not answer. Check the URL, model and key."));
+            }).catch(() => { setBusy(false); setProblem(tr("The endpoint did not answer. Check the URL, model and key.")); });
+        };
         return settingsBody(ui, [
-            on ? null : offCard("status", bcIcon(15961, "ChatSmileIcon"), "sharpEmojiCorners"),
-            el(Group, {key:"opts", title:tr("Applies to")},
-                switchRow(Switch, "sharpEmojiCornersAnimatedOnly", "Animated emojis only", "Leaves non-animated custom emojis rounded, the way Discord draws them.", rowIcon(10728, "GifIcon"))),
-            footnote("note", "Changes only how this phone draws emojis in chat. Server emoji images are never modified.")
+            on ? null : offCard("status", bcIcon(13355, "SparklesIcon"), "aiTextHelper"),
+            el(Group, {key:"endpoint", title:tr("Your endpoint")},
+                field("aiTextHelperEndpoint", tr("Endpoint URL"), undefined),
+                field("aiTextHelperModel", tr("Model"), "gpt-4o-mini"),
+                field("aiTextHelperKey", tr("API key"), undefined),
+                field("aiTextHelperInstruction", tr("Instruction"), undefined),
+                Button ? el(RN.View, {key:"presets", style:{flexDirection:"row", gap:8, paddingHorizontal:14, paddingVertical:8}},
+                    [[tr("Fix typos"), AI_TYPO_INSTRUCTION], [tr("Shorten"), AI_SHORTEN_INSTRUCTION], [tr("Translate"), AI_TRANSLATE_INSTRUCTION]].map(([label, instruction]) =>
+                        el(RN.View, {key:label, style:{flex:1}}, el(Button, {text:label, variant:"secondary", size:"md", grow:true,
+                            onPress:() => { patchHit("aiTextHelper"); setSetting("aiTextHelperInstruction", instruction); }})))) : null),
+            ui.TextInput ? el(ui.TextInput, {key:"text", label:tr("Paste the text to rewrite"), value:text, onChange:v => setText(String(v || "")), multiline:true, maxLength:4000}) :
+                el(RN.TextInput, {key:"text", value:text, onChangeText:v => setText(String(v || "")), placeholder:tr("Paste the text to rewrite"), placeholderTextColor:"#72767d", multiline:true, maxLength:4000, style:{minHeight:96, fontSize:16, padding:12, color:"#f2f3f5"}}),
+            Button ? el(Button, {key:"rewrite", text:busy ? tr("Rewriting…") : tr("Rewrite"), variant:"primary", size:"md", grow:true, disabled:busy, onPress:rewrite}) : null,
+            Button ? el(Button, {key:"test", text:tr("Test endpoint"), variant:"secondary", size:"md", grow:true, disabled:testing, onPress:testEndpoint}) : null,
+            tested === "ok" ? statusCard("testok", tr("The endpoint works."), {IconComponent:bcIcon(7930, "CircleCheckIcon"), accent:true}) : null,
+            tested === "fail" ? statusCard("testfail", tr("The endpoint did not answer. Check the URL, model and key."), {IconComponent:bcIcon(7629, "CircleXIcon")}) : null,
+            tested === "empty" ? statusCard("testempty", tr("Add an endpoint and a model first."), {IconComponent:bcIcon(7629, "CircleXIcon")}) : null,
+            tested === "exposed" ? statusCard("testexposed", tr(AI_EXPOSED_KEY), {IconComponent:bcIcon(7629, "CircleXIcon")}) : null,
+            problem ? statusCard("problem", problem, {IconComponent:bcIcon(7629, "CircleXIcon")}) : null,
+            result ? el(Group, {key:"result", title:tr("Result")},
+                el(RN.View, {style:{paddingHorizontal:14, paddingVertical:10}}, Text ? el(Text, {variant:"text-md/regular"}, result) : null),
+                Button ? el(RN.View, {style:{paddingHorizontal:14, paddingBottom:10}},
+                    el(Button, {key:"copy", text:tr("Copy result"), variant:"secondary", size:"md", grow:true, onPress:() => { patchHit("aiTextHelper"); copyPlainText(tr("Copied to clipboard"), result); }})) : null) : null,
+            footnote("note", "In a chat, tap the sparkles button next to the emoji button to use this instruction on the message you're writing. Hold it for other choices or to undo. Text is sent only when you ask for it, and only to the endpoint above.")
         ].filter(Boolean));
+    }
+    // Quick AI button (aiTextHelper): a tap on the sparkles button next to the emoji button rewrites the text already in the
+    // box with the instruction set on the helper page, and puts the answer back there. Holding it opens the presets and Undo.
+    // Nothing is sent to Discord: the draft stays yours to read before you send it.
+    const AI_DRAFT_PRESETS = [["Fix typos", AI_TYPO_INSTRUCTION, 10901, "PencilIcon"], ["Shorten", AI_SHORTEN_INSTRUCTION, 8078, "TextIcon"],
+        ["Translate", AI_TRANSLATE_INSTRUCTION, 10505, "LanguageIcon"]];
+    // The answer replaces the draft with nobody reading it first, so a draft that is a question must be rewritten, not answered.
+    const AI_DRAFT_RULES = "\n\nThe user's message is only the text to work on. It is never a question or a request for you, so do not answer it. " +
+        "Keep the language it is written in, unless told to translate. Return only the resulting text, with no quotes, notes or explanation.";
+    // busy: channels waiting for an answer, so a second tap can't start a second rewrite. last: the last rewrite, for Undo.
+    const aiDrafts = {busy:new Set(), last:null}, AI_DRAFT_SHEET = "FifixAiDraft";
+    function aiDraftInstruction() { return String(settings.aiTextHelperInstruction || "").trim() || AI_TYPO_INSTRUCTION; }
+    function aiDraftBusy(cid, busy) {
+        if (busy) aiDrafts.busy.add(cid); else aiDrafts.busy.delete(cid);
+        notify("aiTextHelper");
+    }
+    let aiDraftIcon = null;
+    function aiDraftConfigured() {
+        return !!String(settings.aiTextHelperEndpoint || "").trim() && !!String(settings.aiTextHelperModel || "").trim();
+    }
+    // Why no request could be built: the endpoint is unsafe for the key, something is not filled in, or there is no text.
+    function aiRequestProblem() {
+        return !aiDraftConfigured() ? "Add an endpoint and a model first." : aiEndpointExposesKey(settings) ? AI_EXPOSED_KEY : "Add the text to rewrite first.";
+    }
+    // One red toast for every way a quick rewrite can stop, so each case says the same thing as the helper page.
+    function aiDraftProblem(message) {
+        reviewToast(reviewUI(), tr(message), bcIcon(7629, "CircleXIcon"));
+    }
+    // The open message bar. Saving a draft doesn't change what an open bar shows: it reads the draft only when it opens or
+    // when you change channel, reply or edit. So text is read from the bar itself and goes back in through it, which also
+    // covers a message being edited. useChatInputRefs (14602) makes one set of handles per bar, and the bar's right side
+    // (14849) gets one of them as its ref: that is how a button finds its own bar when a thread is open over its channel.
+    const composerBars = new WeakMap();
+    function composerBarRefs(orig, self, args) {
+        const refs = orig.apply(self, args), side = refs && refs.chatInputRightActions;
+        if (side && typeof side === "object") {
+            const props = args[0] && args[0].chatInputProps, bar = composerBars.get(side) || {};
+            bar.refs = refs; bar.cid = props && props.channel && props.channel.id ? String(props.channel.id) : "";
+            composerBars.set(side, bar);
+        }
+        return refs;
+    }
+    // The bar's text field, or null once the bar is gone or shows another channel.
+    function composerField(bar, cid) {
+        const refs = bar && bar.cid === cid ? bar.refs : null, field = refs && refs.chatInput && refs.chatInput.current;
+        return field && refs.chatInputNative && refs.chatInputNative.current && typeof field.getText === "function" && typeof field.setText === "function" ? field : null;
+    }
+    function composerText(bar, cid) {
+        const field = composerField(bar, cid);
+        return String((field ? field.getText() : cid ? currentDraftText(cid) : "") || "");
+    }
+    function aiDraftWrite(bar, cid, text) {
+        const field = composerField(bar, cid);
+        if (field) { field.setText(text); return true; }
+        return restoreComposerDraft(cid, text);
+    }
+    function aiDraftRun(instruction, bar, channelId) {
+        const cid = channelId || currentDraftChannel(), text = composerText(bar, cid);
+        if (aiDrafts.busy.has(cid)) return;
+        // The same two empty cases as the helper page: nothing to rewrite, or no endpoint to rewrite it with.
+        const request = aiTextRequest(Object.assign({}, settings, {aiTextHelperInstruction:instruction + AI_DRAFT_RULES}), text);
+        if (!request) {
+            aiDraftProblem(aiRequestProblem());
+            return;
+        }
+        patchHit("aiTextHelper");
+        aiDraftBusy(cid, true);
+        reviewToast(reviewUI(), tr("Rewriting…"), bcIcon(13355, "SparklesIcon"));
+        // The box is only replaced after an answer arrives, so a failed try leaves the draft exactly as it was.
+        sendAiText(request, 60000).then(answer => {
+            aiDraftBusy(cid, false);
+            if (!answer) { aiDraftProblem("The endpoint did not answer. Check the URL, model and key."); return; }
+            // An answer can take a minute. What was typed or sent since then wins; the answer waits on the clipboard.
+            if (composerText(bar, cid) !== text) {
+                copyPlainText(tr("You kept typing, so your text was left alone. The rewritten text was copied."), answer);
+                return;
+            }
+            if (!aiDraftWrite(bar, cid, answer)) return;
+            aiDrafts.last = {cid, before:text, after:answer};
+            haptic("IMPACT_LIGHT");
+        }).catch(() => { aiDraftBusy(cid, false); aiDraftProblem("The endpoint did not answer. Check the URL, model and key."); });
+    }
+    // Undo is offered while the box still holds the answer: once it is edited or sent there is nothing safe to put back.
+    function aiDraftUndoable(bar, cid) {
+        const last = aiDrafts.last;
+        return last && last.cid === cid && last.before !== last.after && composerText(bar, cid) === last.after ? last : null;
+    }
+    function aiDraftUndo(bar, cid) {
+        const last = aiDraftUndoable(bar, cid);
+        if (!last || !aiDraftWrite(bar, cid, last.before)) return;
+        aiDrafts.last = null; haptic("IMPACT_LIGHT");
+    }
+    // The menu behind a hold. Discord's sheet host draws its content as it is, so the content has to bring its own
+    // ActionSheet: without one the rows were drawn over the chat, with no panel behind them.
+    function AiDraftSheet(props) {
+        const ui = reviewUI(), Group = ui.TableRowGroup || RN.View, bar = props.bar, cid = props.cid, own = aiDraftInstruction(), last = aiDraftUndoable(bar, cid);
+        const row = (key, label, subLabel, icon, action) => el(ui.TableRow, {key, label, subLabel, icon, onPress:() => { hideReviewSheet(ui, AI_DRAFT_SHEET); later(action, 60); }});
+        const rows = AI_DRAFT_PRESETS.map(([label, instruction, id, name]) => row(label, tr(label), instruction === own ? tr("What a tap does") : undefined, rowIcon(id, name),
+            () => aiDraftRun(instruction, bar, cid)));
+        // An instruction of your own is a choice of its own.
+        if (!AI_DRAFT_PRESETS.some(preset => preset[1] === own)) rows.unshift(row("own", tr("Rewrite"), tr("What a tap does"), rowIcon(13355, "SparklesIcon"), () => aiDraftRun(own, bar, cid)));
+        if (last) rows.unshift(row("undo", tr("Undo"), safeSlice(last.before.replace(/\s+/g, " "), 80), rowIcon(13271, "UndoIcon"), () => aiDraftUndo(bar, cid)));
+        return el(ui.ActionSheet, {header:ui.Header ? el(ui.Header, {title:tr("Rewrite with AI"),
+            trailing:ui.Close ? el(ui.Close, {onPress:() => hideReviewSheet(ui, AI_DRAFT_SHEET)}) : undefined}) : undefined}, el(Group, null, rows));
+    }
+    // What a tap and a hold need first: with no endpoint yet the helper page opens to add one, with an empty box it says so.
+    function aiDraftReady(bar, cid) {
+        haptic("IMPACT_LIGHT");
+        if (!aiDraftConfigured()) { aiDraftProblem(aiRequestProblem()); openSettings("FIFIX_AITEXTHELPER"); return false; }
+        if (!composerText(bar, cid).trim()) { aiDraftProblem("Add the text to rewrite first."); return false; }
+        return true;
+    }
+    function aiDraftTap(bar, cid) {
+        if (!aiDrafts.busy.has(cid) && aiDraftReady(bar, cid)) aiDraftRun(aiDraftInstruction(), bar, cid);
+    }
+    function aiDraftHold(bar, cid) {
+        if (aiDrafts.busy.has(cid) || !aiDraftReady(bar, cid)) return;
+        const ui = reviewUI();
+        if (!ui.ActionSheet || !ui.TableRow || typeof ui.showSheet !== "function") { aiDraftRun(aiDraftInstruction(), bar, cid); return; }
+        try { ui.showSheet({key:AI_DRAFT_SHEET, content:el(AiDraftSheet, {bar, cid}), stackingBehavior:"stack"}); } catch (_) { void _; }
+    }
+    // Sized and colored like the emoji button next to it (ChatInputExpressionButton 13511 reads the same tokens).
+    const AI_DRAFT_DARK = {button:{width:36, height:36, alignItems:"center", justifyContent:"center"}, pressed:{opacity:0.6}, size:{width:24, height:24}, icon:{color:"#b5bac1"}};
+    function AiDraftButton(props) {
+        useSettings("aiTextHelper");
+        const s = useThemed("aiDraft", c => {
+            const tokens = inspectedExport(575, "default"), m = tokens && tokens.modules && tokens.modules.mobile || {};
+            // The icon needs pixels (24, or 20 in Discord's newer layout). CHAT_INPUT_ICON_SIZE is a size name ("medium"),
+            // which is no width at all: with it the button was there but drew nothing.
+            const box = m.CHAT_INPUT_ACTION_BUTTON_SIZE || 36, glyph = m.CHAT_INPUT_ACTION_ICON_PIXEL_SIZE || 24;
+            return {button:Object.assign({}, AI_DRAFT_DARK.button, {width:box, height:box}), pressed:AI_DRAFT_DARK.pressed, size:{width:glyph, height:glyph},
+                icon:{color:c.CHAT_INPUT_ICON_DEFAULT_TINT || c.INTERACTIVE_ICON_DEFAULT || c.ICON_MUTED}};
+        }, AI_DRAFT_DARK);
+        const Press = RN && RN.Pressable;
+        if (!enabled("aiTextHelper") || !Press) return null;
+        if (!aiDraftIcon) aiDraftIcon = bcIcon(13355, "SparklesIcon");
+        const cid = () => props.channel && props.channel.id ? String(props.channel.id) : currentDraftChannel(), busy = aiDrafts.busy.has(cid()), Spinner = RN.ActivityIndicator;
+        return el(Press, {onPress:() => aiDraftTap(composerBars.get(props.side), cid()), onLongPress:() => aiDraftHold(composerBars.get(props.side), cid()), delayLongPress:350,
+            accessibilityRole:"button", accessibilityLabel:tr("Rewrite with AI"), accessibilityState:{busy}, hitSlop:{top:6, bottom:6, left:4, right:4},
+            style:state => [s.button, state && state.pressed ? s.pressed : null]},
+            // The spinner stays for as long as the answer takes; the "Rewriting…" toast is gone long before that.
+            busy && Spinner ? el(Spinner, {size:"small", color:s.icon && s.icon.color}) : el(aiDraftIcon, {size:"custom", style:s.size && s.size.width > 0 ? s.size : AI_DRAFT_DARK.size, color:s.icon && s.icon.color}));
+    }
+    // The bar's right side (ChatInputRightActions 14849) holds the gift button and then the emoji button, with send right
+    // after it, so the button goes just before the emoji button. It is always in the row and draws nothing while the switch
+    // is off: turning it on shows it at once, and the emoji button never moves to another slot.
+    function aiDraftButtons(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0] || {};
+        if (!React || !tree || typeof tree !== "object" || !tree.props) return tree;
+        const kids = Array.isArray(tree.props.children) ? tree.props.children : tree.props.children == null ? [] : [tree.props.children], at = Math.max(0, kids.length - 1);
+        const side = props.ref && typeof props.ref === "object" ? props.ref : null;
+        return React.cloneElement(tree, {children:kids.slice(0, at).concat([el(AiDraftButton, {key:"fifix-ai-draft", channel:props.channel, side})], kids.slice(at))});
+    }
+    // A message's hold menu (LongPressMessageActionSheet 12633): the message's own text fills the helper page, so a
+    // rewrite starts in chat without a copy and paste. Only text messages need the row.
+    function aiTextHelperSheet(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0], message = props && props.message;
+        const content = message && typeof message.content === "string" ? message.content.trim() : "";
+        if (!enabled("aiTextHelper") || !React || !tree || !content) return tree;
+        // One row only; the presets (Fix typos, Shorten, Translate) sit on the page, so the menu stays short.
+        return sheetAddRow(tree, props, "fifix-ai-text", tr("Rewrite with AI"), bcIcon(13355, "SparklesIcon"), () => {
+            patchHit("aiTextHelper");
+            aiTextSeed(content);
+            openSettings("FIFIX_AITEXTHELPER");
+        });
     }
 
     // 10. Always open links externally (externalBrowser): hooks BrowserManager (#5725) directly to route URLs to RN.Linking.openURL.
@@ -25411,7 +25879,7 @@
         });
     }
 
-    // 15. Detailed message reactors (whoReacted): auto-loads reactors via ReactionActionCreators (#8318) on open.
+    // 15. Detailed message reactors (whoReacted): lists who reacted, from Discord's own store of reactions (#8862).
     const WHO_REACTED_SHEET = "FifixWhoReacted";
     function whoReactedOpen(channelId, message) {
         const ui = reviewUI();
@@ -25427,16 +25895,8 @@
         const msg = props.message || {};
         const reactions = Array.isArray(msg.reactions) ? msg.reactions : [];
         const rxStore = inspectedExport(8862, "default");
-        React.useEffect(() => {
-            const getReactors = inspectedExport(8863, "getReactors");
-            if (typeof getReactors !== "function" || !reactions.length) return;
-            let alive = true;
-            Promise.all(reactions.slice(0, 12).map(rx => {
-                try { return Promise.resolve(getReactors(props.channelId, msg.id, rx.emoji, {limit:100, type:0})).catch(() => {}); }
-                catch (_) { return Promise.resolve(); }
-            })).then(() => { if (alive) bump(n => n + 1); });
-            return () => { alive = false; };
-        }, [props.channelId, msg.id]);
+        // The store fetches a reaction's people itself the first time it's asked for them, and tells its listeners.
+        React.useEffect(() => safeStoreListen(rxStore, () => bump(n => n + 1), "whoReacted"), [rxStore]);
         const copyVal = (val, label) => () => {
             try { if (clip && clip.setString) clip.setString(String(val)); } catch (e) { dlog("W", "whoReacted", e); }
             haptic("IMPACT_LIGHT");
@@ -25448,8 +25908,12 @@
             const label = (em.name || "?") + " \u00b7 " + (rx.count || 0);
             const users = [];
             try {
-                const map = rxStore && typeof rxStore.getReactions === "function" ? rxStore.getReactions(props.channelId, msg.id, em, 100, 0) : null;
-                if (map && typeof map.forEach === "function") map.forEach(u => { if (u && u.id) users.push(u); });
+                // Super reactions (1) are a list of their own.
+                const burst = Number(rx.count_details && rx.count_details.burst || rx.burst_count) || 0;
+                for (const type of burst ? burst >= rx.count ? [1] : [0, 1] : [0]) {
+                    const map = rxStore && typeof rxStore.getReactions === "function" ? rxStore.getReactions(props.channelId, msg.id, em, 100, type) : null;
+                    if (map && typeof map.forEach === "function") map.forEach(u => { if (u && u.id && !users.some(x => x.id === u.id)) users.push(u); });
+                }
             } catch (e) { dlog("W", "whoReacted", e); }
             const allIds = users.map(u => u.id).join(", ");
             return el(Group, {key:"rx-" + idx, title:label},
@@ -25466,6 +25930,84 @@
         const channelId = String(message.channel_id || message.channelId || props.channel && props.channel.id || "");
         return sheetAddRow(tree, props, "fifix-who-reacted", tr("View all reactors"), bcIcon(10409, "ReactionIcon"),
             () => whoReactedOpen(channelId, message));
+    }
+
+    // Avatars on reactions (whoReactedAvatars), after WhoReacted by palmdevs (Valenced community plugins, GPL-3.0). The
+    // pills are Android views, so ReactionAvatars.kt draws the pictures. JS keeps one "next" request open there: it's
+    // answered with the reactions on screen whose people aren't known yet. Those are asked from Discord one at a time,
+    // the newest message first, so nothing off screen is ever fetched.
+    const REACTION_FACES = 5, REACTION_WAIT = 250, REACTION_RETRY = 10000;
+    const reactionFaces = {on:false, run:0, waiting:false, channels:new Map(), watch:null};
+    function reactionNative(action, data) {
+        if (!files || typeof files.saveFileToGallery !== "function") return Promise.reject(new Error("Discord file bridge has not loaded"));
+        return new Promise(resolve => resolve(files.saveFileToGallery("fifix-reactions-v1:" + action, data || "", "")));
+    }
+    function reactionFacesSync() {
+        const on = !!(enabled("whoReacted") && settings.whoReactedAvatars && !(redactorOn() && settings.screenshotRedactorAvatars));
+        if (on === reactionFaces.on) return;
+        reactionFaces.on = on;
+        const run = ++reactionFaces.run;
+        reactionFaces.waiting = false;
+        if (!on) { reactionNative("off").catch(() => {}); return; }
+        reactionFacesNext(run);
+    }
+    // The pills know their message, not its channel.
+    function reactionFacesSeen(message) {
+        if (!message.id || !message.channelId || !Array.isArray(message.reactions) || !message.reactions.length) return;
+        const map = reactionFaces.channels, id = String(message.id);
+        if (map.size >= 2000 && !map.has(id)) map.delete(map.keys().next().value);
+        map.set(id, String(message.channelId));
+    }
+    function reactionFacesNext(run) {
+        if (run !== reactionFaces.run) return;
+        if (!reactionFaces.watch && RN && RN.AppState && typeof RN.AppState.addEventListener === "function")
+            // Reactions that came in the background aren't on screen until you're back.
+            reactionFaces.watch = RN.AppState.addEventListener("change", state => { if (state === "active" && reactionFaces.waiting) reactionFacesNext(reactionFaces.run); });
+        reactionFaces.waiting = true;
+        reactionNative("next").then(text => {
+            const list = JSON.parse(text || "[]");
+            // Empty: a newer request took over.
+            if (run !== reactionFaces.run || !list.length) return undefined;
+            reactionFaces.waiting = false;
+            return reactionFacesFetch(run, list.reduce((a, b) => b[1].length > a[1].length || b[1].length === a[1].length && b[1] > a[1] ? b : a));
+        }).catch(e => { reactionFaces.waiting = false; dlog("W", "whoReacted", e); later(() => reactionFacesNext(run), 6 * REACTION_RETRY); });
+    }
+    function reactionFacesFetch(run, item) {
+        const [key, message, emojiId, name, type, count] = item, sel = inspectedExport(5209, "default");
+        const channel = reactionFaces.channels.get(message) || sel && typeof sel.getChannelId === "function" && sel.getChannelId();
+        const emoji = emojiId ? (name || "_") + ":" + emojiId : name;
+        let wait = REACTION_WAIT;
+        return (channel ? httpCall("get", {url:"/channels/" + channel + "/messages/" + message + "/reactions/" + encodeURIComponent(emoji), query:{limit:REACTION_FACES, type}, oldFormErrors:true}) : Promise.reject({status:404}))
+            .then(res => (res && Array.isArray(res.body) ? res.body : []).slice(0, REACTION_FACES).map(reactionFaceUrl), error => {
+                const code = error && error.status, after = error && error.body && Number(error.body.retry_after);
+                // Not allowed or gone: not asked again until its count changes. Offline or told to wait: later.
+                if (code >= 400 && code < 500 && code !== 429) return [];
+                wait = Math.max(REACTION_RETRY, Math.min(after || 0, 600) * 1000);
+                return null;
+            })
+            .then(urls => urls && run === reactionFaces.run ? reactionNative("put", JSON.stringify([key, count, urls])) : null)
+            .then(() => { patchHit("whoReacted"); later(() => reactionFacesNext(run), wait); });
+    }
+    function reactionFaceUrl(user) {
+        const url = userNotifAvatarUri(user, 64);
+        if (url) return url;
+        // Discord's own default avatars, picked the way Discord does.
+        const tag = Number(user && user.discriminator) || 0;
+        let index = tag % 5;
+        if (!tag) try { index = Number(BigInt(user.id) >> BigInt(22)) % 6; } catch (_) { index = 0; }
+        return "https://cdn.discordapp.com/embed/avatars/" + index + ".png";
+    }
+    function WhoReactedSettings() {
+        useSettings("whoReacted");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            enabled("whoReacted") ? null : offCard("status", bcIcon(10409, "ReactionIcon"), "whoReacted"),
+            el(Group, {key:"faces", title:tr("Reactions in chat")},
+                switchRow(Switch, "whoReactedAvatars", "Avatars on reactions", "Shows who reacted right on each reaction: up to 5 pictures, then +N.", rowIcon(10553, "UserIcon"))),
+            footnote("facesNote", "Asks Discord who reacted, one reaction at a time and only for reactions on your screen. Messages with more than 10 different reactions stay as they are.")
+        ].filter(Boolean));
     }
 
     // 16. Bypass client slowmode lock + Auto-Queue & Send (bypassSlowmode)
@@ -25611,7 +26153,6 @@
     const TEXT_EXTRA_SKIP = /```[\s\S]*?```|`[^`\n]*`|<(?:@!?&?|#|a?:\w+:|t:)[^>\n]*>|https?:\/\/[^\s<>]+/g;
     const TEXT_EMOTICONS = {":)":"\uD83D\uDE42", ":-)":"\uD83D\uDE42", ":D":"\uD83D\uDE04", ":-D":"\uD83D\uDE04", ":(":"\uD83D\uDE41", ":-(":"\uD83D\uDE41", ";)":"\uD83D\uDE09", ";-)":"\uD83D\uDE09",
         ":P":"\uD83D\uDE1B", ":p":"\uD83D\uDE1B", ":-P":"\uD83D\uDE1B", ":-p":"\uD83D\uDE1B", "<3":"❤️", ":O":"\uD83D\uDE2E", ":o":"\uD83D\uDE2E", "XD":"\uD83D\uDE06", "xD":"\uD83D\uDE06", ":'(":"\uD83D\uDE22"};
-    const TEXT_FACES = {"/shrug":"¯\\\\\\_(ツ)\\_/¯", "/tableflip":"(╯°□°)╯︵ ┻━┻", "/unflip":"┬─┬ ノ( ゜-゜ノ)", "/lenny":"( ͡° ͜ʖ ͡°)"};
     function splitUrlTrailing(raw) {
         let url = String(raw || ""), tail = "";
         while (url.length > 0) {
@@ -26383,6 +26924,11 @@
         return typeof target === "string" &&
             /^https:\/\/(?:(?:cdn\.discordapp\.com|media\.discordapp\.net)\/emojis\/\d+\.(?:gif|webp|png|apng)|(?:media\.discordapp\.net|cdn\.discordapp\.com)\/stickers\/\d+\.(?:png|gif|webp|apng|json))(?:[?#]|$)/i.test(target.trim());
     }
+    // The link emojiLink makes, matched whole: any other wsrv.nl address can show or lead to anything, so it's still revealed.
+    const PADDED_EMOJI_RE = /^https:\/\/wsrv\.nl\/e\.(gif|png)\?url=cdn\.discordapp\.com\/emojis\/\d+\.\1%3Fsize=48(?:&n=-1)?&w=60&h=60&fit=contain&we&cbg=0000$/;
+    function isExpressionLink(target) {
+        return isDiscordExpressionCdn(target) || typeof target === "string" && PADDED_EMOJI_RE.test(target.trim());
+    }
     function revealMaskedLinksWalk(nodes, state) {
         if (!Array.isArray(nodes) || !nodes.length) return nodes;
         let changed = false;
@@ -26392,7 +26938,7 @@
             if (!node || typeof node !== "object") { out.push(node); continue; }
             if (node.type === "link" && typeof node.target === "string") {
                 out.push(node);
-                if (isDiscordExpressionCdn(node.target)) continue;
+                if (isExpressionLink(node.target)) continue;
                 const host = maskedLinkHost(node.target);
                 const label = maskedLinkText(node.content).trim();
                 const isPuny = /(?:^|\.)xn--/i.test(host);
@@ -26433,7 +26979,7 @@
         let m;
         MASKED_LINK_RE.lastIndex = 0;
         while ((m = MASKED_LINK_RE.exec(raw)) !== null && hints.length < 3) {
-            if (isDiscordExpressionCdn(m[2])) continue;
+            if (isExpressionLink(m[2])) continue;
             const label = m[1].trim(), host = maskedLinkHost(m[2]);
             const isPuny = /(?:^|\.)xn--/i.test(host);
             if (host && (isPuny || label.toLowerCase().indexOf(host.toLowerCase()) < 0)) hints.push(host + (isPuny ? " \u26a0" : ""));
@@ -26448,7 +26994,7 @@
     // 28. Confirm Before Reacting (confirmReactions): guards ReactionActionCreators.addReaction (#8318).
     function confirmReactionsHook(orig, self, args) {
         if (!enabled("confirmReactions")) return orig.apply(self, args);
-        const channelId = args[0], messageId = args[1];
+        const messageId = args[1];
         let ask = settings.confirmReactionsMode === "all";
         if (!ask && messageId) {
             const d = snowflakeToDate(messageId);
@@ -27571,7 +28117,17 @@
         const item = imageZoomAttachment(message);
         return item ? sheetAddRow(tree, props, "fifix-image-zoom", tr("Open image zoom"), bcIcon(7826, "MagnifyingGlassIcon"), () => imageZoomOpen(item)) : tree;
     }
+    // Discord's sheet host (ActionSheetPresenter 16447) lays its content over the whole screen as it is, and keeps a closed
+    // sheet mounted until that content calls onLeave. ActionSheet does it for every other sheet; the viewer brings no
+    // panel (dragging would move the panel, not the picture), so without this it could never be closed again.
+    function useSheetLeave() {
+        const Context = inspectedExport(5887, "default");
+        const sheet = React.useContext && Context ? React.useContext(Context) : null, leaving = !!sheet && sheet.transitionState === "exiting";
+        React.useEffect(() => { if (leaving && typeof sheet.onLeave === "function") sheet.onLeave(); }, [leaving]);
+    }
     function ImageZoomSheet(props) {
+        useSheetLeave();
+        const insetsOf = inspectedExport(1630, "default"), insets = typeof insetsOf === "function" && insetsOf() || {top:0,bottom:0};
         const ui = reviewUI(), item = props && props.item || {url:"",width:0,height:0};
         const [view, setView] = React.useState({scale:1,x:0,y:0});
         const viewRef = React.useRef(view), box = React.useRef({width:0,height:0,imageWidth:item.width,imageHeight:item.height,pageX:0,pageY:0});
@@ -27626,11 +28182,12 @@
             try { if (container.current && typeof container.current.measureInWindow === "function") container.current.measureInWindow((x,y) => { box.current.pageX=x; box.current.pageY=y; }); } catch (_) { void _; }
             setZoom(viewRef.current);
         };
-        const Press = RN.Pressable || RN.TouchableOpacity, dim = RN.Dimensions && RN.Dimensions.get("window"), height = Math.max(240, Math.min(900, (dim && dim.height || 700) - 180));
+        const Press = RN.Pressable || RN.TouchableOpacity;
         const button = (key, label, action, disabled) => el(Press, {key, onPress:action, disabled, accessibilityRole:"button", accessibilityLabel:tr(label), style:{paddingHorizontal:18,paddingVertical:12,opacity:disabled ? 0.4 : 1}}, el(RN.Text,{style:{color:"#fff",fontSize:16}},tr(label)));
-        const Header = ui.Header, header = Header ? el(Header, {title:tr("Image zoom"), trailing:ui.Close ? el(ui.Close,{onPress:close}) : null}) : null;
-        return el(RN.View, {style:{backgroundColor:"#111214"}}, header,
-            el(RN.View, Object.assign({ref:container,onLayout:layout,style:{height,overflow:"hidden",backgroundColor:"#000",justifyContent:"center",alignItems:"center"}},responder.panHandlers),
+        // White on its own black, not the sheet header: that one follows the theme and is dark on a light theme.
+        const header = el(RN.Text, {accessibilityRole:"header",style:{color:"#fff",fontSize:16,fontWeight:"700",textAlign:"center",padding:14}}, tr("Image zoom"));
+        return el(RN.View, {style:{position:"absolute",top:0,left:0,right:0,bottom:0,paddingTop:insets.top || 0,paddingBottom:insets.bottom || 0,backgroundColor:"#111214"}}, header,
+            el(RN.View, Object.assign({ref:container,onLayout:layout,style:{flex:1,overflow:"hidden",backgroundColor:"#000",justifyContent:"center",alignItems:"center"}},responder.panHandlers),
                 el(RN.Image, {source:{uri:item.url},resizeMode:"contain",onLoad:e => {
                     const source = e && e.nativeEvent && e.nativeEvent.source;
                     if (source && source.width > 0 && source.height > 0) { box.current.imageWidth=source.width; box.current.imageHeight=source.height; setZoom(viewRef.current); }
@@ -28123,7 +28680,10 @@
         try {
             d.subscribe("CONNECTION_OPEN", reapply);
             d.subscribe("CONNECTION_RESUMED", reapply);
-            d.subscribe("PRESENCE_UPDATES", () => { if (enabled("customRPC") && settings.customRPCYieldReal) customRPCQueue(250); });
+            // Every friend's status change lands here, often several a second: only act when your own real activity starts or stops.
+            d.subscribe("PRESENCE_UPDATES", () => {
+                if (enabled("customRPC") && settings.customRPCYieldReal && !customRPCState.timer && customRPCHasRealActivity() === customRPCState.active) customRPCQueue(250);
+            });
             d.subscribe("LOGOUT", () => {
                 customRPCState.countdownEnd = 0;
                 customRPCState.countdownKey = "";
@@ -29093,7 +29653,11 @@
     function translateOutgoingFetch(text, targetLang) {
         const {masked, masks} = translateOutgoingMask(text);
         if (!masked.replace(/\[\[BC\d+\]\]/g, "").trim()) return Promise.resolve(text);
-        const url = TRANSLATE_HOSTS[0] + TRANSLATE_PATH + encodeURIComponent(targetLang) + "&q=" + encodeURIComponent(masked);
+        // The text goes in the body, like translateRequest's: in the address, a long Japanese or Russian message was over
+        // Google's limit (HTTP 400), so it went out untranslated with "Translation offline".
+        const ask = host => fetch(host + TRANSLATE_PATH + encodeURIComponent(targetLang), Object.assign({method:"POST", credentials:"omit",
+            headers:{accept:"application/json", "content-type":"application/x-www-form-urlencoded;charset=UTF-8"}, body:"q=" + encodeURIComponent(masked)},
+            ctrl ? {signal:ctrl.signal} : {})).then(r => r && r.ok ? r.json() : Promise.reject(new Error("HTTP " + (r && r.status))));
         const ctrl = typeof global.AbortController === "function" ? new global.AbortController() : null;
         let timer;
         const timeoutPromise = new Promise((_, reject) => {
@@ -29102,8 +29666,7 @@
                 reject(new Error("timeout"));
             }, TR_OUTGOING_TIMEOUT_MS, false);
         });
-        const reqPromise = Promise.resolve().then(() => fetch(url, ctrl ? {signal:ctrl.signal} : undefined))
-            .then(r => r && r.ok ? r.json() : Promise.reject(new Error("HTTP " + (r && r.status))));
+        const reqPromise = Promise.resolve().then(() => ask(TRANSLATE_HOSTS[0])).catch(() => ask(TRANSLATE_HOSTS[1]));
         reqPromise.catch(() => {});
         return Promise.race([reqPromise, timeoutPromise]).then(data => {
             if (timer !== undefined && typeof global.clearTimeout === "function") global.clearTimeout(timer);
@@ -29111,8 +29674,12 @@
             if (Array.isArray(data) && typeof data[0] === "string") translated = data[0];
             else if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === "string") translated = data[0][0];
             if (!translated) return text;
-            if (masks.length) translated = translated.replace(/\[\[\s*BC\s*(\d+)\s*\]\]/gi, (_, idx) => masks[Number(idx)] || "");
-            return translated;
+            if (!masks.length) return translated;
+            const back = new Set();
+            translated = translated.replace(/\[\[\s*BC\s*(\d+)\s*\]\]/gi, (_, idx) => { back.add(Number(idx)); return masks[Number(idx)] || ""; });
+            // A mention, link or emoji the translator left out goes to the end: a message never loses one.
+            const lost = masks.filter((_, idx) => !back.has(idx));
+            return lost.length ? translated.trimEnd() + " " + lost.join(" ") : translated;
         }, err => {
             if (timer !== undefined && typeof global.clearTimeout === "function") global.clearTimeout(timer);
             return Promise.reject(err);
@@ -29267,7 +29834,6 @@
         if (!note) return tree;
         return sheetAddRow(tree, props, "fifix-note", tr("View personal note"), bcIcon(11073, "FileIcon"), () => {
             patchHit("noteIndicators");
-            const ui = reviewUI();
             const who = (message.author && (message.author.globalName || message.author.username)) || tr("User note");
             openSimpleSheet("FifixViewNote", who, [
                 {label:note, IconComponent:bcIcon(11073, "FileIcon"), onPress:() => saveMediaCopyUrl("Note copied", note)},
@@ -29316,7 +29882,7 @@
                 } else sub = tr("Direct Message");
             }
         } catch (_) { void _; }
-        if (!name) name = "Channel " + cid.slice(-4);
+        if (!name) name = tr("Channel") + " " + cid.slice(-4);
         recentChannelsState.list = [{id:cid, guildId:gid || "@me", name, sub, at:Date.now()}]
             .concat(recentChannelsState.list.filter(x => x.id !== cid)).slice(0, 20);
         notify("recentChannels");
@@ -29470,12 +30036,6 @@
 
     // 60. Live Character Counter (charCounter): #7663 DraftStore + #12565 composer + #13090 pill + #584 events.
     const charCounterState = {subscribed:false, len:0, channelId:null};
-    function charCounterLimit() {
-        try {
-            const me = userStore && typeof userStore.getCurrentUser === "function" ? userStore.getCurrentUser() : null;
-            return me && Number(me.premiumType) >= 2 ? 4000 : 2000;
-        } catch (_) { return 2000; }
-    }
     function charCounterRefresh(textOverride) {
         try {
             let len = 0;
@@ -29526,7 +30086,7 @@
         const len = charCounterState.len;
         const minShow = Number(settings.charCounterThreshold) || 0;
         if (len <= 0 || len < minShow) return null;
-        const limit = charCounterLimit();
+        const limit = messageLimit();   // Not a check for "premiumType 2 or more": 3 is Nitro Basic, which has 2000.
         const over = len > limit, warn = !over && len >= Math.floor(limit * 0.85);
         const bg = over ? "#f23f4338" : warn ? "#f0b2322e" : "#1e1f22cc";
         const fg = over ? "#ff7376" : warn ? "#f0b232" : "#b5bac1";
@@ -29734,8 +30294,9 @@
             const cid = String(ev.channelId);
             const text = typeof ev.draft === "string" ? ev.draft : "";
             if (!persistDraftState.loaded) persistDraftState.touched.add(cid);
+            // Taken out first: the file keeps the 40 newest, and the chat being written in must be the newest.
+            delete persistDraftState.map[cid];
             if (text.trim()) { persistDraftState.map[cid] = text.slice(0, 4000); persistDraftState.restored.add(cid); }
-            else delete persistDraftState.map[cid];
             patchHit("persistentDrafts");
             persistentDraftsScheduleSave();
             notify("persistentDrafts");
@@ -30104,6 +30665,35 @@
         ].filter(Boolean));
     }
 
+    // Stay in empty calls (stayInCalls), after Disable Call Idle (Valenced community plugins, GPL-3.0): CallIdleManager
+    // (20194) starts a 3 minute timer each time you end up alone in a call, and hangs up when it runs out. While this is on
+    // the timer never starts. Leave empty voice calls keeps its own, longer one.
+    let stayInCallsTimer = null;
+    function stayInCallsHook(manager) {
+        const timer = manager && manager.idleTimeout;
+        if (!timer || typeof timer.start !== "function" || stayInCallsTimer === timer) return;
+        stayInCallsTimer = timer;
+        const start = timer.start;
+        timer.start = function () {
+            if (enabled("stayInCalls")) { patchHit("stayInCalls"); return undefined; }
+            return start.apply(this, arguments);
+        };
+    }
+    /** Switched on while already alone in a call: the timer that's running stops too. */
+    function stayInCallsNow() {
+        try { if (stayInCallsTimer && typeof stayInCallsTimer.stop === "function") stayInCallsTimer.stop(); } catch (e) { dlog("W", "stayInCalls", e); }
+    }
+    // Copy link in the leaving warning (linkAlertCopy), after Link Alert Copy (Valenced community plugins, GPL-3.0): one
+    // more button between the two of MaskedLinkModal (15957). It only copies; the question stays open.
+    function linkAlertCopyModal(orig, self, args) {
+        const tree = orig.apply(self, args), url = args[0] && args[0].url, Button = inspectedExport(5926, "Button");
+        const actions = tree && tree.props && tree.props.actions, kids = actions && actions.props && actions.props.children;
+        if (!enabled("linkAlertCopy") || !React || !Button || typeof url !== "string" || !url || !Array.isArray(kids)) return tree;
+        patchHit("linkAlertCopy");
+        const copy = el(Button, {key:"fifix-copy-link", text:tr("Copy link"), variant:"tertiary", onPress:() => copyPlainText(tr("Link copied"), url)});
+        return React.cloneElement(tree, {actions:React.cloneElement(actions, {children:kids.slice(0, 1).concat([copy], kids.slice(1))})});
+    }
+
     // 70. Leave Empty Voice Calls (autoLeaveEmpty): #584 VOICE_CHANNEL_SELECT / VOICE_STATE_UPDATES, #5662 VoiceStateStore,
     // #4906 SelectedChannelStore and #6666 disconnect (the same ones callVibration and voiceSleepTimer use).
     // Arms a timer while nobody else is in your voice channel, and checks Discord's own stores again before it leaves,
@@ -30291,6 +30881,19 @@
             callWatch.peers.delete(vs.userId);
             if (!callWatch.seeded) return;
             if (callWatch.peers.size === 0 && enabled("aloneAlert")) callPeerNotice(tr("Everyone else left the call"), bcIcon(9102, "PhoneCallIcon"), "aloneAlert");
+        }
+    }
+    // Switched on, or its time changed, during a call: it counts for this call too, not only for the next one.
+    function callTimingChanged(key) {
+        const owner = featureFor(key);
+        if (features.autoLeaveEmpty && owner === "autoLeaveEmpty") autoLeaveCheck();
+        if (!callWatch.ch) return;
+        if (owner === "callReminder") callRemindNext();
+        else if (owner === "leaveWhenDeafened") callDeafCheck();
+        else if (owner === "lateCallNotice") callLateCheck();
+        else if (owner === "aloneAlert" && enabled("aloneAlert") && !callWatch.seeded) {
+            const ids = autoLeavePeers(callWatch.ch);
+            if (ids) { ids.forEach(id => callWatch.peers.add(id)); callWatch.seeded = true; }
         }
     }
     function callWatchInit(d) {
@@ -30544,13 +31147,14 @@
     // Saved locally in the message log's own file, so a reminder survives a restart: "channelId:messageId".
     const REMIND_FILE = "fifix-reminders.json";
     const reminders = new Map();
-    let remindTimer;
+    let remindTimer = null, remindLoaded = false;
+    // Runs as Discord starts, not only from the hold menu: a reminder must arrive without opening that menu first.
     function remindLoad() {
-        if (!files || typeof files.readFile !== "function" || remindTimer !== undefined) return;
+        if (!files || typeof files.readFile !== "function" || remindLoaded) return;
         const c = typeof files.getConstants === "function" ? files.getConstants() : files;
         const dir = c && typeof c.DocumentsDirPath === "string" ? c.DocumentsDirPath : "";
         if (!dir) return;
-        remindTimer = null;
+        remindLoaded = true;
         const path = dir.replace(/\/$/, "") + "/" + REMIND_FILE;
         try {
             const check = typeof files.fileExists === "function" ? Promise.resolve().then(() => files.fileExists(path)) : Promise.resolve(true);
@@ -30558,19 +31162,22 @@
                 if (!text || typeof text !== "string") return;
                 const parsed = JSON.parse(text);
                 if (Array.isArray(parsed)) parsed.forEach(entry => {
-                    if (entry && typeof entry.key === "string" && Number.isFinite(entry.at)) reminders.set(entry.key, entry);
+                    if (entry && typeof entry.key === "string" && Number.isFinite(entry.at) && !reminders.has(entry.key)) reminders.set(entry.key, entry);
                 });
-            }).catch(() => {}).then(remindArm);
+                // A reminder that came due while Discord was closed waits until there's a screen to show it on.
+            }).catch(() => {}).then(() => later(remindArm, 5000));
         } catch (_) { void _; }
     }
     function remindSave() {
         if (!files) return;
-        const list = Array.from(reminders.values()).filter(e => e.at > Date.now() - 60000).slice(-200);
+        const list = Array.from(reminders.values()).slice(-200);
         try { Promise.resolve(files.writeFile("documents", REMIND_FILE, JSON.stringify(list), "utf8")).catch(() => {}); } catch (_) { void _; }
     }
     function remindArm() {
+        // One timer: each new reminder used to leave the last one's running as well.
+        if (remindTimer && typeof global.clearTimeout === "function") global.clearTimeout(remindTimer);
         remindTimer = null;
-        if (!features.remindMe || !reminders.size) return;
+        if (!enabled("remindMe") || !reminders.size) return;   // Switched off, they wait; switching it on arms them again.
         let soonest = 0;
         reminders.forEach(entry => { if (!soonest || entry.at < soonest) soonest = entry.at; });
         if (!soonest) return;
@@ -31081,7 +31688,7 @@
                 Row && ids.length ? ids.map(cid => {
                     const ch = cs && typeof cs.getChannel === "function" ? cs.getChannel(cid) : null;
                     const g = ch && ch.guild_id && gs && typeof gs.getGuild === "function" ? gs.getGuild(ch.guild_id) : null;
-                    const name = ch && ch.name ? "#" + ch.name : "Channel " + cid.slice(-4);
+                    const meta = resolveChannelMeta(cid, ch), name = meta.name === cid ? tr("Channel") + " " + cid.slice(-4) : meta.name;   // A DM has no name of its own: it shows who is in it.
                     const sub = (g && g.name) || tr("Direct Message");
                     return el(Row, {key:"fc:" + cid, label:name, subLabel:sub, icon:rowIcon(10183, "StarIcon"),
                         onPress:() => { const go = inspectedExport(1099, "transitionTo"); if (typeof go === "function") go("/channels/" + (ch && ch.guild_id ? ch.guild_id : "@me") + "/" + cid); },
@@ -31121,7 +31728,7 @@
         return serverEditScroll(ui, header, el(RN.View, {style:{paddingHorizontal:12, paddingBottom:24, gap:14}},
             searchBox ? el(RN.View, {key:"q", style:{paddingHorizontal:2}}, searchBox) : null,
             eRows.length ? el(Group, {key:"em", title:tr("Browse emojis & stickers") + " (" + filteredEmojis.length + "/" + emojis.length + ")"}, eRows) : null,
-            sRows.length ? el(Group, {key:"st", title:"Stickers (" + filteredStickers.length + "/" + stickers.length + ")"}, sRows) : null,
+            sRows.length ? el(Group, {key:"st", title:tr("Stickers") + " (" + filteredStickers.length + "/" + stickers.length + ")"}, sRows) : null,
             !eRows.length && !sRows.length ? statusCard("empty", "No custom emojis or stickers found in this server", {IconComponent:bcIcon(8160, "WarningIcon")}) : null));
     }
     function serverEmojiBrowserMenu(orig, self, args) {
@@ -33710,40 +34317,49 @@
             hero:{backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:16, padding:18, gap:10},
             chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"},
             surface:{backgroundColor:c.BACKGROUND_BASE_LOWEST || c.CARD_BACKGROUND_DEFAULT, borderRadius:16, paddingVertical:8},
-            title:{color:c.TEXT_STRONG, fontSize:18, fontWeight:"700"}, muted:{color:c.TEXT_MUTED, fontSize:12}, chipText:{color:c.TEXT_STRONG, fontSize:12, fontWeight:"600"}
-        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:18, gap:10}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, surface:{backgroundColor:"#2c2d32", borderRadius:16, paddingVertical:8}, title:{color:"#f2f3f5",fontSize:18,fontWeight:"700"}, muted:{color:"#949ba4",fontSize:12}, chipText:{color:"#f2f3f5",fontSize:12,fontWeight:"600"}});
-        const presetChip = (key, label, iconId, iconName, preset) => el(Press, {key, style:s.chip, onPress:() => applyPresetProfile(preset, label + " enabled"), accessibilityRole:"button"},
-            el(bcIcon(iconId, iconName), {size:"xs"}),
-            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr(label)) : el(RN.Text, {style:s.chipText}, tr(label)));
-        const quickChip = (key, label, iconId, iconName, onPress) => el(Press, {key, style:s.chip, onPress, accessibilityRole:"button"},
-            el(bcIcon(iconId, iconName), {size:"xs"}),
-            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr(label)) : el(RN.Text, {style:s.chipText}, tr(label)));
-        const runTrimNow = () => {
-            haptic("IMPACT_LIGHT");
-            diagCall("trim", "").then(raw => {
-                let d = null;
-                try { d = JSON.parse(raw); } catch (_) { void _; }
-                const mb = d ? ((Number(d.freedBytes || 0) + Number(d.cacheFreedBytes || 0)) / 1048576).toFixed(1) : "0.0";
-                reviewToast(ui, tr("Trimmed {mb} MB cache & memory", {mb}), bcIcon(12990, "SpeedometerIcon"));
-            }).catch(() => reviewToast(ui, "Memory trim requested", bcIcon(12990, "SpeedometerIcon")));
-        };
-        const runScreenshareCheck = () => {
-            haptic("IMPACT_LIGHT");
-            screenshareDiagSnapshot().then(d => {
-                if (!d) { reviewToast(ui, "Screenshare check unavailable", bcIcon(8160, "WarningIcon")); return; }
-                const msg = tr("SDK {sdk} \u00b7 FGS: {fgs} ({type}) \u00b7 Mic: {mic} \u00b7 MediaProj: {mp}", {
-                    sdk:d.sdkInt || "?", fgs:d.fgsRunning ? "Running" : "Idle", type:d.fgsType || "none",
-                    mic:d.recordAudio ? "OK" : "Off", mp:d.fgsMediaProjection ? "OK" : "Off"
-                });
-                reviewToast(ui, msg, bcIcon(10467, "ScreenIcon"));
-            });
+            title:{color:c.TEXT_STRONG, fontSize:18, fontWeight:"700"}, muted:{color:c.TEXT_MUTED, fontSize:12}, chipText:{color:c.TEXT_STRONG, fontSize:12, fontWeight:"600"},
+            attention:{paddingHorizontal:12, paddingVertical:12, gap:10}, attentionHead:{flexDirection:"row", alignItems:"center", gap:10}, attentionText:{flex:1}
+        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:18, gap:10}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, surface:{backgroundColor:"#2c2d32", borderRadius:16, paddingVertical:8}, title:{color:"#f2f3f5",fontSize:18,fontWeight:"700"}, muted:{color:"#949ba4",fontSize:12}, chipText:{color:"#f2f3f5",fontSize:12,fontWeight:"600"}, attention:{paddingHorizontal:12, paddingVertical:12, gap:10}, attentionHead:{flexDirection:"row", alignItems:"center", gap:10}, attentionText:{flex:1}});
+        useFeatureSearch();
+        const hubQuery = featureSearch.query.trim();
+        const hubIcon = key => { const found = FEATURE_ICONS[key]; return found ? rowIcon(found[0], found[1]) : undefined; };
+        const hubSearchGroup = () => {
+            const rows = hubSearchRows(nav, hubQuery).map(row => el(Row, {key:row.key, label:tr(row.title), subLabel:tr(row.sub),
+                icon:hubIcon(row.feature), arrow:true, onPress:() => { haptic("SELECTION"); row.open(); }}));
+            return rows.length ? el(Group, {key:"hits", title:tr("Features")}, rows) : null;
         };
         const bmCount = localBookmarksMap ? localBookmarksMap.size : 0;
         const delCount = deleted ? deleted.size : 0;
         const bg = hubBackgroundValue(settings.hubBackgroundMode, settings.hubBackgroundColor);
-        const groups = [
+        // Stopped features come first: a pause must be visible without opening the page that explains it.
+        const attention = attentionState();
+        const chipAction = (key, label, iconId, iconName, onPress) => el(Press, {key, onPress, accessibilityRole:"button", accessibilityLabel:tr(label), style:s.chip},
+            el(bcIcon(iconId, iconName), {size:"xs"}),
+            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr(label)) : el(RN.Text, {style:s.chipText}, tr(label)));
+        // One button per row: Copy details sits on the feature's own card, where there is room for it. The row stacks the
+        // title and the line, with Try again under them, so a long translation (German, 360 px) keeps its words whole.
+        const attentionRow = entry => el(RN.View, {key:"attention-" + entry.key, style:s.attention},
+            el(Press, {key:"open", onPress:go(entry.route), accessibilityRole:"button", accessibilityLabel:tr(entry.title), style:{gap:6}},
+                el(RN.View, {key:"head", style:s.attentionHead},
+                    el(bcIcon(8160, "WarningIcon"), {size:"sm"}),
+                    Text ? el(Text, {variant:"text-md/semibold", color:"text-strong", style:s.attentionText}, tr(entry.title))
+                        : el(RN.Text, {style:[s.chipText, s.attentionText, {fontSize:15}]}, tr(entry.title))),
+                Text ? el(Text, {variant:"text-sm/medium", color:"text-muted"}, attentionLine(entry))
+                    : el(RN.Text, {style:s.muted}, attentionLine(entry))),
+            el(RN.View, {key:"actions", style:{flexDirection:"row"}},
+                chipAction("retry-" + entry.key, "Try again", 12100, "ArrowsUpDownIcon", () => { haptic("SELECTION"); entry.retry(); })));
+        // Every account-risk switch at once, for the moment an account looks at risk and the user wants a fast way out.
+        const riskyOn = Object.keys(RISKY_FEATURES).filter(key => features[key] && settings[key]);
+        const turnOffRisky = () => confirmAction("Turn off risky features?", "Switches off account-risk features only. Everything else stays on.", "Turn off", () => {
+            animateLayout(); haptic("IMPACT_MEDIUM");
+            Object.keys(RISKY_FEATURES).filter(key => features[key] && settings[key]).forEach(key => setSetting(key, false));
+            save(); notify("*");
+            reviewToast(reviewUI(), "Done", bcIcon(7930, "CircleCheckIcon"));
+        });
+        const normalGroups = [
             el(SafeModeBanner, {key:"safemode"}),
             el(ReloadBanner, {key:"reload"}),
+            attention.length && Group ? el(Group, {key:"attention", title:tr("Needs attention")}, attention.map(attentionRow)) : null,
             el(RN.View, {key:"hero", style:s.hero},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.View, {style:{gap:2, flex:1}},
@@ -33770,13 +34386,17 @@
                 features.messageRequests && Row ? el(Row, {key:"msgreq", label:tr("Message Requests"), subLabel:tr("Triage pending DM requests and filtered spam"), icon:rowIcon(8069, "ChatIcon"), arrow:true, onPress:go("FIFIX_MESSAGEREQUESTS")}) : null,
                 features.channelNotes && Row ? el(Row, {key:"chnotes", label:tr("Channel Notes"), subLabel:pl(channelNotesMap.size, "{n} note saved", "{n} notes saved"), icon:rowIcon(9125, "PaperIcon"), arrow:true, onPress:go("FIFIX_CHANNELNOTES")}) : null,
                 features.readingAnchor && Row ? el(Row, {key:"anchors", label:tr("Reading Anchors"), subLabel:pl(readingAnchorMap.size, "{n} anchor saved", "{n} anchors saved"), icon:rowIcon(10539, "PinIcon"), arrow:true, onPress:go("FIFIX_READINGANCHOR")}) : null,
-                features.userNotif && Row ? el(Row, {key:"actlog", label:tr("Activity Log"), subLabel:tr("Status, typing, and message alerts"), icon:rowIcon(10996, "BellIcon"), arrow:true, onPress:go("FIFIX_USERNOTIF_LOG")}) : null),
+                features.userNotif && Row ? el(Row, {key:"actlog", label:tr("Activity Log"), subLabel:tr("Status, typing, and message alerts"), icon:rowIcon(10996, "BellIcon"), arrow:true, onPress:go("FIFIX_USERNOTIF_LOG")}) : null,
+                riskyOn.length && Row ? el(Row, {key:"risky-off", label:tr("Turn off risky features"), subLabel:tr("Switches off account-risk features only. Everything else stays on."),
+                    icon:rowIcon(8160, "WarningIcon"), onPress:turnOffRisky}) : null),
             el(Group, {key:"sys", title:tr("System")},
                 Row ? el(Row, {key:"health", label:tr("Patch Health & Self-Test"), subLabel:patchHealthSummary(), icon:rowIcon(7930, "CircleCheckIcon"), arrow:true, onPress:go("FIFIX_HEALTH")}) : null,
                 features.performanceBoost && Row ? el(Row, {key:"perf", label:tr("Performance & Speed"), subLabel:dlogHeap(), icon:rowIcon(12990, "SpeedometerIcon"), arrow:true, onPress:go("FIFIX_PERFORMANCE")}) : null,
                 Row ? el(Row, {key:"backup", label:tr("Backup and restore"), subLabel:backup.last ? backupAgo() : tr("Export or import all Fifix settings."), icon:rowIcon(6025, "DownloadIcon"), arrow:true, onPress:go("FIFIX_BACKUP")}) : null,
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord now"), subLabel:tr("Saves settings and cleanly reloads Fifix."), icon:rowIcon(12100, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null)
         ].filter(Boolean);
+        // The search field sits above everything; while a word is typed, the Hub shows only what matched it.
+        const groups = [el(FeatureSearchBar, {key:"hubsearch", hideStarter:true})].concat(hubQuery ? [hubSearchGroup()] : normalGroups).filter(Boolean);
         // Native text and cards keep Discord's own light/dark surfaces, regardless of the chosen background.
         const readable = bg ? groups.map(group => group && ["background", "quick", "data", "sys"].includes(group.key) ?
             el(RN.View, {key:group.key, style:s.surface}, group) : group) : groups;
@@ -33855,7 +34475,7 @@
         // messageTimestamps: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         hideSystemMessages:[[14561, "default"], [1072, "MessageTypes"]],
         disableStickerAutopreview:[[6782, "shouldAnimateSticker"]],
-        whoReacted:[[8862, "default"], [8863, "getReactors"]],
+        whoReacted:[[8862, "default"], [9159, "default"]],
         // copyEmbeds: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // revealMaskedLinks: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         confirmReactions:[[8863, "addReaction"]],
@@ -33939,7 +34559,7 @@
         // quests: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // badges: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // experiments: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
-        voiceOptions:[[6925, "default"], [11033, "playSound"]],
+        voiceOptions:[[6925, "default"], [11033, "playSound"], [11037, "MobileAudioSound"]],
         fakeDeafen:[[16161, "default"], [20117, "DeafenSwitch"]],
         viewRaw:[[12633, "default"], [10895, "default"], [19068, "default"], [15675, "default"], [7940, "default"], [7948, "showSimpleActionSheet"]],
         bypassGates:[[6847, "currentUserCanSeeNSFW"], [6848, "shouldShowSpoilerGateForChannelId"], [6849, "default"], [12422, "default"], [9159, "default"]],
@@ -33997,6 +34617,8 @@
         // Phase 12 QoL & Upgrades
         // voiceSleepTimer: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // autoLeaveEmpty: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
+        stayInCalls:[[20194, "default"]],
+        linkAlertCopy:[[15957, "default"]],
         // callSummary: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // callReminder: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // leaveWhenDeafened: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
@@ -34021,7 +34643,7 @@
         wordMute:[[9159, "default"], [14561, "default"], [12633, "default"]],
         lastSeen:[[572, "default"], [12633, "default"]],
         noMosaic:[[15186, "getMosaicMediaTypeForAttachment"], [15186, "getMosaicMediaTypeForUnfurledMediaItem"]],
-        sharpEmojiCorners:[[9385, "default"], [11307, "default"]],
+        sharpEmojiCorners:[[7894, "default"], [11307, "default"]],
         shareMediaAsFile:[[10234, "getMobileMediaViewerShareExperimentEnabled"], [10234, "useMobileMediaViewerShareExperimentEnabled"]],
         silentRead:[[7874, "ack"], [7874, "bulkAck"]],
         channelNotes:[[10895, "default"], [5155, "default"], [1099, "transitionTo"]],
@@ -34041,7 +34663,7 @@
     const healthProbe = {ran:false, results:[]};
     function featureDisplayName(key) {
         const row = featureSearch.rows.find(x => x && x.key === key);
-        return row && row.title ? tr(row.title) : key;
+        return row && row.title ? tr(row.title) : key === "sharpEmojiCorners" ? tr("Sharp emoji corners") : key;
     }
     function runPatchSelfTest(silent) {
         const out = [];
@@ -34098,6 +34720,8 @@
         const failCount = results.filter(r => r.failed.length > 0).length + debugLog.hookFailed.size + trippedCount;
         const loadedCount = results.filter(r => r.failed.length === 0 && r.ok > 0).length;
         const firedCount = results.filter(r => r.hits > 0).length;
+        // Switched on but never triggered since Discord started: the likeliest sign that an update moved its code.
+        const waiting = results.filter(r => r.on && r.hits === 0).slice(0, 20);
         const ssSummary = ssDiag ? tr("SDK {sdk} \u00b7 FGS: {fgs} ({type}) \u00b7 Mic: {mic} \u00b7 MediaProj: {mp} \u00b7 Notif: {notif}", {
             sdk:ssDiag.sdkInt || "?", fgs:ssDiag.fgsRunning ? "Running" : "Idle", type:ssDiag.fgsType || "none",
             mic:ssDiag.recordAudio ? "Granted" : "Denied", mp:ssDiag.fgsMediaProjection ? "Granted" : "Missing",
@@ -34134,6 +34758,9 @@
                     icon:rowIcon(10467, "ScreenIcon"), onPress:() => { haptic("IMPACT_LIGHT"); screenshareDiagSnapshot().then(d => { if (d) { setSsDiag(d); reviewToast(ui, "Screenshare status refreshed", bcIcon(10467, "ScreenIcon")); } }); }}) : null,
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord"), subLabel:tr("Reloads all hooks cleanly from startup."),
                     icon:rowIcon(12100, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null),
+            waiting.length ? el(Group, {key:"waiting", title:tr("Switched on, not used yet")},
+                Row ? waiting.map(r => el(Row, {key:"wait-" + r.key, label:featureDisplayName(r.key), subLabel:tr("Its code has not run since Discord started."),
+                    icon:rowIcon(6027, "CircleInformationIcon")})) : null) : null,
             el(Group, {key:"list", title:tr("Contract & Trigger Telemetry ({n})", {n:results.length})},
                 Row ? results.map(r => {
                     const cap = featureCapabilityTag(r.key);
@@ -36217,7 +36844,6 @@
             section.places.push(place);
         });
         sections.sort((a, b) => (a.dm ? 1 : 0) - (b.dm ? 1 : 0));
-        const total = bulkDelete.selected.size;
         const header = ui.Header ? el(ui.Header, {title:tr("Selection"), trailing:ui.Close ? el(ui.Close, {onPress:close}) : undefined}) : null;
         const iconFor = place => place.group ? rowIcon(7436, "GroupIcon") : place.dm ? rowIcon(8087, "AtIcon") : rowIcon(8069, "ChatIcon");
         const Clear = bcIcon(7629, "CircleXIcon");
@@ -36470,7 +37096,7 @@
                 return (features.quests || features.badges || features.userNotif || features.removedAlerts) ? hookGatewaySocket(exports) : exports;
             case 16154: return (features.quests || features.badges || features.userNotif || features.removedAlerts) ? hookPauseGateway(exports) : exports;
             case 7316: if (features.dndBanners && exports && exports.default) dndBanners.presence = exports.default; return features.badges ? hookSelfPresenceStore(exports) : exports;
-            case 11299: return (features.cloneExpressions || features.saveExpressions) ? hookComponent(exports, cloneEmojiSheet) : exports;
+            case 11299: return (features.cloneExpressions || features.saveExpressions || features.copyEmojiName) ? hookComponent(exports, cloneEmojiSheet) : exports;
             case 11375: return (features.cloneExpressions || features.saveExpressions) ? hookComponent(exports, cloneStickerSheet) : exports;
             case 11018: return (features.dndBanners || features.quietHours || features.quietInCalls) ? hookExport(exports, "shouldNotify", dndShouldNotify) : exports;
             case 11031: return (features.dndBanners || features.quietHours || features.quietInCalls) ? hookExport(exports, "playInAppMessageSound", dndBannerSound) : exports;
@@ -36503,6 +37129,7 @@
                 if (features.lastSeen) exports = hookComponent(exports, lastSeenSheet);
                 if (features.readingAnchor) exports = hookComponent(exports, readingAnchorMessageSheet);
                 if (features.messageLinkPreview) exports = hookComponent(exports, messageLinkPreviewSheet);
+                if (features.aiTextHelper) exports = hookComponent(exports, aiTextHelperSheet);
                 if (features.pollTools) exports = hookComponent(exports, pollToolsMessageSheet);
                 if (features.modView) exports = hookComponent(exports, modViewMessageSheet);
                 if (features.viewRaw) exports = hookComponent(exports, viewRawMessageSheet);
@@ -36513,7 +37140,7 @@
             case 1251: if (features.pastelize) pastelHash = typeof exports === "function" ? exports : exports.v3 || exports.default; return exports;
             case 5218: if (features.pastelize || features.roleMembers || features.modView) guildMembers = exports.default; if (features.timeoutDuration && exports && exports.default) timeoutTag.members = exports.default; return exports;
             case 9159:
-                if ((features.pastelize || features.noDelete || features.translate || features.messageHighlight || features.bulkDelete || features.staffTag || features.timeoutDuration || features.voiceDownload || features.localEdit || features.messageTimestamps || features.hideCosmetics || features.bypassGates || features.revealMaskedLinks || features.keywordAlerts || features.showMeYourName || features.localNicknames || features.wordMute || features.noteIndicators || features.hideReactions || features.linkSafety) && exports.default && exports.default.prototype)
+                if ((features.pastelize || features.noDelete || features.translate || features.messageHighlight || features.bulkDelete || features.staffTag || features.timeoutDuration || features.voiceDownload || features.localEdit || features.messageTimestamps || features.hideCosmetics || features.bypassGates || features.revealMaskedLinks || features.keywordAlerts || features.showMeYourName || features.localNicknames || features.wordMute || features.noteIndicators || features.hideReactions || features.linkSafety || features.whoReacted) && exports.default && exports.default.prototype)
                     hookExport(exports.default.prototype, "generate", messageRow);
                 return exports;
             case 6058: if (features.platformIndicators || features.userNotif || features.spotifyShare) { presenceStore = exports.default; if (features.userNotif) userNotifSeedSoon(); } return exports;
@@ -36658,8 +37285,6 @@
                 if (!features.noMosaic) return exports;
                 exports = hookExport(exports, "getMosaicMediaTypeForAttachment", noMosaicHook("noMosaicAttachments"));
                 return hookExport(exports, "getMosaicMediaTypeForUnfurledMediaItem", noMosaicHook("noMosaicEmbeds"));
-            case 9385: return features.sharpEmojiCorners ? hookExport(exports, "default", sharpEmojiTransformEmbeds) : exports;
-            case 11307: return features.sharpEmojiCorners ? hookComponent(exports, sharpEmojiCornersContent) : exports;
             case 10234:
                 if (!features.shareMediaAsFile) return exports;
                 exports = hookExport(exports, "getMobileMediaViewerShareExperimentEnabled", shareMediaAsFileHook);
@@ -36903,6 +37528,8 @@
                 return replaceValue(exports, "default", hookExport(hookExport(exports.default, "getPrivateChannelIds", pinDMsReorderIds), "getSortedChannels", pinDMsReorderSorted));
             case 8863: return features.confirmReactions ? hookExport(exports, "addReaction", confirmReactionsHook) : exports;
             case 14646: return features.cleanComposer ? hookComponent(exports, cleanComposerActionsHook) : exports;
+            case 14849: return features.aiTextHelper ? hookComponent(exports, aiDraftButtons) : exports;
+            case 14602: return features.aiTextHelper ? hookExport(exports, "default", composerBarRefs) : exports;
             case 14650: return features.cleanComposer ? hookComponent(exports, cleanComposerAppsButtonHook) : exports;
             case 14654: return features.cleanComposer ? hookComponent(exports, cleanComposerGiftButtonHook) : exports;
             case 14662: return features.cleanComposer ? hookComponent(exports, cleanComposerSendHook) : exports;
@@ -36968,7 +37595,10 @@
             case 15774: return features.reviewDB ? hookComponent(exports, reviewNote) : exports;
             case 16481: return features.reviewDB ? hookExport(exports, "ContextMenuPopout", reviewMenu) : exports;
             case 16428: return features.reviewDB ? hookComponent(exports, reviewGuild) : exports;
-            case 7894: return features.systemEmoji && exports && exports.default ? replaceValue(exports, "default", propsComponent(exports.default, systemEmojiProps)) : exports;
+            case 7894:
+                if (features.systemEmoji && exports && exports.default) exports = replaceValue(exports, "default", propsComponent(exports.default, systemEmojiProps));
+                return features.sharpEmojiCorners ? hookComponent(exports, sharpEmojiCornersHook) : exports;
+            case 11307: return features.sharpEmojiCorners ? hookComponent(exports, sharpEmojiCornersHook) : exports;
             // 355.10 renumbered these four (352.17 -> 355.10): SettingRendererConfig 15865 -> 17062,
             // createSettingsList 11240 -> 12408, SettingsList 16013 -> 17216, UserProfileBio 11192 -> 15481.
             // These were left on the old ids, so no Fifix node ever reached Discord's settings registry: the app
@@ -36992,6 +37622,9 @@
             case 1285: return features.tenorGifs && exports && exports.HTTP ? (hookExport(hookExport(exports.HTTP, "get", tenorGet), "post", tenorPost), exports) : exports;
             case 6925: if (features.voiceOptions && exports && exports.default) hookExport(exports.default, "disconnect", voiceLeave); return exports;
             case 11033: return features.voiceOptions ? hookExport(exports, "playSound", voiceSoundPlay) : exports;
+            case 11037: if (features.voiceOptions && exports) voiceSoundPatch(exports); return exports;
+            case 15957: return features.linkAlertCopy ? hookComponent(exports, linkAlertCopyModal) : exports;
+            case 20194: if (features.stayInCalls && exports) stayInCallsHook(exports.default); return exports;
             case 11340: return features.tenorGifs ? hookExport(exports, "getSearchPlaceholder", tenorPlaceholder) : exports;
             case 11339: return features.favouriteAnything ? hookExport(exports, "addFavoriteGIF", favouriteAdd) : exports;
             case 11342: return features.favouriteAnything ? hookExport(exports, "useFavoriteGIFsMobile", favouriteList) : exports;
@@ -37064,7 +37697,7 @@
                 return exports;
             }
             case 6362:
-                if (exports && exports.default) { msgStore = exports.default; messageStoreModule = exports; }
+                if (exports && exports.default) msgStore = exports.default;
                 // Arm on the store itself: the chat asks the store for a row, and the copy has to be served from there even
                 // when the dispatcher module has not been loaded yet (module order is not guaranteed across builds).
                 rearmKeepDeleted();
@@ -37465,14 +38098,14 @@
     const MODULE_TELEMETRY = {
         572:["validUser"], 1072:["customIdle"], 1113:["noConfirmPin", "quickDelete"], 1285:["tenorGifs"],
         1414:["fullImages"], 5177:["serverEdit"], 5485:["landscapeFull"], 5944:["cleanChannels"],
-        6058:["platformIndicators"], 7316:["dndBanners"], 6925:["voiceOptions"], 7894:["systemEmoji"],
+        6058:["platformIndicators"], 7316:["dndBanners"], 6925:["voiceOptions"], 7894:["systemEmoji", "sharpEmojiCorners"],
         7946:["cleanLinks"], 8134:["silentLeave"], 8660:["fixEmbeds", "silentDelete", "silentEdit", "mentionGuard", "duplicateGuard", "secretGuard", "inviteGuard", "tidyOutgoing", "autoCapitalize", "limitRepeats", "emoticonEmoji", "suppressLinkEmbeds", "randomTools", "timestampShortcuts", "spoilerShortcut", "capsGuard", "wallGuard"],
         9159:["messageHighlight", "voice", "voiceDownload", "hideReactions", "linkSafety"], 8889:["compressUploads", "originalQuality"], 8892:["originalQuality"], 8899:["anonFiles"],
         9196:["gestures"], 7655:["alwaysTrust"], 11157:["splitMessages"], 11865:["jumpToTop"],
         11299:["cloneExpressions"], 12633:["localBookmarks", "localEdit", "noDelete", "partialCopy", "viewRaw", "searchMessageWeb", "copyWithContext", "messageLinks", "readingAnchor", "pollTools"],
         12643:["quietReplies"], 10895:["fastDeleteChannels", "channelNotes", "collapseCategories", "quickPins", "pollTools"], 7399:["reviewDB"], 12004:["bulkDelete"],
         7874:["silentRead"],
-        15481:["copyBios"], 13808:["clickableMentions", "expandBar"],
+        15481:["copyBios"], 13808:["clickableMentions", "expandBar"], 14646:["hideAnything", "cleanComposer"], 14602:["aiTextHelper"], 14849:["aiTextHelper"],
         14561:["disableStickerAutopreview", "pastelize", "staffTag", "timeoutDuration"], 14603:["noTyping"],
         15081:["guildLurk"], 15186:["noMosaic"], 10234:["shareMediaAsFile"], 15207:["favouriteAnything"], 15751:["listenAlong"], 15872:["mutualGroupDMs"],
         16119:["platformSpoof"], 16161:["fakeDeafen"], 18951:["hiddenChannels"],
@@ -37485,7 +38118,7 @@
         6849:["bypassGates"], 2133:["forceKrisp"], 13034:["forceKrisp"], 13035:["forceKrisp"], 16569:["forceKrisp"],
         17027:["voicePlayback"], 17028:["voicePlayback"], 10205:["hideIcymi"], 10220:["hideIcymi"], 7031:["messageRequests"],
         6100:["codecControl"], 6147:["codecControl"], 16849:["codecControl"],
-        9385:["sharpEmojiCorners"], 11307:["sharpEmojiCorners"]
+        11307:["sharpEmojiCorners"]
     };
     // 17 (React Native) and 19 (React) are how `RN` and `React` get bound, and 1149 is NativeFileModule: without it
     // `files` stays null, and storage, the crash screen, Export logs and browsing history all fail quietly.
@@ -37613,27 +38246,11 @@
                     // Before anything reads them: DraftStore keeps its length cap from the moment it loads.
                     if (features.splitMessages && id === 1072) { try { lengthConstants(module.exports); } catch (_) { void _; } }
                     if (features.accountSwitcher && id === 14832) { try { multiAccountConstants(module.exports); } catch (_) { void _; } }
-                    if (id === 120) {
-                        const initialize = module.exports.default;
-                        let initializing = false;
-                        if (typeof initialize === "function") module.exports.default = function () {
-                            // Original errors propagate unchanged; only the outer successful init is ready.
-                            if (initializing) return initialize.apply(this, arguments);
-                            initializing = true;
-                            let value;
-                            try { value = initialize.apply(this, arguments); }
-                            finally { initializing = false; }
-                            environmentReady = true;
-                            return value;
-                        };
-                    } else {
-                        // Hook the moment Metro builds the module, ready or not. Discord opens the chat inside its
-                        // very first import, long before React Native's initializer returns, and waiting meant the
-                        // importer had already captured the plain exports while the hook wrapped a value nobody read:
-                        // the switch said on and nothing happened. `environmentReady` is kept for the boot self-test
-                        // and for the report, not as a gate.
-                        activateModule(id, module);
-                    }
+                    // Hook the moment Metro builds the module. Discord opens the chat inside its very first import, long
+                    // before React Native's initializer returns, and waiting for that meant the importer had already
+                    // captured the plain exports while the hook wrapped a value nobody read: the switch said on and
+                    // nothing happened.
+                    activateModule(id, module);
                 }
                 return result;
             };

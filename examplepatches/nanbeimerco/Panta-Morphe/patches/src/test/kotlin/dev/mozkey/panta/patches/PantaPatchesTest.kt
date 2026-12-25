@@ -3,6 +3,7 @@ package dev.mozkey.panta.patches
 import dev.mozkey.panta.patches.branding.rebrandLabelText
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ENTRY_KEY
+import dev.mozkey.panta.patches.settings.MOZKEY_TUTORIAL_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.applyMozkeySettings
 import dev.mozkey.panta.patches.theme.registerScienceThemeInArrays
 import java.io.StringReader
@@ -83,8 +84,10 @@ class PantaPatchesTest {
         applyMozkeySettings(manifest, listOf(settingsDoc, legacyDoc))
 
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(1, activities.length)
+        assertEquals(2, activities.length)
         val actEl = activities.item(0) as org.w3c.dom.Element
+        val tutorial = activities.item(1) as org.w3c.dom.Element
+        assertEquals(MOZKEY_TUTORIAL_ACTIVITY_CLASS, tutorial.getAttributeNS("http://schemas.android.com/apk/res/android", "name"))
         assertEquals(MOZKEY_SETTINGS_ACTIVITY_CLASS, actEl.getAttributeNS("http://schemas.android.com/apk/res/android", "name"))
 
         listOf(settingsDoc, legacyDoc).forEach { doc ->

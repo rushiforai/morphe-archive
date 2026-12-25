@@ -1,0 +1,3 @@
+# Zalo 26.12.01 dev.23 release evidence
+
+Source f2e2be28, release 5985d5cf, feed f6538853. CI 51344659337, CodeQL 51344659647 and Release 51344659348 PASS. Download SHA-256 af7689fe3430d291d196009b1a132ca6cddb78f0979003978ed07e0636da18e7 matched the release digest and GitHub attestation. Archive integrity and extension DEX recipient checks and warning strings PASS. Catalog shows 79 choices including 72 recommended and seven optional. Local checklist verified 35 source commits, filters, CSV and persisted results. Focused Java 98 and Robolectric 56 PASS. No physical send, call, login, installation or clone. T1 BLOCKED by RAM, T2 NOT_RUN, T3 BLOCKED by missing clean input. T4 and T5 NOT_RUN. See the media review checkpoint for limitations and rollback to dev.22.

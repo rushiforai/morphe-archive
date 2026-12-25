@@ -9,6 +9,7 @@ import android.graphics.ImageDecoder;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,6 +18,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -129,6 +131,26 @@ public final class GalleryPickerFragment extends Fragment {
         layout.addView(header,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         layout.addView(cropView,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f));
         layout.addView(actions,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Instants targets SDK 36, so Android forces edge-to-edge (EDGE_TO_EDGE_ENFORCED): the
+        // dialog window is laid out under the status and navigation bars and nothing insets the
+        // content any more. Without this the title/hint sit behind the status bar and the action
+        // row ("Cancelar"/"Usar foto") behind the gesture bar. Pad the root by the system bar
+        // insets; the black background stays full-bleed because a background covers padding too.
+        layout.setOnApplyWindowInsetsListener((v,insets) -> {
+            int top,bottom;
+            if(Build.VERSION.SDK_INT>=30) {
+                android.graphics.Insets bars=insets.getInsets(
+                        WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                top=bars.top;
+                bottom=bars.bottom;
+            } else {
+                top=insets.getSystemWindowInsetTop();
+                bottom=insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0,top,0,bottom);
+            return insets;
+        });
 
         final Dialog dialog=new Dialog(activity,android.R.style.Theme_Black_NoTitleBar);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);

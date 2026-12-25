@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -32,6 +32,14 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP Integrity",
+      "description": "Redirects PairIP VM raw APK file opens at the native layer using PLT/GOT hooking, disables telemetry collection, and neutralizes PairIP license checks to bypass Play Integrity verification.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     },
     {
@@ -1137,6 +1145,38 @@
       "options": []
     },
     {
+      "name": "Unlock Premium & Journeys",
+      "description": "Unlocks Fabulous premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.thefabulous.app",
+          "name": "Fabulous: Daily Habit Tracker",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.1",
+              "versionCodes": {
+                "ARM64_V8A": 250101,
+                "ARMEABI_V7A": 250101,
+                "X86_64": 250101,
+                "X86": 250101
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium & VIP",
       "description": "Bypasses WPS Office premium and VIP checks to unlock all premium features.",
       "default": true,
@@ -1330,6 +1370,72 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks KLWP Pro features and bypasses license checks. Automatically downloads the original APK from GitHub Releases during patching.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.kustom.wallpaper",
+          "name": "KLWP Live Wallpaper Maker",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": [
+            "62beafc9b4eb12ac6b242b0420f11b4b3c3f7dd3c0eb732e5d791a66776cc274"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.83b635712",
+              "versionCodes": {
+                "ARM64_V8A": 383635712,
+                "ARMEABI_V7A": 383635712,
+                "X86_64": 383635712,
+                "X86": 383635712
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks KWGT Pro features and bypasses license checks. Automatically downloads the original APK from GitHub Releases during patching.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.kustom.widget",
+          "name": "KWGT Kustom Widget Maker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.82b621115",
+              "versionCodes": {
+                "ARM64_V8A": 382621115,
+                "ARMEABI_V7A": 382621115,
+                "X86_64": 382621115,
+                "X86": 382621115
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

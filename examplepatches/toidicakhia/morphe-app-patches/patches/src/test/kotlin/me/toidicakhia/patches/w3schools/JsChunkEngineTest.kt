@@ -471,6 +471,24 @@ class JsChunkEngineTest {
     }
 
     @Test
+    fun `SkipOnboardingTours succeeds on combined Home and Advent tour useEffect without standalone adventTour chunk`() {
+        val combinedChunk =
+            """function Tours({userId:e,ready:t}){let n=!0,[a,o]=(0,r.useState)(null);(0,r.useEffect)(()=>{if(!t||!e)return void o(null);let r=!1;return(async()=>{try{let[t,a]=await Promise.all([l.storage.getItem(`${'$'}{s.HOME_TOUR_SEEN_PREFIX}${'$'}{e}`),l.storage.getItem(`${'$'}{s.ADVENT_TOUR_SEEN_PREFIX}${'$'}{e}`)]);if(r)return;"true"!==t?o("full"):o(n&&"true"!==a?"advent":null)}catch{r||o(null)}})(),()=>{r=!0}},[e,t,n]);}"""
+        val tourRules = skipOnboardingToursRules().filter {
+            it.id == "SkipOnboardingTours.homeTour" || it.id == "SkipOnboardingTours.adventTour"
+        }
+        assertEquals(2, tourRules.size)
+
+        val report = JsChunkEngine.apply(
+            chunks = mapOf("${CHUNKS_PREFIX}tours-combined.js" to combinedChunk),
+            rules = tourRules,
+        )
+        assertEquals(listOf("tours-combined.js"), report.hitsByRule.getValue("SkipOnboardingTours.homeTour"))
+        assertEquals(emptyList(), report.hitsByRule["SkipOnboardingTours.adventTour"].orEmpty())
+        assertTrue(report.modifiedChunks.getValue("${CHUNKS_PREFIX}tours-combined.js").contains("skipOnboardingTours"))
+    }
+
+    @Test
     fun `engine fails fast with ownerPatch and candidate chunk diagnostics`() {
         val ownedRule = fastStartupRules().map { it.copy(ownerPatch = "Fast startup") }
 

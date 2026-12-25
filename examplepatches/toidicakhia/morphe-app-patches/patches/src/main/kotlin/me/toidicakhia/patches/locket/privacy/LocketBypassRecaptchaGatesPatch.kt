@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.privacy
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Skips client-side reCAPTCHA gates for the supported account and social flows.
+ * Native 2.4.1 uses the `android_recaptcha_disabled_actions` JSON action list
+ * rather than the old Hermes per-flow flags. Server-side verification may still
+ * apply. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches.
+ */
 @Suppress("unused")
 val locketBypassRecaptchaGatesPatch = locketConfigTogglePatch(
     name = "Bypass reCAPTCHA gates",

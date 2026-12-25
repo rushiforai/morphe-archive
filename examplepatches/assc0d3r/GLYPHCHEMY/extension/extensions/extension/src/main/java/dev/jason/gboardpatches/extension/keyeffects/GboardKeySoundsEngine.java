@@ -4,6 +4,8 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.SoundPool;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -34,6 +36,10 @@ public final class GboardKeySoundsEngine {
     private static SoundPool soundPool;
     private static String loadedPackName = null;
     private static final int[] LOADED_IDS = new int[] {0, 0, 0};
+    // Quadratic perceptual curve ceiling so 50% matches Samsung Keyboard and 100% is never harsh.
+    private static final float MAX_SOUND_POOL_GAIN = 0.45f;
+    private static Handler previewHandler;
+    private static int previewGeneration = 0;
 
     private GboardKeySoundsEngine() {
     }
@@ -247,6 +253,26 @@ public final class GboardKeySoundsEngine {
         playPack(context, packName, role);
     }
 
+    public static void preloadIfEnabled(Context context) {
+        if (context == null || !GboardKeyEffectsSettings.isCustomSoundEnabled(context)) {
+            return;
+        }
+        String packName = GboardKeyEffectsSettings.getActiveSoundPack(context);
+        if (packName.isEmpty()) {
+            return;
+        }
+        try {
+            ensurePackLoaded(context.getApplicationContext(), packName);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static float computeGain(int percent) {
+        int clamped = Math.max(0, Math.min(100, percent));
+        float t = clamped / 100.0f;
+        return t * t * MAX_SOUND_POOL_GAIN;
+    }
+
     public static void previewPack(Context context, String packName) {
         if (context == null || packName == null || packName.isEmpty()) {
             return;
@@ -254,13 +280,79 @@ public final class GboardKeySoundsEngine {
         playPack(context, packName, ROLE_KEY);
     }
 
+    /**
+     * Plays a short sequence (key, key, back, function) so the user can audition all roles in-place.
+     *
+     * @return false if the device ringer is silent or vibrate so the UI can notify the user.
+     */
+    public static boolean previewPackSequence(Context context, String packName) {
+        if (context == null || packName == null || packName.isEmpty()) {
+            return true;
+        }
+        try {
+            Context app = context.getApplicationContext();
+            boolean needsLoad;
+            synchronized (LOCK) {
+                needsLoad = !packName.equals(loadedPackName) || soundPool == null || LOADED_IDS[ROLE_KEY] <= 0;
+            }
+            ensurePackLoaded(app, packName);
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+                return false;
+            }
+            final int gen;
+            synchronized (LOCK) {
+                previewGeneration++;
+                gen = previewGeneration;
+            }
+            Handler handler = previewHandler();
+            if (handler != null) {
+                handler.removeCallbacksAndMessages(null);
+            }
+            final long baseDelay = needsLoad ? 80L : 0L;
+            final int[] roles = new int[] {ROLE_KEY, ROLE_KEY, ROLE_BACK, ROLE_FUNCTION};
+            final long[] offsets = new long[] {0L, 170L, 360L, 560L};
+            for (int i = 0; i < roles.length; i++) {
+                final int role = roles[i];
+                if (handler != null) {
+                    handler.postDelayed(() -> {
+                        synchronized (LOCK) {
+                            if (gen != previewGeneration) {
+                                return;
+                            }
+                        }
+                        playPack(app, packName, role);
+                    }, baseDelay + offsets[i]);
+                } else if (i == 0) {
+                    playPack(app, packName, role);
+                }
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static Handler previewHandler() {
+        synchronized (LOCK) {
+            if (previewHandler == null) {
+                Looper looper = Looper.getMainLooper();
+                if (looper != null) {
+                    previewHandler = new Handler(looper);
+                }
+            }
+            return previewHandler;
+        }
+    }
+
     private static void playPack(Context context, String packName, int role) {
         try {
+            // Issue #95: load pack even when ringer is silent so the first press after unmuting plays.
+            ensurePackLoaded(context.getApplicationContext(), packName);
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
                 return;
             }
-            ensurePackLoaded(context.getApplicationContext(), packName);
             int clampedRole = (role >= 0 && role <= 2) ? role : ROLE_KEY;
             int soundId = LOADED_IDS[clampedRole];
             if (soundId <= 0) {
@@ -269,7 +361,7 @@ public final class GboardKeySoundsEngine {
             if (soundPool == null || soundId <= 0) {
                 return;
             }
-            float volume = GboardKeyEffectsSettings.getCustomSoundVolume(context) / 100.0f;
+            float volume = computeGain(GboardKeyEffectsSettings.getCustomSoundVolume(context));
             soundPool.play(soundId, volume, volume, 1, 0, 1.0f);
         } catch (Throwable ignored) {
         }

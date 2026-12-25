@@ -174,13 +174,13 @@ class MessageLogButtonTest {
         messageLogButtonRecipe = null
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).let { hooks ->
+    private fun found(classes: List<MutableClass>) = findControls(classes).let { hooks ->
         hooks.getValue(MESSAGE_LOG_BUTTON).map { it.hookId() } + hooks.getValue(MESSAGE_LOG_CLICK).map { it.hookId() }
     }
 
     @Test fun theChatsBarAndItsTapHandlerAreFoundWithEveryValueTheButtonCopies() {
         assertEquals(listOf(SYNTHETIC_LOG_BAR, SYNTHETIC_LOG_CLICK), found(messageLogButtonFixture()))
-        validateControls(mirroredControls(messageLogButtonFixture()), setOf(MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK))
+        validateControls(findControls(messageLogButtonFixture()), setOf(MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK))
         val recipe = messageLogButtonRecipe!!
         assertEquals("$BAR->A0M:$CONTEXT", recipe.context)
         assertEquals("$BAR->A0P:$FB_USER_SESSION", recipe.session)
@@ -227,7 +227,7 @@ class MessageLogButtonTest {
         )
         for ((case, classes) in cases) {
             assertEquals(emptyList(), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK)) }
         }
         // A try that ends before the call ahead of the return stays where it is.
         assertEquals(listOf(SYNTHETIC_LOG_BAR, SYNTHETIC_LOG_CLICK), found(messageLogButtonFixture(withTry(logBar(handled), BAR_SITE - 1))))

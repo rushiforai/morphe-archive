@@ -17,13 +17,13 @@ const config = JSON.parse(fs.readFileSync('.releaserc','utf8'));
 assert.ok(!config.plugins.some(p => (Array.isArray(p) ? p[0] : p) === 'gradle-semantic-release-plugin'));
 assert.ok(!config.plugins.some(p => (Array.isArray(p) ? p[0] : p) === '@semantic-release/npm'));
 delete pkg.devDependencies['gradle-semantic-release-plugin'];
-pkg.devDependencies['semantic-release'] = '26.0.2';
+pkg.devDependencies['semantic-release'] = '26.0.3';
 fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n');
 const path = '.github/stubs/semantic-release-npm-disabled/package.json';
 const stub = JSON.parse(fs.readFileSync(path,'utf8'));
 // Satisfy the stable semantic-release package's own declared beta-plugin range
 // with the existing fail-closed local implementation, never the npm CLI.
-stub.version = '14.0.0-beta.2';
+stub.version = '14.0.1';
 fs.writeFileSync(path, JSON.stringify(stub,null,2)+'\n');
 NODE
 # Remove the stale lock only inside the temporary migration workspace.
@@ -38,12 +38,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import semanticRelease from 'semantic-release';
 assert.equal(typeof semanticRelease,'function');
-assert.equal(JSON.parse(fs.readFileSync('node_modules/semantic-release/package.json','utf8')).version,'26.0.2');
+assert.equal(JSON.parse(fs.readFileSync('node_modules/semantic-release/package.json','utf8')).version,'26.0.3');
 NODE
 cp package.json package-lock.json "$out/"
 mkdir -p "$out/.github/stubs/semantic-release-npm-disabled"
 cp .github/stubs/semantic-release-npm-disabled/package.json "$out/.github/stubs/semantic-release-npm-disabled/"
-printf '%s\n' 'PASS: isolated semantic-release 26.0.2 candidate; no publishing invoked' > "$out/verification.txt"
+printf '%s\n' 'PASS: isolated semantic-release 26.0.3 candidate; no publishing invoked' > "$out/verification.txt"
 
 # Public repository manifests only; emit a compressed candidate for verified retrieval.
 python3 - "$out" <<'PY'

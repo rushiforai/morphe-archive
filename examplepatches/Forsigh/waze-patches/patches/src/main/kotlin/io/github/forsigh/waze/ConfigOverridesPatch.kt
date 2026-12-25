@@ -55,7 +55,7 @@ internal fun BytecodePatchContext.hookConfigSync(call: String, label: String) {
         )
     }
     targets.forEach { hook -> hook.addInstructions(0, call) }
-    println("configOverridesPatch: $label hooked on ${targets.size} sync callback(s)")
+    patchLog("configOverridesPatch: $label hooked on ${targets.size} sync callback(s)")
 }
 
 @Suppress("unused")
@@ -71,7 +71,7 @@ val configOverridesPatch = bytecodePatch(
         val declared = classDefByOrNull("Lcom/waze/config/ConfigValues;")
             ?.fields?.mapTo(mutableSetOf()) { it.name to it.type }
         if (declared == null) {
-            println("configOverridesPatch: WARNING - ConfigValues not found, keys are not gated")
+            patchLog("configOverridesPatch: WARNING - ConfigValues not found, keys are not gated")
         }
 
         fun hookSync(helperName: String) =
@@ -138,7 +138,7 @@ val configOverridesPatch = bytecodePatch(
             helper.addInstructions(0, nativeSyncBlock(natives, configSymbols()))
             manager.methods.add(helper)
             hookSync(NATIVE_HELPER)
-            println("configOverridesPatch: ${natives.size} key(s) written to the native config store on every sync")
+            patchLog("configOverridesPatch: ${natives.size} key(s) written to the native config store on every sync")
         }
         val absoluteLongs = Overrides.nativeLongs.onlyDeclared("Lcom/waze/config/c;")
         if (absoluteLongs.isNotEmpty()) {
@@ -158,7 +158,7 @@ val configOverridesPatch = bytecodePatch(
             helper.addInstructions(0, nativeLongSyncBlock(absoluteLongs, configSymbols()))
             manager.methods.add(helper)
             hookSync(helperName)
-            println("configOverridesPatch: ${absoluteLongs.size} long key(s) written to the native config store on every sync")
+            patchLog("configOverridesPatch: ${absoluteLongs.size} long key(s) written to the native config store on every sync")
         }
         val absoluteStrings = Overrides.nativeStrings.onlyDeclared("Lcom/waze/config/d;")
         if (absoluteStrings.isNotEmpty()) {
@@ -178,7 +178,7 @@ val configOverridesPatch = bytecodePatch(
             helper.addInstructions(0, nativeStringSyncBlock(absoluteStrings, configSymbols()))
             manager.methods.add(helper)
             hookSync(helperName)
-            println("configOverridesPatch: ${absoluteStrings.size} string key(s) written to the native config store on every sync")
+            patchLog("configOverridesPatch: ${absoluteStrings.size} string key(s) written to the native config store on every sync")
         }
         // Waze's own settings rows write through these setters. Reporting a write of a forced key
         // keeps the user's choice; without it the forced value came back on the next read or sync.
@@ -203,7 +203,7 @@ val configOverridesPatch = bytecodePatch(
             hookSetter(symbols.boolSetter, "Bool", userBools)
             hookSetter(symbols.longSetter, "Long", userLongs)
             hookSetter(symbols.stringSetter, "String", userStrings)
-            println("configOverridesPatch: user writes kept for ${userBools.size + userLongs.size + userStrings.size} forced key(s)")
+            patchLog("configOverridesPatch: user writes kept for ${userBools.size + userLongs.size + userStrings.size} forced key(s)")
         }
         // The row list the panel and the runtime gate both read. One method on ConfigManager, so a
         // build without this patch simply has no rows and every gate falls through to stock.
@@ -226,7 +226,7 @@ val configOverridesPatch = bytecodePatch(
                     "const-string v0, \"$escaped\"\nreturn-object v0",
                 )
                 manager.methods.add(rowsMethod)
-                println("configOverridesPatch: uaRows carries ${Overrides.owners.size} switchable row(s)")
+                patchLog("configOverridesPatch: uaRows carries ${Overrides.owners.size} switchable row(s)")
             }
         }
         // Per row: what actually reached the build. The individual rows print what they asked for,
@@ -250,17 +250,17 @@ val configOverridesPatch = bytecodePatch(
                 )
             }
             if (missing.isEmpty()) {
-                println("configOverridesPatch: $id -> ${keys.size}/${keys.size} key(s) written")
+                patchLog("configOverridesPatch: $id -> ${keys.size}/${keys.size} key(s) written")
             } else {
-                println(
+                patchLog(
                     "configOverridesPatch: $id -> ${keys.size - missing.size}/${keys.size} key(s) " +
                         "written, ${missing.size} absent on this build: $missing"
                 )
             }
-            println("configOverridesPatch: manifest $id -> ${keys.sorted().joinToString(",")}")
+            patchLog("configOverridesPatch: manifest $id -> ${keys.sorted().joinToString(",")}")
         }
         if (skipped.isNotEmpty()) {
-            println("configOverridesPatch: skipped ${skipped.size} key(s) absent on this build: ${skipped.sorted()}")
+            patchLog("configOverridesPatch: skipped ${skipped.size} key(s) absent on this build: ${skipped.sorted()}")
         }
     }
 }

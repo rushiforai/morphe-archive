@@ -180,7 +180,8 @@ public class OverlayButtonOrderTest {
             }
             LinearLayout top = OverlayButtonsLayout.groupTopButtons(parent, start, idNames::get);
             LinearLayout bottom = row(MUTE, MUTE_PLACEHOLDER);
-            OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "mute_volume|watch_later,reload");
+            OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "mute_volume|watch_later,reload", 0);
+            assertNull(bottom.getChildAt(0).getBackground());
             assertEquals(List.of(MUTE, MUTE_PLACEHOLDER), idNamesOf(top));
             assertEquals(watch, bottom.getChildAt(0));
             assertEquals(reload, bottom.getChildAt(1));
@@ -206,11 +207,19 @@ public class OverlayButtonOrderTest {
         View speed = bottom.getChildAt(0);
         speed.setVisibility(View.GONE);
         String order = "speed_dialog|reload,copy_video_url,watch_later";
-        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, order);
+        int circle = android.R.drawable.btn_default;
+        speed.setBackgroundResource(circle);
+        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, order, circle);
+        assertNull(speed.getBackground());
+        assertTrue(bottom.getChildAt(0).getBackground() != null);
+        assertTrue(bottom.getChildAt(3).getBackground() != null);
         assertEquals(List.of(SPEED, SPEED_PLACEHOLDER), idNamesOf(top));
         assertEquals(List.of(reload, COPY, COPY_PLACEHOLDER, later), idNamesOf(bottom));
         assertEquals(View.GONE, top.getChildAt(0).getVisibility());
-        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "");
+        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "", circle);
+        assertNull(top.getChildAt(0).getBackground());
+        assertTrue(speed.getBackground() != null);
+        assertNull(bottom.getChildAt(1).getBackground());
         assertEquals(List.of(later, reload), idNamesOf(top));
         assertEquals(List.of(SPEED, SPEED_PLACEHOLDER, COPY, COPY_PLACEHOLDER), idNamesOf(bottom));
         assertEquals(speed, bottom.getChildAt(0));

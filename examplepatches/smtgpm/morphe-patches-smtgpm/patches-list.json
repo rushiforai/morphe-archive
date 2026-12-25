@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Add link to read full article under paywalls",
@@ -160,6 +160,37 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clear all AN1 Repack additions",
+      "description": "Removes the AN1.com update check, toast and string encryption library.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (AN1 build)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9",
+              "versionCodes": {
+                "ARM64_V8A": 48
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "balatro_1.9-an1.com.apk only."
             }
           ]
         }
@@ -469,37 +500,6 @@
       "options": []
     },
     {
-      "name": "Fast-forward scoring",
-      "description": "Shows a fast-forward button while a played hand is scored. Tapping it jumps to the end of the scoring animation.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C0392B",
-          "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.9",
-              "versionCodes": {
-                "ARM64_V8A": 48
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Go Premium promotions",
       "description": "Removes the Go Premium page at the end of the welcome pages and the promotion cards of the home screen.",
       "default": true,
@@ -529,6 +529,37 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "In-game mods",
+      "description": "Adds a Mods tab to Settings with independent gameplay, touch and animation controls.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (AN1 build)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9",
+              "versionCodes": {
+                "ARM64_V8A": 48
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "balatro_1.9-an1.com.apk only."
             }
           ]
         }
@@ -650,8 +681,8 @@
       "options": []
     },
     {
-      "name": "Play offline without Google sign-in",
-      "description": "Turns off Google Play Games: no sign-in or Google account prompt at launch, no cloud saves (saves stay on the device). Also removes the offline warning shown at launch.",
+      "name": "Offline sandbox",
+      "description": "Disables Google sign-in, cloud saves, the offline warning, tracking and billing. Removes network access and keeps only vibration and the app’s private receiver permission.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -712,37 +743,6 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove AN1 additions",
-      "description": "Removes the AN1.com update check, toast and string encryption library.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C0392B",
-          "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.9",
-              "versionCodes": {
-                "ARM64_V8A": 48
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
             }
           ]
         }
@@ -931,37 +931,6 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sandbox (no network, no permissions)",
-      "description": "Removes the internet permission and all other permissions except vibration, so the app cannot connect to anything. Also turns off the Singular tracker and the Play Store billing connection.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C0392B",
-          "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.9",
-              "versionCodes": {
-                "ARM64_V8A": 48
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
             }
           ]
         }

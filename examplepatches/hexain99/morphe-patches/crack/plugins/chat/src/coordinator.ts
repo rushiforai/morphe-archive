@@ -62,7 +62,7 @@ export interface CoordinatorDeps {
   prepareMs?: number;
 }
 
-export interface Coordinator extends Omit<Chat, 'holds' | 'typed' | 'shown' | 'onEvent'> {
+export interface Coordinator extends Omit<Chat, 'holds' | 'typed' | 'shown' | 'onEvent' | 'hold'> {
   /** The plan for a draft from what the contributors hold now. Starts no work. */
   plan(draft: Draft): Plan;
   /**

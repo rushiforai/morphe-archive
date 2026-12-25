@@ -19,8 +19,8 @@ import android.os.SystemClock;
 /** Refresh visibility for this caller only. No account list or credentials are read here. */
 public final class AccountRefresh extends Fragment {
     private static final String TAG = "gemini.microg.visibility";
-    private static final String PROVIDER = "app.revanced.android.gms";
-    private static final String ACCESS = "app.revanced.gms.EXTENDED_ACCESS";
+    private static final String PROVIDER = MicrogConfig.PACKAGE;
+    private static final String ACCESS = MicrogConfig.ACCESS;
     private static final String CONTRACT = "com.google.android.auth.IAuthManagerService";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static long retryAt;

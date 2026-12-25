@@ -178,7 +178,7 @@ class AiMentionRowsTest {
         val getter = fixtureMethod(SHARED_FLAG_GETTER, flagRead(META_AI_SHARED_FLAG) + "\nreturn v0", registers = 3,
             flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         val familyB = checks()
-        val found = mirroredControls(listOf(rowClass(checks = familyB + getter)))
+        val found = findControls(listOf(rowClass(checks = familyB + getter)))
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             SYNTHETIC_IMAGINE_YOURSELF_ROW), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         validateControls(found, setOf(AI_MENTION_ROWS))
@@ -194,7 +194,7 @@ class AiMentionRowsTest {
 
     @Test fun eachRowCheckAnswersFalseWhileTheSwitchIsOn() {
         val checks = rowChecks()
-        val found = mirroredControls(listOf(rowClass(checks = checks)))
+        val found = findControls(listOf(rowClass(checks = checks)))
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             SYNTHETIC_IMAGINE_YOURSELF_ROW), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         validateControls(found, setOf(AI_MENTION_ROWS))
@@ -240,7 +240,7 @@ class AiMentionRowsTest {
         val checks = rowChecks().take(4)
         val renders = listOf(inlinedRender(), inlinedRender(WIDE_RENDER, answer = 17))
         val classes = listOf(rowClass(checks = checks), fixtureClass("LX/GU6;", renders.take(1)), fixtureClass("LX/GZs;", renders.drop(1)))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             RENDER, WIDE_RENDER), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         assertEquals(listOf(6), renders[0].imagineYourselfGates())

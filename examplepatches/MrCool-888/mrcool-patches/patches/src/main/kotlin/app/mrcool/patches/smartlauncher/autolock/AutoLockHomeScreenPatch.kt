@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
 import app.mrcool.patches.smartlauncher.shared.references
-import app.mrcool.patches.smartlauncher.smartLauncher032UiPatch
+import app.mrcool.patches.smartlauncher.smartLauncherUiPatch
 import com.android.tools.smali.dexlib2.Opcode
 
 internal const val AUTO_LOCK_EXTENSION = "Lapp/mrcool/extension/smartlauncher/HomeScreenAutoLock;"
@@ -22,7 +22,7 @@ private object LauncherApplicationCreateFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val autoLockHomeScreenPatch = smartLauncher032UiPatch(
+val autoLockHomeScreenPatch = smartLauncherUiPatch(
     name = "Auto-lock home screen editing",
     description = "Re-locks editing after 15 minutes or when the screen turns off by default. Change these options in Smart Launcher under Settings → Home screen.",
     default = false

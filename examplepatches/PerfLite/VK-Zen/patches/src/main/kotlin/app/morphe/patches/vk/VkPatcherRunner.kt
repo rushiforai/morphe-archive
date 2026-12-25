@@ -10,6 +10,7 @@ import app.morphe.patches.vk.ad.clipsAdsPatch
 import app.morphe.patches.vk.ad.feedAdsPatch
 import app.morphe.patches.vk.ad.videoAdsPatch
 import app.morphe.patches.vk.video.videoQualityPatch
+import app.morphe.patches.vk.layout.hideDonutPatch
 import app.morphe.patches.vk.layout.navigationPatch
 import app.morphe.patches.vk.misc.cloneAppPatch
 import app.morphe.patches.vk.misc.iconColorPatch
@@ -98,6 +99,7 @@ fun main(args: Array<String>) {
             videoAdsPatch,
             videoQualityPatch,
             navigationPatch,
+            hideDonutPatch,
             backgroundPlaybackPatch,
             audioAdsPatch,
             nativePatch,
@@ -111,16 +113,25 @@ fun main(args: Array<String>) {
         )
 
         println("Executing patches...")
+        val failures = mutableListOf<Pair<String, Throwable>>()
         runBlocking {
             patcher().collect { result ->
                 if (result.exception != null) {
+                    val ex = result.exception!!
                     System.err.println("FAILED: ${result.patch.name}")
-                    result.exception?.printStackTrace()
-                    throw result.exception!!
+                    ex.printStackTrace()
+                    failures += (result.patch.name ?: "unknown") to ex
                 } else {
                     println("SUCCESS: ${result.patch.name}")
                 }
             }
+        }
+        if (failures.isNotEmpty()) {
+            System.err.println("=== FAILURE SUMMARY (${failures.size}) ===")
+            failures.forEach { (name, ex) ->
+                System.err.println(" - $name: ${ex.javaClass.simpleName}: ${ex.message}")
+            }
+            throw failures.first().second
         }
 
         println("Compiling patched resources and bytecode...")

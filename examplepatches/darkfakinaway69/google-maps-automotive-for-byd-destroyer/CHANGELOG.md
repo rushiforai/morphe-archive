@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.5
+
+### Changed
+
+- **Live card: Car info.** The BYD Destroyer 05's drawing now has a file of its own, the same one BYD Destroyer Services uses, so the car always looks the same in both. The card looks as before.
+
+## 1.4.4
+
+### Fixed
+
+- **Live cards: split screen.** With Maps beside another app, the open cards pushed Maps' search box and navigation card off the screen. The cards now stay closed (the tab at the screen's edge) in split screen and open again, as they were, when Maps is back in full screen.
+- **Live card: Car info follows Dusty Nebula.** Maps didn't know **Dusty Nebula**, the default theme of BYD Destroyer Services since `1.7.1`, and showed the bluer **Nebula** instead. Its settings page and the card's background while it changes shape now follow the chosen theme too.
+
 ## 1.4.3
 
 ### Added

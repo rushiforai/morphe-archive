@@ -36,6 +36,9 @@ test('load the real release plugins, apply bump rules and render release notes o
   const notes = await plugins.generateNotes(input);
   assert.match(notes, /Updated App Support/);
   assert.match(notes, /update supported version/);
+  for (const path of ['docs/PATCH_CREDITS.md', 'docs/PATCH_CREDITS.en.md', 'NOTICE']) {
+    assert.ok(notes.includes(`https://github.com/example/patches/blob/v1.0.1-dev.1/${path})`), path);
+  }
   const analyze = (messages, name = 'dev') => plugins.analyzeCommits({
     ...input, branch: { name },
     commits: messages.map((message, i) => ({ message, hash: String(i + 1).repeat(40) })),

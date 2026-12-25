@@ -25,7 +25,7 @@ internal fun featureFlagPatch(feature: String) = resourcePatch(
                 setAttribute("android:name", "io.github.forsigh.feature.$feature")
                 setAttribute("android:value", "true")
             })
-            println("featureFlagPatch: declared io.github.forsigh.feature.$feature")
+            patchLog("featureFlagPatch: declared io.github.forsigh.feature.$feature")
         }
     }
 }

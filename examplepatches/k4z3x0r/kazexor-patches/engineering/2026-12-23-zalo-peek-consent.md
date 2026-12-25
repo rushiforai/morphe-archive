@@ -1,0 +1,9 @@
+# Zalo 26.12.01 · read receipt consent and clipboard expiry
+
+Dev.20 verification PASS. Source 281b60d1, release 77a74846, feed 0824ff2d, Release 51337367855, CI and CodeQL successful. SHA-256 `ae929319b211cf217b7e27972f05903dcb0cebfc9848cea830b4207468554c3c` matched the GitHub digest and attestation. Verified 79 unique Zalo titles in DEX, 72 recommended, AAC editor and codec markers in the extension. The offline checklist checks the registry source anchors, implementation commit objects and license categories. Direct permission references are static evidence only.
+
+The peek action formerly invoked the same receipt worker as the explicit header action. Even the host unread operation reaches a status manager in the local modified 261201901 sample. Treat both operations as potentially visible to other participants. A separate confirmation now precedes the peek receipt request. Reject stale account and lifecycle callbacks, close previews on pause, mark copied previews sensitive, and snapshot the chat list before processing. A request is not delivery evidence. The report in #398 concerns a different host and bundle. No reproduction claimed.
+
+Checked copy now offers single-use, opt-in expiry after 60 seconds in the focused app. No background service, clipboard text read or persistent token. A replacement, disabled option, master pause or loss of focus leaves the clipboard alone. The timer only retains a random marker. Local tests PASS (87 focused Java, 48 Robolectric including consent and clipboard metadata on APIs 32/35). T0 PASS, local T1 BLOCKED for memory, T2 NOT_RUN, T3 BLOCKED without stock input. Physical receipt delivery, timers and real media codecs remain MANUAL_TEST_REQUIRED. No device interaction or message was sent.
+
+Rollback to dev.20 with peek disabled if necessary. Do not reuse patched input. Keep primary application data intact.

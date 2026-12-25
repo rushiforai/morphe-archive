@@ -92,24 +92,74 @@ class RamblerBanglaLocalizedDigitsPatchTest {
     }
 
     @Test
-    fun `injectBnXuCurrencyMapping leaves bn-BD untouched and is idempotent`() {
+    fun `fixBengaliPrimaryCurrencyMappings switches Bengali layouts to Taka inside chain and preserves en-IN`() {
         val doc = parseTestXml(
             """
             <framework>
-              <else_if language="bn-BD" variant="bengali_bangladesh|handwriting">
+              <else_if language="bn-BD" variant="bengali_bangladesh|handwriting|bengali_akkhor">
                 <key_mapping><mapping key_id="@id/taka" view_id="@id/c03" /></key_mapping>
               </else_if>
+              <else_if language="bn-BD" variant="qwerty">
+                <key_mapping><mapping key_id="@id/rupee" view_id="@id/c03" /></key_mapping>
+              </else_if>
+              <else_if language="bn-IN|bn-Latn|en-IN|hi">
+                <key_mapping><mapping key_id="@id/rupee" view_id="@id/c03" /></key_mapping>
+              </else_if>
+              <if language="bn-XU">
+                <key_mapping><mapping key_id="@id/taka" view_id="@id/c03" /></key_mapping>
+              </if>
             </framework>
             """,
             namespaceAware = false,
         )
-        assertTrue(injectBnXuCurrencyMapping(doc))
-        assertFalse(injectBnXuCurrencyMapping(doc))
-        assertEquals("bengali_bangladesh|handwriting", doc.documentElement.childElements("else_if").single().getAttribute("variant"))
-        val bnXuIf = doc.documentElement.childElements("if").single()
-        assertEquals("bn-XU", bnXuIf.getAttribute("language"))
-        val m = bnXuIf.childElements("key_mapping").single().childElements("mapping").single()
-        assertEquals("@id/taka", m.getAttribute("key_id"))
-        assertEquals("@id/c03", m.getAttribute("view_id"))
+        val ids = fixBengaliPrimaryCurrencyMappings(doc)
+        assertEquals(BnCurrencyIds("@id/taka", "@id/rupee"), ids)
+        // Idempotent on second run because bn-BD qwerty is no longer mapped to rupee.
+        assertEquals(null, fixBengaliPrimaryCurrencyMappings(doc))
+        assertTrue(doc.documentElement.childElements("if").none { it.getAttribute("language") == "bn-XU" })
+        val elseIfs = doc.documentElement.childElements("else_if")
+        assertEquals(4, elseIfs.size)
+        assertEquals("@id/taka", elseIfs[0].childElements("key_mapping").single().childElements("mapping").single().getAttribute("key_id"))
+        assertEquals("bn-BD", elseIfs[1].getAttribute("language"))
+        assertEquals("qwerty", elseIfs[1].getAttribute("variant"))
+        assertEquals("@id/taka", elseIfs[1].childElements("key_mapping").single().childElements("mapping").single().getAttribute("key_id"))
+        assertEquals("bn-IN|bn-Latn|bn-XU", elseIfs[2].getAttribute("language"))
+        assertEquals("@id/taka", elseIfs[2].childElements("key_mapping").single().childElements("mapping").single().getAttribute("key_id"))
+        assertEquals("en-IN|hi", elseIfs[3].getAttribute("language"))
+        assertEquals("@id/rupee", elseIfs[3].childElements("key_mapping").single().childElements("mapping").single().getAttribute("key_id"))
+    }
+
+    @Test
+    fun `fixBengaliSecondaryCurrencyMappings replaces Rupee with Taka, keeps Dollar, and adds bn-XU`() {
+        val doc = parseTestXml(
+            """
+            <framework>
+              <if language="bn-BD" variant="bengali_bangladesh|handwriting">
+                <key_mapping state="SUB_CATEGORY_1">
+                  <mapping key_id="@id/dollar" view_id="@id/c03" />
+                  <mapping key_id="@id/rupee" view_id="@id/c04" />
+                </key_mapping>
+              </if>
+              <if language="bn-IN|bn-Latn">
+                <key_mapping state="SUB_CATEGORY_1">
+                  <mapping key_id="@id/dollar" view_id="@id/c03" />
+                  <mapping key_id="@id/taka" view_id="@id/c04" />
+                </key_mapping>
+              </if>
+            </framework>
+            """,
+            namespaceAware = false,
+        )
+        val ids = BnCurrencyIds("@id/taka", "@id/rupee")
+        assertTrue(fixBengaliSecondaryCurrencyMappings(doc, ids))
+        assertFalse(fixBengaliSecondaryCurrencyMappings(doc, ids))
+        val bnBdMap = doc.documentElement.childElements("if").first { it.getAttribute("language") == "bn-BD" }
+            .childElements("key_mapping").single().childElements("mapping").associate { it.getAttribute("view_id") to it.getAttribute("key_id") }
+        assertEquals("@id/dollar", bnBdMap["@id/c03"])
+        assertEquals("@id/taka", bnBdMap["@id/c04"])
+        val bnXuMap = doc.documentElement.childElements("if").single { it.getAttribute("language") == "bn-XU" }
+            .childElements("key_mapping").single().childElements("mapping").associate { it.getAttribute("view_id") to it.getAttribute("key_id") }
+        assertEquals("@id/dollar", bnXuMap["@id/c03"])
+        assertEquals("@id/taka", bnXuMap["@id/c04"])
     }
 }

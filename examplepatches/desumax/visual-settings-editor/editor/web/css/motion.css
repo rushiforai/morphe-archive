@@ -57,8 +57,9 @@
    into streaks and cut the labels' blend off from it: those parts go without it while the fill moves; the
    rest keep it, so nothing else flickers when the fill lands (glideRun marks them .gpath) */
 .gliding > .gpath { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-/* paint() (list.js): while a redraw's mark passes run, nothing transitions */
-.painting, .painting * { transition: none !important; }
+/* paint() (dom.js): the box itself does not ease while it is drawn anew. Its parts are all new and have nothing to ease
+   from; named here too, each was styled twice at every redraw */
+.painting { transition: none !important; }
 /* round 9 scenario kit */
 .pg7 * { min-width: 0; }
 /* Every caption pill inside a scenario phone ("Nothing happens", "Locked", "🔊 100%", "Loop 2", ...) is

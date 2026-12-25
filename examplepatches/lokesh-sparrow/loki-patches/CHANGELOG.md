@@ -1,3 +1,21 @@
+## 3.11.0 (2026-12-24)
+
+### New Features
+- **ChatGPT:** Remove screenshot detection and Disable Play Store updates (#31).
+
+### Fixes
+- **ChatGPT:** Hide ads, follow-ups and upgrade prompts find every screen again.
+
+### Updated App Support
+- **ADM:** ADM 14.0.45 and 14.0.44 are supported, replacing 14.0.43.
+- **ChatGPT:** ChatGPT 1.2026.349 is supported, replacing 1.2026.335.
+- **Cricbuzz:** Cricbuzz 16.13.01 is supported, replacing 16.12.00.
+- **LinkedIn:** LinkedIn 4.1.1288 is supported, replacing 4.1.1280.
+- **Truecaller:** Truecaller 26.49.9 is supported, replacing 26.46.7.
+- 1DM 21.0 is supported, next to 20.0.
+
+**89 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.10.1 (2026-12-17)
 
 ### Fixes

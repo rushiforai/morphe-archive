@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Aapam Extended Settings",
@@ -377,6 +377,51 @@
     },
     {
       "name": "Disable Spying & Security Checks",
+      "description": "Removes RootBeer, installed-app spying (QUERY_ALL_PACKAGES & package probing), Developer Options alert, and App-Shield RASP monitoring (UI/input spying, screenshot blocking, and blocking threat dialogs).",
+      "default": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.cheq.retail",
+          "name": "CheQ",
+          "description": "CheQ: Credit Card Bill Payment & UPI",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.2.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "asset-key-iv",
+          "title": "Asset DEX Key + IV (hex)",
+          "description": "48-byte hex key+IV (96 hex chars) for decrypting assets/image_cache_*.webp.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "fb5cc6f0ff6436280f51e1363bda8c9f26516ba45811ba73e7c584e25ab66651b3db70912a7ad7074afe58b357b13c6e",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Disable Spying & Security Checks",
       "description": "Removes other app querying & root checks, for NFC support check the our readme file.",
       "default": false,
       "dependencies": [
@@ -458,6 +503,41 @@
               "version": "2.28",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Disables ads and upgrade prompts, removes Meta Audience Network's DEX payload, and strips Meta/Yandex ad SDK manifest components.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.hb.dialer.free",
+          "name": "True Phone Dialer & Contacts",
+          "description": "True Phone Dialer & Contacts",
+          "apkFileType": null,
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "864270e26967543a5ef1922087c2576c12ba42c68cc9990e11d8f7f83b06992f"
+          ],
+          "targets": [
+            {
+              "version": "2.0.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": 23,
               "description": null
             }
@@ -795,6 +875,41 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide 4K badge",
+      "description": "Hides the permanent ASLI 4K logo during playback to reduce OLED burn-in risk.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar Android TV",
+          "description": "JioHotstar (Android TV)",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#09162B",
+          "signatures": [
+            "b2e6bc0c730b88aaffbd5bf522f792dda5c82f5fb814e5c3688c32670c28681e"
+          ],
+          "targets": [
+            {
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
               "description": null
             }
           ]

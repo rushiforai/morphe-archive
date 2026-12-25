@@ -1,0 +1,28 @@
+import android.webkit.*;import android.net.Uri;import java.util.*;import java.net.*;
+public class WebDocProbe {
+ static int n; static void ok(boolean b,String m){n++;if(!b)throw new AssertionError(m);}
+ static WebResourceRequest req(final String url,final boolean main,final String method){return new WebResourceRequest(){public Uri getUrl(){return new Uri(url);}public boolean isForMainFrame(){return main;}public String getMethod(){return method;}public Map getRequestHeaders(){return Collections.emptyMap();}};}
+ public static void main(String[] x)throws Exception{
+ String[] starts={"https://blog.nicovideo.jp/niconews/","https://koken.nicovideo.jp/campaign"};
+ for(String base:starts){String next=base+"?p=1", image=base+"/icon.png", fresh=base+"?p=2";
+ WebView w=new WebView();w.url=base;MyPageSite299 o=new MyPageSite299();MyPageWebTrace300 t=new MyPageWebTrace300();
+ MyPageSite299$Guard g=new MyPageSite299$Guard(o,new URI(base),t);
+ ok(MyPageWebPolicy299.isDocument263(w,base+"#part"),"fallback/fragment");
+ for(String bad:new String[]{null,"",base+"?",image,base+"?old",base.replace("https:","http:"),base.replace(".jp",".jp:8080"),base.replace("://","://fake@"),base.replace(".jp",".jp.example.org")})ok(!MyPageWebPolicy299.isDocument263(w,bad),"not main "+bad);
+ ok(MyPageWebPolicy299.sameDocument263(base,base.replace(".jp",".JP:443")),"default port/host case");
+ ok(MyPageWebPolicy299.sameDocument263("https://a.example","https://A.example:443/"),"empty path slash");
+ ok(!MyPageWebPolicy299.sameDocument263(base+"/a%2Fb",base+"/a/b"),"raw escaped path");ok(!MyPageWebPolicy299.sameDocument263(base+"?a%2Fb",base+"?a/b"),"raw query");
+ ok(!g.shouldOverrideUrlLoading(w,req(next,true,"GET"))&&MyPageWebPolicy299.isDocument263(w,next),"approved pending main");
+ ok(!MyPageWebPolicy299.isDocument263(w,base),"superseded main");ok(!g.shouldOverrideUrlLoading(w,req(image,false,"GET"))&&MyPageWebPolicy299.isDocument263(w,next),"subframe not recorded");
+ ok(g.shouldOverrideUrlLoading(w,req("https://example.net/other",true,"GET"))&&o.blocked==1&&MyPageWebPolicy299.isDocument263(w,next),"rejected redirect leaves current");
+ o.session=false;ok(g.shouldOverrideUrlLoading(w,req(fresh,true,"GET"))&&MyPageWebPolicy299.isDocument263(w,next),"wrong session ignored");o.session=true;
+ g.onPageStarted(w,fresh,null);ok(o.docs==1&&MyPageWebPolicy299.isDocument263(w,fresh),"approved start records redirect");
+ g.onPageStarted(w,"https://example.net/start",null);ok(o.docs==1&&o.blocked==2&&MyPageWebPolicy299.isDocument263(w,fresh),"unapproved start blocked");
+ g.onReceivedError(w,req(image,false,"GET"),new WebResourceError(-11));ok(o.msg==null&&t.count==1,"sub handshake must not replace page");
+ g.onReceivedError(w,req(fresh,true,"GET"),new WebResourceError(-11));ok(t.state==7&&"Unable to verify the secure connection".equals(o.msg),"main handshake => TLS");
+ g.onReceivedError(w,req(fresh,true,"GET"),new WebResourceError(-2));ok(t.state==6&&"Unable to load page".equals(o.msg),"other main error => network");
+ o.msg=null;o.current=false;g.onReceivedError(w,req(fresh,true,"GET"),new WebResourceError(-11));ok(o.msg==null,"stale callback");
+ }
+ System.out.println("PASS "+n+" product-DEX HTTPS document, authoritative-frame handshake, policy gates and pending/current route assertions");
+ }
+}

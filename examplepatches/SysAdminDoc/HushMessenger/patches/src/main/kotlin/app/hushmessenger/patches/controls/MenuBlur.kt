@@ -31,6 +31,7 @@ internal const val MENU_BLUR = "menu_blur"
 internal const val MENU_BLUR_HOST = "Lapp/hushmessenger/extension/MenuBlur;"
 internal const val MENU_BLUR_CALL = "$MENU_BLUR_HOST->shown(Landroid/app/Dialog;)V"
 internal const val MENU_BLUR_IN_CHAT_CALL = "$MENU_BLUR_HOST->inChat(Landroid/view/View;)V"
+private val MENU_BLUR_CALLS = setOf(MENU_BLUR_CALL, MENU_BLUR_IN_CHAT_CALL)
 
 /** The menu a long press on a message opens inside the chat. Redex keeps the name on every supported build. */
 internal const val REACTIONS_BAR = "Lcom/facebook/xapp/messaging/reactions/sendbar/fragment/ReactionsBarFragment;"
@@ -99,7 +100,15 @@ private fun menuBlurChanged(method: Method): Nothing =
     throw PatchException("Messenger controls: DialogFragment's onStart or ReactionsBarFragment's onViewCreated in " +
         "${method.hookId()} no longer matches the tested build")
 
+/**
+ * Whether the hook's call is in already. Hide the status bar (#418) shares the hook, so whichever of the two controls
+ * comes second finds it written.
+ */
+internal fun Method.menuBlurHooked(): Boolean =
+    implementation?.instructions?.any { it.blurMethod()?.toString() in MENU_BLUR_CALLS } == true
+
 internal fun MutableMethod.validateMenuBlur() {
+    if (menuBlurHooked()) return
     if (menuBlurSite() == null && !isReactionsBarView()) menuBlurChanged(this)
 }
 
@@ -108,6 +117,7 @@ internal fun MutableMethod.validateMenuBlur() {
  * The in-chat menu's view goes first thing, before Messenger's own setup, which is left to run as it did.
  */
 internal fun MutableMethod.injectMenuBlur() {
+    if (menuBlurHooked()) return
     val site = menuBlurSite()
     if (site != null) {
         val (at, dialog) = site

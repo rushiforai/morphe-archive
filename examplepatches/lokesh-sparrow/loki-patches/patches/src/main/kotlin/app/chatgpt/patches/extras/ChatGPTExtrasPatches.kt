@@ -75,6 +75,12 @@ private fun isStatic(flags: Int) = flags and AccessFlags.STATIC.value != 0
 
 private fun javaName(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
 
+/** Section keys that only the method building the Settings list mentions. */
+private val SETTINGS_KEYS = listOf("misc_section", "data_controls")
+
+/** A Settings row's optional sixth argument: a text id up to 1.2026.342, a composable from 1.2026.349. Loki passes null. */
+private val ROW_EXTRA = setOf("Ljava/lang/Integer;", "Lkotlin/jvm/functions/Function2;")
+
 /** ChatGPT's renamed classes, found by shape; one lookup per patching run. */
 private var namesCache: Map<String, String>? = null
 
@@ -84,7 +90,8 @@ private var namesCache: Map<String, String>? = null
  */
 internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
     namesCache?.let { return it }
-    val sections = mutableSetOf<String>(); var listType: String? = null
+    val sections = mutableMapOf<String, String>() // class to its list type
+    val builtBySettings = mutableSetOf<String>()
     val rows = mutableSetOf<Triple<String, String, String>>()
     val resources = mutableSetOf<String>()
     val sized = mutableSetOf<Pair<String, String>>()
@@ -99,9 +106,9 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
             ctors.forEach { p ->
                 if (p.size == 4 && p[0] == "Ljava/lang/String;" && p[1] == "Ljava/lang/Integer;" &&
                     p[2] == "Ljava/lang/Integer;" && obfuscated(p[3]) && def.fields.count() == 4
-                ) { sections += def.type; listType = p[3] }
+                ) sections[def.type] = p[3]
                 if (p.size == 8 && p[0] == "Ljava/lang/String;" && obfuscated(p[1]) && p[2] == "I" && obfuscated(p[3]) &&
-                    p[4] == "I" && p[5] == "Ljava/lang/Integer;" && p[6] == "Ljava/lang/Integer;" && p[7] == "I"
+                    p[4] == "I" && p[5] in ROW_EXTRA && p[6] == "Ljava/lang/Integer;" && p[7] == "I"
                 ) rows += Triple(def.type, p[1], p[3])
                 if (p == listOf("Ljava/util/Set;", "Ljava/lang/String;", "J", "J") &&
                     def.methods.any { "ResourceItem(qualifiers=" in it.strings() }
@@ -117,6 +124,10 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
             }
         }
         def.methods.forEach { m ->
+            if (m.strings().containsAll(SETTINGS_KEYS)) {
+                m.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+                    .mapTo(builtBySettings) { ((it as ReferenceInstruction).reference as TypeReference).type }
+            }
             val p = m.params()
             if (isStatic(m.accessFlags) && m.returnType == "V" && p.size == 12 && p[1] == "I" &&
                 p[2] == "Lkotlin/jvm/functions/Function0;" && p.subList(3, 8).all { it == "Z" } &&
@@ -126,7 +137,9 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
     }
     fun <T> one(what: String, found: Collection<T>): T =
         found.singleOrNull() ?: throw PatchException("ChatGPT: $what not found by shape (${found.size})")
-    val section = one("Settings section", sections)
+    // From 1.2026.349 another class has the same shape; the real one is what the Settings list is built from.
+    val section = one("Settings section", sections.keys.filter { it in builtBySettings })
+    val listType = sections.getValue(section)
     val (row, icon, action) = one("Settings row", rows)
     val resource = one("icon resource", resources)
     val (size, drawable) = one("icon size", sized)
@@ -221,7 +234,7 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
     val (modifier, modifierField) = one("empty modifier", modifiers)
 
     return mapOf(
-        "section" to section, "list" to listType!!, "emptyList" to emptyList, "emptyListMethod" to emptyListMethod,
+        "section" to section, "list" to listType, "emptyList" to emptyList, "emptyListMethod" to emptyListMethod,
         "row" to row, "icon" to icon, "action" to action, "urlAction" to urlAction,
         "iconHolder" to holder,
         "sized" to size, "drawable" to drawable, "resource" to resource, "menuItem" to menuItem,

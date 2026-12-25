@@ -5,6 +5,8 @@
  */
 package app.zaxor.extension.zalo.settings;
 
+import app.zaxor.extension.zalo.extras.ZaxorExtras;
+
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.ActivityNotFoundException;
@@ -243,6 +245,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.FAST_NOTIFICATIONS_ENABLED,
             ZaxorPrefs.FAST_NOTIFICATIONS_KEEP_ALIVE,
             ZaxorPrefs.STRIP_PHOTO_EXIF,
+            ZaxorPrefs.EXIF_KEEP_CAPTURE_TIME,
             ZaxorPrefs.INLINE_TRANSLATOR,
             ZaxorPrefs.MESSAGE_BOOKMARKS,
             ZaxorPrefs.CONTACT_NOTES,
@@ -277,6 +280,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CHAT_ENTITY_EXTRACTOR,
             ZaxorPrefs.IMAGE_OCR_ENABLED,
             ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON,
+            ZaxorPrefs.LIVE_BLACK,
             ZaxorPrefs.OLED_DIMMER_ENABLED,
             ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT,
             ZaxorPrefs.RECALLED_MESSAGE_VAULT,
@@ -306,6 +310,8 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.GUARD_NOTIF_SOUND_RESET,
             ZaxorPrefs.CALL_RECORDING_REMOTE_ONLY,
             ZaxorPrefs.VIDEO_SKIP_REENCODE,
+            ZaxorPrefs.VIDEO_LIMIT_METERED,
+            ZaxorPrefs.VIDEO_LIMIT_HOT,
             ZaxorPrefs.RECALLED_MEDIA_ARCHIVE,
             ZaxorPrefs.CALL_SHIELD_ENABLED,
             ZaxorPrefs.CALL_SHIELD_QUIET_ONLY,
@@ -371,6 +377,9 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.ACCENT_COLOR,
             ZaxorPrefs.ACCENT_HEADER_END,
             ZaxorPrefs.BACKUP_INTERVAL_HOURS,
+            ZaxorPrefs.VIDEO_LIMIT_MBPS,
+            ZaxorPrefs.TEXT_BUBBLE_WIDTH,
+            ZaxorPrefs.TEXT_BUBBLE_SPACING,
             ZaxorPrefs.AVATAR_COMET_COLOR,
             ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC,
             ZaxorPrefs.CHAT_TEXT_COLOR_OUT,
@@ -651,6 +660,9 @@ public final class SettingsBackup extends Fragment {
         if (ZaxorPrefs.LIQUID_GLASS_DISPERSION.equals(key)) {
             return Math.max(0, Math.min(100, value));
         }
+        if (ZaxorPrefs.VIDEO_LIMIT_MBPS.equals(key)) return ZaxorExtras.normalizeVideoLimit(value);
+        if (ZaxorPrefs.TEXT_BUBBLE_WIDTH.equals(key)) return TextBubbleLayout.normalize(value, true);
+        if (ZaxorPrefs.TEXT_BUBBLE_SPACING.equals(key)) return TextBubbleLayout.normalize(value, false);
         if (ZaxorPrefs.AVATAR_COMET_COLOR.equals(key)) {
             return Math.max(0, Math.min(6, value));
         }
@@ -689,7 +701,7 @@ public final class SettingsBackup extends Fragment {
             return Math.max(0, Math.min(2_592_000, value));
         }
         if (ZaxorPrefs.VOICE_PLAYBACK_SPEED_PCT.equals(key)) {
-            return (value == 100 || value == 125 || value == 150 || value == 200) ? value : 100;
+            return (value == 75 || value == 100 || value == 125 || value == 150 || value == 175 || value == 200) ? value : 100;
         }
         if (ZaxorPrefs.AUTO_REPLY_COOLDOWN_MIN.equals(key)) {
             return Math.max(1, Math.min(180, value));
@@ -717,7 +729,7 @@ public final class SettingsBackup extends Fragment {
             return (value == 30 || value == 60 || value == 90) ? value : 0;
         }
         if (ZaxorPrefs.CALL_RECORDING_PLAYBACK_SPEED_PCT.equals(key)) {
-            return (value == 100 || value == 125 || value == 150 || value == 200) ? value : 100;
+            return (value == 75 || value == 100 || value == 125 || value == 150 || value == 175 || value == 200) ? value : 100;
         }
         if (ZaxorPrefs.CALL_SHIELD_SCOPE.equals(key) && value == 2) return 2;
         if (ZaxorPrefs.CALL_SHIELD_MODE.equals(key) || ZaxorPrefs.CALL_SHIELD_SCOPE.equals(key)) {
@@ -965,6 +977,7 @@ public final class SettingsBackup extends Fragment {
                             app.zaxor.extension.zalo.ui.RecentsPrivacy.refreshAll();
                             app.zaxor.extension.zalo.ui.HighRefreshRate.refreshAll();
                             app.zaxor.extension.zalo.ui.OledNightDimmer.refreshAll();
+                            app.zaxor.extension.zalo.ui.DualPaneFoldableLayout.refreshAll();
                             app.zaxor.extension.zalo.ui.ChatFocusReader.refreshAll();
                             app.zaxor.extension.zalo.appearance.ChatWallpaper.refreshAll();
                             app.zaxor.extension.zalo.messages.ChatTags.invalidateCache();

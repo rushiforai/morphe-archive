@@ -20,12 +20,14 @@ public class UltraScreensTest {
             + "<PreferenceCategory android:key='ultra_backup'><" + HEADER + "/><" + INFO + "/>" + row("ultra_backup_all", "")
             + row("ultra_backup_restore", "") + row("ultra_backup_delete", "") + "</PreferenceCategory>");
 
+    private static final String PREVIEWS = "<PreferenceCategory android:key='ultra_enhancements'><" + P
+            + "defaults.SyncCheckBoxPreference android:key='ultra_website_previews' android:defaultValue='true'/></PreferenceCategory>";
     private static final String ULTRA = screen("<PreferenceCategory android:key='ultra_cloud_section'>"
             + "<" + HEADER + " app:categoryTitle='Cloud services'/>"
             + row("ultra_cloud", "Backup and restore settings per-account to the cloud")
             + row("ultra_paint", "Highlight users with custom colors and built-in automatic cloud-sync")
             + row("ultra_tag", "Tag users with custom text and built-in automatic cloud-sync")
-            + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>"
+            + "</PreferenceCategory>" + PREVIEWS + "<PreferenceCategory android:key='ultra_perks'>"
             + row("ultra_disabled_cloud", "Backup setting to the cloud and share across devices")
             + row("ultra_disabled_paint", "Tag users with custom colors and automatically sync across devices")
             + row("ultra_disabled_tag", "Tag users with custom tags and automatically sync across devices")
@@ -43,18 +45,18 @@ public class UltraScreensTest {
         TestXml backup = new TestXml(BACKUP);
         TestXml ultra = new TestXml(ULTRA);
         TestXml settings = new TestXml(SETTINGS);
-        Runnable edit = UltraScreens.edit(backup.root(), ultra.root(), settings.root());
-        assertUnchanged(backup, ultra, settings);
-
-        edit.run();
+        UltraScreens.edit("cat_backup", backup.root());
+        UltraScreens.edit("cat_ultra", ultra.root());
+        UltraScreens.edit("cat_root", settings.root());
         assertEquals(new TestXml(screen(LOCAL_BACKUP)).toString(), backup.toString());
         String colors = "Highlight users with colors saved on this device";
         String tags = "Add custom tags saved on this device";
         assertEquals(new TestXml(screen("<PreferenceCategory android:key='ultra_cloud_section'>"
                 + "<" + HEADER + " app:categoryTitle='On this device'/>" + row("ultra_paint", colors) + row("ultra_tag", tags)
-                + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>" + row("ultra_disabled_paint", colors)
+                + "</PreferenceCategory>" + PREVIEWS.replace("'true'", "'false'") + "<PreferenceCategory android:key='ultra_perks'>"
+                + row("ultra_disabled_paint", colors)
                 + row("ultra_disabled_tag", tags) + "</PreferenceCategory>")).toString(), ultra.toString());
-        assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Translation")).toString(),
+        assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Website previews, translation")).toString(),
                 settings.toString());
     }
 
@@ -88,6 +90,8 @@ public class UltraScreensTest {
         refuses(ULTRA, "app:categoryInfoTitle='Monthly", "app:categoryTitle='Monthly");
         refuses(ULTRA, "<PreferenceCategory><", "<PreferenceCategory android:key='terms'><");
         refuses(ULTRA, "<" + INFO + " app:categoryInfoTitle=''/>", "");
+        refuses(ULTRA, " android:defaultValue='true'", "");
+        refuses(ULTRA, "SyncCheckBoxPreference", "OtherPreference");
     }
 
     @Test
@@ -99,20 +103,14 @@ public class UltraScreensTest {
         refuses(SETTINGS, "custom.RootPreference", "custom.OtherPreference");
     }
 
-    /** With {@code from} replaced in one of the three screens, no edit is given and none of the screens has changed. */
+    /** With {@code from} replaced in the screen, there is no edit and nothing has changed. */
     private static void refuses(String screen, String from, String to) throws Exception {
         String changed = screen.replace(from, to);
         assertTrue(from, !changed.equals(screen));
-        TestXml backup = new TestXml(screen.equals(BACKUP) ? changed : BACKUP);
-        TestXml ultra = new TestXml(screen.equals(ULTRA) ? changed : ULTRA);
-        TestXml settings = new TestXml(screen.equals(SETTINGS) ? changed : SETTINGS);
-        String before = "" + backup + ultra + settings;
-        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(backup.root(), ultra.root(), settings.root()));
-        assertEquals(before, "" + backup + ultra + settings);
-    }
-
-    private static void assertUnchanged(TestXml backup, TestXml ultra, TestXml settings) throws Exception {
-        assertEquals("" + new TestXml(BACKUP) + new TestXml(ULTRA) + new TestXml(SETTINGS), "" + backup + ultra + settings);
+        String name = screen.equals(BACKUP) ? "cat_backup" : screen.equals(ULTRA) ? "cat_ultra" : "cat_root";
+        TestXml xml = new TestXml(changed);
+        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(name, xml.root()));
+        assertEquals("" + new TestXml(changed), "" + xml);
     }
 
     private static String screen(String content) {

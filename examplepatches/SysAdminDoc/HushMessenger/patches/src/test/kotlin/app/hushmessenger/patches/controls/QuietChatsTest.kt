@@ -115,7 +115,7 @@ class QuietChatsTest {
 
     @Test fun theCheckAndTheDropAreFoundWithTheirFields() {
         val classes = restrictedNotifyFixture() + messageLogFixture() + quietSenderFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(listOf(SYNTHETIC_RESTRICTED_NOTIFY), found.getValue(QUIET_LOG_CHECK).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_QUIET_DROP), found.getValue(QUIET_LOG_DROP).map { it.hookId() })
         validateControls(found, setOf(RESTRICTED_NOTIFY, QUIET_LOG_CHECK, QUIET_LOG_DROP))
@@ -149,7 +149,7 @@ class QuietChatsTest {
                 edited(THREAD_CHECK_BODY, MUTE_ANSWER to "move-result v16\nif-nez v16, :inbox"), registers = 20, flags = 0x11)),
         )
         for ((case, classes) in cases) {
-            val found = mirroredControls(classes)
+            val found = findControls(classes)
             // Each case breaks only the mute check: the folder read Notify for restricted chats goes after stays.
             assertEquals(listOf(SYNTHETIC_RESTRICTED_NOTIFY), found.getValue(RESTRICTED_NOTIFY).map { it.hookId() }, case)
             assertTrue(found.getValue(QUIET_LOG_CHECK).isEmpty(), case)
@@ -204,7 +204,7 @@ class QuietChatsTest {
      */
     @Test fun a587MutedChatIsAskedWhereTheMuteIsDecided() {
         val method = threadCheck(MERGED_CHECK_BODY, MERGED_THREAD_CHECK)
-        assertEquals(listOf(method.hookId()), mirroredControls(restrictedNotifyFixture(method)).getValue(QUIET_LOG_CHECK).map { it.hookId() })
+        assertEquals(listOf(method.hookId()), findControls(restrictedNotifyFixture(method)).getValue(QUIET_LOG_CHECK).map { it.hookId() })
         val site = assertNotNull(method.muteCheck())
         assertEquals(Triple(4, true, "$MERGED_THREAD_CHECK->A09:Ljava/lang/Object;"), Triple(site.register, site.muted, site.threadKey))
         val before = method.code()
@@ -245,7 +245,7 @@ class QuietChatsTest {
             "the Object field is cast to something else" to changed("check-cast v1, $THREAD_KEY_TYPE" to "check-cast v1, $THREAD_SUMMARY"),
         )
         for ((case, classes) in cases) {
-            val found = mirroredControls(classes)
+            val found = findControls(classes)
             assertEquals(1, found.getValue(RESTRICTED_NOTIFY).size, case)
             assertTrue(found.getValue(QUIET_LOG_CHECK).isEmpty(), case)
         }
@@ -269,7 +269,7 @@ class QuietChatsTest {
      */
     @Test fun theDropHandsTheQuietMessageOverBeforeAnythingElse() {
         val classes = messageLogFixture() + quietSenderFixture()
-        validateControls(mirroredControls(classes), setOf(QUIET_LOG_DROP))
+        validateControls(findControls(classes), setOf(QUIET_LOG_DROP))
         val log = messageLogContract!!
         val method = quietDropOf(classes)
         val before = method.code()
@@ -328,7 +328,7 @@ class QuietChatsTest {
             "no message log" to messageLogFixture(retraction = "messenger_android_notification_retraction") + quietSenderFixture(),
         )
         for ((case, classes) in cases) {
-            val found = mirroredControls(classes)
+            val found = findControls(classes)
             val method = quietDropOf(classes)
             val before = method.code()
             assertFailsWith<PatchException>(case) {
@@ -345,7 +345,7 @@ class QuietChatsTest {
         val manager = classes.single { it.type == MESSAGES_NOTIFICATION_MANAGER }
         manager.methods.removeIf { it.hookId() == SYNTHETIC_QUIET_DROP }
         manager.methods.add(fixtureMethod(SYNTHETIC_QUIET_DROP, QUIET_DROP_BODY, 6))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         val method = quietDropOf(classes)
         assertEquals(listOf(SYNTHETIC_QUIET_DROP), found.getValue(QUIET_LOG_DROP).map { it.hookId() })
         val before = method.code()

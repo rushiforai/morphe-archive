@@ -35,7 +35,8 @@ val disableScreenshotSheetPatch = bytecodePatch(
     execute {
         markIncluded("isDisableScreenshotSheetIncluded")
 
-        registerScreenCapture.method.addInstructionsWithLabels(
+        // Merged into its callers by R8 in 4.1.1288; the callback below is what opens the sheet and is always required.
+        registerScreenCapture.matchOrNull()?.method?.addInstructionsWithLabels(
             0,
             """
                 invoke-static {}, $EXTENSION_PACKAGE/ScreenshotPatch;->skipRegistration()Z

@@ -19,6 +19,9 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * The radar card on Android Auto. Waze draws its car map itself and takes no extra views, so the card
  * is an Android Auto alert (the box Waze uses for its own alerts): camera type, distance left, speed
@@ -46,8 +49,9 @@ public final class CarCard {
     /** Waze's alert on the car screen, and its own subtitle before the radar line went in. */
     private static Alert wazeAlert;
     private static CarText wazeSubtitle;
-    /** The radar line Waze's alert carries while a camera is ahead (null: none). */
+    /** The radar line Waze's alert carries while a camera is ahead (null: none), without its distance. */
     private static String radarLine;
+    private static int radarMetres;
     /** The camera that line is about, to re-show Waze's alert only when it changes. */
     private static String radarKey;
 
@@ -185,6 +189,13 @@ public final class CarCard {
     private static void withRadarLine(Alert a) {
         CharSequence own = wazeSubtitle == null ? null : wazeSubtitle.toCharSequence();
         String line = radarLine;
+        if (line != null) {
+            CharSequence title = a.getTitle() == null ? null : a.getTitle().toCharSequence();
+            // the same camera in two databases: never two distances a few metres apart on one card
+            if (!statesDistance(title + " " + own, radarMetres, Texts.distanceUnits())) {
+                line = Texts.distance(radarMetres) + "  ·  " + line;
+            }
+        }
         CarText subtitle = line == null ? wazeSubtitle
                 : CarText.create(own == null || own.length() == 0 ? line : own + "  ·  " + line);
         try {
@@ -194,6 +205,46 @@ public final class CarCard {
         } catch (Throwable t) {
             Log.w(TAG, "radars: no radar line in Waze's alert", t);
         }
+    }
+
+    /** A number, and what follows it is where its unit stands. */
+    private static final Pattern NUMBER = Pattern.compile("(\\d+(?:[.,]\\d+)?)[\\s\u00a0\u202f]*");
+
+    /**
+     * True when {@code text} already gives a distance within 100 m of {@code metres}. Pure.
+     * {@code units} are metres, kilometres, feet and miles as the app writes them.
+     */
+    static boolean statesDistance(String text, int metres, String[] units) {
+        if (text == null) return false;
+        double[] size = {1, 1000, 0.3048, 1609.344};
+        String[][] also = {{"m", "м"}, {"km", "км"}, {"ft"}, {"mi"}};
+        Matcher number = NUMBER.matcher(text);
+        while (number.find()) {
+            double value = Double.parseDouble(number.group(1).replace(',', '.'));
+            for (int i = 0; i < size.length; i++) {
+                if (Math.abs(value * size[i] - metres) > 100) continue;
+                if (unitAt(text, number.end(), units[i])) return true;
+                for (String other : also[i]) {
+                    if (unitAt(text, number.end(), other)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when {@code unit} stands at {@code at} as a whole word ("m" is not the start of "min"). Chinese
+     * or Japanese text may follow it without a space, and a unit's own dot is not needed.
+     */
+    private static boolean unitAt(String text, int at, String unit) {
+        int length = unit.endsWith(".") ? unit.length() - 1 : unit.length();
+        if (length == 0 || !text.regionMatches(true, at, unit, 0, length)) return false;
+        if (at + length >= text.length()) return true;
+        char next = text.charAt(at + length);
+        if (!Character.isLetter(next)) return true;
+        Character.UnicodeScript script = Character.UnicodeScript.of(next);
+        return script != Character.UnicodeScript.LATIN && script != Character.UnicodeScript.CYRILLIC
+                && script != Character.UnicodeScript.GREEK;
     }
 
     /** Puts Waze's alert back on screen with the current radar line, when the line's camera changed. */
@@ -217,8 +268,9 @@ public final class CarCard {
         long now = SystemClock.uptimeMillis();
         boolean over = limitKmh > 0 && speedKmh > limitKmh;
         String unit = Texts.speedUnit();
-        // distance first and no unit: the car cuts Waze's subtitle after two lines
-        radarLine = Texts.distance(distance) + "  ·  " + title + (limitKmh > 0 ? " " + Texts.speed(limitKmh) : "");
+        // the distance goes first, the limit without its unit: the car cuts Waze's subtitle after two lines
+        radarLine = title + (limitKmh > 0 ? " " + Texts.speed(limitKmh) : "");
+        radarMetres = distance;
         if (now < wazeAlertUntil) {
             refreshWazeAlert(title + limitKmh + "@" + distance / 100); // every 100 m
             return;

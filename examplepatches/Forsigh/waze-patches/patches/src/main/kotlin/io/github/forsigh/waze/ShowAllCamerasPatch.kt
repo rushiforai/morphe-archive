@@ -83,7 +83,7 @@ val showAllCamerasPatch = bytecodePatch(
                     "CONFIG_VALUE_NOTIFICATIONS_ON_ROUTE_PERMANENT_HAZARD_RAISED_CROSSWALK",
                 )
         }
-        println(
+        patchLog(
             "showAllCamerasPatch: core on, average = ${average == true}, radarSound = ${radarSound == true}, " +
                 "extraTypes = ${extraTypes == true}, crosswalks = ${crosswalks == true}",
         )

@@ -9,9 +9,9 @@ import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal val hideInRecentsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // Activity lifecycle and window APIs only.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

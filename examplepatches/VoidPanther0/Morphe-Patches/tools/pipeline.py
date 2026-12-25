@@ -4,17 +4,17 @@
     python tools/pipeline.py doctor --fix                # ...and fetch the desktop CLI if not
 
     # build -> static gate -> apply -> install -> A/B, in that order
-    python tools/pipeline.py loop --package np.com.nepalipatro --install --ab
+    python tools/pipeline.py loop --package com.example.app --install --ab
 
     # start from an APK you already pulled, skipping the device stages
-    python tools/pipeline.py loop --package np.com.nepalipatro --skip-build --skip-ab
+    python tools/pipeline.py loop --package com.example.app --skip-build --skip-ab
 
 Each stage is a **separate process** running the sibling tool with its own CLI, not an
 in-library call. Two reasons: every tool stays runnable on its own (so a failure is
 reproducible with one copy-pasted command), and the loop's own output cannot interleave
 with a tool's buffered stdout and make a failure hard to attribute.
 
-    doctor   environment readiness, with the fix for each failure
+    doctor   environment readiness + 3-agent/3-skill workspace layout, with the fix for each failure
     build    gradle :patches:generatePatchesList :patches:buildAndroid
     gate     tools/verify.py --app <key>          (fingerprints, literals, bundle dex)
     apply    tools/patch.py --package <pkg>       (merge, patch, graft, align, sign)
@@ -29,6 +29,7 @@ wrong-version tool, and this names which one.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import shutil
 import subprocess
@@ -162,6 +163,30 @@ def _appdata_check() -> tuple[bool, str, str]:
     return True, f"{len(keys)}: {', '.join(keys)}", ""
 
 
+def _workspace_layout_check() -> tuple[bool, str, str]:
+    agents = ("MorphePatcher.md", "apk-analyst.md", "patch-coder.md")
+    skills = ("apk-analysis", "morphe-patching", "patch-maintenance")
+    missing = [
+        f".opencode/agents/{name}"
+        for name in agents
+        if not (REPO_ROOT / ".opencode" / "agents" / name).is_file()
+    ]
+    missing += [
+        f".opencode/skills/{name}/SKILL.md"
+        for name in skills
+        if not (REPO_ROOT / ".opencode" / "skills" / name / "SKILL.md").is_file()
+    ]
+    if not (REPO_ROOT / "docs" / "4_apis.md").is_file():
+        missing.append("docs/4_apis.md")
+    if missing:
+        return (
+            False,
+            f"missing {', '.join(missing)}",
+            "reinstall/update with `node cli.js --update <project>`",
+        )
+    return True, f"{len(agents)} agents, {len(skills)} skills, docs", ""
+
+
 def _keystore_check() -> tuple[bool, str, str]:
     if patch_tool.KEYSTORE_META.exists() or patch_tool.KEYSTORE_PATH.exists():
         return True, str(patch_tool.KEYSTORE_PATH), ""
@@ -173,6 +198,7 @@ def _keystore_check() -> tuple[bool, str, str]:
 
 CHECKS: list[tuple[str, str, object]] = [
     ("python", FAIL, _python_check),
+    ("workspace layout", WARN, _workspace_layout_check),
     ("adb", WARN, _adb_check),
     ("jdk / JBR", FAIL, _jbr_check),
     ("apktool", WARN, _apktool_check),
@@ -234,6 +260,36 @@ def _stage(name: str, argv: list[str], *, env: dict | None = None) -> int:
     return proc.returncode
 
 
+def _acquire_lock(lock_path: Path, timeout_s: float = 300.0):
+    """Lightweight exclusive file lock for serializing Gradle/adb/git across parallel workers."""
+    import contextlib
+    import os
+    import time
+
+    @contextlib.contextmanager
+    def _ctx():
+        deadline = time.monotonic() + timeout_s
+        while True:
+            try:
+                fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode("ascii"))
+                os.close(fd)
+                break
+            except FileExistsError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"Timed out waiting for lock: {lock_path}")
+                time.sleep(0.5)
+        try:
+            yield
+        finally:
+            try:
+                lock_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    return _ctx()
+
+
 def loop(args) -> int:
     key = args.key
     if key is None:
@@ -244,6 +300,20 @@ def loop(args) -> int:
     patched_dir = args.patched or (APKS_DIR / f"{key}-patched")
 
     stages: list[tuple[str, list[str], dict | None]] = []
+
+    base_apk = apks_dir / "base.apk"
+    if not base_apk.exists() and apks_dir.exists():
+        found_apks = sorted(apks_dir.glob("*.apk"))
+        if found_apks:
+            base_apk = found_apks[0]
+    if base_apk.exists() and (APPDATA_DIR / f"{key}.yml").exists():
+        stages.append(
+            (
+                "dex fingerprint gate",
+                [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(base_apk), "--app", key],
+                None,
+            )
+        )
 
     if not args.skip_build:
         stages.append(
@@ -287,7 +357,11 @@ def loop(args) -> int:
         return 0
 
     for name, argv, env in stages:
-        rc = _stage(name, argv, env=env)
+        if name in ("build bundle", "install"):
+            with _acquire_lock(REPO_ROOT / ".gradle-build.lock"):
+                rc = _stage(name, argv, env=env)
+        else:
+            rc = _stage(name, argv, env=env)
         if rc != 0 and not args.keep_going:
             print()
             fail(f"stopped at `{name}` (pass --keep-going to continue)")
@@ -302,6 +376,64 @@ def loop(args) -> int:
     return 0
 
 
+def decompile_concurrent(apk: Path, out_dir: Path, *, need_resources: bool = False) -> int:
+    """Run jadx and apktool concurrently into workspace/<app>/."""
+    if not apk.is_file():
+        raise ToolError(f"APK not found: {apk}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    jadx_out = out_dir / "decompiled"
+    apktool_out = out_dir / "smali"
+
+    jadx_cmd = ["jadx", "--no-debug-info", "--deobf-min", "3", "-d", str(jadx_out), str(apk)]
+    apktool_argv = common.resolve_apktool()
+    apktool_cmd = [*apktool_argv, "d", "-f"]
+    if not need_resources:
+        apktool_cmd.append("--no-res")
+    apktool_cmd += ["-o", str(apktool_out), str(apk)]
+
+    def _run_tool(label: str, cmd: list[str], env: dict | None = None) -> tuple[str, int]:
+        info(f"[{label}] $ {' '.join(cmd)}")
+        proc = subprocess.run(cmd, env=env, cwd=str(REPO_ROOT))
+        return label, proc.returncode
+
+    head(f"concurrent decompile -> {out_dir}")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        futs = [
+            pool.submit(_run_tool, "jadx", jadx_cmd),
+            pool.submit(_run_tool, "apktool", apktool_cmd, jbr_env()),
+        ]
+        rcs = [f.result() for f in futs]
+
+    failed = [(lbl, rc) for lbl, rc in rcs if rc != 0]
+    if failed:
+        for lbl, rc in failed:
+            fail(f"{lbl} exited {rc}")
+        return failed[0][1]
+    ok(f"decompiled to {jadx_out} and {apktool_out}")
+    return 0
+
+
+def update_app_fast(apk: Path, app_key: str, *, need_resources: bool = False, skip_decompile: bool = False) -> int:
+    """Update-app fast path: recon + zero-Gradle dexcheck; skip decompile if all fingerprints resolve."""
+    from intake import recon_apk
+
+    out_dir = REPO_ROOT / "workspace" / app_key
+    recon_apk(apk, out_dir=out_dir, app_key=app_key)
+
+    rc = _stage(
+        "dex fingerprint gate",
+        [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(apk), "--app", app_key],
+    )
+    if rc == 0:
+        ok("all fingerprints resolved against new APK - skipping decompilation")
+        return 0
+
+    warn("one or more fingerprints failed to resolve")
+    if skip_decompile:
+        return rc
+    return decompile_concurrent(apk, out_dir, need_resources=need_resources)
+
+
 # --------------------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------------------
@@ -313,6 +445,35 @@ def main(argv: list[str]) -> int:
 
     d = sub.add_parser("doctor", help="check the environment is ready to patch")
     d.add_argument("--fix", action="store_true", help="fetch the pinned desktop CLI if missing")
+
+    x = sub.add_parser("dexcheck", help="pre-check pinned class/method descriptors in APK/APKM/XAPK DEX (no Gradle/jadx)")
+    x.add_argument("--apk", required=True, type=Path, help="APK/APKM/XAPK/APKS to scan")
+    x.add_argument("--app", help="appdata key (tools/appdata/<key>.yml)")
+    x.add_argument("--spec", type=Path, help="YAML spec path")
+    x.add_argument("--class", dest="cls", help="single class descriptor to check")
+    x.add_argument("--method", help="single method name to check")
+    x.add_argument("--return", dest="ret", help="expected return type")
+    x.add_argument("--params", help="comma-separated parameter descriptors")
+
+    dec = sub.add_parser("decompile", help="run jadx and apktool concurrently into workspace/<app>/")
+    dec.add_argument("--apk", required=True, type=Path, help="APK to decompile")
+    dec.add_argument("--app", help="app key (default: APK stem)")
+    dec.add_argument("--with-res", action="store_true", help="run full apktool d (without --no-res) for resource/manifest IDs")
+
+    ua = sub.add_parser("update-app", help="Update-app fast path: recon + dexcheck, skip decompile if fingerprints resolve")
+    ua.add_argument("--apk", required=True, type=Path, help="new APK path")
+    ua.add_argument("--app", required=True, help="appdata key (tools/appdata/<key>.yml)")
+    ua.add_argument("--with-res", action="store_true", help="if decompile is needed, include resources")
+    ua.add_argument("--skip-decompile", action="store_true", help="do not decompile even if fingerprints fail")
+
+    ae = sub.add_parser("auto-extract", help="unpack/decompile + scan 8 categories -> workspace/<app>/targets.md")
+    ae.add_argument("source", nargs="?", type=Path, help="APK/APKM/XAPK/APKS (omit with --decoded)")
+    ae.add_argument("--decoded", type=Path, help="scan an existing decoded tree")
+    ae.add_argument("--app", help="app key (default: input stem or output parent)")
+    ae.add_argument("--out", type=Path, help="output path (default: workspace/<app>/targets.md)")
+    ae.add_argument("--max-targets", type=int, default=80)
+    ae.add_argument("--per-category", type=int, default=12)
+    ae.add_argument("--keep-temp", action="store_true", help="keep decoded temp tree")
 
     l = sub.add_parser("loop", help="build -> gate -> apply -> install -> A/B")
     l.add_argument("--package", required=True)
@@ -330,6 +491,50 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv[1:])
     if args.command == "doctor":
         return doctor(args.fix)
+    if args.command == "dexcheck":
+        cmd = [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(args.apk)]
+        if args.app:
+            cmd += ["--app", args.app]
+        if args.spec:
+            cmd += ["--spec", str(args.spec)]
+        if args.cls:
+            cmd += ["--class", args.cls]
+        if args.method:
+            cmd += ["--method", args.method]
+        if args.ret:
+            cmd += ["--return", args.ret]
+        if args.params is not None:
+            cmd += ["--params", args.params]
+        return _stage("dex pre-check", cmd)
+    if args.command == "decompile":
+        key = args.app or args.apk.stem
+        return decompile_concurrent(args.apk, REPO_ROOT / "workspace" / key, need_resources=args.with_res)
+    if args.command == "update-app":
+        return update_app_fast(
+            args.apk,
+            args.app,
+            need_resources=args.with_res,
+            skip_decompile=args.skip_decompile,
+        )
+    if args.command == "auto-extract":
+        if args.source is None and args.decoded is None:
+            raise ToolError("auto-extract needs an APK/bundle path or --decoded <dir>")
+        key = args.app or (args.source.stem if args.source else args.decoded.name)
+        out = args.out or (REPO_ROOT / "workspace" / key / "targets.md")
+        cmd = [PY, str(TOOLS_DIR / "auto_extract.py")]
+        if args.source is not None:
+            cmd.append(str(args.source))
+        if args.decoded is not None:
+            cmd += ["--decoded", str(args.decoded)]
+        cmd += [
+            "--out", str(out),
+            "--app", key,
+            "--max-targets", str(args.max_targets),
+            "--per-category", str(args.per_category),
+        ]
+        if args.keep_temp:
+            cmd.append("--keep-temp")
+        return _stage("auto-extract", cmd)
     return loop(args)
 
 

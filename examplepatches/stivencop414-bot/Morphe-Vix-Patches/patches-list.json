@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.34.0",
+  "version": "0.36.0",
   "patches": [
     {
       "name": "AI DJ - Signature Experience",
@@ -115,6 +115,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -149,6 +161,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -185,6 +209,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -219,6 +255,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -255,6 +303,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -289,6 +349,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -325,6 +397,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -359,6 +443,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -395,6 +491,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -430,6 +538,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -464,6 +584,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -579,6 +711,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -720,6 +864,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -753,6 +909,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -894,6 +1062,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -928,6 +1108,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -1049,7 +1241,7 @@
     },
     {
       "name": "Block player ads",
-      "description": "Disables Lura client-side prerolls, pause ads, GAM pod-serve DAI configurations, clip ad tags, and Google IMA ad tag resolution in ViX players.",
+      "description": "Disables Lura client-side prerolls, pause ads, non-linear overlays, SGAI flags, GAM pod-serve DAI configurations, Amazon APS bidding, clip ad tags, and Google IMA ad tag resolution in ViX players.",
       "default": true,
       "category": "Ads",
       "compatiblePackages": [
@@ -1064,6 +1256,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -1167,6 +1371,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "4.53.0_mobile",
               "versionCodes": {
                 "ARM64_V8A": 8116,
@@ -1200,6 +1416,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -1529,6 +1757,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -1563,6 +1803,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -1670,6 +1922,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -1705,6 +1969,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -1739,6 +2015,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2075,7 +2363,7 @@
     },
     {
       "name": "Disable telemetry and tracking",
-      "description": "Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, Conviva/PAL player telemetry, advertising ID collection, and strips advertising permissions.",
+      "description": "Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, Conviva/PAL/Comscore/Nielsen/Moat/Adobe/OM player telemetry, Firebase/GA/Measurement manifest components, advertising ID collection, and strips advertising permissions.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2090,6 +2378,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -2244,6 +2544,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -2278,6 +2590,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2314,6 +2638,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -2348,6 +2684,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2384,6 +2732,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -2418,6 +2778,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2454,6 +2826,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -2463,6 +2847,52 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force restricted data processing",
+      "description": "Forces ViX's restrictDataProcessing flag on across video ad tag builders (rdp/npa/us_privacy privacy signals).",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.univision.prendetv",
+          "name": "ViX",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF6B00",
+          "signatures": [
+            "eb6f3b76c6110bb945f88530ff5742634e48223c382931c319daceb431fe666d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.53.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8116,
+                "ARMEABI_V7A": 8116,
+                "X86_64": 8116,
+                "X86": 8116
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2488,6 +2918,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2523,6 +2965,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -2711,6 +3165,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -2744,6 +3210,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -2938,6 +3416,52 @@
       "options": []
     },
     {
+      "name": "Hide Up-Next upsell",
+      "description": "Hides the ViX Premium promotional Up-Next overlay card shown at the end of playback. Does not unlock subscription-gated content.",
+      "default": false,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.univision.prendetv",
+          "name": "ViX",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF6B00",
+          "signatures": [
+            "eb6f3b76c6110bb945f88530ff5742634e48223c382931c319daceb431fe666d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.53.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8116,
+                "ARMEABI_V7A": 8116,
+                "X86_64": 8116,
+                "X86": 8116
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads and promotional UI",
       "description": "Blocks in-stream audio and video ads, ad triggers and break slots, ad overlays, fullscreen promotional interstitials, MusicMealbar upsells, and sponsored Litho components with runtime toggles in PatchLab Music Settings.",
       "default": true,
@@ -3073,6 +3597,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -3213,6 +3749,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "4.53.0_mobile",
               "versionCodes": {
                 "ARM64_V8A": 8116,
@@ -3318,6 +3866,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "4.53.0_mobile",
               "versionCodes": {
                 "ARM64_V8A": 8116,
@@ -3352,6 +3912,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -3388,6 +3960,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3422,6 +4006,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -3458,6 +4054,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3493,6 +4101,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3527,6 +4147,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -3634,6 +4266,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3740,6 +4384,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3775,6 +4431,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -3809,6 +4477,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -4243,6 +4923,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -4454,6 +5146,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -4559,6 +5263,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -4666,6 +5382,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -4771,6 +5499,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -5098,6 +5838,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5132,6 +5884,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -5168,6 +5932,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5202,6 +5978,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -5270,6 +6058,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -5377,6 +6177,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5411,6 +6223,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -5741,6 +6565,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5776,6 +6612,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5809,6 +6657,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.54.0_mobile",
+              "versionCodes": {
+                "ARM64_V8A": 8282,
+                "ARMEABI_V7A": 8282,
+                "X86_64": 8282,
+                "X86": 8282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.53.0_mobile",
               "versionCodes": {
@@ -5845,6 +6705,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": {
                 "ARM64_V8A": 404,
@@ -5879,6 +6751,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {
@@ -5948,6 +6832,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 438,
+                "ARMEABI_V7A": 438,
+                "X86_64": 438,
+                "X86": 438
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "1.15.1",
               "versionCodes": {

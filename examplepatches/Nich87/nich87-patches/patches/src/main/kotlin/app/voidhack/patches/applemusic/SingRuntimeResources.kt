@@ -17,7 +17,7 @@ internal val singRuntimeResources = resourcePatch {
             "Vocal separation requires the Apple Music APK merged with its arm64-v8a split."
         }
 
-        listOf("libonnxruntime.so", "libonnxruntime4j_jni.so").forEach { name ->
+        listOf("libonnxruntime.so", "libonnxruntime4j_jni.so", "libvoidhack_sing_fft.so").forEach { name ->
             copySingResource("jni/$abi/$name", "lib/$abi/$name")
         }
         listOf(

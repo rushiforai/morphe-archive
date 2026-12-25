@@ -82,6 +82,21 @@ internal val appleMusicSettingsPatch = bytecodePatch {
     }
 }
 
+internal val thirdPartyLicensesPatch = resourcePatch {
+    dependsOn(appleMusicSettingsPatch)
+
+    execute {
+        for (name in listOf("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")) {
+            val path = "licenses/$name"
+            checkNotNull(SettingsCreated::class.java.getResourceAsStream("/$path")) {
+                "Missing bundled license document $path"
+            }.use { input ->
+                get("assets/voidhack/$path", false).outputStream().use { input.copyTo(it) }
+            }
+        }
+    }
+}
+
 internal fun BytecodePatchContext.enableSettingsEntry(name: String) {
     val flag = mutableClassDefBy(SETTINGS).methods.single {
         it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Z"

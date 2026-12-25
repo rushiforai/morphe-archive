@@ -79,7 +79,7 @@ class MenuTabTest {
     @AfterTest fun reset() { activeProfile = SYNTHETIC_PROFILE }
 
     private fun found(vararg methods: MutableMethod) =
-        mirroredControls(methods.groupBy { it.definingClass }.map { (type, group) -> fixtureClass(type, group) })
+        findControls(methods.groupBy { it.definingClass }.map { (type, group) -> fixtureClass(type, group) })
 
     @Test fun theAnswerGoesThroughTheExtensionOnEveryPathToTheReturn() {
         val method = check()
@@ -126,7 +126,6 @@ class MenuTabTest {
         )
         for ((case, bad) in cases) {
             val before = bad.code()
-            // CompatReport has to turn the same shape down: the mirror fails this call if it still reports the hook.
             assertEquals(1, found(bad).getValue(TAB_MENU_FLAG).size, case)
             val failure = assertFailsWith<PatchException>(case) { injectControl("tab_menu_show", mapOf(TAB_MENU_FLAG to listOf(bad))) }
             assertContains(failure.message.orEmpty(), "Menu tab check no longer matches", message = case)

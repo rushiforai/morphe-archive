@@ -6,6 +6,18 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-24 · performance: giving the installed editor other files over DevTools
+- **Tried:** `Fetch.enable` on the app's page address, to time two versions without building an app (tools/device/open.js).
+- **Why it failed:** the app answers its editor's requests itself, and DevTools never sees them: both versions were the
+  installed one. Device comparisons made with open.js before this date compared the installed page with itself.
+- **Instead:** `tools/device/page.js` writes the page into an empty document of the same address.
+
+## 2026-12-24 · performance: folds, tricks without gain
+- **Tried:** `will-change: opacity` in place of `transform` on the groups of a fold; hiding the glass copies on the lock doors.
+- **What happened:** no clear gain on the emulator in interleaved runs. Both left out.
+- **Also:** `overflow: clip` on a group does not keep its first part's margin inside as `hidden` does (Feed, **Filter bar** moved);
+  it needs `display: flow-root`.
+
 ## 2026-12-23 · performance: layers kept with `will-change: transform`, and one solid backdrop
 - **Tried before:** `will-change: transform` to keep the screen's and the menu's layers at rest. It keeps them, but such a
   layer is painted for one place and size at rest, for others as a motion starts, and again as it ends.
@@ -343,3 +355,42 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** `setMenu` going from `menu` to `growing` at once, to spare hiding and showing the menu.
 - **Why it failed:** 8 parts fewer styled, but the tap's scripts took longer (133 to 204 ms, best of 5, CPU 4x slower).
 - **What worked / rule:** nothing; taken out. Compare in turn in one browser (old, new, new, old) and by CPU time.
+
+## 2026-12-24 · three ideas for the work of one tap (headless, a quarter of the speed, old and new in turn)
+- **Tried:** (1) the glass's word copies built once per quick value tap, and repeat lens deals skipped; (2) no width motion of the
+  value pill's thumb, no ring on the preview, no row colour; (3) after a tap only the changed cards measured, not the whole list
+  (`fitLines`), with a set of touched cards kept by the list's observer.
+- **Why it failed:** (1) work 717 against 730 ms and 946 against 941. (2) Fewer layouts (62 to 43), no less work on the main thread.
+  (3) Leaving the pass out altogether gives about a tenth, but the version that stays right gave 923 to 927 on Player, 576 to 567 on
+  Comments and 961 to 881 on Feed: too little for the bookkeeping it adds.
+- **What worked / rule:** stub the part out first: that is the most it can ever give. A value tap costs the same in Original as in Glass.
+
+## 2026-12-24 · speed measured only on a page that had been used already
+- **Tried:** every round timed or traced taps in one page, most of them on a second opening, and called first openings fixed.
+- **Why it failed:** after a fresh start the graphics side builds each drawing program on its first use, 20 to 50 in one tap, and keeps it.
+  Only the first opening in a new browser or a new app process shows it; script and layout times look the same.
+- **What worked / rule:** count programs in a new browser per scenario (`tools/cold/cold.js`); on a device, `force-stop` before every opening
+  that is called first. A new motion or a new kind of control belongs into the rehearsal (`web/js/rehearse.js`).
+
+## 2026-12-24 · warming up with hand-made samples
+- **Tried:** one sample row with a toggle, unlock doors, a wheel and pills, shown unseen at the start.
+- **Why it failed:** programs belong to exact combinations of shape, clip, shadow and filter: 51 went to 29 only. The glass on a copy
+  under the page also ended at once (`lqGone`: covered, out of a finger's reach), so nothing of it was drawn.
+- **What worked / rule:** the real screens, drawn ahead anyway, going through the real motions: 51 to 7.
+- **Also (Dec 25), the fonts:** the test machines had no Japanese, Korean or emoji fonts, which a browser loads at their first character.
+  With them (`fonts-noto-cjk`) the first characters took about 10 ms here, on the emulator under 2 ms: loaded ahead (`SCRIPTS` in
+  rehearse.js), but not what made the first tap slow. One single run had suggested so (312 ms against 195): repeat before believing.
+- **Emulator, five fresh starts each:** longest pause of the first tap on Niconico comments 197 ms (0.1.45) to 100, later taps about 70.
+  What is left is drawing: more pieces than at a later tap (51 to 58 against 35), next to no program building.
+
+## 2026-12-22 · a lighter glass for quick taps
+- **Tried:** taps under 100 ms slid the thumb or scaled the button without the glass, to save work.
+- **Why it failed:** nearly every tap is that quick, so the glass was gone in daily use; Max saw a regression.
+- **What worked / rule:** make the full glass cheaper, never leave it out. `dec24-a-quick-tap-on-a-glass-control-plays-the-full-glass`.
+
+## 2026-12-25 · speed work compared only by screens at rest
+- **Tried:** speed changes since 0.1.41 were checked by timings, layer counts and pictures of finished screens.
+- **Why it failed:** seven motions had become shorter, plainer or uneven, and no check looked at a motion's course.
+- **What worked / rule:** film the motions of the last release and the new version on a stepped clock and lay them side by side before a
+  release with speed work; compare duration and curve of every animation too. The look and the motion stay, only their cost may change.
+  `dec25-speed-work-leaves-the-motions-as-they-were`.

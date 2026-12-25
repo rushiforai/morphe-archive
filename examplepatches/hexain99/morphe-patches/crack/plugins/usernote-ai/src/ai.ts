@@ -10,6 +10,7 @@ import type {
   AiConnection,
   AiError,
   AiFeature,
+  AiGeneration,
   AiModel,
   GenerateOptions,
   Provider,
@@ -122,7 +123,8 @@ function settingsSchema() {
       openAIApiModel: oneOf(openAIApi, defaultModel('openai-api')),
       openAIApiReviewModel: oneOf(openAIApi, defaultModel('openai-api')),
       openRouterModel: trimmed(defaultModel('openrouter')),
-      openRouterReviewModel: trimmed(defaultModel('openrouter')),
+      /** Empty when the user emptied it: reviews then use the writing model. */
+      openRouterReviewModel: v.fallback(v.pipe(v.string(), v.trim()), defaultModel('openrouter')),
       openAIModel: trimmed(''),
       openAIReviewModel: trimmed(''),
       codexModel: oneOf(codex, defaultModel('codex')),
@@ -290,13 +292,13 @@ export function featuresOf(settings: Settings): Array<AiFeature> {
   }));
 }
 
-/** Sends the prompt and resolves to the model's answer, or rejects with a message for the user. */
+/** Sends the prompt and resolves to the model's answer, its text trimmed, or rejects with a message for the user. */
 export async function generate(
   ai: Pick<Ai, 'resolve' | 'generate'>,
   prompt: string,
   settings: Settings,
   purpose: Purpose,
-): Promise<string> {
+): Promise<AiGeneration> {
   if (!prompt.trim()) {
     throw new Error('AI에 보낼 내용이 비어 있음');
   }
@@ -312,11 +314,11 @@ export async function generate(
   if (!result.ok) {
     throw new Error(failure(PROVIDER_NAMES[settings.provider], result.error));
   }
-  const answer = result.value.text.trim();
-  if (!answer) {
+  const text = result.value.text.trim();
+  if (!text) {
     throw new Error('AI 응답에서 텍스트를 찾지 못함');
   }
-  return answer;
+  return { ...result.value, text };
 }
 
 /**

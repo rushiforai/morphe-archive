@@ -67,6 +67,16 @@ public final class CouiGlassKeyDrawable extends Drawable {
     private float neighborLightX;
     private float neighborLightY;
     private float neighborRadiusPx;
+    private RadialGradient cachedNeighborFillShader;
+    private RadialGradient cachedNeighborRimShader;
+    private float cachedNeighborLx = Float.NaN;
+    private float cachedNeighborLy = Float.NaN;
+    private float cachedNeighborR = -1f;
+    private float cachedNeighborRimLx = Float.NaN;
+    private float cachedNeighborRimLy = Float.NaN;
+    private float cachedNeighborRimR = -1f;
+    private int cachedNeighborFillAlpha = -1;
+    private int cachedNeighborRimAlpha = -1;
 
     private Path clipPath;
     private int clipW = -1;
@@ -268,7 +278,7 @@ public final class CouiGlassKeyDrawable extends Drawable {
                 ? Math.min(w, h) * 0.5f
                 : cornerRadiusPx;
         int baseFill = (isActivated && activatedFillArgb != 0) ? activatedFillArgb : fillArgb;
-        if (baseFill == Color.TRANSPARENT && !isPressed && spotlightProgress <= 0.005f) {
+        if (baseFill == Color.TRANSPARENT && !isPressed && spotlightProgress <= 0.005f && neighborGlowProgress <= 0.005f) {
             return;
         }
         float drawLineAlpha = (isActivated && activatedFillArgb != 0)
@@ -307,28 +317,50 @@ public final class CouiGlassKeyDrawable extends Drawable {
                 int rimAlpha = Math.round(neighborGlowProgress * (dark ? 237f : 209f));
 
                 if (fillAlpha > 1) {
-                    neighborFillPaint.setShader(new RadialGradient(
-                            lx, ly, r,
-                            new int[]{
-                                    (fillAlpha << 24) | glowRgb,
-                                    ((fillAlpha / 3) << 24) | glowRgb,
-                                    Color.TRANSPARENT
-                            },
-                            new float[]{0f, 0.52f, 1f},
-                            Shader.TileMode.CLAMP));
+                    if (cachedNeighborFillShader == null
+                            || cachedNeighborFillAlpha != fillAlpha
+                            || Math.abs(cachedNeighborLx - lx) > 0.5f
+                            || Math.abs(cachedNeighborLy - ly) > 0.5f
+                            || Math.abs(cachedNeighborR - r) > 0.5f) {
+                        cachedNeighborFillShader = new RadialGradient(
+                                lx, ly, r,
+                                new int[]{
+                                        (fillAlpha << 24) | glowRgb,
+                                        ((fillAlpha / 3) << 24) | glowRgb,
+                                        Color.TRANSPARENT
+                                },
+                                new float[]{0f, 0.52f, 1f},
+                                Shader.TileMode.CLAMP);
+                        cachedNeighborFillAlpha = fillAlpha;
+                        cachedNeighborLx = lx;
+                        cachedNeighborLy = ly;
+                        cachedNeighborR = r;
+                    }
+                    neighborFillPaint.setShader(cachedNeighborFillShader);
                     canvas.drawPath(clipPath, neighborFillPaint);
                 }
                 if (rimAlpha > 2) {
                     neighborRimPaint.setStrokeWidth(Math.max(1.5f, 1.35f * density));
-                    neighborRimPaint.setShader(new RadialGradient(
-                            lx, ly, r * 0.92f,
-                            new int[]{
-                                    (rimAlpha << 24) | glowRgb,
-                                    ((rimAlpha / 3) << 24) | glowRgb,
-                                    Color.TRANSPARENT
-                            },
-                            new float[]{0f, 0.55f, 1f},
-                            Shader.TileMode.CLAMP));
+                    if (cachedNeighborRimShader == null
+                            || cachedNeighborRimAlpha != rimAlpha
+                            || Math.abs(cachedNeighborRimLx - lx) > 0.5f
+                            || Math.abs(cachedNeighborRimLy - ly) > 0.5f
+                            || Math.abs(cachedNeighborRimR - r) > 0.5f) {
+                        cachedNeighborRimShader = new RadialGradient(
+                                lx, ly, r * 0.92f,
+                                new int[]{
+                                        (rimAlpha << 24) | glowRgb,
+                                        ((rimAlpha / 3) << 24) | glowRgb,
+                                        Color.TRANSPARENT
+                                },
+                                new float[]{0f, 0.55f, 1f},
+                                Shader.TileMode.CLAMP);
+                        cachedNeighborRimAlpha = rimAlpha;
+                        cachedNeighborRimLx = lx;
+                        cachedNeighborRimLy = ly;
+                        cachedNeighborRimR = r;
+                    }
+                    neighborRimPaint.setShader(cachedNeighborRimShader);
                     int clipSaved = canvas.save();
                     canvas.clipPath(clipPath);
                     canvas.drawPath(clipPath, neighborRimPaint);
@@ -358,15 +390,33 @@ public final class CouiGlassKeyDrawable extends Drawable {
                 }
             }
 
-            // Signature Z-Board / XiaoBu 7-bar audio waveform icon centered on spacebar
+            // Signature Gemini 4-point sparkle logo centered on spacebar
             if (role == ROLE_SPACE && showSpacebarWaveform && w > 40 && h > 20) {
-                drawSpacebarWaveform(canvas, w, h);
+                drawSpacebarGeminiLogo(canvas, w, h);
             }
         } catch (Throwable ignored) {
             // Never escape View draw traversal
         } finally {
             canvas.restoreToCount(saved);
         }
+    }
+
+    private void drawSpacebarGeminiLogo(Canvas canvas, int w, int h) {
+        float cx = w * 0.5f;
+        float cy = h * 0.5f;
+        float outer = Math.min(h * 0.28f, 9.5f * density);
+        float inner = outer * 0.26f;
+
+        Path sparkle = new Path();
+        sparkle.moveTo(cx, cy - outer);
+        sparkle.quadTo(cx + inner * 0.15f, cy - inner * 0.15f, cx + outer, cy);
+        sparkle.quadTo(cx + inner * 0.15f, cy + inner * 0.15f, cx, cy + outer);
+        sparkle.quadTo(cx - inner * 0.15f, cy + inner * 0.15f, cx - outer, cy);
+        sparkle.quadTo(cx - inner * 0.15f, cy - inner * 0.15f, cx, cy - outer);
+        sparkle.close();
+
+        waveformPaint.setColor(dark ? 0xE6FFFFFF : 0xCC000000);
+        canvas.drawPath(sparkle, waveformPaint);
     }
 
     private void drawSpacebarWaveform(Canvas canvas, int w, int h) {

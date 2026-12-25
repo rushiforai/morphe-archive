@@ -20,6 +20,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -41,9 +42,15 @@ private object SharedMsgMenuBuildFingerprint : Fingerprint(
 )
 
 private object SharedMsgMenuClickFingerprint : Fingerprint(
-    definingClass = MSG_MENU_VIEW,
-    returnType = "V",
-    parameters = listOf("I", "L", "L", "Z"),
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        checkCast(MSG_MENU_VIEW),
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_reply"),
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_copy"),
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_delete"),
+        string("csc_msgmenu"),
+    ),
 )
 
 private object SharedMsgTextGateFingerprint : Fingerprint(
@@ -88,11 +95,11 @@ private object SharedMsgLocalPathFingerprint : Fingerprint(
 private const val MSG_MENU_APPEND_REF =
     "$MESSAGE_MENU_REGISTRY->appendAll(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;"
 private const val MSG_MENU_CLICK_REF =
-    "$MESSAGE_MENU_REGISTRY->handleClick(Ljava/lang/Object;ILjava/lang/Object;Ljava/lang/Object;)Z"
+    "$MESSAGE_MENU_REGISTRY->onMenuTap(Ljava/lang/Object;ILjava/lang/Object;)Z"
 
 /**
  * Idempotently installs the single shared message long-press menu hook into
- * {@code MessageContextMenuView.x6/D6} and bakes the structurally resolved message text field
+ * the menu builder and the native item callback and bakes the structurally resolved message text field
  * and local media path getter into {@code MessageMenuRegistry}.
  */
 internal fun installSharedMessageMenuHook(patchId: String) {
@@ -225,23 +232,49 @@ internal fun installSharedMessageMenuHook(patchId: String) {
     val menuClick = SharedMsgMenuClickFingerprint.method
     val clickCode = checkNotNull(menuClick.implementation).instructions.toList()
     if (clickCode.none { (it as? ReferenceInstruction)?.reference?.toString() == MSG_MENU_CLICK_REF }) {
-        val impl = menuClick.implementation!!
-        check(impl.registerCount >= 6) { "MessageContextMenuView.D6 lacks local register v0" }
-        val clickFirst = clickCode.first()
-        val invokeCall = if (impl.registerCount <= 16) {
-            "invoke-static {p0, p1, p2, p3}, $MSG_MENU_CLICK_REF"
-        } else {
-            "invoke-static/range {p0 .. p3}, $MSG_MENU_CLICK_REF"
+        // The four-argument helper is called while constructing the menu. The actual tap
+        // callback reads the selected item id and current message before branching to actions.
+        val messageType = menuBuild.parameterTypes[0].toString()
+        val sessionType = menuBuild.parameterTypes[1].toString()
+        val session = classDefBy(MSG_MENU_VIEW).instanceFields.single { it.type == sessionType }
+        bakeStringStub(MESSAGE_MENU_REGISTRY, "bakedSessionField", session.name)
+        val guard = clickCode.indexOfFirst { it.opcode == Opcode.IF_NEZ }
+        check(guard >= 3 && guard + 2 < clickCode.size)
+        fun fieldAt(index: Int, op: Opcode, owner: String, type: String): TwoRegisterInstruction {
+            val ins = clickCode[index]
+            val field = (ins as ReferenceInstruction).reference as FieldReference
+            check(ins.opcode == op && field.definingClass == owner && field.type == type)
+            return ins as TwoRegisterInstruction
         }
+        val msg = fieldAt(guard - 1, Opcode.IGET_OBJECT, MSG_MENU_VIEW, messageType)
+        val label = fieldAt(guard - 2, Opcode.IGET_OBJECT, MSG_MENU_VIEW, MSG_STRING)
+        val itemType = (clickCode.take(guard).last { it.opcode == Opcode.CHECK_CAST } as ReferenceInstruction)
+            .reference.toString()
+        check(buildCode.any { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == itemType })
+        val id = fieldAt(guard - 3, Opcode.IGET, itemType, "I")
+        val branch = clickCode[guard] as BuilderOffsetInstruction
+        val exit = clickCode[guard + 1] as BuilderOffsetInstruction
+        check(exit.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+        check(branch.target.location.index == guard + 2 && (branch as OneRegisterInstruction).registerA == msg.registerA)
+        val next = clickCode[guard + 2]
+        val cleanup = checkNotNull(exit.target.location.instruction)
+        check(next.opcode == Opcode.IGET_OBJECT && cleanup.opcode == Opcode.IGET_BOOLEAN)
+        next as TwoRegisterInstruction
+        cleanup as TwoRegisterInstruction
+        check(next.registerB == msg.registerA && cleanup.registerB == msg.registerB && label.registerB == msg.registerB)
+        val scratch = next.registerA
+        checkMessageTapRegisters(msg.registerB, id.registerA, msg.registerA, label.registerA, scratch, cleanup.registerA)
+        // Both successors overwrite scratch before reading it. Consumed taps follow the
+        // existing dismissal path, including its keep-open flag and Kotlin Unit return.
         menuClick.addInstructionsWithLabels(
-            0,
+            guard,
             """
-                $invokeCall
-                move-result v0
-                if-eqz v0, :zaxor_native_msg_menu
-                return-void
+                if-eqz v${msg.registerA}, :native_exit
+                invoke-static {v${msg.registerB}, v${id.registerA}, v${msg.registerA}}, $MSG_MENU_CLICK_REF
+                move-result v$scratch
+                if-nez v$scratch, :native_exit
             """.trimIndent(),
-            ExternalLabel("zaxor_native_msg_menu", clickFirst),
+            ExternalLabel("native_exit", exit),
         )
     }
 
@@ -255,4 +288,11 @@ internal fun enableMessageMenuContributor(flagMethodName: String) {
         it.name == flagMethodName && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
     flagMethod.replaceInstruction(0, "const/4 v0, 0x1")
+}
+
+internal fun checkMessageTapRegisters(menu: Int, id: Int, message: Int, label: Int, scratch: Int, cleanup: Int) {
+    val registers = listOf(menu, id, message, label, scratch)
+    check(registers.all { it in 0..15 } && registers.distinct().size == registers.size && scratch == cleanup) {
+        "Unsafe message menu dispatch registers"
+    }
 }

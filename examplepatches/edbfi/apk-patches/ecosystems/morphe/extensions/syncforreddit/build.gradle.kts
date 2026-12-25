@@ -15,7 +15,8 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     )) {
         val source = rootDir.resolve("../../$root/src")
         sourceSets.getByName("main").java.srcDir(source.resolve("main/java"))
-        sourceSets.getByName("test").java.srcDir(source.resolve("test/java"))
+        // rif's extension runs the common tests.
+        if (!root.endsWith("/common")) sourceSets.getByName("test").java.srcDir(source.resolve("test/java"))
     }
 }
 

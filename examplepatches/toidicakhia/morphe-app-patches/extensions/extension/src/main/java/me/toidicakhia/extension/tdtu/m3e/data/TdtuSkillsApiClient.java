@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.content.Context;
 
 import java.io.ByteArrayOutputStream;
@@ -1201,7 +1202,4 @@ public final class TdtuSkillsApiClient {
         });
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 }

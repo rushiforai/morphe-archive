@@ -1,5 +1,6 @@
 package app.dieroboter.patches.wififtpserver
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
 import org.w3c.dom.Element
@@ -23,13 +24,21 @@ val hideProButtonPatch = resourcePatch(
     execute {
         document("res/layout/activity_main.xml").use { document ->
             val buttons = document.getElementsByTagName("Button")
+            var hidden = 0
             for (i in 0 until buttons.length) {
                 val element = buttons.item(i) as Element
                 if (element.getAttribute("android:onClick") == "handlePro" ||
                     element.getAttribute("android:id") == "@id/btnBuy"
                 ) {
                     element.setAttribute("android:visibility", "gone")
+                    hidden++
                 }
+            }
+            if (hidden != 1) {
+                throw PatchException(
+                    "Hide Get Pro version button anchor failed: expected 1 " +
+                        "matching button, found $hidden."
+                )
             }
         }
     }

@@ -269,6 +269,31 @@ public class SettingsDialogTest {
         }
     }
 
+    /** #354: a link the log kept, like a shared reel's, opens when it's tapped, and the bubble stays selectable. */
+    @Test public void aKeptLinkOpensWhenItsTapped() throws Exception {
+        String reel = "https://www.instagram.com/reel/C0ffee123/";
+        String words = "look at this\n" + reel;
+        MessageLog.write(Settings.appContext, List.of(
+            new MessageLog.Entry(System.currentTimeMillis() - 1000, "t", words, "Ana", "", "mid.1", true)));
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            screen.get().getWindow().getDecorView().findViewWithTag("message_log_view").performClick();
+            View root = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            TextView body = awaitText(root, words);
+            assertTrue(body.isTextSelectable());
+            android.text.style.URLSpan[] links = ((android.text.Spanned) body.getText())
+                .getSpans(0, body.length(), android.text.style.URLSpan.class);
+            assertEquals("only the link, not the words before it", 1, links.length);
+            assertEquals(reel, links[0].getURL());
+            assertEquals(words.indexOf(reel), ((android.text.Spanned) body.getText()).getSpanStart(links[0]));
+            assertNotEquals("TextView opens a tapped link in selectable text only with a mask", 0, body.getAutoLinkMask());
+            links[0].onClick(body);
+            Intent opened = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+            assertNotNull(opened);
+            assertEquals(Intent.ACTION_VIEW, opened.getAction());
+            assertEquals(reel, opened.getDataString());
+        }
+    }
+
     /** #272: a log nobody has unsent from yet still shows the filter, and it says there's nothing taken back so far. */
     @Test public void theUnsentFilterShowsBeforeAnythingIsUnsent() throws Exception {
         long now = System.currentTimeMillis();

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# rif is fun's patches. scripts/catalog/render.py writes docs/rifisfun.md from this file, and each edition's build
-# checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+# rif is fun's patches. scripts/catalog/render.py writes docs/rifisfun.md and both editions' patch texts from this file,
+# and each edition's build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
 
 [app]
 name = "rif is fun"
@@ -58,6 +58,7 @@ reseam_id = "app.edbfi.patches.rifisfun.media.imgur.fixImgur"
 [[patch.option]]
 id = "imgurclientid"
 title = "Imgur client ID"
+description = "The Imgur API client ID to load albums with. The default is the app's own."
 type = "string"
 default = "4d7e2f74f1a519c"
 required = true
@@ -135,6 +136,7 @@ reseam_id = "app.edbfi.patches.rifisfun.api.spoofclient.spoofClient"
 [[patch.option]]
 id = "clientid"
 title = "OAuth client ID"
+description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
 type = "string"
 default = "yH0aTnJEt6qUgGn835B4vg"
 required = true
@@ -143,6 +145,7 @@ keys = { morphe = "OAuth client ID", reseam = "clientId" }
 [[patch.option]]
 id = "redirecturi"
 title = "Redirect URI"
+description = "The redirect URI registered for the client ID, without characters that need URL encoding."
 type = "string"
 default = "redreader://rr_oauth_redir"
 required = true
@@ -151,6 +154,7 @@ keys = { morphe = "Redirect URI", reseam = "redirectUri" }
 [[patch.option]]
 id = "useragent"
 title = "User-Agent"
+description = "The User-Agent of the app that owns the client ID, used for Reddit API requests."
 type = "string"
 default = "org.quantumbadger.redreader/1.27"
 required = true

@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
+import app.morphe.patches.mfp.layout.progress.GoalWeightFingerprint
 import app.morphe.patches.mfp.misc.settings.settingsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
 import app.morphe.patches.mfp.shared.Constants.TAB_BAR_VIEW
@@ -153,14 +154,7 @@ val classicDashboardPatch = bytecodePatch(
         }.name
 
         // User weight service: goal weight in pounds (falls back to 100 lb).
-        names["goalWeight"] = Fingerprint(
-            returnType = "F",
-            parameters = listOf(),
-            filters = listOf(literal(100.0f)),
-            custom = { _, classDef ->
-                classDef.methods.any { it.returnType == "Lcom/myfitnesspal/platform/units/Weight;" && it.parameterTypes.isEmpty() }
-            }
-        ).originalMethod.name
+        names["goalWeight"] = GoalWeightFingerprint.originalMethod.name
 
         // The Today tab (a Kotlin object of the sealed main tab class), relabeled Dashboard.
         names["todayTab"] = Fingerprint(

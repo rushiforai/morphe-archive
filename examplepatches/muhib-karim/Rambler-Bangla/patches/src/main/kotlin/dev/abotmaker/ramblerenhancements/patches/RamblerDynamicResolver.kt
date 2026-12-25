@@ -102,6 +102,17 @@ internal data class OfflineVoiceTargets(
     val apBuilderIconResMethodName: String = "i", val apBuilderPressKeyMethodName: String = "p", val apDescriptorClass: String = "mtr", val apBuilderClass: String = "mtm",
     val apBuilderBuildMethod: String = "a", val ngaVoiceEventMethod: MutableMethod? = null, val voiceImeExtensionEventMethod: MutableMethod? = null, val tokenFinalField: String = "d",
     val apBuilderActionsField: String = "a", val apActionEnumClass: String = "qae",
+    val voiceImeUtilsGetSessionParamsMethod: MutableMethod? = null,
+    val voiceInputManagerStopEventMethod: MutableMethod? = null,
+    val sessionParamsPrimaryLangField: String = "b",
+    val sessionParamsSecondaryLangsField: String = "c",
+    val sessionParamsJetsonField: String = "n",
+    val sessionParamsBuilderClass: String = "ktg",
+    val sessionParamsBuilderPrimaryField: String = "a",
+    val sessionParamsBuilderSecondaryField: String = "b",
+    val sessionParamsBuilderBuildMethod: String = "a",
+    val languageTagClass: String = "sfc",
+    val languageTagFactoryMethod: String = "f",
 ) {}
 
 internal object RamblerDynamicResolver {
@@ -1235,6 +1246,108 @@ internal object RamblerDynamicResolver {
             addAction.insns.firstNotNullOfOrNull { (it as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, apBuilderType)?.name }?.let { apBuilderActionsField = it }
             addAction.insns.firstNotNullOfOrNull { insn -> (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, actionParam)?.takeIf { dex.byType[it.type]?.superclass == TYPE_ENUM }?.type }?.let { apActionEnumClass = descriptorToJavaName(it) }
         }
+        var voiceImeUtilsGetSessionParamsMethod: MutableMethod? = null
+        var sessionParamsPrimaryLangField = "b"; var sessionParamsSecondaryLangsField = "c"; var sessionParamsJetsonField = "n"
+        var sessionParamsBuilderClass = "ktg"; var sessionParamsBuilderPrimaryField = "a"; var sessionParamsBuilderSecondaryField = "b"; var sessionParamsBuilderBuildMethod = "a"
+        var languageTagClass = "sfc"; var languageTagFactoryMethod = "f"
+        val voiceImeMatch = dex.classesWithString("com/google/android/apps/inputmethod/libs/voiceime/VoiceImeUtils")
+            .firstNotNullOfOrNull { cls ->
+                val m = cls.methods.firstOrNull { m ->
+                    !m.isStatic && m.paramTypeList == listOf(TYPE_EDITOR_INFO, TYPE_OBJECT) && m.returnType.startsWith("L") &&
+                        m.hasInstruction { it.stringRefOrNull?.contains("Unrecognized OnDeviceFallbackReason") == true }
+                }
+                if (m != null) cls to m else null
+            }
+        val voiceImeUtilsDef = voiceImeMatch?.first
+        val getSessionParamsDef = voiceImeMatch?.second
+        if (voiceImeUtilsDef != null && getSessionParamsDef != null) {
+            val paramsType = getSessionParamsDef.returnType
+            val paramsDef = dex.byType[paramsType]
+            voiceImeUtilsGetSessionParamsMethod = mutableClassDefBy(voiceImeUtilsDef.type).methods
+                .firstOrNull { it.matchesSig(getSessionParamsDef.name, getSessionParamsDef.paramTypeList, paramsType, static = false) }
+            val builderDef = getSessionParamsDef.insns.mapNotNull { insn ->
+                if (insn.opcode == Opcode.NEW_INSTANCE) insn.typeRefOrNull?.let(dex.byType::get) else null
+            }.firstOrNull { cand ->
+                cand.methods.any { it.name == "<init>" && it.paramTypeList == listOf(paramsType) && it.returnType == "V" } &&
+                    cand.methods.any { !it.isStatic && it.parameterTypes.isEmpty() && it.returnType == paramsType }
+            }
+            if (builderDef != null) {
+                sessionParamsBuilderClass = descriptorToJavaName(builderDef.type)
+                builderDef.methods.firstOrNull { !it.isStatic && it.parameterTypes.isEmpty() && it.returnType == paramsType }?.let { sessionParamsBuilderBuildMethod = it.name }
+                builderDef.instanceFields.singleOrNull { it.type == "Ljava/util/Collection;" }?.let { sessionParamsBuilderSecondaryField = it.name }
+                val langField = builderDef.instanceFields.firstOrNull { f ->
+                    val fDef = dex.byType[f.type]
+                    fDef != null && f.type != "Ljava/util/Collection;" && f.type != TYPE_STRING &&
+                        fDef.methods.any { it.isStatic && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.paramTypeList == listOf(TYPE_STRING) && it.returnType == f.type }
+                }
+                if (langField != null) {
+                    sessionParamsBuilderPrimaryField = langField.name
+                    languageTagClass = descriptorToJavaName(langField.type)
+                    val tagDef = dex.byType[langField.type]
+                    val strFactories = tagDef?.methods?.filter {
+                        it.isStatic && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.paramTypeList == listOf(TYPE_STRING) && it.returnType == langField.type
+                    }.orEmpty()
+                    val factoryMethod = strFactories.firstOrNull { m ->
+                        m.hasInstruction { it.methodRefIf(TYPE_STRING, "replace", listOf("C", "C"), TYPE_STRING) != null }
+                    } ?: strFactories.firstOrNull()
+                    if (factoryMethod != null) languageTagFactoryMethod = factoryMethod.name
+                    paramsDef?.instanceFields?.singleOrNull { it.type == langField.type }?.let { sessionParamsPrimaryLangField = it.name }
+                }
+            }
+            paramsDef?.instanceFields?.singleOrNull { it.type == "Ljava/util/Collection;" }?.let { sessionParamsSecondaryLangsField = it.name }
+            paramsDef?.methods?.firstOrNull { !it.isStatic && it.matchesSig("toString", emptyList(), TYPE_STRING) }?.let { ts ->
+                val tsInsns = ts.insns
+                val schema = tsInsns.firstNotNullOfOrNull { insn -> insn.stringRefOrNull?.takeIf { "jetsonVoiceInput" in it && ";" in it } }
+                val jetsonIdx = schema?.split(';')?.indexOf("jetsonVoiceInput") ?: -1
+                if (jetsonIdx >= 0) {
+                    val regToBoolField = hashMapOf<Int, String>()
+                    for (idx in tsInsns.indices) {
+                        val insn = tsInsns[idx]
+                        val fRef = (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_BOOLEAN, paramsType, "Z")
+                        if (fRef != null) {
+                            val boolReg = (insn as TwoRegisterInstruction).registerA
+                            regToBoolField[boolReg] = fRef.name
+                            val next = tsInsns.getOrNull(idx + 1)
+                            val move = tsInsns.getOrNull(idx + 2)
+                            if (next != null && next.isInvokeStatic() && next.methodRefIf("Ljava/lang/Boolean;", "valueOf", listOf("Z"), "Ljava/lang/Boolean;") != null &&
+                                move is OneRegisterInstruction && move.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                                regToBoolField[move.registerA] = fRef.name
+                            }
+                            continue
+                        }
+                        if (insn.opcode == Opcode.APUT_OBJECT) {
+                            val regs = insn as? com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction23x ?: continue
+                            val prevLit = (idx - 1 downTo maxOf(0, idx - 4)).firstNotNullOfOrNull { k ->
+                                tsInsns[k].takeIf { (it as? OneRegisterInstruction)?.registerA == regs.registerC }?.literalIntValue()
+                            }
+                            if (prevLit == jetsonIdx) regToBoolField[regs.registerA]?.let { sessionParamsJetsonField = it }
+                        }
+                    }
+                }
+            }
+        }
+        val vimMatch = dex.classesWithString("com/google/android/apps/inputmethod/libs/voiceime/VoiceInputManagerWrapper")
+            .filter { cls -> cls.containsClassString("VoiceInputManager.startVoiceInput") }
+            .firstNotNullOfOrNull { cls ->
+                val m = cls.methods.firstOrNull { m ->
+                    if (m.isStatic || !AccessFlags.PUBLIC.isSet(m.accessFlags) || m.returnType != "V" || m.parameterTypes.size != 1) false
+                    else {
+                        val pDef = dex.byType[m.parameterTypes[0].toString()]
+                        pDef != null && pDef.superclass == TYPE_ENUM &&
+                            pDef.containsClassString("SELECTION_CHANGE") &&
+                            pDef.containsClassString("ABORT_COMPOSING") &&
+                            !pDef.containsClassString("RECOGNITION_ERROR") &&
+                            !pDef.containsClassString("SHUTDOWN")
+                    }
+                }
+                if (m != null) cls to m else null
+            }
+        val vimWrapperDef = vimMatch?.first
+        val vimStopDef = vimMatch?.second
+        val voiceInputManagerStopEventMethod = if (vimWrapperDef != null && vimStopDef != null) {
+            mutableClassDefBy(vimWrapperDef.type).methods.firstOrNull { it.matchesSig(vimStopDef.name, vimStopDef.paramTypeList, "V", static = false) }
+        } else null
+
         return OfflineVoiceTargets(
             voiceInitMutable, voiceInputEventMethod, agenticEventMethod, latinMutableClass, latinVoiceCommitMethod, resultListField, tokenTextField,
             tokenPartialField, eventKeyDataField, keyDataCodeField, prefFragFindPreferenceMethod, prefSetSummaryMethod, prefSetEnabledMethod,
@@ -1242,6 +1355,10 @@ internal object RamblerDynamicResolver {
             voiceIconUpdateDefReg, voiceIconDescriptorType, voiceIconRefreshMethodName, voiceIconContextFieldName, voiceIconStateFieldName,
             apToBuilderMethodName, apBuilderIconResMethodName, apBuilderPressKeyMethodName, apDescriptorClass, apBuilderClass, apBuilderBuildMethod,
             ngaVoiceEventMethod, voiceImeExtensionEventMethod, tokenFinalField, apBuilderActionsField, apActionEnumClass,
+            voiceImeUtilsGetSessionParamsMethod, voiceInputManagerStopEventMethod,
+            sessionParamsPrimaryLangField, sessionParamsSecondaryLangsField, sessionParamsJetsonField,
+            sessionParamsBuilderClass, sessionParamsBuilderPrimaryField, sessionParamsBuilderSecondaryField,
+            sessionParamsBuilderBuildMethod, languageTagClass, languageTagFactoryMethod,
         )
     }
 }

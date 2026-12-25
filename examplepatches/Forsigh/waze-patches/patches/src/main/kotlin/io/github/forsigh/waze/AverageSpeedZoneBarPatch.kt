@@ -1,11 +1,13 @@
 package io.github.forsigh.waze
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.intOption
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
@@ -16,6 +18,14 @@ private const val ZBL = "Lio/github/forsigh/waze/extension/audioapps/drive/ZoneB
 private val CAR_WIDGET_RENDERERS = listOf(
     "Lcom/waze/map/isolated/z;" to "Lcom/waze/bs/a/c;",
     "Lcom/waze/map/isolated/WazeMapWidgetNativeRenderer;" to "Lcom/waze/br/a/c;",
+)
+
+/** Waze's car surface callback that keeps the map clear of Android Auto's side cards. */
+private val CarStableAreaFingerprint = Fingerprint(
+    name = "onStableAreaChanged",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Rect;"),
+    filters = listOf(string("Stable area changed: top = ")),
 )
 
 private fun Method.isWidgetRender(widgets: String) = returnType == "V" && implementation != null &&
@@ -139,7 +149,15 @@ val averageSpeedZoneBarPatch = bytecodePatch(
         } ?: throw PatchException("averageSpeedZoneBarPatch: car pill generator (Context,Z,...) method not unique/found")
         pillMethod.addInstructions(0, "invoke-static/range {p1 .. p2}, $ZBL->onCarPillRequest(Landroid/content/Context;Z)V")
 
-        // 6. The car's widget renderer: draws Widgets(loader, speedometer, bottomPill). Waze only asks for
+        // 6. The stable area Android Auto gives the car map: the bar is placed within it.
+        val stableArea = CarStableAreaFingerprint.methodOrNull
+            ?: throw PatchException("averageSpeedZoneBarPatch: car stable area callback not found")
+        stableArea.addInstructions(
+            0,
+            "invoke-static/range {p1 .. p1}, $ZBL->onCarStableArea(Landroid/graphics/Rect;)V",
+        )
+
+        // 7. The car's widget renderer: draws Widgets(loader, speedometer, bottomPill). Waze only asks for
         // a new pill when its own one changes (street, traffic), so the bar goes in here, where the
         // extension can also have the same widgets drawn again as the average and the distance move.
         val (rendererType, widgetsType) = CAR_WIDGET_RENDERERS.firstOrNull { (type, widgets) ->
@@ -152,9 +170,9 @@ val averageSpeedZoneBarPatch = bytecodePatch(
                 "check-cast p1, $widgetsType",
         )
 
-        println(
+        patchLog(
             "averageSpeedZoneBarPatch: native legacy + clear + insights + speedometer + car pill ($rendererType) hooked; " +
-                "tol=${pct}%/${minTol}km/h carBar=$car",
+                "stable area in ${stableArea.definingClass}, tol=${pct}%/${minTol}km/h carBar=$car",
         )
     }
 }

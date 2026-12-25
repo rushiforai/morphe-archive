@@ -1,6 +1,8 @@
 package app.hushmessenger.patches.coexist
 
 import app.hushmessenger.patches.stockApksByCode
+import app.hushmessenger.patches.useClasses
+import app.hushmessenger.patches.withPatcherContext
 import app.hushmessenger.patches.MessengerTarget
 import app.hushmessenger.patches.controls.DEFAULT_STRINGS
 import app.hushmessenger.patches.controls.MANIFEST_STRINGS
@@ -10,6 +12,8 @@ import app.hushmessenger.patches.controls.SETTINGS_LABEL
 import app.hushmessenger.patches.controls.SHORTCUT_HOST
 import app.hushmessenger.patches.controls.addSettingsEntry
 import app.hushmessenger.patches.controls.addStrings
+import app.hushmessenger.patches.controls.CountedClass
+import app.hushmessenger.patches.controls.LIFECYCLE_VERSION_CODE
 import app.hushmessenger.patches.controls.collectLifecycle
 import app.hushmessenger.patches.controls.fixtureClass
 import app.hushmessenger.patches.controls.fixtureMethod
@@ -878,6 +882,36 @@ class CloneInstallPatchTest {
         // Nothing is left for a second run of the patch to change.
         assertTrue(findDedupSites(listOf(fixtureClass("LX/6TB;", listOf(uris)), fixtureClass(DEDUP_PROVIDER, listOf(matcher)))).isEmpty())
         assertEquals(0, applyRunningNames(lookup, check))
+    }
+
+    // Finalize finds the string pools and the dedup sites through Morphe's index of every class's strings, so it reads
+    // only the classes that load one of those names, whether or not anything renamed the copy, and changes the same five
+    // sites a scan of every class did.
+    @Test fun aRenamedCopyIsKeptWorkingWithoutReadingEveryClass(@TempDir temporary: Path) {
+        val sites = expectedCloneSitesFor(LIFECYCLE_VERSION_CODE.toString()).filterNot { '@' in it }
+        val lookupId = sites.single { it.endsWith("-><init>()V") }
+        val checkId = sites.single { it.endsWith(ATTACHMENT_CHECK) }
+        val lookup = fixtureMethod(lookupId, LOOKUP_BODY, 9, AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value)
+        val check = fixtureMethod(checkId, CHECK_BODY, 3, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value)
+        val probe = CountedClass(fixtureClass("LX/Probe;", listOf(fixtureMethod("LX/Probe;->A00()V", "return-void", 1))))
+        val classes = listOf(fixtureClass(lookup.definingClass, listOf(lookup)), fixtureClass(check.definingClass, listOf(check)),
+            fixtureClass("LX/6TB;", listOf(dedupUris())), fixtureClass(DEDUP_PROVIDER, listOf(dedupMatcher())),
+            fixtureClass("LX/000;", listOf(stringPool())), probe)
+        withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
+            context.useClasses(classes.toSet())
+            // Morphe indexes every class's strings as it reads the app, before any patch runs.
+            context.classDefByStrings(MessengerTarget.PACKAGE)
+            probe.reset()
+            renamedCopyPatch.finalize(context)
+            assertEquals(0, probe.listed + probe.codeReads, "finalize read every class")
+            fun method(id: String) = context.classDefBy(id.substringBefore("->")).methods.single { it.hookId() == id } as MutableMethod
+            assertEquals(Opcode.CONST_STRING_JUMBO, method(lookupId).code()[5].opcode)
+            assertEquals(7 to "com.facebook.orca", method(lookupId).loads(5))
+            assertEquals(0 to RUNNING_NAMES.getValue(TAM_AUTHORITY), method(checkId).reads(6))
+            assertEquals(1 to RUNNING_NAMES.getValue(DEDUP_URIS[0]), method(DEDUP_URIS_OWNER).reads(4))
+            assertEquals(1 to RUNNING_NAMES.getValue(DEDUP_URIS[1]), method(DEDUP_URIS_OWNER).reads(8))
+            assertEquals(2 to RUNNING_NAMES.getValue(DEDUP_AUTHORITY), method(DEDUP_MATCHER).reads(8))
+        }
     }
 
     // The extension builds each copy's names out of these same strings. Pointing its own static initializer at the

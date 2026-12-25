@@ -1,6 +1,6 @@
 # Data Sent to Cloud Models
 
-By default, drafting, `@` search, word-based recall, and on-device semantic search stay on the device. The **"데이터 전송 대상"** section at the top of the shared "Hyperthymesia 설정" screen shows which AI connection and model receive each kind of data, worked out by the same code (`src/room/destinations.ts`) that drives the features and the `ai` plugin's "연결 관리" list.
+By default, drafting, `@` search, word-based recall, and on-device semantic search stay on the device. The **"데이터 전송 대상"** section at the top of the shared "Hyperthymesia 설정" screen shows which AI connection and model receive each kind of data.
 
 ## What each category sends
 
@@ -15,10 +15,10 @@ A prompt the player edited goes with the requests it belongs to, on the same con
 
 ## Routing and fallback rules
 
-- **Learning (`대화에서 배우기`):** sends only from chats where learning is on (shared setting or per-chat override). If the chosen connection was removed (`learnerGone`), nothing is learned and the shared screen displays an error note.
-- **Decision checks (`연결된 기억 확인` and `답변을 기억과 대조`):** use the shared "판단 모델 연결" and "판단 모델" (defaulting to the connection's default decision model). When "판단 모델 연결" is left as "AI 학습 연결과 같음", checks inherit the learning connection and run only for chats that learn (`learnersOnly`). If an explicitly chosen decision connection cannot answer (`deciderGone`), nothing is checked and the shared screen displays an error note.
-- **Cloud encoder packs (`Gemini Embedding 2`, `OpenAI text-embedding-3-small`):** send only while that pack is selected under "의미 검색" on the shared screen, and only through the specific AI connection picked for that pack under "의미 검색 모델·연결". Until a connection is picked, or after it is removed, nothing is sent; no other connection stands in. In `destinationsOf`, `replies` lists a cloud encoder when either shared switch `reply_recall` or `reply_check` is on (and the `ai` plugin is present for `reply_check`).
-- **Session usage:** each model call names its feature (`learn`, `links`, `replies`, or `semantic:<model>`) for the `ai` plugin's session usage accounting.
+- **Learning (`대화에서 배우기`):** sends only from chats where learning is on (shared setting or per-chat override). If the chosen connection was removed, nothing is learned and the shared screen displays an error note.
+- **Decision checks (`연결된 기억 확인` and `답변을 기억과 대조`):** use the shared "판단 모델 연결" and "판단 모델" (defaulting to the connection's default decision model). When "판단 모델 연결" is left as "AI 학습 연결과 같음", checks inherit the learning connection and run only for chats that learn. If an explicitly chosen decision connection cannot answer, nothing is checked and the shared screen displays an error note.
+- **Cloud encoder packs (`Gemini Embedding 2`, `OpenAI text-embedding-3-small`):** send only while that pack is selected under "의미 검색" on the shared screen, and only through the specific AI connection picked for that pack under "의미 검색 모델·연결". Until a connection is picked, or after it is removed, nothing is sent; no other connection stands in.
+- **Session usage:** each model call names its feature for the `ai` plugin's session usage accounting.
 
 ## What never leaves the device
 

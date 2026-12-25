@@ -60,10 +60,13 @@ is removed first. Removing an installed app deletes its local application data.
      own cross-promotion is used every time.
    - **Instant in-house ad close** activates the close button when the popup
      opens, hides the countdown wrapper and sets the counter to zero.
-   - **In-house ad not clickable** stops a tap on the in-house ad from opening
-     the Play Store.
+   - **Tap to close in-house ads** replaces **In-house ad not clickable**.
+     Tapping the ad now uses the X button's normal reward and close handler.
    - **Fast Offline Games startup** stops startup waiting for Firebase/Remote
      Config and country lookup, and initializes ads in the background.
+     On 3.17.1 the consent information update at 40% gets a one-second timeout.
+   - **Unlimited Save me** on 3.17.1 removes the repeat-offer limits in Jump
+     and Matching Numbers. Normal rewards and playable-board requirements apply.
 3. Patch and save the output.
 4. For root/mount use, replace the existing mount with this newly patched output,
    force-stop the game and start it again. The shared native-loader dependency
@@ -73,13 +76,16 @@ is removed first. Removing an installed app deletes its local application data.
    publisher-signed installation cannot be updated with Morphe's signing key.
 5. Trigger a rewarded ad, for example **Save me** in the game-over screen or a
    rewarded-video hint, and confirm the in-house popup appears and can be closed
-   straight away. With **In-house ad not clickable** enabled, tapping the ad
-   itself should do nothing.
+   straight away. With **Tap to close in-house ads** enabled, tapping the ad
+   itself should close it and give the same result as pressing X.
+6. In Jump, accept two rescues in the same run. In Matching Numbers, try
+   another rescue on a board that supports a guaranteed match or bonus add.
+   Check that declining still lets the game end.
 
-All four patches require the verified ARM64 `3.17.1` (`3483`), ARM64 `3.15.3` (`3327`) or ARMv7 `3.14.1`
+The four shared patches require the verified ARM64 `3.17.1` (`3483`), ARM64 `3.15.3` (`3327`) or ARMv7 `3.14.1`
 (`3204`) library. Known earlier edits are accepted and obsolete ones repaired;
 unknown changes or unsupported version/architecture combinations are rejected.
-A startup toast and `PatchLabOfflineGames` logcat message verify actual mappings
+The **Patched by Yasin** toast and `PatchLabOfflineGames` logcat message confirm mappings
 for all three Unity libraries **after** loading. Basename fallbacks are disabled;
 a mismatch stops startup with Unity's error dialog instead of running stock code.
 Capture that dialog or the saved `patchlab-native-load-error.txt` report from

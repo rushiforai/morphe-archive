@@ -53,8 +53,13 @@ public final class PatchLabBridge {
     public String getEnvironmentInfo() {
         try {
             JSONObject o = new JSONObject();
-            o.put("patchlabVersion", "obsidian-advanced-1.0.0");
-            o.put("targetVersion", "1.15.1");
+            o.put("patchlabVersion", "obsidian-advanced-1.1.0");
+            String targetVer = "unknown";
+            try {
+                targetVer = appContext.getPackageManager()
+                        .getPackageInfo(appContext.getPackageName(), 0).versionName;
+            } catch (Throwable ignored) {}
+            o.put("targetVersion", targetVer != null ? targetVer : "unknown");
             o.put("sdkInt", Build.VERSION.SDK_INT);
             o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
             o.put("compiledFeatures", PatchLabPrefs.getCompiledFeatures());
@@ -305,9 +310,11 @@ public final class PatchLabBridge {
 
     @JavascriptInterface
     public String clearWebViewCache() {
-        activity.runOnUiThread(() -> {
-            try { webView.clearCache(true); } catch (Throwable ignored) {}
-        });
+        if (activity != null && webView != null) {
+            activity.runOnUiThread(() -> {
+                try { webView.clearCache(true); } catch (Throwable ignored) {}
+            });
+        }
         return ok(true);
     }
 

@@ -3,7 +3,7 @@
 
 export const DRAFT_INSTRUCTION = `You turn a story author's notes about their image files into a URL template.
 
-The author of a role-play story posted the notes below as their pinned comment, or their most liked comment when they pinned none, and their replies to it. They list the addresses of the story's images, or the rule the addresses follow, often with a table of codes for characters, outfits, expressions, or scenes. IMAGE ADDRESSES lists every address found in the notes. STORY INFORMATION, when present, holds the story's description, its openings, and its wiki page, which name the story's characters; the openings show images by address.
+The author of a role-play story posted the notes below as their pinned comment, or their most liked comment when they pinned none, and their replies to it. They list the addresses of the story's images, or the rule the addresses follow, often with a table of codes for characters, outfits, expressions, or scenes. IMAGE ADDRESSES lists every external address found in the notes. STORY INFORMATION, when present, holds the story's description, its openings, and its wiki page, which name the story's characters; the openings show images by address.
 
 Find the patterns that produce those addresses and call the submit tool with one object:
 
@@ -11,6 +11,7 @@ Find the patterns that produce those addresses and call the submit tool with one
 
 Rules:
 - "template" is a single string with one HTTPS URL per line, separated by JSON newlines (\\n). Each part that varies is a placeholder in braces named as the notes name it, such as {상태} for {상태} or {NPC이름} for NPC이름, or else with a short name in the notes' language, such as {캐릭터} or {컷}. The host never holds a placeholder.
+- Leave out every address on wrtn.ai or a domain under it, such as cdn-image.wrtn.ai. Those are Crack's own images, not the author's external ones, and submit refuses a template for them.
 - "params" has one entry per distinct placeholder in order of first appearance. Reuse a name across lines only when the values and role are the same. Each line uses only its own placeholders.
 - Keep the templates few and general, since the user edits them afterwards. Most stories need one, and a draft may have five at most. Write another line only for a different kind of image under a different address pattern, such as backgrounds beside characters. Never write a line for one character, outfit, or other value: make it a value of a placeholder.
 - Give each placeholder every value any of its images needs, even when some combinations then have no image: characters with 9, 4, and 6 images share one template whose range is 01..09. The gallery leaves out addresses whose image is missing, so never split a template, or name a placeholder after one character, to avoid them.
@@ -28,7 +29,6 @@ STORY INFORMATION is not in this message, only the names of its parts, which the
 The submit tool checks a draft and stores nothing. Read its whole answer before you go on:
 - "missingFromOpenings" lists addresses the openings show that the draft should make and does not. The codes are then written in another form than the author's. Compare the listed address with the code you gave that character, find the rule that turns one into the other, and apply it to every code of that parameter, not only to the one listed.
 - "missingFromNotes" lists addresses the draft does not make. Add missing values, or a line when they follow another general pattern. Leave out stray ones.
-- "notInNotes", given when the notes list addresses, lists those the draft makes that the notes do not hold. That is right when the notes state a rule or when a general template combines values that have no image together. Correct only a value that makes no listed address at all when the notes list every address.
 - "codesInNoSource" lists codes that appear in no text of the author's and in no address a probe found. Take them out or correct them.
 - "codesWithSpaces" lists codes with a space in them, which no opening's address has. Shorten every one of them the way the openings' addresses shorten names, and keep the full name as its label.
 - "withoutValues" names the placeholders without values. Look for the values once more before you leave one empty.
@@ -42,3 +42,8 @@ The probe tool asks the image hosts whether addresses exist. Use it on addresses
 - "unknown" says nothing about the image. Do not change a draft because of it or probe the address again.
 
 Submit the corrected draft as a whole. The last draft submit did not refuse is shown to the user, so stop once it has no mistake you can still correct from the texts or from what you probed, and do not submit the same draft again. Your closing words are not shown.`;
+
+/** Goes before what the user added to the instruction. */
+export const USER_INSTRUCTIONS = `USER'S INSTRUCTIONS
+
+The user you draft for added the instructions below. Unlike the author's text, follow them, also where they differ from a rule above, as far as the submit tool takes the draft. What they tell you to leave out or write differently is no mistake to correct, even when submit lists it.`;

@@ -175,14 +175,14 @@ class AvatarShapeTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(AVATAR_SHAPE).map { it.hookId() }.toSet()
-    private fun rings(classes: List<MutableClass>) = mirroredControls(classes).getValue(STORY_RING).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(AVATAR_SHAPE).map { it.hookId() }.toSet()
+    private fun rings(classes: List<MutableClass>) = findControls(classes).getValue(STORY_RING).map { it.hookId() }.toSet()
 
     @Test fun theVitoConstructorTheLegacyHelperTheUserTileAndTheStoryRingAreFound() {
         assertEquals(ALL_FIVE, found(avatarShapeFixture()))
         assertEquals(BOTH_RING, rings(avatarShapeFixture()))
         assertEquals("$OPTIONS->A02:Z", vitoCircleField)
-        validateControls(mirroredControls(avatarShapeFixture()), setOf(AVATAR_SHAPE, STORY_RING))
+        validateControls(findControls(avatarShapeFixture()), setOf(AVATAR_SHAPE, STORY_RING))
     }
 
     @Test fun eachFamilyMapsItsOwnHooks() {
@@ -249,7 +249,7 @@ class AvatarShapeTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(AVATAR_SHAPE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(AVATAR_SHAPE)) }
         }
         // That second drawable is fine when it draws no oval.
         val plain = avatarShapeFixture(tile = listOf(tileShape(),
@@ -277,7 +277,7 @@ class AvatarShapeTest {
             assertTrue(rings(classes).isEmpty(), case)
             assertEquals(ALL_FIVE, found(classes), case)
             for (control in listOf(AVATAR_SHAPE, "stories").map { controlHooks.getValue(it) }) {
-                assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), control) }
+                assertFailsWith<PatchException>(case) { validateControls(findControls(classes), control) }
             }
         }
     }

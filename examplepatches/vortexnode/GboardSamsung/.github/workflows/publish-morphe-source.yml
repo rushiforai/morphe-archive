@@ -101,3 +101,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
         run: npx semantic-release
+
+      - name: Apply clean bilingual EN+RU GitHub Release notes
+        if: steps.source.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -s build/release-version.txt && -s build/github-release-notes.md ]]; then
+            VER="$(cat build/release-version.txt)"
+            if gh release view "v${VER}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release edit "v${VER}" --repo "${{ github.repository }}" --notes-file build/github-release-notes.md
+              echo "Applied clean bilingual release notes to v${VER}."
+            fi
+          fi

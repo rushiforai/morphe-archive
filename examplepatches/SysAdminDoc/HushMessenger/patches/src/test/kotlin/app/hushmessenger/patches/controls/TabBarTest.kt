@@ -336,14 +336,14 @@ class TabBarTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     @Test fun theBuilderAndTheChatsPageAreFound() {
         val classes = tabBarFixture()
         assertEquals(setOf(SYNTHETIC_TAB_BAR_BUILDER), found(classes, FLOATING_TAB_BAR))
         assertEquals(setOf(SYNTHETIC_TAB_BAR_BUILDER), found(classes, TAB_BAR_OVERLAY))
         assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS, found(classes, TAB_BAR_SCROLL_AWAY))
-        validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
+        validateControls(findControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
     }
 
     // #154: the scroll-away answer alone never moved the bar, since the frame first asks the page's slide answer and
@@ -396,7 +396,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, TAB_BAR_SCROLL_AWAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
         }
     }
 
@@ -414,7 +414,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, TAB_BAR_SCROLL_AWAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
         }
     }
 
@@ -439,7 +439,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS - SYNTHETIC_SLIDE_START, found(classes, TAB_BAR_SCROLL_AWAY), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
         }
     }
 
@@ -467,7 +467,7 @@ class TabBarTest {
         assertEquals(setOf(SYNTHETIC_TAB_BAR_FRAGMENT), found(classes, TAB_BAR_OVERLAY))
         assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS, found(classes, TAB_BAR_SCROLL_AWAY))
         activeProfile = syntheticProfileWith(FLOATING_TAB_BAR to setOf(SYNTHETIC_TAB_BAR_FRAGMENT), TAB_BAR_OVERLAY to setOf(SYNTHETIC_TAB_BAR_FRAGMENT))
-        validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
+        validateControls(findControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
     }
 
     // 591 split the two: the pill in a static builder that returns none right after a no, the overlay in the fragment.
@@ -477,7 +477,7 @@ class TabBarTest {
         assertEquals(setOf(SYNTHETIC_TAB_BAR_FRAGMENT), found(classes, TAB_BAR_OVERLAY))
         assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS, found(classes, TAB_BAR_SCROLL_AWAY))
         activeProfile = syntheticProfileWith(FLOATING_TAB_BAR to setOf(SYNTHETIC_PILL_BUILDER), TAB_BAR_OVERLAY to setOf(SYNTHETIC_TAB_BAR_FRAGMENT))
-        validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
+        validateControls(findControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
     }
 
     @Test fun the591GatesReadTheirAnswersThroughTheSwitches() {
@@ -557,7 +557,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, TAB_BAR_OVERLAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_OVERLAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_OVERLAY)) }
         }
     }
 
@@ -585,7 +585,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, TAB_BAR_SCROLL_AWAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
         }
     }
 
@@ -623,18 +623,18 @@ class TabBarTest {
         for ((case, classes) in floatingOnly) {
             assertTrue(found(classes, FLOATING_TAB_BAR).isEmpty(), case)
             assertEquals(setOf(SYNTHETIC_TAB_BAR_BUILDER), found(classes, TAB_BAR_OVERLAY), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(FLOATING_TAB_BAR)) }
         }
         for ((case, classes) in overlayOnly) {
             assertTrue(found(classes, TAB_BAR_OVERLAY).isEmpty(), case)
             assertEquals(setOf(SYNTHETIC_TAB_BAR_BUILDER), found(classes, FLOATING_TAB_BAR), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_OVERLAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_OVERLAY)) }
         }
         for ((case, classes) in both) {
             assertTrue(found(classes, FLOATING_TAB_BAR).isEmpty(), case)
             assertTrue(found(classes, TAB_BAR_OVERLAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR)) }
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_OVERLAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(FLOATING_TAB_BAR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_OVERLAY)) }
         }
     }
 
@@ -657,7 +657,7 @@ class TabBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, TAB_BAR_SCROLL_AWAY).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TAB_BAR_SCROLL_AWAY)) }
         }
     }
 

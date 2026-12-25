@@ -626,9 +626,15 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         return tracker.getXVelocity();
     }
 
+    // The navigation group fits the whole row independently of the pill's press animation.
+    static float rowScale(View view) {
+        return view.getId() != View.NO_ID && view.getTag(view.getId()) instanceof GlassTopNav
+                && view.getParent() instanceof View row ? Math.max(0.01f, row.getScaleX()) : 1f;
+    }
+
     private float toLocalX(float rawX) {
         blur.getLocationOnScreen(blurLocation);
-        return (rawX - blurLocation[0]) / Math.max(0.01f, blur.getScaleX());
+        return (rawX - blurLocation[0]) / Math.max(0.01f, blur.getScaleX() * rowScale(blur));
     }
 
     private int indexAt(float rawX) {
@@ -689,10 +695,11 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
                 if (heldIndex < 0) return true;
                 tracker.addMovement(event);
                 blur.getLocationOnScreen(blurLocation);
+                float scale = rowScale(blur);
                 boolean inside = event.getRawX() >= blurLocation[0] - slop
-                        && event.getRawX() <= blurLocation[0] + blur.getWidth() * blur.getScaleX() + slop
+                        && event.getRawX() <= blurLocation[0] + blur.getWidth() * blur.getScaleX() * scale + slop
                         && event.getRawY() >= blurLocation[1] - slop
-                        && event.getRawY() <= blurLocation[1] + blur.getHeight() * blur.getScaleY() + slop;
+                        && event.getRawY() <= blurLocation[1] + blur.getHeight() * blur.getScaleY() * scale + slop;
                 float releaseDx = event.getRawX() - downX;
                 float releaseDy = event.getRawY() - downY;
                 dragging |= Math.abs(releaseDx) > slop && Math.abs(releaseDx) > Math.abs(releaseDy);

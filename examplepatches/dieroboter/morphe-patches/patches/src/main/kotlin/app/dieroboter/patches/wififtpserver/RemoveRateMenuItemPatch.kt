@@ -1,5 +1,6 @@
 package app.dieroboter.patches.wififtpserver
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
 import org.w3c.dom.Element
@@ -27,6 +28,12 @@ val removeRateMenuItemPatch = resourcePatch(
                 if (element.getAttribute("android:id") == "@id/action_rate") {
                     deadItems += element
                 }
+            }
+            if (deadItems.size != 1) {
+                throw PatchException(
+                    "Remove Rate this app menu item anchor failed: expected 1 " +
+                        "@id/action_rate item, found ${deadItems.size}."
+                )
             }
             deadItems.forEach { it.parentNode?.removeChild(it) }
         }

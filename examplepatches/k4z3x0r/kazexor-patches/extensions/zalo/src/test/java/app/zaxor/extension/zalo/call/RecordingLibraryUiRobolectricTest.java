@@ -61,6 +61,11 @@ public class RecordingLibraryUiRobolectricTest {
         controller.pause().stop().destroy();
     }
 
+    private static void awaitLibraryRender() throws Exception {
+        CallIoBarrier.library();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
     private File writeDummyRecording(String name) throws Exception {
         File dir = new File(activity.getExternalFilesDir(Environment.DIRECTORY_MUSIC), RecordingSaver.FOLDER);
         if (!dir.isDirectory()) {
@@ -126,9 +131,7 @@ public class RecordingLibraryUiRobolectricTest {
             true, false, false, nightTs, 95_000L, 64L);
 
         RecordingLibrary.showForConversation(activity, "555001", "Thu Hà");
-        // Wait briefly for IO executor scan then drain main looper
-        Thread.sleep(250);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        awaitLibraryRender();
 
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("Per-contact Call Recordings dialog should be shown", dialog);
@@ -183,7 +186,7 @@ public class RecordingLibraryUiRobolectricTest {
         CallRecordingIndex.updateMetadata(activity, null, fTagged, fTagged.getName(), "666001", "Khách VIP",
             false, false, false, ts, 90_000L, 64L,
             CallRecordingIndex.TAG_IMPORTANT, "Báo giá gói Enterprise 2027");
-        Thread.sleep(200);
+        CallIoBarrier.recordings();
         CallRecordingIndex.invalidateCache();
 
         List<RecordingLibrary.Item> items = RecordingLibrary.scanEnrichedRecordings(activity, "666001", "Khách VIP");
@@ -199,8 +202,7 @@ public class RecordingLibraryUiRobolectricTest {
         assertTrue("Updated note & tag must survive cache invalidation and reload from disk", foundMemo);
 
         RecordingLibrary.showForConversation(activity, "666001", "Khách VIP");
-        Thread.sleep(250);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        awaitLibraryRender();
 
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull(dialog);
@@ -245,8 +247,7 @@ public class RecordingLibraryUiRobolectricTest {
             true, false, false, laterTodayTs, 75_000L, 64L);
 
         RecordingLibrary.showForConversation(activity, "777888", "Bùi Mai");
-        Thread.sleep(250);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        awaitLibraryRender();
 
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("Floating per-contact chat timeline dialog must be shown", dialog);

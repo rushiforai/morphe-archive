@@ -53,6 +53,11 @@ public final class ZBoardCalcCapsuleDrawable extends Drawable {
     private boolean shimmerEnabled = true;
     private float sweepPos = -1f;
     private ValueAnimator shimmerAnimator;
+    private LinearGradient cachedSheenShader;
+    private boolean cachedSheenDark;
+    private float cachedSheenLeft = Float.NaN;
+    private float cachedSheenTop = Float.NaN;
+    private float cachedSheenHeight = -1f;
     private Object agslShader;
     private boolean agslFailed;
 
@@ -138,9 +143,20 @@ public final class ZBoardCalcCapsuleDrawable extends Drawable {
         // 2. Subtle top-edge inner specular sheen clipped to capsule
         canvas.save();
         canvas.clipPath(clipPath);
-        sheenPaint.setShader(new LinearGradient(
-                innerRect.left, innerRect.top, innerRect.left, innerRect.top + innerRect.height() * 0.55f,
-                isDark ? 0x33FFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        if (cachedSheenShader == null
+                || cachedSheenDark != isDark
+                || Math.abs(cachedSheenLeft - innerRect.left) > 0.5f
+                || Math.abs(cachedSheenTop - innerRect.top) > 0.5f
+                || Math.abs(cachedSheenHeight - innerRect.height()) > 0.5f) {
+            cachedSheenShader = new LinearGradient(
+                    innerRect.left, innerRect.top, innerRect.left, innerRect.top + innerRect.height() * 0.55f,
+                    isDark ? 0x33FFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+            cachedSheenDark = isDark;
+            cachedSheenLeft = innerRect.left;
+            cachedSheenTop = innerRect.top;
+            cachedSheenHeight = innerRect.height();
+        }
+        sheenPaint.setShader(cachedSheenShader);
         canvas.drawRect(innerRect, sheenPaint);
         canvas.restore();
 

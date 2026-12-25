@@ -7,7 +7,7 @@
 import { SETTINGS_PLACE } from '../../ai/src/api.ts';
 import type { Ai, AiFeatureRef } from '../../ai/src/api.ts';
 import { crack } from '../../lib/crack.ts';
-import { ButtonRow, Note, Section } from '../../lib/kit.tsx';
+import { ButtonRow, Note, Section, TextRow } from '../../lib/kit.tsx';
 import { h, useEffect, useRef, useState } from '../../lib/react.ts';
 import { ScreenPage } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
@@ -26,9 +26,6 @@ import type { Setup } from './template.ts';
 
 export const PLUGIN = { id: 'external-images', name: '외부 이미지' };
 export const DRAFT_FEATURE: AiFeatureRef = { plugin: PLUGIN.id, feature: 'draft' };
-
-/** How many addresses a list on the screen shows before it says how many more there are. */
-const SHOWN = 8;
 
 type Read =
   | { state: 'reading' }
@@ -53,27 +50,6 @@ interface Run {
   check?: DraftCheck;
 }
 
-function Addresses(props: { title: string; urls: Array<string> }) {
-  const { Typo, View } = crack();
-  if (!props.urls.length) {
-    return null;
-  }
-  const more = props.urls.length - SHOWN;
-  return (
-    <View gap={4}>
-      <Typo size="sm" weight="medium">
-        {props.title}
-      </Typo>
-      {props.urls.slice(0, SHOWN).map((url) => (
-        <Typo key={url} size="xs" fontColor="lineGray1">
-          {url}
-        </Typo>
-      ))}
-      {more > 0 ? <Note text={`외 ${more.toLocaleString()}개`} /> : null}
-    </View>
-  );
-}
-
 /** What of the story's pages was read. */
 function storyRead(story: StoryInfo): string {
   const parts = [
@@ -84,18 +60,13 @@ function storyRead(story: StoryInfo): string {
   return parts.length ? `스토리 정보: ${parts.join(' · ')}` : '스토리 정보에 쓸 내용이 없습니다.';
 }
 
-/** How the draft compares with the addresses the notes and the openings hold. */
+/** What the draft makes, or the values it lacks. */
 function summary(check: DraftCheck, found: AuthorNotes): string {
   if (check.unfilled.length) {
     return `댓글과 스토리 정보에 값이 없는 변수: ${check.unfilled.join(', ')}. 편집기에서 값을 입력해야 이미지를 볼 수 있습니다.`;
   }
-  const examples = check.examples.length
-    ? ` · 시작 설정의 이미지 ${check.examples.length.toLocaleString()}개 중 ${(check.examples.length - check.examplesMissing.length).toLocaleString()}개`
-    : '';
-  if (found.urls.length) {
-    return `댓글의 주소 ${found.urls.length.toLocaleString()}개 중 ${check.reproduced.toLocaleString()}개를 만듭니다 · 이미지 ${check.count.toLocaleString()}장 · 댓글에 없는 주소 ${check.extra.length.toLocaleString()}개${examples}`;
-  }
-  return `댓글의 규칙으로 만든 초안입니다 · 이미지 ${check.count.toLocaleString()}장${examples}. 나머지 이미지가 있는지는 미리보기에서 확인하세요.`;
+  const source = found.urls.length ? '주소로' : '규칙으로';
+  return `댓글의 ${source} 만든 초안입니다 · 이미지 ${check.count.toLocaleString()}장. 이미지가 있는지는 미리보기에서 확인하세요.`;
 }
 
 export function DraftScreen(props: {
@@ -115,6 +86,7 @@ export function DraftScreen(props: {
   const [, setTick] = useState(0);
   const redraw = () => setTick((tick) => tick + 1);
   useEffect(() => ai.onChange(redraw), []);
+  useEffect(() => store.onSettingsChange(redraw), []);
   // The picker shows the stored choice once it is read, and 만들기 waits for it.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -157,6 +129,7 @@ export function DraftScreen(props: {
     if (!chosen.ok) {
       return setAttempt({ state: 'failed', reason: chosen.reason });
     }
+    const { instructions } = store.ai();
     const request = new AbortController();
     const { signal } = request;
     const stopped = () => signal.aborted;
@@ -169,7 +142,7 @@ export function DraftScreen(props: {
       }
     };
     report();
-    const ran = await ai.agent(draftPrompt(notes, story), {
+    const ran = await ai.agent(draftPrompt(notes, story, instructions), {
       credential: chosen.connection.id,
       model: store.ai().model || undefined,
       reasoning: store.ai().reasoning,
@@ -180,6 +153,7 @@ export function DraftScreen(props: {
       tools: draftTools(
         notes,
         story,
+        instructions,
         props.get,
         signal,
         (check) => {
@@ -292,7 +266,7 @@ export function DraftScreen(props: {
             }}
             labels={{ connection: '사용할 연결', model: '모델', defaultModel: '기본 모델' }}
             consequence="그동안은 템플릿을 직접 입력해야 합니다."
-            onChange={(selection, connection) => {
+            onChange={(selection, connection) =>
               store.setAi({
                 credential:
                   selection.connection.kind === 'explicit' && connection
@@ -301,12 +275,20 @@ export function DraftScreen(props: {
                 model: selection.model,
                 reasoning: selection.reasoning ?? settings.reasoning,
                 reasoningBudget: selection.reasoningBudget ?? settings.reasoningBudget,
-              });
-              redraw();
-            }}
+              })
+            }
+          />
+          <TextRow
+            label="덧붙일 지시"
+            desc="모든 스토리에서 템플릿을 만들 때 AI가 따릅니다."
+            multiline
+            disabled={!settled}
+            value={settings.instructions}
+            placeholder="예: 캐릭터 이름은 한글로 표시하고 배경 이미지는 빼 줘"
+            onChange={(instructions) => store.setAi({ instructions })}
           />
           <Note
-            text={`제작자의 댓글과 답글, 거기서 찾은 주소를 보냅니다. ${story ? 'AI가 필요하다고 판단하면 스토리 소개·시작 설정·위키도 읽어 보냅니다. ' : ''}AI는 초안을 댓글의 주소와 대조하고, 제작자의 글에 나온 이미지 서버에 일부 주소의 이미지가 있는지 물어본 결과를 보고 고치며, 끝낼 때까지 여러 번 요청할 수 있습니다. 채팅 내용은 보내지 않습니다. 연결은 ${SETTINGS_PLACE}에서 등록합니다.`}
+            text={`제작자의 댓글과 답글, 거기서 찾은 주소, 덧붙인 지시를 보냅니다. ${story ? 'AI가 필요하다고 판단하면 스토리 소개·시작 설정·위키도 읽어 보냅니다. ' : ''}AI는 초안을 댓글의 주소와 대조하고, 제작자의 글에 나온 이미지 서버에 일부 주소의 이미지가 있는지 물어본 결과를 보고 고치며, 끝낼 때까지 여러 번 요청할 수 있습니다. 채팅 내용은 보내지 않습니다. 연결은 ${SETTINGS_PLACE}에서 등록합니다.`}
           />
           <ButtonRow>
             <Button
@@ -363,18 +345,6 @@ export function DraftScreen(props: {
               text={`시작 설정의 주소와 달리 띄어쓰기가 있는 값: ${attempt.check.spaced.join(', ')}. 이름을 다르게 줄여 쓰는 주소일 수 있습니다.`}
               tone="error"
             />
-          ) : null}
-          {attempt.state === 'checked' ? (
-            <Addresses title="빠진 주소" urls={attempt.check.missing} />
-          ) : null}
-          {attempt.state === 'checked' ? (
-            <Addresses
-              title="시작 설정에 있지만 만들지 않는 주소"
-              urls={attempt.check.examplesMissing}
-            />
-          ) : null}
-          {attempt.state === 'checked' && found.urls.length ? (
-            <Addresses title="댓글에 없는 주소" urls={attempt.check.extra} />
           ) : null}
           <ButtonRow>
             {list && !complete ? (

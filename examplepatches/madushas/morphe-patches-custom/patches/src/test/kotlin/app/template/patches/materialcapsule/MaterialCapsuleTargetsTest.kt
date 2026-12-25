@@ -44,6 +44,20 @@ class MaterialCapsuleTargetsTest {
     }
 
     @Test
+    fun `compatibility declares 20_9 with version code 209`() {
+        val target = MATERIAL_CAPSULE_COMPATIBILITY.targets.firstOrNull { it.version == "20.9" }
+        assertNotNull(
+            "20.9 missing from Material Capsule targets " +
+                "(${MATERIAL_CAPSULE_COMPATIBILITY.targets.map { it.version }})",
+            target,
+        )
+        // The 20.9 XAPK ships config.arm64_v8a and config.armeabi_v7a like 20.5.
+        assertEquals(209, target!!.versionCodes?.get(app.morphe.patcher.patch.SupportedAbi.ARM64_V8A))
+        assertEquals(209, target.versionCodes?.get(app.morphe.patcher.patch.SupportedAbi.ARMEABI_V7A))
+        assertEquals(32, target.minSdk)
+    }
+
+    @Test
     fun `compatibility keeps 17_3 supported`() {
         val target = MATERIAL_CAPSULE_COMPATIBILITY.targets.firstOrNull { it.version == "17.3" }
         assertNotNull(

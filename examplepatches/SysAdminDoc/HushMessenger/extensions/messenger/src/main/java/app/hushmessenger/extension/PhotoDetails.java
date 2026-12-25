@@ -5,7 +5,7 @@ import android.util.Log;
 import java.util.Map;
 
 /**
- * Strip photo details (#276): where and when a photo was taken, and on what camera, stay on the phone.
+ * Remove photo details (#276): where and when a photo was taken, and on what camera, stay on the phone.
  *
  * <p>Two of Messenger's routes send them. Its photo resizer (SpectrumImageResizerImpl, then bap.FbR on 588 and XfR.Fy1
  * on 589) copies twenty EXIF tags from the photo you picked into the smaller copy it makes, GPS position, altitude and

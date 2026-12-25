@@ -44,12 +44,12 @@ public class AdContextBannerTest {
         }
     }
 
-    @Test public void theSwitchSitsUnderConversationsBesideChatPromotions() {
+    @Test public void theSwitchStartsBusinessChatsRightAfterConversations() {
         assertTrue(Settings.installed.contains("ad_context_banner"));
         String[][] controls = SettingsActivity.CONTROLS;
-        int promotions = Arrays.asList(controls).indexOf(Arrays.stream(controls).filter(c -> c[0].equals("chat_promotions")).findFirst().orElseThrow());
-        assertEquals("ad_context_banner", controls[promotions + 1][0]);
-        assertEquals("Hide ad banners in business chats", controls[promotions + 1][1]);
-        assertEquals("conversations", controls[promotions + 1][3]);
+        int banner = Arrays.asList(controls).indexOf(Arrays.stream(controls).filter(c -> c[0].equals("ad_context_banner")).findFirst().orElseThrow());
+        assertEquals("Hide ad banners in business chats", controls[banner][1]);
+        assertEquals("business_chats", controls[banner][3]);
+        assertEquals("conversations", controls[banner - 1][3]);
     }
 }

@@ -13,6 +13,7 @@ import {
   MODEL_SETTINGS,
   providerOf,
   savedReasoning,
+  usesGeminiModels,
 } from './generate.ts';
 import type { ModelSetting } from './generate.ts';
 
@@ -159,17 +160,7 @@ function compatible(m: string, apiType: string): boolean {
       list === 'openrouter'
     );
   }
-  return (
-    list === '' ||
-    list ===
-      (apiType === 'codex' ||
-      apiType === 'anthropic' ||
-      apiType === 'openai-api' ||
-      apiType === 'openrouter' ||
-      apiType === 'antigravity'
-        ? apiType
-        : 'key')
-  );
+  return list === '' || list === (usesGeminiModels(apiType) ? 'key' : apiType);
 }
 
 const RETIRED_MODELS: Partial<Record<string, string>> = {
@@ -261,13 +252,7 @@ export function normalizeApiModelDefaults(config: Config): void {
     const model = configuredModel(config, key).trim();
     return !model || !compatible(model, apiType);
   };
-  if (
-    apiType === 'codex' ||
-    apiType === 'anthropic' ||
-    apiType === 'openai-api' ||
-    apiType === 'openrouter' ||
-    apiType === 'antigravity'
-  ) {
+  if (!usesGeminiModels(apiType)) {
     for (const key of MODEL_SETTINGS) {
       if (invalid(key)) {
         config[key] = fallback;

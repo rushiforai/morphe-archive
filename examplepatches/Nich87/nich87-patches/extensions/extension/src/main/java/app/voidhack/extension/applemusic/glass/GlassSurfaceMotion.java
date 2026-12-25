@@ -40,7 +40,7 @@ final class GlassSurfaceMotion implements Choreographer.FrameCallback {
 
     void move(float rawX) {
         view.getLocationOnScreen(location);
-        float x = (rawX - location[0]) / view.getScaleX();
+        float x = (rawX - location[0]) / (view.getScaleX() * GlassTopNav.rowScale(view));
         parallax.target = Math.max(-1f, Math.min(1f, x * 2f / Math.max(1, view.getWidth()) - 1f));
         scheduleFrame();
     }

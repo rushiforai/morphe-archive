@@ -84,6 +84,8 @@ final class LrclibStrings {
             case "settings_title_local": return "Local lyrics";
             case "settings_entry_lyrics":
             case "settings_title_lyrics": return "Lyrics settings";
+            case "keep_controls_visible": return "Keep playback controls visible";
+            case "keep_controls_visible_summary": return "Prevents playback controls from fading out automatically while lyrics are displayed.";
             case "frame_rate_limit": return "Lyrics frame rate limit";
             case "frame_rate_off": return "OFF (default)";
             case "frame_rate_fps": return String.format("%1$d fps", args);

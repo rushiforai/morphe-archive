@@ -2,7 +2,7 @@ rootProject.name = "nicoid-re-patches"
 
 pluginManagement {
     providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
-        includeBuild(file("$it/morphe-patches-gradle-plugin-2.1.2"))
+        includeBuild(file("$it/morphe-patches-gradle-plugin-2.3.1"))
     }
     repositories {
         mavenCentral()
@@ -28,6 +28,8 @@ buildscript {
     dependencies {
         // Latest stable Android Gradle plugin compatible with the Gradle 9.9.x series.
         classpath("com.android.tools.build:gradle:9.5.3")
+        // CodeQL 2.27.7 rejects Kotlin >= 2.4.30. Match the Morphe plugin.
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
 
         // Security updates for AGP / Morphe buildscript transitive dependencies.
         // Constrain resolved versions instead of adding unused buildscript APIs.
@@ -39,6 +41,26 @@ buildscript {
             classpath("com.google.guava:guava:33.8.0-jre")
             classpath("org.apache.commons:commons-lang3:3.22.0")
             classpath("org.apache.httpcomponents:httpclient:4.5.14")
+            // Same-major buildscript dependencies, checked for binary linkage and build compatibility.
+            // Normal constraints preserve owning plugin resolution; never force a runtime version.
+            classpath("com.google.auto.value:auto-value-annotations:1.11.1")
+            classpath("com.google.code.gson:gson:2.15.0")
+            classpath("com.google.errorprone:error_prone_annotations:2.54.0")
+            classpath("com.google.jimfs:jimfs:1.3.2")
+            classpath("com.google.protobuf:protobuf-java:3.25.9")
+            classpath("com.google.protobuf:protobuf-java-util:3.25.9")
+            classpath("com.squareup:javawriter:2.5.1")
+            classpath("commons-codec:commons-codec:1.23.0")
+            classpath("commons-io:commons-io:2.22.0")
+            classpath("commons-logging:commons-logging:1.4.0")
+            classpath("org.apache.commons:commons-compress:1.28.0")
+            classpath("org.apache.httpcomponents:httpmime:4.5.14")
+            classpath("org.ow2.asm:asm:9.11.1")
+            classpath("org.ow2.asm:asm-analysis:9.11.1")
+            classpath("org.ow2.asm:asm-commons:9.11.1")
+            classpath("org.ow2.asm:asm-tree:9.11.1")
+            classpath("org.ow2.asm:asm-util:9.11.1")
+            classpath("org.slf4j:slf4j-api:1.7.36")
             classpath("org.bitbucket.b_c:jose4j:0.9.7")
             classpath("org.jdom:jdom2:2.0.6.1")
             classpath("org.junit:junit-bom:6.1.3")
@@ -50,13 +72,15 @@ buildscript {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.2"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 // Apply dependency security upgrades to all project and plugin classpaths,
 // not only the settings script and the :patches project. The Gradle graph
 // submission resolves extension and tooling configurations independently.
 val securityBuildDeps = mapOf(
+    "org.antlr:antlr" to "3.5.3",
+    "org.antlr:antlr-runtime" to "3.5.3",
     "org.bouncycastle:bcprov-jdk18on" to "1.87",
     "org.bouncycastle:bcpkix-jdk18on" to "1.87",
     "org.bouncycastle:bcutil-jdk18on" to "1.87",
@@ -85,7 +109,7 @@ gradle.beforeProject {
 }
 
 providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
-    includeBuild(file("$it/morphe-patcher-2.9.0")) {
-        dependencySubstitution { substitute(module("app.morphe:morphe-patcher")).using(project(":")) }
+    includeBuild(file("$it/morphe-patcher-2.9.1")) {
+        dependencySubstitution { substitute(module("io.github.morpheapp:morphe-patcher")).using(project(":")) }
     }
 }

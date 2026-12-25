@@ -6,7 +6,7 @@ original="${1:-$ROOT/inputs/google-base.apk}"
 patched="${2:-$BUILD_DIR/google-login-unsigned.apk}"
 require_file "$original"
 require_file "$patched"
-for name in VerifyDexBranches VerifyWorkProfile VerifyCompliance VerifyTrampoline VerifyProcessName VerifyPermissionSetup VerifyConversationUpdate VerifyUpdateCompatibility; do
+for name in VerifyDexBranches VerifyWorkProfile VerifyCompliance VerifyTrampoline VerifyProcessName VerifyPermissionSetup VerifyConversationUpdate VerifyUpdateCompatibility VerifyPatchedApps VerifyVoiceLanguages; do
   "$KOTLINC" "$ROOT/scripts/kotlin/$name.kt" -cp "$MORPHE:$BUILD_DIR/gemini-patches.jar" -d "$BUILD_DIR/$name.jar"
 done
 "$JAVA" -cp "$BUILD_DIR/VerifyDexBranches.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyDexBranchesKt "$patched"
@@ -18,3 +18,5 @@ done
 "$JAVA" -cp "$BUILD_DIR/VerifyPermissionSetup.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyPermissionSetupKt "$patched"
 "$JAVA" -cp "$BUILD_DIR/VerifyConversationUpdate.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyConversationUpdateKt "$original" "$patched"
 "$JAVA" -cp "$BUILD_DIR/VerifyUpdateCompatibility.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyUpdateCompatibilityKt "$patched"
+"$JAVA" -cp "$BUILD_DIR/VerifyPatchedApps.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyPatchedAppsKt "$original" "$patched"
+"$JAVA" -cp "$BUILD_DIR/VerifyVoiceLanguages.jar:$MORPHE:$BUILD_DIR/gemini-patches.jar" VerifyVoiceLanguagesKt "$original" "$patched"

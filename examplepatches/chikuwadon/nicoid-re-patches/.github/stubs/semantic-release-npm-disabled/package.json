@@ -1,6 +1,6 @@
 {
   "name": "@semantic-release/npm",
-  "version": "13.1.5",
+  "version": "14.0.1",
   "private": true,
   "type": "commonjs",
   "main": "index.cjs",

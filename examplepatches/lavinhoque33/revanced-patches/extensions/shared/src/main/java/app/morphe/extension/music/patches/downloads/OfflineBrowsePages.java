@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-17.
  * Modified by lavinhoque33, 2026-11-14
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.concurrent.ConcurrentHashMap;
 
 import app.morphe.extension.shared.utils.Logger;
@@ -194,15 +196,20 @@ public final class OfflineBrowsePages {
         DownloadedRegistry markers = DownloadedMarkers.loadedRegistry();
 
         byte[] page = source.kind() == OfflineSourceStore.Kind.ALBUM ? readAlbum(pageId, sourceId) : committed(source);
+        boolean savedAlbum = source.kind() == OfflineSourceStore.Kind.ALBUM && page != null
+                && !PlaybackConnectivity.reachableForTarget(true);
         if (page == null) page = fromMetadata(source, markers);
-        if (source.kind() == OfflineSourceStore.Kind.PLAYLIST) {
+        if (savedAlbum || source.kind() == OfflineSourceStore.Kind.PLAYLIST) {
             var availability = new HashMap<String, Boolean>();
             Map<String, String> aliases = markers == null ? RawAudioStore.aliases() : Map.of();
+            Set<String> own = markers == null ? RawAudioStore.copyIds() : Set.of();
+            Predicate<String> ready = track -> availability.computeIfAbsent(track, id -> {
+                String copyId = markers == null ? OfflineCopyStore.copyId(id, own, aliases) : markers.canonicalId(id);
+                return OfflineCopyStore.metadataOf(copyId) != null && RawAudioStore.find(copyId) != null;
+            });
             try {
-                page = PlaylistSyncPage.maskUnavailable(page, track -> availability.computeIfAbsent(track, id -> {
-                    String copyId = markers == null ? aliases.getOrDefault(id, id) : markers.canonicalId(id);
-                    return OfflineCopyStore.metadataOf(copyId) != null && RawAudioStore.find(copyId) != null;
-                }));
+                page = savedAlbum ? PlaylistSyncPage.enableSavedAlbumTracks(page, sourceId, ready)
+                        : PlaylistSyncPage.maskUnavailable(page, ready);
             } catch (IOException ex) {
                 Logger.printDebug(() -> "OfflineBrowsePages: could not update row availability for " + sourceId, ex);
             }

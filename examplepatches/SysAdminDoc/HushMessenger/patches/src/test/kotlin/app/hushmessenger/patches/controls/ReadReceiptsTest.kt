@@ -126,7 +126,7 @@ class ReadReceiptsTest {
     @Test fun discoveryFindsTheTypedSendPathAndLeavesTheReadManagerAlone() {
         val classes = readReceiptsFixture() + reactionFixture()
         activeStringTables = redexStringTables(classes)
-        val hooks = mirroredControls(classes)
+        val hooks = findControls(classes)
         assertEquals(listOf(SYNTHETIC_CHAT_SEEN), hooks.getValue(HIDE_READ_RECEIPTS).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_SEND_EVENT), hooks.getValue(REPLY_READ).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_DELIVERY), hooks.getValue(DELIVERY_RECEIPT).map { it.hookId() })
@@ -142,7 +142,7 @@ class ReadReceiptsTest {
 
     @Test fun seenReceivesTheTypedAccountAndHandlerThreadBeforeAnyStockWork() {
         val method = seen()
-        mirroredControls(readReceiptsFixture(seenMethod = method))
+        findControls(readReceiptsFixture(seenMethod = method))
         val before = method.code()
         method.injectChatSeen()
         val c = method.code()
@@ -240,7 +240,7 @@ class ReadReceiptsTest {
         for ((case, changes) in mutations) {
             val good = seen()
             val bad = send(changes)
-            val hooks = mirroredControls(readReceiptsFixture(good, bad)).mapValues { (_, methods) -> methods.map { it as MutableMethod } }
+            val hooks = findControls(readReceiptsFixture(good, bad)).mapValues { (_, methods) -> methods.map { it as MutableMethod } }
             val stock = listOf(good.code(), bad.code())
             assertFailsWith<PatchException>(case) { injectControl(HIDE_READ_RECEIPTS, hooks) }
             assertStockCode(stock[0], good.code(), emptySet(), case)
@@ -250,13 +250,13 @@ class ReadReceiptsTest {
 
     @Test fun missingImmutableThreadContractOrCrampedRegistersRefuseSeen() {
         val fixture = readReceiptsFixture()
-        mirroredControls(fixture.filter { it.type != THREAD_KEY_TYPE })
+        findControls(fixture.filter { it.type != THREAD_KEY_TYPE })
         assertFailsWith<PatchException> { seen().validateChatSeen() }
-        mirroredControls(fixture)
+        findControls(fixture)
         assertFailsWith<PatchException> { seen(SEEN_BODY.replace("v1", "v0"), 3).validateChatSeen() }
         val thread = fixture.single { it.type == THREAD_KEY_TYPE }
         val mutableKey = fixtureClass(THREAD_KEY_TYPE, thread.methods.toList(), extraFields = listOf(field(THREAD_KEY_TYPE, "key", "I", AccessFlags.PUBLIC.value)), flags = FINAL)
-        mirroredControls(fixture.filter { it.type != THREAD_KEY_TYPE } + mutableKey)
+        findControls(fixture.filter { it.type != THREAD_KEY_TYPE } + mutableKey)
         assertFailsWith<PatchException> { seen().validateChatSeen() }
     }
 

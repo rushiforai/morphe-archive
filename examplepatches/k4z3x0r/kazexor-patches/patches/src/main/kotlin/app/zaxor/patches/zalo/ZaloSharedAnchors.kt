@@ -164,10 +164,12 @@ internal object ZaloMessagesViewAnchor {
         check(returns.isNotEmpty()) { "MessagesView.onCreateView has no return-object instructions" }
         returns.asReversed().forEach { idx ->
             val reg = (insns[idx] as OneRegisterInstruction).registerA
-            method.addInstructions(
+            // Keep any incoming label on the observer so all return paths run it.
+            method.replaceInstruction(
                 idx,
                 "invoke-static/range {v$reg .. v$reg}, $helperClass->$helperMethod(Landroid/view/View;)V",
             )
+            method.addInstruction(idx + 1, "return-object v$reg")
         }
         return method
     }

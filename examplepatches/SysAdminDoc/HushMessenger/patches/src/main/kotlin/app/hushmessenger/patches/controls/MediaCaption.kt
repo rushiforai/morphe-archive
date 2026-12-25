@@ -855,6 +855,165 @@ internal fun mediaCaptionChipSendHelper(host: String, site: MediaCaptionChipSend
 }
 
 /**
+ * #195: the msys composer's own send of photos picked in the gallery tray, the way 591 runs it on the phone
+ * (`LX/Pql;->A05` on 348119500, reached from SendGalleryItemsEvent). It reads the box once and trims it, then sends the
+ * words after the upload, or in an encrypted chat with the photo as one captioned group drawn with the words under the
+ * picture. Right after the trim a helper asks the extension whether the words go first. If they do, it posts the same
+ * SendTextEvent the composer's send button posts, on the send's own bus, so the text plugin sends the words and clears
+ * the box, and it hands the rest of the send empty words, so the send runs the way it does with nothing typed.
+ */
+internal const val MEDIA_CAPTION_GALLERY = "media_caption_gallery"
+
+internal const val GALLERY_SENDING_CALL = "$CAPTION_EXTENSION->gallerySending(Ljava/util/List;Ljava/lang/CharSequence;)Z"
+
+/** The static helper the gallery send calls with its bus, its media and the trimmed words. */
+internal const val MEDIA_CAPTION_GALLERY_HELPER = "hushCaptionGallery"
+
+private const val GALLERY_TEXT = "Ljava/lang/CharSequence;"
+
+/** What the call the gallery send makes its media list with answers. */
+private val GALLERY_MEDIA_LISTS = setOf("Lcom/google/common/collect/ImmutableList;", CAPTION_LIST)
+
+private val GALLERY_WALK_INVOKES = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_STATIC, Opcode.INVOKE_DIRECT,
+    Opcode.INVOKE_SUPER, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_DIRECT_RANGE,
+    Opcode.INVOKE_SUPER_RANGE)
+
+private val GALLERY_WALK_WRITES = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST,
+    Opcode.CONST_HIGH16)
+
+/**
+ * The gallery send's hook: where it goes (right after the trim), the registers holding the trimmed words, the bus and
+ * the media there, two registers the send writes before it reads them right after, and the bus's type and post.
+ */
+internal class MediaCaptionGallerySite(val at: Int, val text: Int, val bus: Int, val media: Int, val scratch: Pair<Int, Int>,
+    val busType: String, val post: String)
+
+/**
+ * The gallery send as 591 writes it: a static void that reads getText() off one of its own parameters once, trims the
+ * words through one static CharSequence call right after making its media list with a call answering an ImmutableList
+ * or a List, and posts through one static void (bus, ComposerEvent) whose bus is exactly one of its parameters. Nothing
+ * writes the bus's register before the hook, nothing branches onto it, and the words sit below v16.
+ */
+internal fun Method.mediaCaptionGallerySite(): MediaCaptionGallerySite? {
+    if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || implementation == null) return null
+    val shape = parameterTypes.map { it.toString() }
+    val code = code()
+    val read = code.indices.filter { i ->
+        val call = code[i].method()
+        call != null && (code[i].opcode == Opcode.INVOKE_INTERFACE || code[i].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
+            call.name == "getText" && call.parameterTypes.isEmpty() && call.returnType == GALLERY_TEXT && call.definingClass in shape
+    }.singleOrNull() ?: return null
+    if (read < 2 || read + 3 >= code.size) return null
+    val holderType = code[read].method()!!.definingClass
+    if (shape.count { it == holderType } != 1 || code[read].invokeArgs() != listOf(parameterRegister(shape.indexOf(holderType)))) return null
+    val got = code[read + 1]
+    val trim = code[read + 2]
+    val trimmed = code[read + 3]
+    if (got !is OneRegisterInstruction || got.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    if (trimmed !is OneRegisterInstruction || trimmed.opcode != Opcode.MOVE_RESULT_OBJECT || !trim.isStaticCall()) return null
+    val trimCall = trim.method() ?: return null
+    if (trimCall.shape() != listOf(GALLERY_TEXT) || trimCall.returnType != GALLERY_TEXT || trim.invokeArgs() != listOf(got.registerA)) return null
+    val text = trimmed.registerA
+    val listed = code[read - 1]
+    val lister = code[read - 2].method()
+    if (listed !is OneRegisterInstruction || listed.opcode != Opcode.MOVE_RESULT_OBJECT || lister == null || lister.returnType !in GALLERY_MEDIA_LISTS) return null
+    val media = listed.registerA
+    if (text > 15 || media == got.registerA || media == text) return null
+    val post = code.filter { it.isStaticCall() }.mapNotNull { it.method() }
+        .filter { it.returnType == "V" && it.shape().size == 2 && it.shape()[1] == COMPOSER_EVENT }.distinctBy { it.id() }.singleOrNull() ?: return null
+    val busType = post.shape()[0]
+    if (shape.count { it == busType } != 1) return null
+    val bus = parameterRegister(shape.indexOf(busType))
+    val at = read + 4
+    if (code.take(at).any { it.writesRegister(bus) } || at in jumpTargets()) return null
+    val scratch = galleryScratch(code, at, text) ?: return null
+    return MediaCaptionGallerySite(at, text, bus, media, scratch, busType, post.id())
+}
+
+/**
+ * The first two registers below v16, other than the words', that the send writes right after [at] before reading them,
+ * walking its calls, move-results and constants up to eight instructions and stopping at anything else.
+ */
+private fun galleryScratch(code: List<Instruction>, at: Int, text: Int): Pair<Int, Int>? {
+    val seen = mutableSetOf<Int>()
+    val dead = mutableListOf<Int>()
+    for (instruction in code.drop(at).take(8)) {
+        when (instruction.opcode) {
+            in GALLERY_WALK_INVOKES -> seen += instruction.invokeArgs()
+            in GALLERY_WALK_WRITES -> {
+                val written = (instruction as OneRegisterInstruction).registerA
+                if (written !in seen && written !in dead) dead += written
+            }
+            else -> break
+        }
+    }
+    val usable = dead.filter { it < 16 && it != text }
+    return if (usable.size >= 2) usable[0] to usable[1] else null
+}
+
+/** The gallery send, in a build whose SendTextEvent has the constructor the helper calls. */
+internal fun findMediaCaptionGallery(classes: Iterable<ClassDef>): List<Method> {
+    if (classes.none { it.type == SEND_TEXT_EVENT && it.methods.any { m -> m.hookId() == SEND_TEXT_EVENT_INIT } }) return emptyList()
+    return classes.flatMap { it.methods }.filter { it.mediaCaptionGallerySite() != null }
+}
+
+internal fun Method.gallerySendHooked(): Boolean =
+    code().any { it.method()?.let { m -> m.definingClass == definingClass && m.name == MEDIA_CAPTION_GALLERY_HELPER } == true }
+
+internal fun MutableMethod.validateMediaCaptionGallery() {
+    if (!gallerySendHooked() && mediaCaptionGallerySite() == null) mediaCaptionChanged("no gallery send reading the box in ${hookId()}")
+}
+
+/** Right after the trim, the bus, the media and the words go to the gallery helper, and its answer becomes the words. */
+internal fun MutableMethod.injectMediaCaptionGallery() {
+    validateMediaCaptionGallery()
+    if (gallerySendHooked()) return
+    val site = mediaCaptionGallerySite()!!
+    val (busCopy, mediaCopy) = site.scratch
+    addInstructions(site.at, """
+        move-object/from16 v$busCopy, v${site.bus}
+        move-object/from16 v$mediaCopy, v${site.media}
+        invoke-static {v$busCopy, v$mediaCopy, v${site.text}}, $definingClass->$MEDIA_CAPTION_GALLERY_HELPER(${site.busType}$CAPTION_LIST$GALLERY_TEXT)$GALLERY_TEXT
+        move-result-object v${site.text}
+    """.trimIndent())
+}
+
+/**
+ * The static helper the gallery send calls with its bus, its media and the trimmed words. When the extension says the
+ * words go first (the switch is on, the first item is a photo or video and the words are more than spaces), it posts
+ * what the composer's send button posts: a SendTextEvent with no text of its own, the button's defaults and
+ * System.nanoTime(), through the send's own bus post, and answers empty words. Otherwise it answers the words it got.
+ */
+internal fun mediaCaptionGalleryHelper(host: String, site: MediaCaptionGallerySite): MutableMethod {
+    val parameters = listOf(site.busType, CAPTION_LIST, GALLERY_TEXT).map { ImmutableMethodParameter(it, null, null) }
+    // p0 is the bus (v9), p1 the media and p2 the words. The event's constructor takes v1 to v8: the event, text,
+    // trigger, mentions, extras, the mask and the time.
+    return MutableMethod(ImmutableMethod(host, MEDIA_CAPTION_GALLERY_HELPER, parameters, GALLERY_TEXT,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(12, emptyList(), null, null)))
+        .apply {
+            addInstructionsWithLabels(0, """
+                invoke-static {p1, p2}, $GALLERY_SENDING_CALL
+                move-result v0
+                if-eqz v0, :keep
+                invoke-static {}, Ljava/lang/System;->nanoTime()J
+                move-result-wide v7
+                const/16 v6, 0x${SEND_BUTTON_DEFAULTS.toString(16)}
+                const/4 v2, 0x0
+                move-object v3, v2
+                move-object v4, v2
+                move-object v5, v2
+                new-instance v1, $SEND_TEXT_EVENT
+                invoke-direct/range {v1 .. v8}, $SEND_TEXT_EVENT_INIT
+                invoke-static {p0, v1}, ${site.post}
+                const-string v0, ""
+                return-object v0
+                :keep
+                return-object p2
+            """.trimIndent())
+        }
+}
+
+/**
  * The one send whose words go out after its media. A build whose send no longer reads like that gets no hook, and the
  * switch shows as unavailable instead of moving a message somewhere it doesn't belong.
  */

@@ -309,7 +309,7 @@ switch ($Stage) {
         Assert-Clean
         Assert-Facts
         Use-BundleKey
-        if (-not ($env:HUSH_NATIVE_FIXTURES -and $DesktopJar -and $CompatClasspath)) { $pin = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'gradle/libs.versions.toml') -Raw), '(?m)^morphe-patcher = "([^"]+)"').Groups[1].Value; $floor = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'scripts/check_release.py') -Raw), ('"{0}": \("[^"]+", "([^"]+)"\)' -f [regex]::Escape($pin))).Groups[1].Value; throw "Set HUSH_NATIVE_FIXTURES (the exact stock APKs), -DesktopJar (Morphe Desktop $floor or newer, check_release.py's PATCHER_CLIENTS row for patcher $pin) and -CompatClasspath (dexlib2, Guava, failureaccess)." }
+        if (-not ($env:HUSH_NATIVE_FIXTURES -and $DesktopJar -and $CompatClasspath)) { $pin = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'gradle/libs.versions.toml') -Raw), '(?m)^morphe-patcher = "([^"]+)"').Groups[1].Value; $floor = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'scripts/check_release.py') -Raw), ('"{0}": \("[^"]+", "([^"]+)"\)' -f [regex]::Escape($pin))).Groups[1].Value; throw "Set HUSH_NATIVE_FIXTURES (the exact stock APKs), -DesktopJar (Morphe Desktop $floor or newer, check_release.py's PATCHER_CLIENTS row for patcher $pin) and -CompatClasspath (gradlew -q :patches:compatToolClasspath)." }
         $commit = Get-Head
         $state = Read-State
         if (-not ($state.ContainsKey('gate') -and $state.gate.commit -eq $commit)) {
@@ -349,7 +349,7 @@ switch ($Stage) {
             if ($found.Count -ne 1) { throw "Expected one messenger-<version>-$code.apk in $env:HUSH_NATIVE_FIXTURES, found $($found.Count)." }
             $apk = $found[0].FullName
             $stock = Get-FileSha256 $apk
-            # CompatReport writes LF; a checkout can hold the record with CRLF.
+            # CompatTool writes LF; a checkout can hold the record with CRLF.
             $profileText = (Get-Content -LiteralPath (Join-Path $root "scripts/profiles/$code.txt") -Raw) -replace "`r`n", "`n"
             # Only the stock APK the profile was recorded from proves this bundle patches that build.
             $recordedStock = [regex]::Match($profileText, '(?m)^sha256 ([0-9a-f]{64})$').Groups[1].Value
@@ -364,10 +364,10 @@ switch ($Stage) {
             New-Item -ItemType Directory -Path $scratch | Out-Null
             Write-Step "patching family $code with Desktop"
             Push-Location -LiteralPath $root
-            try { Invoke-Queued "hushmessenger release patch $code" { & $Java -Xmx1024m -XX:ActiveProcessorCount=2 -cp $CompatClasspath scripts/CompatReport.java $apk --save $scratch $DesktopJar $bundle } }
+            try { Invoke-Queued "hushmessenger release patch $code" { & $Java -Xmx1024m -XX:ActiveProcessorCount=2 -cp $CompatClasspath app.hushmessenger.tools.CompatTool report $apk $root --save $scratch $DesktopJar $bundle } }
             finally { Pop-Location }
             $fresh = Join-Path $scratch "$code.txt"
-            if (-not (Test-Path -LiteralPath $fresh)) { throw "CompatReport wrote no profile for $code." }
+            if (-not (Test-Path -LiteralPath $fresh)) { throw "CompatTool wrote no profile for $code." }
             if (((Get-Content -LiteralPath $fresh -Raw) -replace "`r`n", "`n") -ne $profileText) { throw "The $code profile from this bundle differs from scripts/profiles/$code.txt. Compare $fresh." }
             Remove-Item -LiteralPath $scratch -Recurse -Force
             [ordered]@{ code = $code; bundle_sha256 = $digest; stock_sha256 = $stock; profile_sha256 = $profileHash; commit = $commit; profile = 'identical' } |

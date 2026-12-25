@@ -1,0 +1,5 @@
+# Avatar comet controls and reduced motion on 26.12.01
+
+The existing renderer treated both missing child preferences as true while Settings showed false. It also bypassed master pause. Align chat and inbox defaults with the two switches. Preview only in the applied group after opt-in, using a synthetic silhouette and the same sweep shader. Add mint and violet for the two previously unrenderable backup indices. Restore the canvas on exceptional draw exits. Skip invisible rows. Use the shared Studio eco/adaptive policy and system animation preference to keep a static ring without a frame loop. Motion resumes at the next host redraw after policy refresh. No battery or frame-rate improvement is claimed.
+
+Focused JVM 99 PASS. Robolectric 68 PASS including API 32 and 35 native bitmap comparisons for seven palettes, bounds and canvas save balance. T0 PASS. On device verify the preview, individual surfaces, pause, power saver with adaptive enabled, scrolling and resumption. T3 BLOCKED by missing stock 261201901, physical checks NOT_RUN. Revert this commit on dev for the dev.24 renderer. The original upstream credits remain in both production files.

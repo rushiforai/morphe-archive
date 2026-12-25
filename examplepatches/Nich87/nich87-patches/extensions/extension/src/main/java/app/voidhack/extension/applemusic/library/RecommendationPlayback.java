@@ -10,6 +10,7 @@ import android.media.session.PlaybackState;
 import java.util.List;
 
 final class RecommendationPlayback extends MediaBrowser.ConnectionCallback {
+    private static final int INSERTION_TYPE_REPLACE = 1;
     private static final int INSERTION_TYPE_KEEP_AND_REPLACE = 6;
     private static final String BUILDER =
             "com.apple.android.music.playback.queue.StorePlaybackQueueItemProvider$Builder";
@@ -120,16 +121,29 @@ final class RecommendationPlayback extends MediaBrowser.ConnectionCallback {
         try {
             Object builder = MusicReflection.create(BUILDER, (Object) ids);
             MusicReflection.call(builder, "startItemIndex", 0);
-            Object provider = MusicReflection.call(builder, "build");
-            String player = MusicReflection.binding("com.apple.android.music.player.I0",
-                    "com.apple.android.music.player.L0", "xtf", "quf");
-            // Insert at the current position and play immediately. A replace request
-            // can route this provider through a confirmation dialog that releases it.
-            MusicReflection.invoke(player, MusicReflection.binding("D", "B"),
-                    INSERTION_TYPE_KEEP_AND_REPLACE, -1, activity, provider, false);
+            // Recommendations and history insert songs ahead of the current queue.
+            start(activity, MusicReflection.call(builder, "build"), INSERTION_TYPE_KEEP_AND_REPLACE);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
+    }
+
+    static boolean playLibrary(Activity activity, Object provider) {
+        if (activity.isFinishing() || activity.isDestroyed() || provider == null) return false;
+        try {
+            // Use the normal playlist action, including Apple's prompt for manually queued songs.
+            start(activity, provider, INSERTION_TYPE_REPLACE);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    private static void start(Activity activity, Object provider, int insertion) throws ReflectiveOperationException {
+        String player = MusicReflection.binding("com.apple.android.music.player.I0",
+                "com.apple.android.music.player.L0", "xtf", "quf");
+        MusicReflection.invoke(player, MusicReflection.binding("D", "B"),
+                insertion, -1, activity, provider, false);
     }
 }

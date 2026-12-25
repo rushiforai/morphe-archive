@@ -811,7 +811,7 @@ private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide
 @Suppress("unused")
 val smoothSpacesPatch = patch(
     name = "Smooth Spaces movement",
-    description = "Experimental: avatars in a Space slide to their new place instead of jumping.",
+    description = "Avatars in a Space slide to their new place instead of jumping.",
     default = true
 ) {
     category("Spaces")
@@ -905,11 +905,11 @@ private const val GLASS_SPACES_CLASS = "Lapp/template/extension/xswipe/GlassSpac
  */
 @Suppress("unused")
 val frostedGlassSpacesPatch = patch(
-    name = "Frosted glass navigation bar",
-    description = "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
+    name = "Floating frosted glass navigation bar",
+    description = "Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
     default = true
 ) {
-    category("Spaces")
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -930,3 +930,80 @@ val frostedGlassSpacesPatch = patch(
         FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceTrue)
     }
 }
+
+private const val FORCE_BLUR_CLASS = "Lapp/template/extension/xswipe/ForceBlur;"
+
+/**
+ * Blur-level decision, X 12.53.0-prod.01.
+ *
+ * DeviceCapabilitiesProvider.resolveSupportedBlurLevel delegates to this
+ * static: fewer than 6 cores returns NONE, fewer than 8 cores skips blur
+ * entirely, and the visible RAM must clear the server-tuned
+ * progressive_blur / progressive_alpha thresholds (defaults 6GB / 4GB,
+ * and visible RAM is below the marketed size, so a 6GB phone lands in
+ * the reduced alpha tier and many mid-range SoCs on the low-end list
+ * get no blur at all). It is the only caller path that produces the
+ * level, so returning PROGRESSIVE_BLUR here covers every consumer.
+ * The separate suppression gates downstream (power save, reduce
+ * transparency, thermal) are deliberately left untouched.
+ */
+private object BlurLevelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/main/largescreen/t;",
+    name = "j",
+    returnType = "Lcom/x/device/clustering/c;",
+    parameters = listOf("I", "F", "Lcom/x/android/utils/webview/c;"),
+    filters = listOf(
+        fieldAccess(
+            opcode = com.android.tools.smali.dexlib2.Opcode.SGET_OBJECT,
+            definingClass = "Lcom/x/device/clustering/c;",
+            name = "PROGRESSIVE_BLUR"
+        ),
+        fieldAccess(
+            opcode = com.android.tools.smali.dexlib2.Opcode.SGET_OBJECT,
+            definingClass = "Lcom/x/device/clustering/c;",
+            name = "NONE"
+        )
+    ),
+)
+
+/* Stable 1.11.0: Spaces host row, speaker avatar pulse and smooth seek bar.
+   Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
+@Suppress("unused")
+val forceProgressiveBlurPatch = patch(
+    name = "Force progressive blur",
+    description = "For low-end phones where X disables blur by default: enable this to force the full progressive blur effect. May affect performance and battery on weak devices.",
+    default = false
+) {
+    category("Interface")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // v0 is a free local in the decision method (4 registers, 3 ins).
+        BlurLevelFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Lcom/x/device/clustering/c;->PROGRESSIVE_BLUR:Lcom/x/device/clustering/c;
+                return-object v0
+            """
+        )
+
+        // The Haze renderer itself is behind x_lite_infra_haze_blur_enabled;
+        // force that one switch on too so a server-side opt-out cannot drop
+        // the glass back to opaque. Same injection point as the glass patch,
+        // unique label so all of them can be enabled together.
+        val forceTrue = """
+            invoke-static {p1}, $FORCE_BLUR_CLASS->isForced(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_force_blur_not_forced
+            const/4 v0, 0x1
+            return v0
+            :xs_force_blur_not_forced
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceTrue)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceTrue)
+    }
+}
+*/

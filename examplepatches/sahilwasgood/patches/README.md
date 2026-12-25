@@ -1,6 +1,6 @@
 # Patches
 
-Preset icon packs, headers and button styles for YouTube and YT Music.
+Preset icon packs, headers and button styles for YouTube and YT Music, plus anti-tamper bypasses for TradingView and the Aadhaar app (`in.gov.uidai.pehchaan`).
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=sahilwasgood/patches">
@@ -41,6 +41,14 @@ Header packs. Preset header logo (top left) matched to each logo pack, for
 YouTube and YT Music. Turn off Morphe's Change header patch, both replace
 the same files. Stock leaves the header untouched.
 
+Aadhaar. Five anti-tamper bypasses for the Aadhaar app (`in.gov.uidai.pehchaan`
+v1.5.8): PairIP signature/license checks, the Splash security gates, the merged
+security engine, the Xposed-module marker scan, and Compose dialog FLAG_SECURE.
+Patch from Morphe Manager on Android (desktop CLI also works). Pehchaan ships as
+a split bundle — use the full `.apks` from Play; Morphe Manager merges splits.
+
+TradingView. Analytics/ad removal, badge unlock, layout unlock and watchlist sync.
+
 ## Preview files
 
 previews/ holds one PNG per logo pack, shown beside each preset name by tools
@@ -51,7 +59,26 @@ opts in by adding a clip and dropping its PNG.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/sahilwasgood/patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.6.1](https://github.com/sahilwasgood/patches/releases/tag/v1.6.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
+<details open>
+<summary>📦 Aadhaar&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.5.8 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Allow screenshots](#allow-screenshots) | Removes the FLAG_SECURE restriction Compose dialogs apply (androidx.compose.ui.window secure flag), so screenshots and screen recordings of the app's dialogs are no longer blocked or captured black. |  |
+| [Disable PairIP signature and license checks](#disable-pairip-signature-and-license-checks) | Stops the PairIP startup layer from rejecting a re-signed build: signature verification becomes a no-op and the Play license check never starts. VMRunner context setup is kept, which the encrypted code paths need. |  |
+| [Disable Splash security gates](#disable-splash-security-gates) | Forces the five SplashActivity checks (root-tool blacklist, Xposed/frida presence, debugger/TracerPid, maps/tmp/stack scan, HTTP proxy) to return false, so startup proceeds with debugging/root signals present. |  |
+| [Disable Xposed-module marker scan](#disable-xposed-module-marker-scan) | Forces general.e (the scan of every installed app for Xposed-module markers) to return false, so merely having an Xposed-module app installed - even disabled - no longer trips the security violation dialog. |  |
+| [Disable merged security engine](#disable-merged-security-engine) | Forces the merged engine (fb.a) to report no violation, retiring all 34 shuffled checks (native bitmask, Java re-implementations and the Xposed-module marker scan) in one edit. |  |
+
+</details>
+
 <details open>
 <summary>📦 TradingView&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>

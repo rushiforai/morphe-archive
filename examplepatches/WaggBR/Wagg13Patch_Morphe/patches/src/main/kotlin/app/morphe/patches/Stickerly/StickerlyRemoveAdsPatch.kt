@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -24,14 +25,15 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // - O corpo do coroutine é despachado no Main depois que o clique retorna, então o fluxo já
 //   está esperando quando a falha chega.
 //
-// A falha entregue é a que o próprio SDK usa quando não pode carregar:
-// DaroAdLoader$load$1 ("Daro.init() must be called before load()", code -2). Antes disso
-// marcamos f=true para que onAdLoadFail repasse a falha na hora, sem agendar retry, e já
-// devolva e=false para o próximo load() não ser ignorado. O restante do load() fica intacto.
+// A falha entregue usa o erro z/e com a mensagem que o próprio SDK usa quando não pode
+// carregar ("Daro.init() must be called before load()"). Antes marcamos f=true e g=true no
+// loader para que onAdLoadFail repasse a falha na hora (notificando o listener) sem agendar
+// retry. O restante do load() fica intacto. (Na 3.43.1 o DaroAdLoader$load$1 da 3.40.1 não
+// existe mais; z/e é a subclasse de DaroAdLoadError com construtor mais simples.)
 @Suppress("unused")
 val stickerlyRemoveAdsPatch = bytecodePatch(
     name = "Remove Ads",
-    description = "Removes all ads from the app. Works only on version 3.40.1.",
+    description = "Removes all ads from the app. Works only on version 3.43.1.",
     default = true,
 ) {
     compatibleWith(STICKERLY_COMPATIBILITY)
@@ -50,15 +52,33 @@ val stickerlyRemoveAdsPatch = bytecodePatch(
             throw PatchException("loadAdOnceInternal() call not found in the Daro load coroutine")
         }
 
-        // p1 already holds the DaroAdLoader at this point; v0 is the only local register.
+        // p1 já segura o DaroAdLoader neste ponto; v0/v1 são registradores locais livres.
+        // Na 3.43.1 o onAdLoadFail só agenda retry quando (h < threshold && !g && canLoadAd);
+        // marcando g=true o retry é pulado e o método segue para o caminho que NOTIFICA o
+        // listener (goto_1) e reseta f. f=true é o flag de " já carregando" do load().
+        // O erro é z/e (código -1, precisa só de uma mensagem) porque z/k exigiria montar um
+        // DaroError via Companion e estouraria os registradores do invokeSuspend (.locals 9).
+        // DaroAdLoader$load$1 da 3.40.1 não existe mais nesta versão.
+        // loadAdOnceInternal() retornava Object e era seguido de move-result-object. Trocando a
+        // chamada por um onAdLoadFail void, esse move-result leria um resultado indefinido
+        // (VerifyError: "copyRes type=Undefined" — crash ao carregar a classe). NOPamos os dois;
+        // p1 continua com o loader e o método segue retornando pelos ramos existentes.
+        if (callIndex + 1 >= method.instructions.size ||
+            method.instructions[callIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT
+        ) {
+            throw PatchException("Sticker.ly: estrutura inesperada após loadAdOnceInternal() (esperava move-result-object).")
+        }
         method.replaceInstruction(callIndex, "nop")
+        method.replaceInstruction(callIndex + 1, "nop")
         method.addInstructions(
             callIndex,
             """
                 const/4 v0, 0x1
                 iput-boolean v0, p1, Ldroom/daro/loader/DaroAdLoader;->f:Z
-                new-instance v0, Ldroom/daro/loader/DaroAdLoader${'$'}load${'$'}1;
-                invoke-direct {v0}, Ldroom/daro/loader/DaroAdLoader${'$'}load${'$'}1;-><init>()V
+                iput-boolean v0, p1, Ldroom/daro/loader/DaroAdLoader;->g:Z
+                new-instance v0, Ldroom/daro/mediation/sdk/z/e;
+                const-string v1, "Daro.init() must be called before load()"
+                invoke-direct {v0, v1}, Ldroom/daro/mediation/sdk/z/e;-><init>(Ljava/lang/String;)V
                 invoke-virtual {p1, v0}, Ldroom/daro/loader/DaroAdLoader;->onAdLoadFail(Ldroom/daro/core/model/DaroAdLoadError;)V
             """,
         )
@@ -84,25 +104,31 @@ val stickerlyRemoveAdsPatch = bytecodePatch(
             """,
         )
 
-        // Download de figurinha: o gate de anúncio acima responde, mas o callback de
-        // "anúncio concluído" (z70.j0, caso 1) só marca t0.U = true. Quem inicia o download
-        // é o p0 caso default, executado no onStart() — por isso o arquivo só aparecia ao
-        // minimizar e voltar. Disparamos o mesmo pedido no próprio callback:
-        //   d0.D(t0, null, null, new p0(t0, null, 0), 3)
+        // Download de figurinha: o gate acima responde, mas o callback de "anúncio concluído"
+        // (qo/l0, caso 1) só marca u0.U = true. Quem inicia o download é o caso default de
+        // qo/r0, executado no onStart() — por isso o arquivo só aparecia ao minimizar e voltar.
+        // Reproduzimos aqui o caso default do qo/r0 no próprio callback: disparamos o r0 caso 0
+        // via nu/d0.D e consumimos a flag (U = false) para o onStart() seguinte não disparar de
+        // novo. Na 3.40.1 era z70.j0 + z70.p0 + vd0.d0.D; a re-ofuscação renomeou tudo.
+        // Registradores: p0/p2 são parâmetros (p2 = estado qo/u0); v0..v3 são locais livres
+        // (o caso 1 do qo/l0.invoke só usa p0/p1/p2, .locals 12).
         val callback = AdDownloadCallbackFingerprint.method
-        val callbackIndex = callback.instructions.indexOfFirst { it.opcode == com.android.tools.smali.dexlib2.Opcode.IPUT_BOOLEAN }
-        if (callbackIndex >= 0) {
-            callback.addInstructions(
-                callbackIndex + 1,
-                """
-                    iget-object p2, p0, Ldroom/daro/a/z70/j0;->b:Ldroom/daro/a/z70/t0;
-                    const/4 v7, 0x0
-                    new-instance v8, Ldroom/daro/a/z70/p0;
-                    invoke-direct {v8, p2, v7, v7}, Ldroom/daro/a/z70/p0;-><init>(Ldroom/daro/a/z70/t0;Ldroom/daro/a/vc0/d;I)V
-                    const/4 v9, 0x3
-                    invoke-static {p2, v7, v7, v8, v9}, Ldroom/daro/a/vd0/d0;->D(Ldroom/daro/a/vd0/b0;Ldroom/daro/a/vc0/i;Ldroom/daro/a/vd0/c0;Ldroom/daro/a/gd0/p;I)Ldroom/daro/a/vd0/t1;
-                """.trimIndent(),
-            )
+        val callbackIndex = callback.instructions.indexOfFirst { it.opcode == Opcode.IPUT_BOOLEAN }
+        if (callbackIndex < 0) {
+            throw PatchException("Sticker.ly: iput-boolean do callback de anúncio concluído não encontrado")
         }
+        callback.addInstructions(
+            callbackIndex + 1,
+            """
+                iget-object p2, p0, Lqo/l0;->b:Lqo/u0;
+                new-instance v0, Lqo/r0;
+                const/4 v1, 0x0
+                const/4 v3, 0x0
+                invoke-direct {v0, p2, v1, v3}, Lqo/r0;-><init>(Lqo/u0;Lqt/d;I)V
+                const/4 v2, 0x3
+                invoke-static {p2, v1, v1, v0, v2}, Lnu/d0;->D(Lnu/b0;Lqt/i;Lnu/c0;Lcu/g;I)Lnu/y1;
+                iput-boolean v3, p2, Lqo/u0;->U:Z
+            """.trimIndent(),
+        )
     }
 }

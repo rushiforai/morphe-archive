@@ -1,5 +1,6 @@
 package dev.materialtidal.extension.tidal.navbar;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -33,6 +34,7 @@ import java.util.concurrent.Executors;
 import dev.materialtidal.extension.tidal.player.CoverLiquidTransitionRenderer;
 import dev.materialtidal.extension.tidal.player.ExpressivePlayerView;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -67,6 +69,8 @@ public final class ExpressiveMiniPlayerView extends View {
     private static final float SWIPE_TRIGGER_DP = 54f;
     private static final float PULL_UP_TRIGGER_DP = 19f;
     private static final float PULL_UP_MAX_DP = 28f;
+    private static final int MINI_FROSTED_ALPHA_LIGHT = 0xF5;
+    private static final int MINI_FROSTED_ALPHA_DARK = 0xF0;
 
     private static final class CachedArt {
         final Bitmap bitmap;
@@ -146,6 +150,7 @@ public final class ExpressiveMiniPlayerView extends View {
     private float swipeCommitPulse = 0f;
     private float swipeCommitVel = 0f;
     private float bufferingAngleDeg = 0f;
+    private ExpressiveLoadingIndicatorDrawable loadingIndicator;
 
     // Standby M3 Expressive cover shape morphing (active while Playing)
     private final ExpressiveCoverShapes.Scratch shapeScratch = new ExpressiveCoverShapes.Scratch();
@@ -570,7 +575,9 @@ public final class ExpressiveMiniPlayerView extends View {
 
         // 7. Artwork crossfade, cover bloom, ambient glow color blend & text slide
         if (artFadeAlpha < 1f) {
-            float artDur = (previousBitmap != null) ? 0.98f : 0.26f;
+            float artDur = !ValueAnimator.areAnimatorsEnabled()
+                    ? 0.14f
+                    : ((previousBitmap != null) ? 0.52f : 0.22f);
             artFadeAlpha = Math.min(1f, artFadeAlpha + dt / artDur);
             if (artFadeAlpha >= 1f) {
                 previousBitmap = null;
@@ -777,7 +784,9 @@ public final class ExpressiveMiniPlayerView extends View {
                 frostedMini,
                 resolveCurrentAccentRgb(),
                 resolveCurrentAccentStrength(),
-                pillGlass);
+                pillGlass,
+                MINI_FROSTED_ALPHA_LIGHT,
+                MINI_FROSTED_ALPHA_DARK);
     }
 
     public void drawCompactSheetHeaderContent(
@@ -952,7 +961,9 @@ public final class ExpressiveMiniPlayerView extends View {
                 frostedMini,
                 accentRgb,
                 accentStrength,
-                pillGlass);
+                pillGlass,
+                MINI_FROSTED_ALPHA_LIGHT,
+                MINI_FROSTED_ALPHA_DARK);
 
         // Delicate centered grab handle pill fading in while pulling up to open full player
         if (pullFrac > 0.04f) {
@@ -1036,8 +1047,8 @@ public final class ExpressiveMiniPlayerView extends View {
                     artFadeAlpha,
                     coverTransitionDir,
                     coverTransitionSeed,
-                    1.12f,
-                    1.25f);
+                    0.92f,
+                    0.95f);
         } else {
             if ((currentBitmap == null && previousBitmap == null)
                     || (previousBitmap == null && artFadeAlpha < 0.99f)) {
@@ -1098,10 +1109,17 @@ public final class ExpressiveMiniPlayerView extends View {
 
         if ("Buffering".equals(playState)) {
             float ringR = playSize * 0.24f;
-            tempRect.set(playCx - ringR, btnCy - ringR, playCx + ringR, btnCy + ringR);
-            strokePaint.setColor(playIconColor);
-            strokePaint.setStrokeWidth(2.4f * density);
-            canvas.drawArc(tempRect, bufferingAngleDeg, 260f, false, strokePaint);
+            if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+                if (loadingIndicator == null) {
+                    loadingIndicator = new ExpressiveLoadingIndicatorDrawable(getContext(), false);
+                }
+                loadingIndicator.drawInline(canvas, playCx, btnCy, ringR * 1.25f, playIconColor);
+            } else {
+                tempRect.set(playCx - ringR, btnCy - ringR, playCx + ringR, btnCy + ringR);
+                strokePaint.setColor(playIconColor);
+                strokePaint.setStrokeWidth(2.4f * density);
+                canvas.drawArc(tempRect, bufferingAngleDeg, 260f, false, strokePaint);
+            }
         } else {
             drawMorphingPlayPauseIcon(canvas, playCx, btnCy, clampedMorph, playIconColor);
         }
@@ -1193,7 +1211,7 @@ public final class ExpressiveMiniPlayerView extends View {
                 surfaceColor, accentColor, Math.max(triggered ? 1f : 0f, pulse));
         float alphaFactor = triggered
                 ? (245f * peek)
-                : ((frosted ? 214f : 238f) * peek);
+                : ((frosted ? 236f : 238f) * peek);
         int pillBg = MaterialYouColorEngine.withAlpha(
                 baseBg, Math.max(0, Math.min(255, Math.round(alphaFactor))));
         int iconColor = MaterialYouColorEngine.blendRgb(

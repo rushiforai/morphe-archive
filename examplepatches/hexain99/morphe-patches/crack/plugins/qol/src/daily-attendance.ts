@@ -1,7 +1,7 @@
 // Checks in for the daily attendance crackers when the user opens Crack or comes back to it.
 //
 // In Crack:
-//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6926) posts to
+//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6916) posts to
 //     /attendance on ApiInstance.CrackCash (module 1841). A GET of the same path answers with
 //     `attendanceStatus`: NOT_ATTENDED, ATTENDED, or ATTENDED_BY_ANOTHER_ACCOUNT.
 //   - A day of attendance starts at midnight in Korea.
@@ -10,14 +10,15 @@
 //   - useCurrentUserStore (module 1725) holds the signed-in user, or null. Crack sets it at launch
 //     and login once the API client has the user's token.
 //   - The shop reads the status and the balance through react-query, under keys that start with
-//     '@superChat', from the client module 3893 exports as `queryClient`.
+//     '@superChat', from the client module 4238 exports as `queryClient`.
 //
 // The feature asks for the status first and checks in only on NOT_ATTENDED. Once a day is settled for
 // a user it asks nothing more until the next day; after an error it tries again the next time the
 // app comes to the foreground.
-import type { QueryClient } from '@tanstack/query-core';
+import type { QueryClient } from '@tanstack/react-query';
 import type { StoreApi } from 'zustand';
 import { showToast } from '../../lib/crack.ts';
+import { crackExport } from '../../lib/modules.ts';
 import { native } from '../../lib/react.ts';
 import { errorMessage, isRecord } from '../../lib/util.ts';
 import { isOn, onChange } from './settings.ts';
@@ -25,12 +26,10 @@ import { isOn, onChange } from './settings.ts';
 const PATH = '/attendance';
 const KOREA_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-interface ApiModule {
-  ApiInstance: {
-    CrackCash: {
-      get(path: string): Promise<{ attendanceStatus?: string } | undefined>;
-      post(path: string): Promise<unknown>;
-    };
+interface ApiInstance {
+  CrackCash: {
+    get(path: string): Promise<{ attendanceStatus?: string } | undefined>;
+    post(path: string): Promise<unknown>;
   };
 }
 
@@ -51,14 +50,11 @@ function needsVerification(error: unknown): boolean {
 
 /** Has the shop, when it is open, show the new status and balance. */
 function refreshShop() {
-  const [exports] = palace.modules.lookupModule(
-    palace.modules.withProps<{ queryClient: QueryClient }>('queryClient'),
-  );
-  return exports?.queryClient.invalidateQueries({ queryKey: ['@superChat'] });
+  return crackExport<QueryClient>('queryClient')?.invalidateQueries({ queryKey: ['@superChat'] });
 }
 
 export function installDailyAttendance({ onCleanup, logger }: PalacePluginApi) {
-  const { getModules, lookupModule, withProps } = palace.modules;
+  const { getModules, withProps } = palace.modules;
   let users: CurrentUserStore | undefined;
   /** The user and day that need no more requests. */
   let settled = '';
@@ -75,11 +71,11 @@ export function installDailyAttendance({ onCleanup, logger }: PalacePluginApi) {
     }
     busy = true;
     try {
-      const [api] = lookupModule(withProps<ApiModule>('ApiInstance'));
+      const api = crackExport<ApiInstance>('ApiInstance');
       if (!api) {
         throw new Error("Crack's API module was not found");
       }
-      const { CrackCash } = api.ApiInstance;
+      const { CrackCash } = api;
       const status = (await CrackCash.get(PATH))?.attendanceStatus;
       if (status === 'NOT_ATTENDED') {
         await CrackCash.post(PATH);

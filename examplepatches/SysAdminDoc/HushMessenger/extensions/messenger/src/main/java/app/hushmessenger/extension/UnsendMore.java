@@ -65,6 +65,13 @@ public final class UnsendMore {
     /** The longest one list may be to be read at all, and the time the whole search gets. */
     static final int MOST_ITEMS = 5000;
     static final long SEARCH_NANOS = 300_000_000L;
+    /**
+     * Set by a caller on the main thread for one search: what the search reached, in counts and class names only, for
+     * that caller's log line when it finds nothing. Null otherwise.
+     */
+    static StringBuilder trace;
+    /** How many of a collection's items the trace checks for a message of the kind at all. */
+    private static final int TRACED_ITEMS = 6;
     /** The most characters of a message one picker line shows. */
     static final int LINE = 80;
 
@@ -355,16 +362,53 @@ public final class UnsendMore {
      * that message. Each item's message is where the held message's item keeps its own, or else the nearest one.
      */
     static List<Object> chatMessages(View root, String pressedId) {
+        return chatItems(root, UnsendMore::isMessage, message -> pressedId.equals(reader.idOf(message)));
+    }
+
+    /**
+     * The [kind] of item a chat list under [root] shows, in the list's order, from the list whose items lead to one
+     * [first] takes, or none. The longest such list wins. Unsend several messages and Delete messages' Select all both
+     * read the chat this way.
+     */
+    static List<Object> chatItems(View root, Kind kind, Wanted first) {
         long until = System.nanoTime() + SEARCH_NANOS;
         Map<Class<?>, Field[]> cache = new HashMap<>();
         List<Object> best = Collections.emptyList();
-        for (View list : lists(root)) {
-            for (Object[] items : collections(list, cache, until)) {
-                List<Object> messages = messagesIn(items, pressedId, cache, until);
+        StringBuilder seen = trace;
+        List<View> lists = lists(root);
+        if (seen != null) seen.append(lists.size()).append(" list(s)");
+        for (View list : lists) {
+            List<Object[]> found = collections(list, cache, until);
+            if (seen != null) seen.append("; ").append(list.getClass().getName()).append(": ").append(found.size()).append(" collection(s)");
+            for (Object[] items : found) {
+                List<Object> messages = messagesIn(items, kind, first, cache, until);
                 if (messages != null && messages.size() > best.size()) best = messages;
+                if (seen != null) traced(seen, items, messages, kind, cache);
             }
         }
+        if (seen != null && System.nanoTime() >= until) seen.append("; out of time");
         return best;
+    }
+
+    /** One collection in the trace: its size, its first item's class, and how many of its first items reach any message. */
+    private static void traced(StringBuilder seen, Object[] items, List<Object> messages, Kind kind, Map<Class<?>, Field[]> cache) {
+        if (items.length < 2 || seen.length() > 1500) return;
+        Object firstItem = null;
+        for (Object item : items) {
+            if (item != null) {
+                firstItem = item;
+                break;
+            }
+        }
+        int reach = 0, checked = 0;
+        for (Object item : items) {
+            if (item == null) continue;
+            if (checked++ >= TRACED_ITEMS) break;
+            if (kind.is(item) || nearest(item, kind, cache) != null) reach++;
+        }
+        seen.append(", ").append(items.length).append(" of ").append(firstItem == null ? "nothing" : firstItem.getClass().getName())
+            .append(" (").append(reach).append(" of ").append(Math.min(checked, TRACED_ITEMS)).append(" reach a message")
+            .append(messages == null ? "" : ", " + messages.size() + " led by the picked one").append(")");
     }
 
     private static List<View> lists(View root) {
@@ -420,13 +464,13 @@ public final class UnsendMore {
         return null;
     }
 
-    /** [items]' messages when one of them leads to [pressedId]'s message, else null. */
-    private static List<Object> messagesIn(Object[] items, String pressedId, Map<Class<?>, Field[]> cache, long until) {
+    /** [items]' messages of [kind] when one of them leads to one [first] takes, else null. */
+    private static List<Object> messagesIn(Object[] items, Kind kind, Wanted first, Map<Class<?>, Field[]> cache, long until) {
         List<Field> path = null;
         Class<?> pathFrom = null;
         for (Object item : items) {
             if (System.nanoTime() >= until) return null;
-            List<Field> found = item == null ? null : pathTo(item, pressedId, cache);
+            List<Field> found = item == null ? null : pathTo(item, kind, first, cache);
             if (found != null) {
                 path = found;
                 pathFrom = item.getClass();
@@ -437,28 +481,28 @@ public final class UnsendMore {
         List<Object> messages = new ArrayList<>();
         for (Object item : items) {
             if (item == null) continue;
-            Object message = item.getClass() == pathFrom ? follow(item, path) : null;
-            if (message == null && System.nanoTime() < until) message = nearest(item, cache);
+            Object message = item.getClass() == pathFrom ? follow(item, kind, path) : null;
+            if (message == null && System.nanoTime() < until) message = nearest(item, kind, cache);
             if (message != null) messages.add(message);
         }
         return messages;
     }
 
-    /** The fields from [item] to the message with [pressedId] (none when the item is it), or null. */
-    private static List<Field> pathTo(Object item, String pressedId, Map<Class<?>, Field[]> cache) {
-        Step found = search(item, cache, message -> pressedId.equals(reader.idOf(message)));
+    /** The fields from [item] to the message of [kind] that [first] takes (none when the item is it), or null. */
+    private static List<Field> pathTo(Object item, Kind kind, Wanted first, Map<Class<?>, Field[]> cache) {
+        Step found = search(item, kind, cache, first);
         if (found == null) return null;
         List<Field> path = new ArrayList<>();
         for (Step at = found; at.via != null; at = at.from) path.add(0, at.via);
         return path;
     }
 
-    private static Object nearest(Object item, Map<Class<?>, Field[]> cache) {
-        Step found = search(item, cache, message -> true);
+    private static Object nearest(Object item, Kind kind, Map<Class<?>, Field[]> cache) {
+        Step found = search(item, kind, cache, message -> true);
         return found == null ? null : found.value;
     }
 
-    private static Object follow(Object item, List<Field> path) {
+    private static Object follow(Object item, Kind kind, List<Field> path) {
         Object value = item;
         for (Field field : path) {
             if (value == null || !field.getDeclaringClass().isInstance(value)) return null;
@@ -468,10 +512,15 @@ public final class UnsendMore {
                 return null;
             }
         }
-        return isMessage(value) ? value : null;
+        return kind.is(value) ? value : null;
     }
 
-    private interface Wanted {
+    /** Which objects a chat list's search stops at. */
+    interface Kind {
+        boolean is(Object value);
+    }
+
+    interface Wanted {
         boolean is(Object message);
     }
 
@@ -490,15 +539,15 @@ public final class UnsendMore {
         }
     }
 
-    /** The nearest message in [item] that [wanted] takes, breadth first, not going into messages, views or collections. */
-    private static Step search(Object item, Map<Class<?>, Field[]> cache, Wanted wanted) {
+    /** The nearest message of [kind] in [item] that [wanted] takes, breadth first, not going into messages, views or collections. */
+    private static Step search(Object item, Kind kind, Map<Class<?>, Field[]> cache, Wanted wanted) {
         IdentityHashMap<Object, Boolean> seen = new IdentityHashMap<>();
         ArrayDeque<Step> todo = new ArrayDeque<>();
         seen.put(item, true);
         todo.add(new Step(item, null, null, 0));
         while (!todo.isEmpty() && seen.size() <= ITEM_OBJECTS) {
             Step step = todo.poll();
-            if (isMessage(step.value)) {
+            if (kind.is(step.value)) {
                 if (wanted.is(step.value)) return step;
                 continue;
             }
@@ -527,7 +576,7 @@ public final class UnsendMore {
             || value instanceof View || value instanceof Handler || value instanceof Looper || value instanceof Field);
     }
 
-    private static List<Object> fieldValues(Object object, Map<Class<?>, Field[]> cache) {
+    static List<Object> fieldValues(Object object, Map<Class<?>, Field[]> cache) {
         List<Object> values = new ArrayList<>();
         for (Field field : readable(object.getClass(), cache)) {
             try {

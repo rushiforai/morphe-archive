@@ -251,7 +251,7 @@ private class QueuePage(private val activity: Activity, prompt: QueuePrompt) {
                     if (engine.prepareRetryFailed()) {
                         ExportForegroundService.startExport(activity)
                         main.post {
-                            Toast.makeText(activity, "Retrying failed items", Toast.LENGTH_SHORT)
+                            Toast.makeText(activity, "Retrying unfinished items", Toast.LENGTH_SHORT)
                                 .show()
                         }
                     }

@@ -90,8 +90,9 @@ internal const val AI_PLUGIN = "ai"
 
 /**
  * The plugin that puts a message going out together with what other plugins add to it, and lets
- * each chat choose which of them do. A patch whose plugin adds to messages embeds this one too;
- * embedding it from several patches writes the same file.
+ * each chat choose which of them do. It also tells other plugins what happens in a chat, such as
+ * a finished reply. A patch whose plugin uses it embeds this one too; embedding it from several
+ * patches writes the same file.
  */
 internal const val CHAT_PLUGIN = "chat"
 

@@ -1,6 +1,7 @@
 package app.voidhack.patches.applemusic
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -13,11 +14,13 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
 private const val DIVIDER = "@id/artwork_guideline_end"
@@ -30,9 +33,12 @@ private const val EDGE_PADDING = "${SPLIT_DIMEN}edge_action_padding"
 private const val ROW_MARGIN = "${SPLIT_DIMEN}controls_bottom_margin"
 private const val NATIVE_LYRIC_TEXT = "com.apple.android.music.common.views.CustomTextView"
 private const val TABLET_LYRIC_TEXT = "app.voidhack.extension.applemusic.tablet.TabletLyricTextView"
-private const val PHONE_LAYOUT = "layout-sw320dp-w480dp-land"
+private const val PHONE_LAYOUT = "layout-land"
+internal const val WINDOW_LAYOUT = "Lapp/voidhack/extension/applemusic/tablet/WindowLayout;"
 private const val PHONE_LYRICS_CONTROLS = "@layout/voidhack_compact_lyrics_controls"
 private const val TABLET_SONG_CONTROLS = "@layout/voidhack_tablet_song_controls"
+private const val ADAPTIVE_COLLECTION_HEADER =
+    "app.voidhack.extension.applemusic.tablet.AdaptiveCollectionHeader"
 
 private fun Element.android(name: String, value: String) = setAttribute("android:$name", value)
 private fun Element.constraint(name: String, value: String) = setAttribute("app:layout_constraint$name", value)
@@ -478,6 +484,54 @@ private fun Element.resizableLyricText() {
     ownerDocument.renameNode(this, null, TABLET_LYRIC_TEXT)
 }
 
+// Transform the Compose row, its blur and the optional Liquid Glass touch overlay together.
+// The page behind them must keep filling the window, even during a resize.
+private fun Element.groupTopNavigation() {
+    val blur = children().single { it.id() == "top_nav_blur" }
+    val tabs = children().single { it.id() == "top_nav_tabs" }
+    val row = ownerDocument.createElement("androidx.constraintlayout.widget.ConstraintLayout")
+    // Measure all tabs before fitting the row between the separate floating actions.
+    row.width("0dp")
+    row.height("wrap_content")
+    row.constraint("Width_min", "600dp")
+    row.constraint("Start_toStartOf", "parent")
+    row.constraint("End_toEndOf", "parent")
+    row.constraint("Top_toTopOf", "parent")
+    row.android("clipChildren", "false")
+    insertBefore(row, tabs)
+    row.appendChild(blur)
+    row.appendChild(tabs)
+}
+
+private fun org.w3c.dom.Document.adaptiveCollectionHeader() {
+    renameNode(documentElement, null, ADAPTIVE_COLLECTION_HEADER)
+    documentElement.android("clipChildren", "false")
+    documentElement.android("clipToPadding", "false")
+}
+
+// Keep Apple's complete 830dp binding. The five transport buttons share 40% of the
+// available width, with another 8% each for More, Lyrics and Up Next.
+private fun Element.compactMiniPlayer() {
+    val content = children().single { it.id() == "mini_player_content" }
+    content.android("paddingStart", "8dp")
+    content.android("paddingEnd", "8dp")
+    val views = content.children().associateBy { it.id() }
+    views.getValue("buttons_container").apply {
+        width("0dp")
+        constraint("Width_percent", "0.4")
+        android("layout_marginEnd", "4dp")
+        children().forEach { it.width("0dp") }
+    }
+    views.getValue("miniplayer_text_container").android("layout_marginStart", "4dp")
+    views.getValue("lyrics_button").removeAttribute("android:layout_marginHorizontal")
+    for (id in listOf("overflow_button", "lyrics_button", "queue_button")) {
+        views.getValue(id).apply {
+            width("0dp")
+            constraint("Width_percent", "0.08")
+        }
+    }
+}
+
 private val tabletNowPlayingResources = resourcePatch {
     execute {
         fun variant(source: String, destination: String, transform: Element.() -> Unit) {
@@ -497,6 +551,44 @@ private val tabletNowPlayingResources = resourcePatch {
         variant("constraint_player_media_controls", "layout/voidhack_compact_lyrics_controls") { phoneControls(true) }
         variant("constraint_player_media_controls", "layout/voidhack_tablet_song_controls", Element::tabletSongControls)
         variant("music_player", "$PHONE_LAYOUT/music_player", Element::phonePlayer)
+        // The tablet album header is selected by width. A narrow landscape window can lose
+        // the w600dp variant, so provide that same header in layout-land and fit it to the
+        // available window. Keep the full-bleed uber header on Apple's own layout path.
+        // Apple renamed this binding between 7.0.x and 7.1.x. Resolve the actual
+        // w600dp resource instead of assuming the 7.1 filename.
+        val headerNames = setOf("epoxy_layout_collection_page_header.xml", "ep_collection_page_header.xml")
+        val tabletHeaderPath = decode("res/layout-w600dp*/*collection_page_header.xml")
+            .singleOrNull { it.substringAfterLast('/') in headerNames }
+            ?: error("Expected one w600dp collection header for Apple Music")
+        val collectionHeader = tabletHeaderPath.substringAfterLast('/')
+        val tabletHeader = get(tabletHeaderPath, false)
+        document(tabletHeaderPath).use { it.adaptiveCollectionHeader() }
+        val landscapeHeaderPath = "res/layout-land/$collectionHeader"
+        val landscapeHeader = get(landscapeHeaderPath, false)
+        landscapeHeader.parentFile.mkdirs()
+        tabletHeader.copyTo(landscapeHeader, overwrite = true)
+        document(landscapeHeaderPath).use { it.adaptiveCollectionHeader() }
+
+        // layout-land now hosts the tablet collection header even below 600dp. Preserve the
+        // tablet cover and header spacing after the w600dp resource qualifier stops matching.
+        val landscapeDimens = get("res/values-land/dimens.xml", false)
+        landscapeDimens.parentFile.mkdirs()
+        if (!landscapeDimens.isFile) landscapeDimens.writeText("<resources/>")
+        document("res/values-land/dimens.xml").use { dimens ->
+            for ((name, value) in mapOf(
+                "header_bottom_margin" to "48dp",
+                "header_non_uber_cover_art_margin_top" to "14dp",
+                "header_non_uber_cover_art_size" to "300dp",
+            )) {
+                dimens.documentElement.children()
+                    .filter { it.getAttribute("name") == name }
+                    .forEach { dimens.documentElement.removeChild(it) }
+                val dimen = dimens.createElement("dimen")
+                dimen.setAttribute("name", name)
+                dimen.textContent = value
+                dimens.documentElement.appendChild(dimen)
+            }
+        }
         variant("fragment_player_main", "layout-land/fragment_player_main") {
             val host = children().single { it.id() == "player_root" }.children().single { it.id() == "player_fragments_host" }
             host.children().firstOrNull { it.id() == "nav_bar_divider" }?.android("background", "@android:color/transparent")
@@ -625,27 +717,198 @@ private val tabletNowPlayingResources = resourcePatch {
                 <dimen name="lyrics_line_margin_horiz">32dp</dimen>
             </resources>
         """.trimIndent())
-        // The phone qualifier outranks the stock w600dp layout. Keep the tablet song page on its native layout with 5 controls.
+        // Keep the roomy song controls on large landscape windows.
         val tabletPlayerPath = "res/layout-sw600dp-land/music_player.xml"
         val tabletPlayer = get(tabletPlayerPath, false)
         tabletPlayer.parentFile.mkdirs()
         get("res/layout-w600dp/music_player.xml").copyTo(tabletPlayer)
         document(tabletPlayerPath).use { it.documentElement.tabletSongPlayer() }
     }
+
+    // Liquid Glass edits the original drawer during execution. Move it afterwards, retaining
+    // the original data-binding tags so Apple Music still selects the correct binding class.
+    finalize {
+        fun moveLayout(name: String, from: String, to: String) {
+            val source = "res/layout-$from/$name.xml"
+            get(source).copyTo(get("res/layout-$to/$name.xml", false))
+            delete(source)
+        }
+        moveLayout("activity_main", "w600dp", "land")
+        moveLayout("fragment_music_content", "w600dp", "land")
+        document("res/layout-land/fragment_music_content.xml").use { it.documentElement.groupTopNavigation() }
+        delete("res/layout-w600dp/music_player.xml")
+
+        // Mini-player previous button has already finished reading the 675dp layout.
+        // Neither of the narrower native variants includes lyrics or the queue.
+        delete("res/layout-w675dp/mini_player.xml")
+        delete("res/layout-w735dp/mini_player.xml")
+        moveLayout("mini_player", "w830dp", "w675dp-land")
+        get("res/layout-w675dp-land/mini_player.xml").copyTo(get("res/layout-land/mini_player.xml", false))
+        document("res/layout-land/mini_player.xml").use { it.documentElement.compactMiniPlayer() }
+        for (width in listOf("w600dp", "w675dp", "w735dp")) {
+            // Reserve the stock 90dp margins for windows that fit the full row.
+            val target = if (width == "w600dp") "w830dp" else width
+            val destination = "res/values-$target-land/dimens.xml"
+            val file = get(destination, false)
+            file.parentFile.mkdirs()
+            if (!file.isFile) file.writeText("<resources/>")
+            document("res/values-$width/dimens.xml").use { source ->
+                document(destination).use { landscape ->
+                    for (dimen in source.documentElement.children()) {
+                        val name = dimen.getAttribute("name")
+                        // The bottom tabs disappear in every landscape layout, even below 830dp.
+                        if (name == "miniplayer_to_navtabs_spacing") {
+                            document("res/values-land/dimens.xml").use { values ->
+                                values.documentElement.appendChild(values.importNode(dimen, true))
+                            }
+                            source.documentElement.removeChild(dimen)
+                        } else if (name.startsWith("mini_player_") || name == "miniplayer_height") {
+                            if (width != "w600dp" || name != "mini_player_max_width") {
+                                landscape.documentElement.appendChild(landscape.importNode(dimen, true))
+                            }
+                            source.documentElement.removeChild(dimen)
+                        }
+                    }
+                }
+            }
+        }
+        val drawerPill = get("res/drawable-w600dp/bg_drawer_item_pill.xml", false)
+        if (drawerPill.isFile) {
+            drawerPill.copyTo(get("res/drawable-land/bg_drawer_item_pill.xml", false))
+        }
+        val switches = setOf("is_tablet", "useNavigationDrawer")
+        for (qualifier in listOf("w600dp", "sw600dp")) {
+            document("res/values-$qualifier/bools.xml").use { values ->
+                val root = values.documentElement
+                root.children().filter { it.getAttribute("name") in switches }
+                    .forEach { root.removeChild(it) }
+            }
+        }
+        document("res/values-land/bools.xml").use { values ->
+            for (name in switches) {
+                val flag = values.createElement("bool")
+                flag.setAttribute("name", name)
+                flag.textContent = "true"
+                values.documentElement.appendChild(flag)
+            }
+        }
+    }
+}
+
+// The coordinate getter also drives Library's New Playlist action. Follow the toolbar's
+// remembered state through its full-row constructor to the option-position callback.
+private fun BytecodePatchContext.keepTopNavActions() {
+    val navModel = "Lcom/apple/android/music/common/NavTabsViewModel;"
+    val getter = classDefBy(navModel).methods.single {
+        it.name == "getTopNavTabsCoordinates" && it.parameterTypes.isEmpty()
+    }
+    val coordinates = getter.returnType
+    fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
+    fun MethodReference.isLambda(arity: Int) = name == "invoke" && returnType == "Ljava/lang/Object;" &&
+        parameterTypes.size == arity && parameterTypes.all { it == "Ljava/lang/Object;" }
+
+    val readers = mutableListOf<String>()
+    classDefForEach { owner ->
+        if (owner.fields.any { it.type == navModel } && owner.methods.any { method ->
+                method.isLambda(2) && method.implementation?.instructions?.any { it.call() == getter } == true
+            }) readers += owner.type
+    }
+    val reader = mutableClassDefBy(readers.single()).methods.single { it.isLambda(2) }
+    val code = reader.instructions.toList()
+    val start = code.indexOfFirst { it.call() == getter }
+    val reads = (start + 1 until code.size - 4).filter { i ->
+        code[i].call()?.name == "getValue" && code[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            code[i + 2].opcode == Opcode.CHECK_CAST &&
+            (code[i + 2] as ReferenceInstruction).reference.toString() == "Ljava/lang/Boolean;" &&
+            code[i + 3].call()?.name == "booleanValue" && code[i + 4].opcode == Opcode.MOVE_RESULT
+    }
+    // Compose reads hasOverlap both for remember's key and to select full row vs More.
+    check(reads.size == 2 && reads.map { (code[it] as FiveRegisterInstruction).registerC }.distinct().size == 1)
+    val fullRow = code.drop(reads.last() + 5).mapNotNull { it.call() }.single {
+        it.name == "<init>" && it.parameterTypes.firstOrNull() == "Ljava/util/List;" &&
+            it.parameterTypes.dropLast(1).lastOrNull() == coordinates
+    }
+    val state = fullRow.parameterTypes.last().toString()
+    val row = classDefBy(fullRow.definingClass).methods.single { it.isLambda(3) }
+    val callback = checkNotNull(row.implementation).instructions.mapNotNull { it.call() }.single {
+        it.name == "<init>" && it.parameterTypes.takeLast(3) == listOf("I", coordinates, state)
+    }
+    val writer = mutableClassDefBy(callback.definingClass).methods.single { it.isLambda(1) }
+    val body = writer.instructions.toList()
+    // 7.0.1–7.0.3 merge an unrelated popup callback into this lambda. Match inside
+    // the index-zero branch, where two LayoutCoordinates become intersecting Rects.
+    val attached = body.indexOfFirst {
+        val method = it.call()
+        method?.definingClass == coordinates && method.parameterTypes.isEmpty() && method.returnType == "Z"
+    }
+    check(attached > 0 && body.take(attached).any { it.opcode == Opcode.IF_NEZ })
+    val box = (attached + 2 until body.size - 1).single { i ->
+        val overlaps = body[i - 2].call()
+        overlaps?.returnType == "Z" && overlaps.parameterTypes == listOf(overlaps.definingClass) &&
+            body[i - 1].opcode == Opcode.MOVE_RESULT &&
+            body[i].call()?.toString() == "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;" &&
+            body[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    val rect = checkNotNull(body[box - 2].call()).definingClass
+    check(body.subList(attached, box).count {
+        val method = it.call()
+        method?.returnType == rect && method.parameterTypes == listOf("J", "J")
+    } == 2)
+    val boxed = (body[box + 1] as OneRegisterInstruction).registerA
+    check(body.drop(box + 2).take(3).any {
+        val method = it.call()
+        method?.definingClass == state && method.name == "setValue" &&
+            method.parameterTypes == listOf("Ljava/lang/Object;") && (it as FiveRegisterInstruction).registerD == boxed
+    })
+    writer.addInstructions(box + 2, """
+        invoke-static/range {v$boxed .. v$boxed}, $WINDOW_LAYOUT->filterTopNavOverlap(Ljava/lang/Object;)Ljava/lang/Object;
+        move-result-object v$boxed
+    """)
+    for (i in reads.asReversed()) {
+        val reg = (code[i + 4] as OneRegisterInstruction).registerA
+        reader.addInstructions(i + 5, """
+            invoke-static/range {v$reg .. v$reg}, $WINDOW_LAYOUT->filterTopNavOverlapState(Z)Z
+            move-result v$reg
+        """)
+    }
 }
 
 @Suppress("unused")
 val tabletNowPlayingPatch = bytecodePatch(
     name = "Tablet split-view Now Playing",
-    description = "Arranges Now Playing, lyrics and Up Next in two columns on landscape phones, tablets and unfolded devices.",
+    description = "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
 ) {
     dependsOn(tabletNowPlayingResources, lyricsSettingsPatch)
     compatibleWith(appleMusicCompatibility)
     execute {
         enableLyricsFeature("landscapeLyricSize")
-        val activityCreate = mutableClassDefBy("Lcom/apple/android/music/common/MainActivity;").methods.single {
+        keepTopNavActions()
+        fitTopNavPadding()
+        fitCollectionHeader()
+        val activity = mutableClassDefBy("Lcom/apple/android/music/common/MainActivity;")
+        val activityCreate = activity.methods.single {
             it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
         }
+        // AppCompat's attachBaseContext is final. Only adjust the MainActivity instance.
+        val attach = generateSequence(activity) { mutableClassDefBy(checkNotNull(it.superclass)) }
+            .mapNotNull { owner -> owner.methods.singleOrNull {
+                it.name == "attachBaseContext" && it.parameterTypes == listOf("Landroid/content/Context;")
+            } }.first()
+        check(checkNotNull(attach.implementation).registerCount in 3..16)
+        attach.addInstructionsWithLabels(0, """
+            instance-of v0, p0, ${activity.type}
+            if-eqz v0, :native
+            invoke-static/range {p1 .. p1}, $WINDOW_LAYOUT->forWindow(Landroid/content/Context;)Landroid/content/Context;
+            move-result-object p1
+        """, ExternalLabel("native", attach.getInstruction(0)))
+        val created = activityCreate.instructions.withIndex().single { (_, instruction) ->
+            (instruction.opcode == Opcode.INVOKE_SUPER || instruction.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                ((instruction as ReferenceInstruction).reference as MethodReference).name == "onCreate"
+        }
+        activityCreate.addInstruction(created.index + 1,
+            "invoke-static/range {p0 .. p0}, $WINDOW_LAYOUT->watch(Landroid/app/Activity;)V")
+        MusicContentViewCreated.method.addInstruction(0,
+            "invoke-static/range {p1 .. p1}, $WINDOW_LAYOUT->fitNavigation(Landroid/view/View;)V")
         val orientation = activityCreate.instructions.withIndex().single { (_, instruction) ->
             val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             ref?.name == "setRequestedOrientation" && ref.parameterTypes == listOf("I")

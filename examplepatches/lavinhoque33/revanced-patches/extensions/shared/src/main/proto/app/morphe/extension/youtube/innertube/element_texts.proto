@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 syntax = "proto3";
 
 package app.morphe.extension.youtube.innertube.elementtexts;
@@ -45,6 +46,8 @@ message VideoWithContextModel {
 
 message VideoWithContextData {
     VideoData videoData = 1;
+    InnertubeCommandHolder onTap = 4;
+    bool compact = 22;
     int32 collectionStack = 38; // Draws a stack behind the thumbnail of the playlists and the mixes.
 }
 
@@ -73,6 +76,12 @@ message InnertubeCommandHolder {
 
 message InnertubeCommand {
     BrowseEndpoint browseEndpoint = 48687626;
+    WatchEndpoint watchEndpoint = 48687757;
+    bytes reelWatchEndpoint = 139608561;
+}
+
+message WatchEndpoint {
+    string videoId = 1;
 }
 
 message BrowseEndpoint {

@@ -58,6 +58,12 @@ final class ExpressiveContextMenuIcons {
     private static final int ICON_PLAY = 36;
     private static final int ICON_PAUSE = 37;
     private static final int ICON_CROSSFADE = 38;
+    private static final int ICON_INSTAGRAM = 39;
+    private static final int ICON_SNAPCHAT = 40;
+    private static final int ICON_FACEBOOK = 41;
+    private static final int ICON_TWITTER_X = 42;
+    private static final int ICON_SHARE_MORE = 43;
+    private static final int ICON_SORT = 44;
 
     private ExpressiveContextMenuIcons() {
     }
@@ -140,10 +146,51 @@ final class ExpressiveContextMenuIcons {
                 case "ic_radio":
                     return ICON_RADIO;
                 case "ic_share":
-                case "ic_twitter":
+                case "ic_arrows_share_android_large":
+                case "ic_arrows_share_android_medium":
+                case "ic_arrows_share_large":
+                case "ic_arrows_share_medium":
+                case "ic_arrows_share_regular":
+                case "ic_share_small":
+                case "ic_share_thick":
+                case "ic_dj_session_share":
                     return ICON_SHARE;
+                case "ic_share_more":
+                    return ICON_SHARE_MORE;
+                case "ic_instagram":
+                case "ic_social_instagram_large":
+                case "ic_social_instagram_medium":
+                case "ic_social_instagram_regular":
+                case "ic_social_instagram_small":
+                case "market_instagram":
+                case "market_instagram_multicolor":
+                    return ICON_INSTAGRAM;
+                case "ic_snapchat":
+                case "ic_social_snapchat":
+                case "ic_social_snapchat_large":
+                case "ic_social_snapchat_medium":
+                case "ic_social_snapchat_regular":
+                    return ICON_SNAPCHAT;
+                case "ic_facebook":
+                case "ic_social_facebook_large":
+                case "ic_social_facebook_medium":
+                case "ic_social_facebook_regular":
+                case "ic_social_facebook_alt_regular":
+                case "ic_social_facebook_white_fill_regular":
+                case "market_facebook":
+                    return ICON_FACEBOOK;
+                case "ic_twitter":
+                case "ic_social_twitter_large":
+                case "ic_social_twitter_regular":
+                    return ICON_TWITTER_X;
                 case "ic_copy_link":
+                case "ic_copy_link_transparent":
+                case "ic_copy":
+                case "ic_copy_invitation_link":
+                case "ic_link":
                     return ICON_COPY_LINK;
+                case "ic_sort":
+                    return ICON_SORT;
                 case "ic_downloaded":
                     return ICON_DOWNLOAD;
                 case "ic_edit_mode":
@@ -201,11 +248,45 @@ final class ExpressiveContextMenuIcons {
                 default:
                     break;
             }
+            String lowerName = name.toLowerCase(Locale.ROOT);
+            if (lowerName.contains("instagram")) {
+                return ICON_INSTAGRAM;
+            }
+            if (lowerName.contains("snapchat")) {
+                return ICON_SNAPCHAT;
+            }
+            if (lowerName.contains("facebook")) {
+                return ICON_FACEBOOK;
+            }
+            if (lowerName.contains("twitter")) {
+                return ICON_TWITTER_X;
+            }
         }
         if (fallbackTitle != null) {
             String lower = fallbackTitle.toLowerCase(Locale.ROOT);
             if (lower.contains("crossfade")) {
                 return ICON_CROSSFADE;
+            }
+            if (lower.contains("instagram")) {
+                return ICON_INSTAGRAM;
+            }
+            if (lower.contains("snapchat")) {
+                return ICON_SNAPCHAT;
+            }
+            if (lower.contains("facebook")) {
+                return ICON_FACEBOOK;
+            }
+            if (lower.contains("twitter")) {
+                return ICON_TWITTER_X;
+            }
+            if (lower.contains("copy link") || lower.contains("link kopieren")) {
+                return ICON_COPY_LINK;
+            }
+            if (lower.contains("sort") || lower.contains("sortieren")) {
+                return ICON_SORT;
+            }
+            if (lower.equals("more") || lower.equals("mehr") || lower.contains("more options") || lower.contains("mehr optionen")) {
+                return ICON_SHARE_MORE;
             }
         }
         return 0;
@@ -789,6 +870,85 @@ final class ExpressiveContextMenuIcons {
                     c.drawPath(path, strokePaint);
                     c.drawCircle(20.2f, 7.2f, 1.5f, fillPaint);
                     c.drawCircle(20.2f, 16.8f, 1.5f, fillPaint);
+                    break;
+                }
+                case ICON_INSTAGRAM: {
+                    // Crisp rounded square camera outline + center lens + flash dot
+                    arcRect.set(3.5f, 3.5f, 20.5f, 20.5f);
+                    c.drawRoundRect(arcRect, 5.2f, 5.2f, strokePaint);
+                    c.drawCircle(12.0f, 12.0f, 4.1f, strokePaint);
+                    c.drawCircle(17.1f, 6.9f, 1.1f, fillPaint);
+                    break;
+                }
+                case ICON_SNAPCHAT: {
+                    // Clean stylized ghost silhouette (dome head, flared arms, scalloped hem)
+                    path.reset();
+                    path.moveTo(12.0f, 3.4f);
+                    path.cubicTo(8.3f, 3.4f, 6.6f, 6.1f, 6.6f, 9.2f);
+                    path.lineTo(6.6f, 11.4f);
+                    path.cubicTo(5.8f, 11.7f, 4.9f, 11.2f, 4.7f, 12.1f);
+                    path.cubicTo(4.6f, 12.7f, 5.6f, 13.0f, 6.4f, 13.4f);
+                    path.cubicTo(6.2f, 15.2f, 4.8f, 16.6f, 3.8f, 17.2f);
+                    path.cubicTo(4.9f, 17.7f, 6.2f, 17.9f, 7.0f, 18.6f);
+                    path.cubicTo(7.4f, 19.0f, 7.8f, 19.6f, 8.7f, 19.6f);
+                    path.cubicTo(9.7f, 19.6f, 10.7f, 18.7f, 12.0f, 18.7f);
+                    path.cubicTo(13.3f, 18.7f, 14.3f, 19.6f, 15.3f, 19.6f);
+                    path.cubicTo(16.2f, 19.6f, 16.6f, 19.0f, 17.0f, 18.6f);
+                    path.cubicTo(17.8f, 17.9f, 19.1f, 17.7f, 20.2f, 17.2f);
+                    path.cubicTo(19.2f, 16.6f, 17.8f, 15.2f, 17.6f, 13.4f);
+                    path.cubicTo(18.4f, 13.0f, 19.4f, 12.7f, 19.3f, 12.1f);
+                    path.cubicTo(19.1f, 11.2f, 18.2f, 11.7f, 17.4f, 11.4f);
+                    path.lineTo(17.4f, 9.2f);
+                    path.cubicTo(17.4f, 6.1f, 15.7f, 3.4f, 12.0f, 3.4f);
+                    path.close();
+                    c.drawPath(path, strokePaint);
+                    break;
+                }
+                case ICON_FACEBOOK: {
+                    // Crisp rounded lowercase 'f' glyph
+                    path.reset();
+                    path.moveTo(13.2f, 20.0f);
+                    path.lineTo(13.2f, 8.2f);
+                    path.cubicTo(13.2f, 5.8f, 14.5f, 4.6f, 16.5f, 4.6f);
+                    c.drawPath(path, strokePaint);
+                    c.drawLine(9.5f, 12.5f, 16.2f, 12.5f, strokePaint);
+                    break;
+                }
+                case ICON_TWITTER_X: {
+                    // Crisp modern X mark with doubled primary bar
+                    c.drawLine(19.5f, 4.5f, 4.5f, 19.5f, strokePaint);
+                    path.reset();
+                    path.moveTo(4.5f, 4.5f);
+                    path.lineTo(8.5f, 4.5f);
+                    path.lineTo(19.5f, 19.5f);
+                    path.lineTo(15.5f, 19.5f);
+                    path.close();
+                    c.drawPath(path, strokePaint);
+                    break;
+                }
+                case ICON_SHARE_MORE: {
+                    // Outgoing share tray + upward arrow
+                    path.reset();
+                    path.moveTo(4.5f, 14.5f);
+                    path.lineTo(4.5f, 18.5f);
+                    path.quadTo(4.5f, 20.0f, 6.0f, 20.0f);
+                    path.lineTo(18.0f, 20.0f);
+                    path.quadTo(19.5f, 20.0f, 19.5f, 18.5f);
+                    path.lineTo(19.5f, 14.5f);
+                    c.drawPath(path, strokePaint);
+                    c.drawLine(12.0f, 15.0f, 12.0f, 4.5f, strokePaint);
+                    path.reset();
+                    path.moveTo(8.0f, 8.5f);
+                    path.lineTo(12.0f, 4.5f);
+                    path.lineTo(16.0f, 8.5f);
+                    c.drawPath(path, strokePaint);
+                    break;
+                }
+                case ICON_SORT: {
+                    // Three descending horizontal rounded bars
+                    c.drawLine(4.5f, 6.5f, 19.5f, 6.5f, strokePaint);
+                    c.drawLine(4.5f, 12.0f, 15.0f, 12.0f, strokePaint);
+                    c.drawLine(4.5f, 17.5f, 10.5f, 17.5f, strokePaint);
                     break;
                 }
                 default:

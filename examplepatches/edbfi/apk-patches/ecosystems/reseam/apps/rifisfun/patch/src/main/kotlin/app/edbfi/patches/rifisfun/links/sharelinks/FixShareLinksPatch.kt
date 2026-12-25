@@ -2,66 +2,39 @@
 
 package app.edbfi.patches.rifisfun.links.sharelinks
 
+import app.edbfi.behaviour.app.AppMethod
+import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.extension.rifisfun.bindings.ShareLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.api.spoofclient.userAgent
-import app.edbfi.patches.rifisfun.links.medialinks.openLink
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.reseam.patch.MethodTarget
-import app.reseam.patch.Type
+import app.edbfi.patches.shared.target
 import app.reseam.patch.after
 import app.reseam.patch.before
 import app.reseam.patch.dex.Opcode
-import app.reseam.patch.klass
-import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.points
 
-private const val PACKAGE = "com.andrewshu.android.reddit"
-
-/** `MainActivity`'s method that opens the link of the intent it was started with. */
-private val dispatchIncoming = method("dispatch incoming Reddit link") {
-    inClass(klass("$PACKAGE.MainActivity"))
-    strings("reddit url type %s")
-    params()
-    returns(Type.Void)
-    calls { owner("android.content.Intent"); name("getData") }
-}
-
-private fun onCreate(activity: String): MethodTarget = method("$activity.onCreate") {
-    inClass(klass("$PACKAGE.intentfilter.$activity"))
-    name("onCreate")
-    params("android.os.Bundle")
-    returns(Type.Void)
-}
-
-private fun created(activity: String) = onCreate(activity).points("$activity's super.onCreate") {
+private fun created(activity: AppMethod) = activity.target().points("super.onCreate") {
     invoke(Opcode.INVOKE_SUPER) { name("onCreate"); params("android.os.Bundle") }
 }.single()
 
-// The activity that takes /u/ and /user/ links from other apps.
-private val userPathCreated = created("UserPathDummyActivity")
-
-// The invisible activity that routes a Reddit URL to the activity for its type.
-private val routerCreated = created("RedditMailClickDummyActivity")
-
-val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
-    description(RifPatchStrings.fixShareLinksDescription)
+val fixShareLinks = patch(RifPatchStrings.sharelinks) {
+    description(RifPatchStrings.sharelinksDescription)
     compatibleWith(rifIsFun)
     execute {
         // The link is the opener's first parameter, and its context the ninth.
-        openLink.before {
+        RifMembers.OPEN_LINK.target().before {
             whenTrue(ShareLinks.open(param(0), param(8))) { returnVoid() }
         }
-        dispatchIncoming.before {
+        RifMembers.OPEN_INTENT.target().before {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
-        userPathCreated.after {
+        created(RifMembers.USER_LINK_CREATED).after {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
-        routerCreated.after {
+        created(RifMembers.ROUTER_CREATED).after {
             // The router stays open while the share link resolves, and opens the result through itself.
-            whenTrue(ShareLinks.resolve(thisObject, call(userAgent))) { returnVoid() }
+            whenTrue(ShareLinks.resolve(thisObject, call(RifMembers.USER_AGENT.target()))) { returnVoid() }
         }
     }
 }

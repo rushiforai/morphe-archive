@@ -181,12 +181,21 @@ public final class MessageTranslator {
                     Hits.inlineMessageTranslator();
                     final Context dialogCtx = safeCtx;
                     final String dialogText = text;
-                    Runnable open = () -> showDialog(dialogCtx, dialogText);
-                    if (Looper.myLooper() == Looper.getMainLooper()) {
-                        open.run();
-                    } else {
-                        new Handler(Looper.getMainLooper()).post(open);
-                    }
+                    String owner = ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR);
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        Activity host = ZaloEnv.topActivity(dialogCtx);
+                        if (host == null || host.isFinishing() || host.isDestroyed() || !isEnabled(host)
+                                || owner == null || owner.isEmpty() || !owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR))) return;
+                        boolean vi = ZaloEnv.isVietnamese(Patch.INLINE_MESSAGE_TRANSLATOR, host);
+                        new android.app.AlertDialog.Builder(host)
+                            .setTitle(vi ? "Dịch tin nhắn" : "Translate message")
+                            .setMessage(vi ? "Gửi nội dung tin đã chọn tới Google Dịch?" : "Send the selected message to Google Translate?")
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(vi ? "Dịch" : "Translate", (dialog, which) -> {
+                                if (host == ZaloEnv.topActivity(host) && isEnabled(host)
+                                        && owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR))) showDialog(host, dialogText);
+                            }).show();
+                    });
                 } else if (safeCtx != null) {
                     ZaxorLog.swallowedOnce(
                         Patch.INLINE_MESSAGE_TRANSLATOR,
@@ -213,6 +222,8 @@ public final class MessageTranslator {
         String text = rawText.trim();
         if (text.length() > MAX_INPUT_CHARS) text = text.substring(0, MAX_INPUT_CHARS);
         final String sourceText = text;
+        final String owner = ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR);
+        if (owner == null || owner.isEmpty()) return;
         final boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         final boolean vi = ZaloEnv.isVietnamese(Patch.INLINE_MESSAGE_TRANSLATOR, activity);
@@ -284,16 +295,17 @@ public final class MessageTranslator {
         Runnable runTranslate = new Runnable() {
             @Override
             public void run() {
+                if (!isEnabled(activity) || !owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR))) return;
                 final int seq = requestSeq.incrementAndGet();
                 String tl = currentLang[0];
                 latestResult[0] = null;
                 langBadge.setText((vi ? "Đích: " : "Target: ") + langDisplayLabel(tl));
                 resultView.setText(vi ? "Đang dịch..." : "Translating...");
                 EXECUTOR.execute(() -> {
-                    if (requestSeq.get() != seq) return;
+                    if (requestSeq.get() != seq || !owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR)) || !isEnabled(activity)) return;
                     TranslationResult res = fetchTranslation(sourceText, tl);
                     main.post(() -> {
-                        if (requestSeq.get() != seq) return;
+                        if (requestSeq.get() != seq || !owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR)) || !isEnabled(activity)) return;
                         if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
                         if (res != null) {
                             latestResult[0] = res.text;
@@ -353,6 +365,7 @@ public final class MessageTranslator {
             int width = (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.90f);
             dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        dialog.setOnDismissListener(d -> requestSeq.incrementAndGet());
         dialog.show();
         runTranslate.run();
     }

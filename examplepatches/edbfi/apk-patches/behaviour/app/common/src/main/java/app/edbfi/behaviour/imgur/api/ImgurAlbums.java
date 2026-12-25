@@ -4,6 +4,8 @@ package app.edbfi.behaviour.imgur.api;
 import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -13,16 +15,33 @@ import org.json.JSONObject;
  * open as albums: a missing album is looked up as an image.
  */
 public final class ImgurAlbums {
-    /** The most an Imgur reply may hold: a transport refuses a larger one, other than with IOException. */
-    public static final int MAX_REPLY_BYTES = 2 * 1024 * 1024;
+    public static final String API = "https://api.imgur.com/3/";
+    private static final int MAX_REPLY_BYTES = 2 * 1024 * 1024;
 
-    /** Imgur's API, {@code https://api.imgur.com/3/<path>}, sent the client ID; a fake in tests. */
+    /** Imgur's API, {@link #API} and the path, sent the client ID; a fake in tests. */
     public interface Api {
         /** Imgur's reply, whatever its status. Throws only when there is none, such as for a lost connection. */
         Http.Reply get(String path) throws IOException;
     }
 
     private ImgurAlbums() {}
+
+    /**
+     * Imgur's API over {@code transport}, waiting {@code timeoutMs} to connect and for each read. Too large an answer is
+     * Imgur's, so no IOException.
+     */
+    public static Api over(Http.Transport transport, String clientId, int timeoutMs) {
+        return path -> Http.answer(transport, "GET", API + path, headers(clientId), false, timeoutMs, MAX_REPLY_BYTES);
+    }
+
+    /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one the apps send Reddit. */
+    public static Map<String, String> headers(String clientId) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Client-ID " + clientId);
+        headers.put("Accept", "application/json");
+        headers.put("User-Agent", Http.systemUserAgent());
+        return headers;
+    }
 
     /**
      * The album's response, {@code {"data":{album}}}, or an album holding only the image of that ID. Throws

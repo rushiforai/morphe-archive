@@ -57,10 +57,12 @@ public final class PatchSettingsBridge {
                     @Override
                     public void onActivityResumed(Activity activity) {
                         currentActivityRef = new WeakReference<>(activity);
+                        StarRepoPrompt.maybeShow(activity);
                     }
 
                     @Override
                     public void onActivityPaused(Activity activity) {
+                        StarRepoPrompt.onActivityPausedOrDestroyed(activity);
                     }
 
                     @Override
@@ -73,6 +75,7 @@ public final class PatchSettingsBridge {
 
                     @Override
                     public void onActivityDestroyed(Activity activity) {
+                        StarRepoPrompt.onActivityPausedOrDestroyed(activity);
                         Activity current = currentActivityRef.get();
                         if (current == activity) {
                             currentActivityRef = new WeakReference<>(null);

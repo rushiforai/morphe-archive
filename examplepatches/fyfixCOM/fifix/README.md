@@ -8,7 +8,7 @@
 
 **Discord, minus the parts you never asked for.**
 
-214 opt-in patches for the Discord Android app — privacy switches, everyday tools, appearance tweaks and a few
+218 opt-in patches for the Discord Android app — privacy switches, everyday tools, appearance tweaks and a few
 creative add-ons — delivered as a Morphe `.mpp` bundle. Nothing is pre-enabled inside the app: you decide,
 one switch at a time.
 
@@ -17,12 +17,12 @@ one switch at a time.
 &nbsp;·&nbsp;
 <a href="https://github.com/fyfixCOM/fifix/releases/latest">Latest release</a>
 &nbsp;·&nbsp;
-<a href="PATCHES.md">All 214 patches</a>
+<a href="PATCHES.md">All 218 patches</a>
 &nbsp;·&nbsp;
 <a href="patches-list.json">Manifest</a>
 </p>
 
-`Discord 355.10 Stable` &nbsp;|&nbsp; `214 patches` &nbsp;|&nbsp; `29 languages` &nbsp;|&nbsp; `GPL-3.0`
+`Discord 355.10 Stable` &nbsp;|&nbsp; `218 patches` &nbsp;|&nbsp; `29 languages` &nbsp;|&nbsp; `GPL-3.0`
 
 </div>
 
@@ -37,7 +37,7 @@ same package** — unless you ask for a copy that installs next to it.
 | | |
 |:--|:--|
 | **Target** | Discord `355.10 Stable` (`versionCode 355010`), Android 8.0+ |
-| **Add-on** | 214 patches in 7 sections — [browse the list](PATCHES.md) |
+| **Add-on** | 218 patches in 7 sections — [browse the list](PATCHES.md) |
 | **Out of the box** | every patch pre-ticked in Morphe; every in-app feature **off** |
 | **Languages** | 29, following your Discord language, English fallback |
 | **License** | GPL-3.0, with provenance kept in [NOTICE](NOTICE) |
@@ -49,7 +49,7 @@ same package** — unless you ask for a copy that installs next to it.
 3. Pick the original **Discord 355.10 Stable** APKM.
 4. Patch → install. Open **Discord → Settings → Fifix** and switch on what you actually want.
 
-Morphe ticks all **214 patches** so a stock run just works; untick anything you would rather not apply.
+Morphe ticks all **218 patches** so a stock run just works; untick anything you would rather not apply.
 Patches only wire features in — the features themselves stay off until you enable them, so a fresh install
 behaves like normal Discord.
 
@@ -73,17 +73,17 @@ manifest (the one patch Morphe hides on purpose).
 
 | Section | Patches | Examples |
 |:--|--:|:--|
-| **Chat & Messages** | 80 | drafts, edit/delete history, silent read, reading anchor, quick pins, swipe guards, poll tools |
+| **Chat & Messages** | 82 | drafts, edit/delete history, silent read, reading anchor, quick pins, swipe guards, poll tools |
 | **Voice & Media** | 45 | voice speed, call timers, mute/deafen automation, volume boost, screen keep-awake, codec selection |
-| **Servers & Profiles** | 41 | Mod View, unread inbox, ICYMI/request filter, channel notes, collapse categories, server info, role members |
-| **Appearance & Themes** | 21 | AMOLED palette, theme packs, fonts, icon packs, disable mosaic, message highlight |
+| **Servers & Profiles** | 40 | Mod View, unread inbox, ICYMI/request filter, channel notes, collapse categories, server info, role members |
+| **Appearance & Themes** | 23 | AMOLED palette, theme packs, fonts, icon packs, disable mosaic, message highlight |
 | **Core & Branding** | 14 | bundle pinning, Fifix settings screen, custom branding, patch health |
 | **Account Risk** | 6 | client-state experiments — gated by an in-app confirmation |
 | **Privacy** | 6 | suspicious link shield, analytics, crash reporting, attribution and touch logging stubs |
 
-**6 of the 214 patches can put your account at risk.** They are grouped under *Account Risk*, ask for a
+**6 of the 218 patches can put your account at risk.** They are grouped under *Account Risk*, ask for a
 confirmation before you can switch them on, and are listed by name in [PATCHES.md](PATCHES.md). Everything
-else is local: Safe (167) is UI, quality-of-life or privacy behaviour, and **Client-only** (40) only changes
+else is local: Safe (169) is UI, quality-of-life or privacy behaviour, and **Client-only** (43) only changes
 what your own client shows while Discord still enforces its server rules.
 A few of those reach an outside service while they are on (ReviewDB, Translate, Tenor, link previews, PronounDB), and
 the app labels each one **Uses the internet** so the list and the app never disagree.

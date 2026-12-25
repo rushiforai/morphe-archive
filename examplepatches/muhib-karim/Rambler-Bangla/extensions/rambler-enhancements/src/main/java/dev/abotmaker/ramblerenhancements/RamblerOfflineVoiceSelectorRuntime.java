@@ -355,7 +355,7 @@ public final class RamblerOfflineVoiceSelectorRuntime {
                 invokeAny(offline, boolean.class, false, RamblerDynamicConfig.PREF_SET_ENABLED_METHOD, "setEnabled");
             } else {
                 invokeAny(offline, boolean.class, true, RamblerDynamicConfig.PREF_SET_ENABLED_METHOD, "setEnabled");
-                String chk = RamblerEnhancementsSettings.isOfflineVoiceMode(ctx) ? RamblerEnhancementsSettings.VOICE_MODE_OFFLINE
+                String chk = RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(RamblerEnhancementsSettings.readVoiceTypingMode(ctx)) ? RamblerEnhancementsSettings.VOICE_MODE_OFFLINE
                         : (RamblerEnhancementsSettings.hasExplicitVoiceTypingMode(ctx) ? RamblerEnhancementsSettings.readVoiceTypingMode(ctx) : null);
                 if (chk != null) applyExclusiveCheckedState(jetson, traditional, offline, chk); else setTwoStateChecked(offline, false);
                 updateOfflineSummary(ctx, offline);

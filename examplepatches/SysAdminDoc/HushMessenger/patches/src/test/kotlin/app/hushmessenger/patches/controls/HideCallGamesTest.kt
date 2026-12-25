@@ -127,8 +127,8 @@ class HideCallGamesTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheGateAndNotItsSibling() {
-        assertEquals(setOf(SYNTHETIC_HIDE_CALL_GAMES), mirroredControls(callGamesFixture()).getValue(HIDE_CALL_GAMES).map { it.hookId() }.toSet())
-        validateControls(mirroredControls(callGamesFixture()), setOf(HIDE_CALL_GAMES))
+        assertEquals(setOf(SYNTHETIC_HIDE_CALL_GAMES), findControls(callGamesFixture()).getValue(HIDE_CALL_GAMES).map { it.hookId() }.toSet())
+        validateControls(findControls(callGamesFixture()), setOf(HIDE_CALL_GAMES))
     }
 
     @Test fun theSwitchAnswersNoBeforeTheGateRuns() {
@@ -164,7 +164,7 @@ class HideCallGamesTest {
         )
         for ((case, bad) in cases) {
             assertEquals(emptyList(), findCallGames(callGamesFixture(bad)).map { it.hookId() }, case)
-            assertEquals(emptyList(), mirroredControls(callGamesFixture(bad)).getValue(HIDE_CALL_GAMES), case)
+            assertEquals(emptyList(), findControls(callGamesFixture(bad)).getValue(HIDE_CALL_GAMES), case)
         }
     }
 

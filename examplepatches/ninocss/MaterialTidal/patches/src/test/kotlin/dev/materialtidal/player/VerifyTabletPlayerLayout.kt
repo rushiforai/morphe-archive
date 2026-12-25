@@ -15,6 +15,7 @@ fun main(args: Array<String>) {
     testDesktopLandscapeGeometry(loader)
     testTabletPortraitMetrics(loader)
     testAudioSpecAndDurationFormatting(loader)
+    testEffectiveInsetReconciliation(loader)
 
     println("ALL TABLET PLAYER LAYOUT TESTS PASSED.")
 }
@@ -331,4 +332,122 @@ private fun testAudioSpecAndDurationFormatting(loader: ClassLoader) {
     check(fmtDur.invoke(null, -5) == "0:00")
     check(fmtDur.invoke(null, 65) == "1:05")
     check(fmtDur.invoke(null, 3661) == "1:01:01")
+}
+
+private fun testEffectiveInsetReconciliation(loader: ClassLoader) {
+    val solverCls = loader.loadClass("dev.materialtidal.extension.tidal.player.PlayerDesktopLayoutSolver")
+    val resolveMethod = solverCls.getMethod(
+        "resolveEffectiveInsets",
+        Int::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        FloatArray::class.java,
+    )
+
+    fun resolve(
+        relX: Int,
+        relY: Int,
+        w: Int,
+        h: Int,
+        rootW: Int,
+        rootH: Int,
+        density: Float,
+        winL: Float,
+        winT: Float,
+        winR: Float,
+        winB: Float,
+    ): FloatArray {
+        val out = FloatArray(4)
+        resolveMethod.invoke(null, relX, relY, w, h, rootW, rootH, density, winL, winT, winR, winB, out)
+        return out
+    }
+
+    fun assertNear(actual: Float, expected: Float, label: String) {
+        check(abs(actual - expected) < 0.01f) { "$label: expected $expected, got $actual" }
+    }
+
+    val d = 2.625f
+    val rootW = 1080
+    val rootH = 2400
+    val rawT = 132f
+    val rawB = 63f
+
+    // 1. Edge-to-edge full screen
+    val full = resolve(0, 0, rootW, rootH, rootW, rootH, d, 0f, rawT, 0f, rawB)
+    assertNear(full[0], 0f, "full left")
+    assertNear(full[1], rawT, "full top")
+    assertNear(full[2], 0f, "full right")
+    assertNear(full[3], rawB, "full bottom")
+
+    // 2. Status-bar-offset sheet (zero double counting)
+    val statusOff = resolve(0, 132, rootW, rootH - 132, rootW, rootH, d, 0f, rawT, 0f, rawB)
+    assertNear(statusOff[1], 0f, "statusOff top")
+    assertNear(statusOff[3], rawB, "statusOff bottom")
+    assertNear(132f + statusOff[1], 0f + full[1], "statusOff window topY")
+    assertNear(132f + (rootH - 132) - statusOff[3], rootH - full[3], "statusOff window botY")
+
+    // 3. Status-bar + nav-bar-offset sheet
+    val bothOff = resolve(0, 132, rootW, rootH - 195, rootW, rootH, d, 0f, rawT, 0f, rawB)
+    assertNear(bothOff[1], 0f, "bothOff top")
+    assertNear(bothOff[3], 0f, "bothOff bottom")
+    assertNear(132f + bothOff[1], 0f + full[1], "bothOff window topY")
+    assertNear(132f + (rootH - 195) - bothOff[3], rootH - full[3], "bothOff window botY")
+
+    // 4. Partial offset
+    val partial = resolve(0, 50, rootW, rootH - 50, rootW, rootH, d, 0f, rawT, 0f, rawB)
+    assertNear(partial[1], 82f, "partial top")
+    assertNear(50f + partial[1], rawT, "partial window topY")
+
+    // 5. Oversized offset (status bar + drag handle)
+    val over = resolve(0, 250, rootW, rootH - 250, rootW, rootH, d, 0f, rawT, 0f, rawB)
+    assertNear(over[1], 0f, "over top")
+
+    // 6. Immersive mode floors (20dp top, 14dp bottom)
+    val immFull = resolve(0, 0, rootW, rootH, rootW, rootH, d, 0f, 0f, 0f, 0f)
+    assertNear(immFull[1], 20f * d, "immFull top")
+    assertNear(immFull[3], 14f * d, "immFull bottom")
+    val immOffPx = (10f * d).toInt()
+    val immOff = resolve(0, immOffPx, rootW, rootH - immOffPx, rootW, rootH, d, 0f, 0f, 0f, 0f)
+    assertNear(immOffPx + immOff[1], 20f * d, "immOff window topY")
+
+    // 7. Phone portrait cover size parity between preview and offset real view
+    fun phoneCoverSize(w: Int, h: Int, density: Float, topIn: Float, botIn: Float): Float {
+        val sidePad = 20f * density
+        val topY = topIn + 10f * density
+        val botY = h - botIn - 14f * density
+        val usableH = maxOf(420f * density, botY - topY)
+        val compact = maxOf(0.70f, minOf(1f, usableH / (690f * density)))
+        val headerH = 42f * density
+        val capsuleH = 62f * density
+        val transportGapBot = 24f * density * compact
+        val transportH = 68f * density
+        val seekToTransGap = 20f * density * compact
+        val metaH = 26f * density
+        val seekTouchH = 38f * density
+        val infoToSeekGap = 14f * density * compact
+        val infoH = 60f * density
+        val headerToCoverGap = 18f * density * compact
+        val coverToInfoGap = 18f * density * compact
+        val infoTop = botY - capsuleH - transportGapBot - transportH - seekToTransGap - metaH - 2f * density - seekTouchH - infoToSeekGap - infoH
+        val availCoverTop = topY + headerH + headerToCoverGap
+        val availCoverBot = infoTop - coverToInfoGap
+        val availCoverH = maxOf(150f * density, availCoverBot - availCoverTop)
+        return minOf(w - sidePad * 2f, availCoverH)
+    }
+
+    for (dens in listOf(2.625f, 3.0f)) {
+        val pIn = resolve(0, 0, rootW, rootH, rootW, rootH, dens, 0f, rawT, 0f, rawB)
+        val rIn = resolve(0, 132, rootW, rootH - 132, rootW, rootH, dens, 0f, rawT, 0f, rawB)
+        val previewCover = phoneCoverSize(rootW, rootH, dens, pIn[1], pIn[3])
+        val realCover = phoneCoverSize(rootW, rootH - 132, dens, rIn[1], rIn[3])
+        assertNear(realCover, previewCover, "phone coverSize parity density=$dens")
+    }
 }

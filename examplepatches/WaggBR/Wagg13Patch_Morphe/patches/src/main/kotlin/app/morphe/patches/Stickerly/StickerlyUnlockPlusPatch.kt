@@ -17,7 +17,7 @@ import app.morphe.patcher.patch.bytecodePatch
 //    método retorna antes de ler "this".
 //  - conversor (.registers 10, estático): v0..v4 estão livres.
 //
-// 3.40.1 contra o DEX. Mudança: return antecipado em vez de apagar o corpo (clearBody).
+// 3.43.1 contra o DEX. Mudança: return antecipado em vez de apagar o corpo (clearBody).
 // Data de validade: 0x3bb2cc3d800 ms = ano 2100.
 private fun premiumModelSmali(scratch: String) = """
     new-instance v0, $SUBSCRIPTION_MODEL
@@ -36,7 +36,7 @@ private fun premiumModelSmali(scratch: String) = """
 @Suppress("unused")
 val stickerlyUnlockPlusPatch = bytecodePatch(
     name = "Unlock Plus",
-    description = "Unlocks all Sticker.ly Plus features. Works only on version 3.40.1.",
+    description = "Unlocks all Sticker.ly Plus features. Works only on version 3.43.1.",
     default = true,
 ) {
     compatibleWith(STICKERLY_COMPATIBILITY)

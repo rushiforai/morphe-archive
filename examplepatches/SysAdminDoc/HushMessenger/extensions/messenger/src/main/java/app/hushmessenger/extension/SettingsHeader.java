@@ -8,17 +8,18 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The top of the Controls page: HushMessenger's icon, its name in Messenger's gradient and the version line, centred
- * over the rows. Nothing on it can be tapped.
+ * The top of the main page, after HushGram's SettingsHeader: HushMessenger's logo at the start, then its name in bold over
+ * the version line, in one compact row whose logo lines up with the cards' text. Right to left puts the logo on the right.
+ * Nothing on it can be tapped.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
@@ -26,49 +27,56 @@ final class SettingsHeader {
     static final String ICON = "header_icon";
     static final String NAME = "header_name";
     static final String VERSION = "header_version";
+    /** The logo's size and the room after it (HushGram's LOGO_DP and LOGO_GAP_DP). */
+    static final int LOGO_DP = 44, LOGO_GAP_DP = 12;
+    /** In from the screen's edge: the cards' 18 dp line plus the 14 dp the rows' text starts at inside them. */
+    static final int SIDE_DP = SettingsUi.CARD_SIDE + 14;
 
     private SettingsHeader() { }
 
-    /** The header, with hostVersion as Messenger's version name, or null when Android doesn't say. */
+    /**
+     * The header, with hostVersion as Messenger's version name, or null when Android doesn't say. It sits inside the page's
+     * own 18 dp padding, so it adds the 14 dp that brings the logo to the cards' text.
+     */
     static LinearLayout create(Context context, SettingsUi ui, SettingsText text, String hostVersion) {
-        LinearLayout column = ui.column();
-        column.setTag(HEADER);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPadding(ui.dp(24), ui.dp(28), ui.dp(24), ui.dp(20));
+        LinearLayout row = ui.row();
+        row.setTag(HEADER);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int side = ui.dp(SIDE_DP - SettingsUi.CARD_SIDE);
+        row.setPaddingRelative(side, ui.dp(12), side, ui.dp(8));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         // HushMessenger's own logo, in its own colors. Messenger has none, so the payload carries it.
         icon.setImageDrawable(SettingsLogo.drawable(context));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The name under it says the same.
+        // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        column.addView(icon, new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64)));
+        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(ui.dp(LOGO_DP), ui.dp(LOGO_DP));
+        iconSpace.setMarginEnd(ui.dp(LOGO_GAP_DP));
+        row.addView(icon, iconSpace);
 
+        LinearLayout words = ui.column();
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText("HushMessenger");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setGravity(Gravity.CENTER);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        name.setIncludeFontPadding(false);
         name.setAccessibilityHeading(true);
-        // One line that shrinks at large text sizes, so the name is never split mid-word.
+        // One line: a long name ends in an ellipsis rather than pushing the row taller.
         name.setMaxLines(1);
-        name.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, TypedValue.COMPLEX_UNIT_SP);
+        name.setEllipsize(TextUtils.TruncateAt.END);
         ShimmerTitle.wear(name, ui.light);
-        LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameSpace.topMargin = ui.dp(12);
-        column.addView(name, nameSpace);
+        words.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
         TextView version = ui.text(versionLine(text, hostVersion), 13, ui.muted, false);
         version.setTag(VERSION);
-        version.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(-1, -2);
         versionSpace.topMargin = ui.dp(4);
-        column.addView(version, versionSpace);
-        return column;
+        words.addView(version, versionSpace);
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        return row;
     }
 
     /** The patches' version for Messenger's, or the patches' alone when Messenger's isn't known. */

@@ -83,15 +83,15 @@ public class YandexVotAudioDownloaderTest {
     }
 
     @Test
-    public void refreshesDedicatedPoTokenOnlyForExternalProviderMode() {
+    public void refreshesDedicatedPoTokenWhenSpoofPlaybackIsOff() {
         assertTrue(YandexVotAudioDownloader.shouldRefreshDedicatedPoToken(
-                true, false, true));
+                true, false));
         assertFalse(YandexVotAudioDownloader.shouldRefreshDedicatedPoToken(
-                true, true, true));
+                true, true));
         assertFalse(YandexVotAudioDownloader.shouldRefreshDedicatedPoToken(
-                true, false, false));
+                false, false));
         assertFalse(YandexVotAudioDownloader.shouldRefreshDedicatedPoToken(
-                false, false, true));
+                false, true));
     }
 
     private static void recordPlayerRequest(int itag) {

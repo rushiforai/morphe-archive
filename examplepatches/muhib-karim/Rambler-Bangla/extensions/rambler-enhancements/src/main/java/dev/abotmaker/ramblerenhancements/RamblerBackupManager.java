@@ -116,6 +116,7 @@ public final class RamblerBackupManager {
 
     private static final Slot<Context>[] BEHAVIOR_FIELDS = slots(
         bSlot("useDictionaryWords", DEFAULT_USE_DICTIONARY_WORDS, RamblerEnhancementsSettings::readUseDictionaryWords, RamblerEnhancementsSettings::writeUseDictionaryWords),
+        sSlot("standardVoiceDeliveryMode", MAX_SHORT_LEN, RamblerEnhancementsSettings::readStandardVoiceDeliveryMode, RamblerEnhancementsSettings::writeStandardVoiceDeliveryMode),
         bSlot("appendOnly", DEFAULT_APPEND_ONLY, RamblerEnhancementsSettings::readAppendOnly, RamblerEnhancementsSettings::writeAppendOnly),
         bSlot("cursorEditingEnabled", DEFAULT_CURSOR_EDITING_ENABLED, RamblerEnhancementsSettings::readCursorEditingEnabled, RamblerEnhancementsSettings::writeCursorEditingEnabled),
         bSlot("reselectAfterEdit", DEFAULT_RESELECT_AFTER_EDIT, RamblerEnhancementsSettings::readReselectAfterEditEnabled, RamblerEnhancementsSettings::writeReselectAfterEditEnabled),
@@ -655,7 +656,11 @@ public final class RamblerBackupManager {
 
     private static JSONObject exportHexOffline(Context context) throws JSONException {
         HexOfflineSettings.Snapshot s = HexOfflineSettings.snapshot(context);
-        JSONObject out = exportSlots(s, HEX_OFFLINE_FIELDS).put("voiceTypingMode", readVoiceTypingMode(context));
+        JSONObject out = exportSlots(s, HEX_OFFLINE_FIELDS).put("voiceTypingMode", readVoiceTypingMode(context))
+                .put("banglaKeyboardStandardVoice", RamblerEnhancementsSettings.readBanglaKeyboardStandardVoice(context))
+                .put("voiceModeOverrideBangla", RamblerEnhancementsSettings.readVoiceModeOverrideBangla(context))
+                .put("voiceModeOverrideMixed", RamblerEnhancementsSettings.readVoiceModeOverrideMixed(context))
+                .put("voiceModeOverrideEnglish", RamblerEnhancementsSettings.readVoiceModeOverrideEnglish(context));
         JSONArray recentArr = new JSONArray();
         for (String lang : s.recentLanguages) if (!isBlank(lang)) recentArr.put(lang.trim());
         out.put("recentLanguages", recentArr).put("hexWords", new JSONObject(HexVocabularyStore.exportHexWordsJson(HexVocabularyStore.snapshot(context))));
@@ -671,6 +676,10 @@ public final class RamblerBackupManager {
 
     private static void importHexOffline(Context context, JSONObject obj) {
         writeIfStr(obj, "voiceTypingMode", MAX_SHORT_LEN, v -> writeVoiceTypingMode(context, v));
+        if (obj.has("banglaKeyboardStandardVoice")) RamblerEnhancementsSettings.writeBanglaKeyboardStandardVoice(context, obj.optBoolean("banglaKeyboardStandardVoice", false));
+        writeIfStr(obj, "voiceModeOverrideBangla", MAX_SHORT_LEN, v -> RamblerEnhancementsSettings.writeVoiceModeOverrideBangla(context, v));
+        writeIfStr(obj, "voiceModeOverrideMixed", MAX_SHORT_LEN, v -> RamblerEnhancementsSettings.writeVoiceModeOverrideMixed(context, v));
+        writeIfStr(obj, "voiceModeOverrideEnglish", MAX_SHORT_LEN, v -> RamblerEnhancementsSettings.writeVoiceModeOverrideEnglish(context, v));
         importSlots(context, obj, HEX_OFFLINE_FIELDS);
         JSONArray recentArr = obj.optJSONArray("recentLanguages");
         if (recentArr != null) {

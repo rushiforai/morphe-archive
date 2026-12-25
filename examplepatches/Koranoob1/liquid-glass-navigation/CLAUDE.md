@@ -96,7 +96,7 @@
 - Apple Liquid Glass처럼 맑고 볼록한 유리, 실제 배경 굴절, 방향성 반사광, 과하지 않은 블러와 색 분산을 목표로 한다. 상단바 전체 유리 컨테이너는 요청 없이는 만들지 않는다. 앱 상단 툴바 버튼(알림·검색·설정 등) 유리 원은 사용자 요청으로 제거됐다(V12.20, `TOOLBAR_CIRCLES_DISABLED`); 요청 없이 되살리지 않는다. Shorts 액션·Shorts 상단 원은 유지한다.
 - 안정성, 120Hz, CPU/GPU, 배터리/발열을 우선 고려한다. 120Hz 프레임 예산은 약 8.33ms이며 전체 앱의 예산이다. 실측하지 않은 FPS/전력 개선 수치를 주장하지 않는다.
 - 하단바 V7.4 전체 PivotBar 클리핑, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색, V10.5 화면 밖 stale 프레임 재그리기, V10.6 미니플레이어 중 PivotBar 휴식 위치 샘플링, V10.7 Shorts 화면 하단바 정적 유리, V11.2 메뉴의 맑은 광학 효과, V11.2.1 업데이트 확인, Shorts 하트 및 V12.9.3 레이아웃을 보존한다.
-- `Liquid Glass navigation`, `Liquid Glass menus`, `Liquid Glass buttons`의 기본 선택 true 및 독립적인 선택 해제를 유지한다.
+- Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나다(사용자 결정, V12.27). 기본 선택 true를 유지하고, 메뉴·Shorts 버튼 패치는 이름 없는 의존 패치로 둔다. 요청 없이 다시 나누지 않는다. 공식 패치 `Liquid glass`(소문자 g)와 다르다.
 - 기존 `MORPHE_SIGNING_KEY`, Ed25519/MorpheSig1 서명, 공개키 pin, 기존 Manager 신뢰 관계, 공식 패치 전체, 라이선스/소스 배포를 보존한다. 새 키를 생성하거나 비밀키를 요청·노출하지 않는다.
 - APK XML 직접 수정은 가급적 피한다. V7.1 이전 synthetic drawable/resource encoding 문제가 있었다. 공식 hook과 Java/Kotlin extension 우선. MPP 컴파일 성공은 APK 패치 및 실제 앱 실행 성공과 다르다.
 - 사용자가 제공한 외부 구현 참고자료는 AndroidLiquidGlass 2.0.2, Haze 2.2.0이다. 실제 자료 접근 여부와 라이선스를 확인한 뒤 참고한다. Compose 전용 API를 무리하게 도입하지 않는다.
@@ -110,7 +110,7 @@
 | `LiquidGlassMotion.java` | 시간 기반 선택 렌즈 움직임 및 물리 보간 |
 | `LiquidGlassTabClip.java` | PivotBar 전체 외곽 클리핑 |
 | `LiquidGlassSettingsDialog.java` | 프리셋, 블러, 굴절, tint, 반사, 품질, 절전, 터치 설정 |
-| `LiquidGlassNavigationPatch.kt` | navigationBarPatch 의존 및 선택적 활성화 |
+| `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | toolbar 원형 표면, ShortsLayer, 하트 스타일, 의존성 |
 | `sign_mpp.py` | 서명 프로토콜, signer pin 검증 |
@@ -132,7 +132,7 @@
 - 메뉴 V11.2는 과도한 frosted glass를 줄였으며, 사용자 설정 블러의 약 40%, 32dp 굴절 영역, 26dp 변위, analytic bevel, 50ms 캐시, 단일 배경 샘플링이 주요 기준이다.
 - 작은 버튼은 현재 실제 영상 굴절이 아닌 경량 LinearGradient fill/rim 방식이다. 실제 굴절이라고 과장하지 않는다. 기존 네이티브 클릭, ripple, padding, 배지 및 아이콘을 보존한다. 전체 상단바를 감싸지 않는다.
 - 하단바 가장자리 굴절(V12.23): refractionAmount = min(30dp×bend, 캡슐 높이), refractionHeight 22dp×bend(≤높이×0.49) — 바깥 몇 dp가 안쪽 내용을 뒤집어 보여주는 두꺼운 유리 테두리 효과(거울선 약 높이 19%).
-- 하단바 다크 외형(V12.23, 사용자 참고 사진 픽셀 실측): 모든 밝기를 같은 배율로 어둡게 한다(`gain` 0.41 + 호출부 5% 어두운 막 ≈ 0.39배; 흰 247→98, 회색 190→70). 밝은 톤만 제한하는 peak 압축은 배경을 한 회색으로 뭉개므로 되살리지 않는다. 회색을 섞지 않는다(V12.21.1 실패). Raw 블러 최소 2dp, 가장자리 안쪽 고른 `glow` 0.07, 검은 외곽선 없음.
+- 하단바 다크 외형(V12.23, 사용자 참고 사진 픽셀 실측): 모든 밝기를 같은 배율로 어둡게 한다(균형: `gain` 0.42 + 호출부 5% 어두운 막 ≈ 0.40배; 흰 247→98, 회색 190→70). 배율은 불투명도 설정에 따라 `darkGain()`이 정한다(투명 0.55, 틴트 0.28, 상한 0.62는 흰 배경 위 흰 아이콘 가독성). 색은 어둡게 하기 전에 `vibrance` 1.35로 살린다(V12.28). 밝은 톤만 제한하는 peak 압축은 배경을 한 회색으로 뭉개므로 되살리지 않는다. 회색을 섞지 않는다(V12.21.1 실패). Raw 블러는 설정값×0.72(균형 2dp, 투명 약 1.2dp, 틴트 약 6.5dp)이며 품질 설정과 무관하다. 가장자리 안쪽 고른 `glow` 0.07, 검은 외곽선 없음.
 - 다크 선택 탭(V12.23): 같은 유리 위 흰 막 48/255(약 19%)뿐이다. 별도 렌즈·확대·쉴 때 테두리를 쓰지 않는다(스티커·검은 조각처럼 보여 실패: V12.22~V12.22.5). 라이트 테마만 기존 선택 렌즈를 쓰며 블러 최소 3dp를 유지한다.
 - 참고 이미지에 맞출 때는 눈대중 대신 픽셀을 재고, 셰이더 계산을 오프라인으로 시뮬레이션해 비교한 뒤 배포한다.
 
@@ -143,6 +143,7 @@
 - 하트는 공식 shortsIconStylePatch에 의존한다. PlayerIcons.shorts(String baseName, String appName)에서 like/like_fill을 heart/heart_fill로 매핑하고 _fluent fallback을 사용한다. 사라진 AppPlayerIconDrawable 생성자 anchor를 되살리지 않는다. 일반 영상/싫어요 및 선택한 다른 스타일을 유지한다.
 - 원 레이아웃(V12.9.3): 목표 지름 38dp, 원과 아이콘을 함께 Litho의 실제 위쪽 여유만큼(최대 7.5dp) 위로 이동한다. 기존 padding/클리핑/translation 소유를 확인하고, 네이티브 텍스트와 클릭 영역을 유지하며, detach/대상 변경 시 복원한다. 이전 버튼 텍스트와 겹치지 않도록 반경 제한을 유지한다. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 특별한 요청 없이 다시 설계하지 않는다.
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
+- RenderNext 버튼(V12.29): 버튼 View가 아이콘과 글자를 직접 그려 아이콘 View가 없다. 위치는 `findGlassIconBounds`로 얻고, 글자를 옮길 수 없으므로 이런 버튼이 있는 열은 원을 34dp로 통일한다. 같은 화면에 두 방식이 섞일 수 있으니 아이콘 View가 있다고 가정하지 않는다.
 - Shorts 상단 바(검색·추가 작업)는 app toolbar hook 대상이 아니다. `Toolbar@toolbar` > FrameLayout > FrameLayout > Litho host 아래 clickable ComponentHost(40dp)와 그 안 ImageView(24dp) 하나로 되어 있다. 기존 Shorts 버튼 스캔에서 이 셀의 background에만 원(지름 38dp, 액션 원과 동일)을 설치하고, 재활용 대비로 contentDescription에 묶는다. View 추가와 레이아웃 변경은 하지 않는다. 소리 버튼과 "Shorts" 제목은 별도 View가 아니다.
 - Shorts 이미지 게시물의 액션 버튼은 `reel_player_overlay_container` 밖(`posts_content_root` 아래 Litho 트리)에 있고 영상보다 높이 배치된다. upstream 버튼 탐색은 이를 찾지 못한다. 게시물 유리 원은 z 위치(이미지 위·아이콘 아래)를 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않고, 아이콘을 덮는 ViewOverlay를 쓰지 않으며, upstream 추가 버튼(Column)을 게시물로 확장하지 않는다.
 
@@ -165,7 +166,7 @@ logcat -d -v threadtime -s LiquidGlassNavigation
 - Morphe Manager는 manifest 옆(브랜치 루트) `CHANGELOG.md`를 변경 내역으로 읽고, 없을 때만 Release 본문을 쓴다. 루트 `CHANGELOG.md`는 publish 단계가 `release_notes.py`로 MPP 버전 항목을 앞에 추가하며 채널별로 다르다(손으로 수정·cherry-pick 금지). 사용자에게 보이는 변경은 `liquid-glass/CHANGELOG.md`에 `## [V…] (YYYY-MM-DD)`, `### ✨ New Features`/`### 🐛 Bug Fixes`, `* **YouTube - <패치>:** 내용` 형식으로 섹션을 추가한다. 이미 실린 항목은 HTML 주석 표식으로 추적한다.
 - 번들이 그대로면 배포하지 않는다: publish 단계가 `liquid-glass/same_bundle.py`로 manifest의 upstream_commit·source_commit(없으면 설명의 빌드 문장)과 비교한다. 공식 upstream 커밋이 같고 liquid-glass/의 번들 파일(.md, release_notes.py, same_bundle.py 제외) blob도 같으면 컴파일만 하고 Release를 만들지 않는다. 강제로 배포할 때는 `workflow_dispatch`의 `force`를 쓴다.
 - `patches-bundle.json`은 성공적인 서명·배포 이후 Actions가 갱신한다. 수동으로 버전을 올리거나 ZIP의 오래된 manifest로 덮어쓰지 않는다. 기존 공개키를 변경하지 않는다. 빌드 실패 시 이전 정상 배포 유지.
-- track-upstream.yml의 cron은 UTC `23 * * * *`(GitHub가 예약 실행을 자주 늦추거나 건너뛰어 매시간으로 둔다). 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다.
+- track-upstream.yml은 실행이 끝날 때마다 `next` job이 GitHub Environment `track-timer`의 wait timer(저장소 Settings에서 60분)를 기다린 뒤 다음 확인을 직접 실행한다. cron(UTC `23 * * * *`)은 자주 누락되므로 이 연쇄가 끊겼을 때 다시 시작하는 용도다. 타이머가 없으면(10분 미만 경과) 연쇄하지 않는다. 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다. 같은 소스로 같은 공식 버전 빌드가 2번 실패하면 소스가 바뀔 때까지 다시 실행하지 않는다.
 - ZIP 반영 시 무결성, 실제 변경 파일, Git blob 해시, 최신 브랜치 충돌을 확인한다. 사용자가 그대로 반영하라고 하면 기능 코드를 임의 수정하지 않는다.
 - 빌드 실패는 실제 Actions job 로그에서 실패 단계와 오류를 먼저 확인한다. 공식 양쪽 tag의 anchor를 검증한다. 소스 오류와 일시적인 네트워크 오류를 구분한다.
 

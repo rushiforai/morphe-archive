@@ -79,7 +79,7 @@ public final class GmsCore {
             switch (availability(context)) {
                 case SUCCESS: return "microG-RE";
                 case SERVICE_DISABLED: return "none, GmsCore support is patched in and microG-RE is turned off";
-                default: return "none, GmsCore support is patched in and microG-RE isn't installed";
+                default: return "none, GmsCore support is patched in and microG-RE isn't installed" + profile();
             }
         }
         try {
@@ -88,6 +88,20 @@ public final class GmsCore {
         } catch (PackageManager.NameNotFoundException missing) {
             return "none, no Google Play services";
         }
+    }
+
+    /** The Android user Messenger runs as. Each user gets its own uid range, and Samsung's Dual Messenger is user 95. */
+    static int androidUser() {
+        return android.os.Process.myUid() / 100000;
+    }
+
+    /**
+     * Messenger in a second profile (Dual Messenger, a work profile) only sees the apps installed in that profile, so
+     * a microG-RE in the main one doesn't count there (#420).
+     */
+    private static String profile() {
+        int user = androidUser();
+        return user == 0 ? "" : " in this profile (Android user " + user + "), which only sees apps installed in it";
     }
 
     /**

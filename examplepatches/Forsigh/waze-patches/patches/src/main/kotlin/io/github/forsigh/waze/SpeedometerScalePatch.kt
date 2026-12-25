@@ -162,7 +162,7 @@ val speedometerScalePatch = bytecodePatch(
             "speedometer cluster", SpeedometerUpdateV2Fingerprint, SpeedometerUpdateFingerprint,
         )
         if (dialScale == 1f && signScale == 1f) {
-            println("speedometerScalePatch: both at stock size, always-on = ${if (always == true) "on" else "off"}")
+            patchLog("speedometerScalePatch: both at stock size, always-on = ${if (always == true) "on" else "off"}")
             return@execute
         }
         val body = method.implementation
@@ -174,6 +174,6 @@ val speedometerScalePatch = bytecodePatch(
                 "scale block needs at least 4 - refusing to emit code that would not verify"
         )
         method.addInstructions(0, scaleBlock(dialScale, signScale, method.definingClass))
-        println("speedometerScalePatch: dial ${dialScale}x, sign ${signScale}x")
+        patchLog("speedometerScalePatch: dial ${dialScale}x, sign ${signScale}x")
     }
 }

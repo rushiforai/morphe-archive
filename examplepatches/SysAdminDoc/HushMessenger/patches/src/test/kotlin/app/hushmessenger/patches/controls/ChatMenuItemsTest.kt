@@ -71,8 +71,7 @@ class ChatMenuItemsTest {
 
     @Test fun theMenusRowListIsFoundAndProvedWithOrWithoutTheEyeIcons() {
         for (eyes in listOf(listOf("EYE", "EYE_CROSS"), listOf("EYE"))) {
-            // The mirror also checks CompatReport finds the same list, and only when the patch would prove it.
-            val found = mirroredControls(hiddenChatsMenuFixture(eyes = eyes))
+            val found = findControls(hiddenChatsMenuFixture(eyes = eyes))
             assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(CHAT_MENU_ITEMS).map { it.hookId() }, "$eyes")
             validateControls(found, setOf(CHAT_MENU_ITEMS))
         }

@@ -99,9 +99,16 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: 'temurin'
+          distribution: 'zulu'
           java-version: '27'
-          cache: 'gradle'
+
+      # Not setup-java's `cache: gradle`: its key hashes gradle.properties, which every release
+      # commit changes, so each release started cold and Maven Central answered with 429s.
+      # This job only runs on dev and main, so it may save what later runs and PRs restore.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-read-only: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -193,9 +200,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: 'temurin'
+          distribution: 'zulu'
           java-version: '27'
-          cache: 'gradle'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Verify project compiles
         run: >-

@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.SHOPEE_PH_COMPATIBILITY
 
 private const val HOME_JSON_HANDLER_CLASS = "Lcom/shopee/app/biz/home/js/handler/d;"
 private const val HOME_FEED_FILTER_METHOD = "filterShopeeAds"
@@ -40,7 +41,7 @@ val shopeeRemoveAdsPatch = patch(
     description = "Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.",
     default = true,
 ) {
-    compatibleWith(SHOPEE_COMPATIBILITY)
+    compatibleWith(SHOPEE_COMPATIBILITY, SHOPEE_PH_COMPATIBILITY)
 
     execute {
         // Home feed JSON handler: filter isAds cards before any location or

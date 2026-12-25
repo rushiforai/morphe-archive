@@ -15,7 +15,7 @@ You need Morphe Manager 2.11.0 or newer. The bundle is built with Morphe patcher
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.80](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
+> **[v0.30.81](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.81)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
 <details open>
 <summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;48 patches</summary>
 <br>

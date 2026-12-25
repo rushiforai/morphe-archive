@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -36,6 +36,14 @@ private val locketBiometricPermissionPatch = patch {
     }
 }
 
+/**
+ * Locks Locket behind fingerprint, face, or device PIN after the
+ * configured timeout in the background (default 1 minute, adjustable
+ * in Locket Extra). Off by default until enabled in Locket Extra.
+ * Requires Android 8.1+ with biometric support; no-op below that.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketBiometricLockPatch = locketActivityHookPatch(
     name = "App biometric lock",

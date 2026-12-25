@@ -28,7 +28,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * the result of the hex-encoder call patched below.
  */
 private object FirebaseInstallationsTransportFingerprint : Fingerprint(
-    definingClass = "Lp46/f;",
+    definingClass = "Lp51/f;",
     name = "D",
     parameters = listOf(
         "Ljava/net/URL;",
@@ -49,7 +49,7 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
  * the header builder that also sets `X-Android-Cert`.
  */
 private object MlKitCertFingerprintFingerprint : Fingerprint(
-    definingClass = "Lo76/ch9;",
+    definingClass = "Lo81/ch9;",
     name = "B",
     parameters = listOf(
         "Landroid/content/pm/PackageManager;",

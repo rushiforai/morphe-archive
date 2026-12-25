@@ -365,7 +365,7 @@ internal fun resolveSelectAllRecipe(classes: Iterable<ClassDef>): SelectAllRecip
         "${barSite.iconType}->$some:${barSite.iconType}", "${barSite.iconType}->$every:${barSite.iconType}", "$picked,$redraw,${stateSite.mode},$keyField")
 }
 
-/** The broadcast, the bar's list and its tap handler on the stock builds. scripts/compat/Chats.java's selectAllChats mirrors it. */
+/** The broadcast, the bar's list and its tap handler on the stock builds. */
 internal fun findSelectAllChats(classes: Iterable<ClassDef>): Triple<List<Method>, List<Method>, List<Method>> {
     selectAllRecipe = resolveSelectAllRecipe(classes)
     return selectAllRecipe?.let { Triple(listOf(it.state), listOf(it.bar), listOf(it.click)) } ?: Triple(emptyList(), emptyList(), emptyList())

@@ -41,8 +41,38 @@ public final class HighRefreshRate {
     public static final int MODE_60 = 60;
 
     private static final Object LOCK = new Object();
-    private static final WeakHashMap<Activity, Boolean> ACTIVITIES = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, RefreshOverride> ACTIVITIES = new WeakHashMap<>();
     private static volatile boolean installed;
+
+    static final class DisplayRequest {
+        final int modeId;
+        final float rate;
+
+        DisplayRequest(int modeId, float rate) {
+            this.modeId = modeId;
+            this.rate = rate;
+        }
+
+        boolean matches(DisplayRequest other) {
+            return modeId == other.modeId && Float.compare(rate, other.rate) == 0;
+        }
+    }
+
+    static final class RefreshOverride {
+        final DisplayRequest original;
+        final DisplayRequest applied;
+
+        RefreshOverride(DisplayRequest original, DisplayRequest applied) {
+            this.original = original;
+            this.applied = applied;
+        }
+
+        DisplayRequest release(DisplayRequest current) {
+            return new DisplayRequest(
+                current.modeId == applied.modeId ? original.modeId : current.modeId,
+                Float.compare(current.rate, applied.rate) == 0 ? original.rate : current.rate);
+        }
+    }
 
     public static int normalizeMode(int mode) {
         if (mode == MODE_MAX || mode == MODE_90 || mode == MODE_60) return mode;
@@ -145,7 +175,7 @@ public final class HighRefreshRate {
     public static void refreshAll() {
         List<Activity> snapshot = new ArrayList<>();
         synchronized (LOCK) {
-            Iterator<Map.Entry<Activity, Boolean>> it = ACTIVITIES.entrySet().iterator();
+            Iterator<Map.Entry<Activity, RefreshOverride>> it = ACTIVITIES.entrySet().iterator();
             while (it.hasNext()) {
                 Activity act = it.next().getKey();
                 if (act == null || act.isDestroyed()) {
@@ -169,7 +199,7 @@ public final class HighRefreshRate {
         if (activity == null || activity.isDestroyed()) return;
         synchronized (LOCK) {
             if (!ACTIVITIES.containsKey(activity)) {
-                ACTIVITIES.put(activity, Boolean.FALSE);
+                ACTIVITIES.put(activity, null);
             }
         }
         applyToActivity(activity);
@@ -182,17 +212,17 @@ public final class HighRefreshRate {
             Window window = activity.getWindow();
             if (window == null) return;
             int mode = currentMode(activity);
-            boolean modifiedByZaxor;
+            RefreshOverride previous;
             synchronized (LOCK) {
-                modifiedByZaxor = Boolean.TRUE.equals(ACTIVITIES.get(activity));
+                previous = ACTIVITIES.get(activity);
             }
             // Never clobber Zalo's own display mode choices (e.g. camera/video screens) when OFF.
-            if (mode == MODE_DEFAULT && !modifiedByZaxor) return;
+            if (mode == MODE_DEFAULT && previous == null) return;
             WindowManager.LayoutParams params = window.getAttributes();
             if (params == null) return;
 
-            int desiredModeId = 0;
-            float desiredRate = 0f;
+            DisplayRequest currentRequest = new DisplayRequest(params.preferredDisplayModeId, params.preferredRefreshRate);
+            DisplayRequest desired = null;
             if (mode != MODE_DEFAULT) {
                 WindowManager wm = activity.getWindowManager();
                 Display display = wm == null ? null : wm.getDefaultDisplay();
@@ -212,21 +242,26 @@ public final class HighRefreshRate {
                             widths, heights, rates,
                             current.getPhysicalWidth(), current.getPhysicalHeight(), mode);
                         if (bestIdx >= 0) {
-                            desiredModeId = supported[bestIdx].getModeId();
-                            desiredRate = supported[bestIdx].getRefreshRate();
+                            desired = new DisplayRequest(supported[bestIdx].getModeId(),
+                                supported[bestIdx].getRefreshRate());
                         }
                     }
                 }
             }
 
-            if (params.preferredDisplayModeId != desiredModeId
-                    || Math.abs(params.preferredRefreshRate - desiredRate) > 0.1f) {
-                params.preferredDisplayModeId = desiredModeId;
-                params.preferredRefreshRate = desiredRate;
+            // Unsupported requests behave like OFF; never explicitly clear a host preference.
+            DisplayRequest baseline = previous == null ? currentRequest : previous.release(currentRequest);
+            DisplayRequest nextRequest = desired == null ? baseline : desired;
+            if (!nextRequest.matches(currentRequest)) {
+                params.preferredDisplayModeId = nextRequest.modeId;
+                params.preferredRefreshRate = nextRequest.rate;
                 window.setAttributes(params);
             }
             synchronized (LOCK) {
-                ACTIVITIES.put(activity, mode != MODE_DEFAULT);
+                if (ACTIVITIES.containsKey(activity)) {
+                    ACTIVITIES.put(activity, desired == null || baseline.matches(desired)
+                        ? null : new RefreshOverride(baseline, desired));
+                }
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.FORCE_HIGH_REFRESH_RATE, TAG, "applyToActivity failed", failure);

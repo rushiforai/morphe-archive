@@ -133,7 +133,7 @@ class CommunityInboxTest {
         val contract = assertNotNull(findCommunityInbox(classes))
         assertEquals(15, contract.identity.split('|').size)
         assertEquals(activeProfile.nativeCommunityInbox, contract.identity)
-        validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX))
+        validateControls(findControls(classes), setOf(COMMUNITY_INBOX))
         val render = contract.render as MutableMethod
         val at = render.communityReadSite(contract.capturedScope)
         assertEquals(76, at)
@@ -157,13 +157,13 @@ class CommunityInboxTest {
         val twice = communityInboxFixture()
         twice.flatMap { it.methods }.single { it.hookId() == contract.joined }.replaceInstruction(5, "sget-object v0, LX/KeyKind;->channel:LX/KeyKind;")
         assertNull(findCommunityInbox(twice))
-        assertFailsWith<PatchException> { validateControls(mirroredControls(twice), setOf(COMMUNITY_INBOX)) }
+        assertFailsWith<PatchException> { validateControls(findControls(twice), setOf(COMMUNITY_INBOX)) }
     }
 
     @Test fun theArmeabiSwitchIsTakenOnlyInItsExactShape() {
         val inbox = assertNotNull(findCommunityInbox(communityInboxFixture(trimmedSwitch = true)))
         assertEquals(assertNotNull(findCommunityInbox(communityInboxFixture())).identity, inbox.identity)
-        validateControls(mirroredControls(communityInboxFixture(trimmedSwitch = true)), setOf(COMMUNITY_INBOX))
+        validateControls(findControls(communityInboxFixture(trimmedSwitch = true)), setOf(COMMUNITY_INBOX))
         val switchId = inbox.identity.split('|')[3]
         val life = inbox.folderPath[3].substringAfter(':')
         val builder = "LX/InboxBuilder;"
@@ -185,7 +185,7 @@ class CommunityInboxTest {
             (classes.flatMap { it.methods }.single { it.hookId() == switchId } as MutableMethod).edit()
             val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
             assertNull(findCommunityInbox(classes), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(classes), setOf(COMMUNITY_INBOX)) }
             assertEquals(before, classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }, change)
         }
     }
@@ -200,7 +200,7 @@ class CommunityInboxTest {
                 val classes = communityInboxFixture(secondRead = secondRead)
                 val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
                 assertNull(findCommunityInbox(classes), "read at $secondRead")
-                assertFailsWith<PatchException> { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+                assertFailsWith<PatchException> { validateControls(findControls(classes), setOf(COMMUNITY_INBOX)) }
                 assertEquals(before, classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) })
             }
         }
@@ -258,7 +258,7 @@ class CommunityInboxTest {
             activeProfile = profile
             val classes = communityInboxFixture(inlineCheck = true)
             assertNull(findCommunityInbox(classes))
-            assertFailsWith<PatchException> { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+            assertFailsWith<PatchException> { validateControls(findControls(classes), setOf(COMMUNITY_INBOX)) }
         }
     }
 
@@ -268,7 +268,7 @@ class CommunityInboxTest {
             val classes = communityInboxFixture()
             val contract = assertNotNull(findCommunityInbox(classes))
             assertEquals(profile.nativeCommunityInbox, contract.identity)
-            validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX))
+            validateControls(findControls(classes), setOf(COMMUNITY_INBOX))
             val render = contract.render as MutableMethod
             val untouched = classes.flatMap { it.methods }.filter { it !== render }.associate { it.hookId() to body(it).map(::structural) }
             injectCommunityInbox(contract, render, communityStub(JOINED_COMMUNITY_ROW), communityStub(MAIN_INBOX_SCOPE))
@@ -282,7 +282,7 @@ class CommunityInboxTest {
             val classes = communityInboxFixture()
             val contract = assertNotNull(findCommunityInbox(classes))
             assertEquals(profile.nativeCommunityInbox, contract.identity)
-            validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX))
+            validateControls(findControls(classes), setOf(COMMUNITY_INBOX))
             val render = contract.render as MutableMethod
             val before = body(render).map(::structural)
             val firstRead = body(render)[5]
@@ -354,7 +354,7 @@ class CommunityInboxTest {
             }
             val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
             assertNull(findCommunityInbox(classes), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(classes), setOf(COMMUNITY_INBOX)) }
             assertEquals(before, classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }, change)
         }
     }
@@ -438,7 +438,7 @@ class CommunityInboxTest {
                 superclass = native.superclass!!, extraFields = fields, flags = if (change.endsWith("_class")) 0 else native.accessFlags)
             val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
             assertNull(findCommunityInbox(classes), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(classes), setOf(COMMUNITY_INBOX)) }
             assertEquals(before, classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }, change)
         }
     }

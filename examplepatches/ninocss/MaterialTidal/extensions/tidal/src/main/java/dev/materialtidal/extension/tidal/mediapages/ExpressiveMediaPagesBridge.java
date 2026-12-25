@@ -308,7 +308,12 @@ public final class ExpressiveMediaPagesBridge {
 
             int bgColor = selected
                     ? MaterialYouColorEngine.getPrimaryAccent()
-                    : MaterialYouColorEngine.getSurfaceContainerHigh();
+                    : (MaterialYouColorEngine.isLightMode()
+                            ? MaterialYouColorEngine.blendRgb(
+                                    MaterialYouColorEngine.getSurfaceContainerHigh(),
+                                    MaterialYouColorEngine.getPrimaryContainer(),
+                                    0.20f)
+                            : MaterialYouColorEngine.getSurfaceContainerHigh());
             int fgColor = selected
                     ? MaterialYouColorEngine.getOnPrimary()
                     : MaterialYouColorEngine.getOnSurface();

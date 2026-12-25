@@ -13,7 +13,7 @@ import android.util.Log;
  * alias other apps can start too, get the same trim inside SettingsActivity.
  */
 public final class SettingsEntry extends Activity {
-    /** Longer than any section id the settings page uses, and short enough that the section store stays small. */
+    /** Longer than any section id the settings page uses. */
     static final int MAX_SECTION = 48;
 
     @Override protected void onCreate(Bundle state) {

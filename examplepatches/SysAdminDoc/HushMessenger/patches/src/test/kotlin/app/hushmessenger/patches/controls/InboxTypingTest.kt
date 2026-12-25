@@ -86,11 +86,11 @@ class InboxTypingTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INBOX_TYPING).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(INBOX_TYPING).map { it.hookId() }.toSet()
 
     @Test fun theInboxLoaderIsFoundWhereItAsksForTheTypingFlag() {
         assertEquals(setOf(SYNTHETIC_INBOX_TYPING), found(inboxTypingFixture()))
-        validateControls(mirroredControls(inboxTypingFixture()), setOf(INBOX_TYPING))
+        validateControls(findControls(inboxTypingFixture()), setOf(INBOX_TYPING))
         assertEquals(1, loader().inboxTypingSites().size)
     }
 
@@ -100,7 +100,7 @@ class InboxTypingTest {
         val classes = inboxTypingFixture() + storeClass()
         assertEquals(setOf(SYNTHETIC_INBOX_TYPING, STORE), found(classes))
         activeProfile = syntheticProfileWith(INBOX_TYPING to setOf(SYNTHETIC_INBOX_TYPING, STORE))
-        validateControls(mirroredControls(classes), setOf(INBOX_TYPING))
+        validateControls(findControls(classes), setOf(INBOX_TYPING))
         assertEquals(1, store().inboxTypingSites().size)
     }
 
@@ -132,7 +132,7 @@ class InboxTypingTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INBOX_TYPING)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(INBOX_TYPING)) }
         }
     }
 

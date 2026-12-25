@@ -14,7 +14,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
-import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_AN1
 import app.smtgpm.patches.balatro.shared.Constants.PACKAGE_NAME
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -73,15 +72,7 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isClie
  *
  * Saves only live on the device: cloud saves are neither read nor written.
  */
-@Suppress("unused")
-val playOfflinePatch = bytecodePatch(
-    name = "Play offline without Google sign-in",
-    description = "Turns off Google Play Games: no sign-in or Google account prompt at launch, no cloud " +
-        "saves (saves stay on the device). Also removes the offline warning shown at launch.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_BALATRO_AN1)
-
+internal val playOfflinePatch = bytecodePatch {
     dependsOn(hideOfflineWarningPatch)
 
     execute {

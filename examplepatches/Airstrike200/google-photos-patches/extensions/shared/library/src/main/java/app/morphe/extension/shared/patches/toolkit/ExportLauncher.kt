@@ -14,10 +14,13 @@ import android.provider.Settings
 import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.Toast
+import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.PhenotypeFlagManager
 import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger.SessionState
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
+import app.morphe.extension.shared.patches.toolkit.source.FilterText
+import app.morphe.extension.shared.patches.toolkit.source.ItemFilter
 import app.morphe.extension.shared.patches.toolkit.source.PhoneFolder
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme
 import app.morphe.extension.shared.ui.Dialogs
@@ -25,7 +28,7 @@ import java.util.concurrent.Executor
 
 /**
  * Starting work from the Free up storage page: an unfinished run first, then the room on the phone,
- * the connection and the battery, then the start itself. A phone folder skips the download checks.
+ * the connection and the battery, then the start itself.
  */
 internal class ExportLauncher(
     private val activity: Activity,
@@ -35,19 +38,29 @@ internal class ExportLauncher(
 ) {
     private val density = activity.resources.displayMetrics.density
     private val main = Handler(Looper.getMainLooper())
+
+    // Main thread only.
+    private var readingFolder = false
+
+    /** One start on its way through the checks; [leftoverKeys] are uploads to withdraw with it. */
+    private data class Run(
+        val items: List<MediaItem>,
+        val mode: ExportMode,
+        val leftoverKeys: Set<String> = emptySet(),
+    )
+
     private val engine: MediaExportEngine
         get() = MediaExportEngine.getInstance(activity)
 
-    fun confirmSafeOffload(items: List<MediaItem>) {
+    /** [filter] is the one [items] went through, to name it. */
+    fun confirmSafeOffload(items: List<MediaItem>, filter: ItemFilter = ItemFilter.NONE) {
         val message =
             SafeOffloadText.confirmation(
                 items.size,
                 ExportText.formatBytes(ExportPreflight.totalBytes(items)),
                 items.count { it.quotaBytes > 0 },
-                LocalOriginalsPlan.of(
-                    OffloadPrefs(activity).trashLocalOriginals(),
-                    LocalOriginalTrash.canManage(activity),
-                ),
+                localPlan(),
+                FilterText.describe(filter),
             )
         ToolkitDialogs.confirm(
             activity,
@@ -58,16 +71,21 @@ internal class ExportLauncher(
         )
     }
 
-    fun export(items: List<MediaItem>, mode: ExportMode) {
+    fun export(items: List<MediaItem>, mode: ExportMode) = export(Run(items, mode))
+
+    private fun export(run: Run) {
         if (engine.hasResumableOrActiveSession()) {
-            offerExistingRun(items, mode)
+            offerExistingRun(run)
         } else {
-            checkStorage(items, mode)
+            checkStorage(run)
         }
     }
 
-    /** Re-uploads [folder]'s files free and trashes their originals; [progress] gets each step. */
-    fun offloadFolder(folder: PhoneFolder, progress: (String) -> Unit) {
+    /**
+     * Finds the items behind [folder]'s files that [filter] allows, then asks to free them up;
+     * [progress] gets each step.
+     */
+    fun offloadFolder(folder: PhoneFolder, filter: ItemFilter, progress: (String) -> Unit) {
         val needsAccess =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 !Environment.isExternalStorageManager()
@@ -75,36 +93,77 @@ internal class ExportLauncher(
             askAllFilesAccess()
             return
         }
+        if (readingFolder) {
+            toast("Still reading the folder")
+            return
+        }
+        readingFolder = true
+        io.execute {
+            val outcome = runCatching {
+                FolderOffload.find(account, folder.dir, filter) { step ->
+                    main.post { progress(step) }
+                }
+            }
+            main.post {
+                readingFolder = false
+                outcome
+                    .onSuccess { showFolder(folder, filter, it, progress) }
+                    .onFailure {
+                        Logger.printException({ "Could not read ${folder.dir}" }, it)
+                        progress("Could not read ${folder.name}: ${it.message}")
+                    }
+            }
+        }
+    }
+
+    private fun showFolder(
+        folder: PhoneFolder,
+        filter: ItemFilter,
+        found: FolderOffload.Result,
+        progress: (String) -> Unit,
+    ) {
+        if (found.items.isEmpty()) {
+            progress(
+                when {
+                    found.filteredOutCount > 0 ->
+                        "None of the ${found.filteredOutCount} file(s) in ${folder.name} that " +
+                            "use storage pass your filters"
+                    found.alreadyFreeCount > 0 ->
+                        "${found.alreadyFreeCount} file(s) in ${folder.name} are already " +
+                            "uploaded free"
+                    else -> "No file in ${folder.name} has a cloud original using storage"
+                }
+            )
+            return
+        }
+        progress("${found.items.size} file(s) in ${folder.name} use storage")
+        if (activity.isFinishing || activity.isDestroyed) return
         ToolkitDialogs.confirm(
             activity,
             "Free up storage from ${folder.name}?",
-            SafeOffloadText.folderConfirmation(),
+            SafeOffloadText.folderConfirmation(
+                found.items.size,
+                ExportText.formatBytes(ExportPreflight.totalBytes(found.items)),
+                localPlan(),
+                found.alreadyFreeCount,
+                FilterText.describe(filter),
+            ),
             "Start",
-            { startFolder(folder, progress) },
+            { export(Run(found.items, ExportMode.SAFE_OFFLOAD, found.leftoverKeys)) },
         )
     }
 
-    private fun startFolder(folder: PhoneFolder, progress: (String) -> Unit) {
-        io.execute {
-            val outcome =
-                runCatching {
-                        engine.folderOffload.offload(account, folder.dir) { step ->
-                            main.post { progress(step) }
-                        }
-                    }
-                    .fold(
-                        { "Re-uploaded $it file(s) from ${folder.name}" },
-                        { "Could not free up ${folder.name}: ${it.message}" },
-                    )
-            main.post { progress(outcome) }
-        }
-    }
+    private fun localPlan(): LocalOriginalsPlan =
+        LocalOriginalsPlan.of(
+            OffloadPrefs(activity).trashLocalOriginals(),
+            LocalOriginalTrash.allowed(activity),
+        )
 
     private fun askAllFilesAccess() {
         ToolkitDialogs.confirm(
             activity,
             "Allow All files access",
-            "Re-uploading files from a phone folder changes them in place, which needs All " +
+            "Reading every file in a phone folder and putting the copies back into it needs All " +
                 "files access. Allow it in Settings, then try again.",
             "Open Settings",
         ) {
@@ -118,7 +177,7 @@ internal class ExportLauncher(
         }
     }
 
-    private fun offerExistingRun(items: List<MediaItem>, mode: ExportMode) {
+    private fun offerExistingRun(run: Run) {
         val snap = engine.snapshot
         val paused = snap.state == SessionState.PAUSED
         val remaining = snap.pendingCount + snap.activeCount
@@ -136,24 +195,24 @@ internal class ExportLauncher(
                 }
                 ExportQueueDialog.show(activity)
             },
-            "Replace with these ${items.size}",
-            { checkStorage(items, mode) },
+            "Replace with these ${run.items.size}",
+            { checkStorage(run) },
         )
     }
 
-    private fun checkStorage(items: List<MediaItem>, mode: ExportMode) {
+    private fun checkStorage(run: Run) {
         val free =
             runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }
                 .getOrNull()
-        val plan = free?.let { StoragePlan.forDownload(ExportPreflight.totalBytes(items), it) }
+        val plan = free?.let { StoragePlan.forDownload(ExportPreflight.totalBytes(run.items), it) }
         when (plan) {
             null,
-            StoragePlan.Fits -> checkConnection(items, mode)
-            is StoragePlan.TooBig -> askToFit(items, mode, plan)
+            StoragePlan.Fits -> checkConnection(run)
+            is StoragePlan.TooBig -> askToFit(run, plan)
         }
     }
 
-    private fun askToFit(items: List<MediaItem>, mode: ExportMode, plan: StoragePlan.TooBig) {
+    private fun askToFit(run: Run, plan: StoragePlan.TooBig) {
         val field = ToolkitWidgets.field(activity, density, theme, "Gigabytes to keep free")
         field.input.inputType = InputType.TYPE_CLASS_NUMBER
         field.input.setText(Reserve.DEFAULT.gigabytes.toString())
@@ -168,9 +227,9 @@ internal class ExportLauncher(
             .setTitle("Not enough space on this phone")
             .setMessage(
                 "These items need about ${ExportText.formatBytes(plan.neededBytes)}; this phone " +
-                    "has ${ExportText.formatBytes(plan.freeBytes)} free. Queue the largest items " +
-                    "that fit, keeping this much free, or queue everything and let the queue " +
-                    "wait for space."
+                    "has ${ExportText.formatBytes(plan.freeBytes)} free. Queue as many items as fit, " +
+                    "keeping this much free, or queue everything and let the queue wait for " +
+                    "space."
             )
             .setView(content)
             .setPositiveButton("Fit free space") { _, _ ->
@@ -178,23 +237,22 @@ internal class ExportLauncher(
                 if (reserve == null) {
                     toast("Keep at least ${Reserve.MIN_GB} GB free")
                 } else {
-                    fit(items, mode, plan, reserve)
+                    fit(run, plan, reserve)
                 }
             }
-            .setNeutralButton("Queue everything") { _, _ -> checkConnection(items, mode) }
+            .setNeutralButton("Queue everything") { _, _ -> checkConnection(run) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
     private fun fit(
-        items: List<MediaItem>,
-        mode: ExportMode,
+        run: Run,
         plan: StoragePlan.TooBig,
         reserve: Reserve,
     ) {
         val batch =
             SmartBatch.select(
-                items,
+                run.items,
                 reserve.budgetOf(plan.freeBytes),
                 engine.ledger.getPublishedItemKeys(),
             )
@@ -203,39 +261,39 @@ internal class ExportLauncher(
             return
         }
         toast(
-            "Queued ${batch.items.size} of ${items.size} items " +
+            "Queued ${batch.items.size} of ${run.items.size} items " +
                 "(${ExportText.formatBytes(batch.totalBytes)})"
         )
-        checkConnection(batch.items, mode)
+        checkConnection(run.copy(items = batch.items))
     }
 
-    private fun checkConnection(items: List<MediaItem>, mode: ExportMode) {
+    private fun checkConnection(run: Run) {
         val warning =
             ExportPreflight.network(
-                ExportPreflight.needsNetwork(items),
+                ExportPreflight.needsNetwork(run.items),
                 MediaExportEngine.isNetworkConnected(activity),
                 MediaExportEngine.isMeteredConnection(activity),
-                ExportPreflight.totalBytes(items),
+                ExportPreflight.totalBytes(run.items),
             )
         if (warning == null) {
-            checkBatteryThenStart(items, mode)
+            checkBatteryThenStart(run)
         } else {
             PhenotypeFlagManager.createM3MessageDialog(
                     activity,
                     warning.title,
                     warning.message,
                     warning.action,
-                    { checkBatteryThenStart(items, mode) },
+                    { checkBatteryThenStart(run) },
                     warning.tone,
                 )
                 .show()
         }
     }
 
-    private fun checkBatteryThenStart(items: List<MediaItem>, mode: ExportMode) {
+    private fun checkBatteryThenStart(run: Run) {
         val power = activity.getSystemService(Context.POWER_SERVICE) as? PowerManager
         if (power == null || power.isIgnoringBatteryOptimizations(activity.packageName)) {
-            start(items, mode)
+            start(run)
             return
         }
         ToolkitDialogs.dualAction(
@@ -246,10 +304,10 @@ internal class ExportLauncher(
             "Allow",
             {
                 requestUnrestrictedBattery()
-                start(items, mode)
+                start(run)
             },
             "Start anyway",
-            { start(items, mode) },
+            { start(run) },
         )
     }
 
@@ -265,8 +323,12 @@ internal class ExportLauncher(
             }
     }
 
-    private fun start(items: List<MediaItem>, mode: ExportMode) {
-        engine.prepareNewSession(account, items, mode == ExportMode.SAFE_OFFLOAD)
+    private fun start(run: Run) {
+        engine.prepareNewSession(account, run.items, run.mode == ExportMode.SAFE_OFFLOAD)
+        if (run.leftoverKeys.isNotEmpty()) {
+            // After the old queue is gone, or it would ask for them again.
+            io.execute { ManualBackup.cancel(activity, account.accountId, run.leftoverKeys) }
+        }
         ExportForegroundService.startExport(activity)
         ExportStatusPopup(activity, density, theme).show()
     }

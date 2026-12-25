@@ -5,6 +5,8 @@
 package app.zaxor.extension.zalo.ui;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -112,5 +114,47 @@ public class VoiceModeAccessibilityRobolectricTest {
                 iconChild.performAccessibilityAction(
                         android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
         assertTrue("Expected parent OnClickListener to fire", parentClicked[0]);
+    }
+
+    public static final class VoiceRecordSwitchModeView extends View {
+        float slider;
+        boolean dragging;
+        int taps;
+        public VoiceRecordSwitchModeView(Context context) { super(context); }
+        public int getMSliderWidth() { return getWidth() / 2; }
+        public float getMSliderX() { return slider; }
+        public boolean getMIsDragging() { return dragging; }
+        @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                taps++;
+                if (event.getX() < getMSliderWidth()) slider = 0;
+                if (event.getX() > getMSliderWidth()) slider = getMSliderWidth();
+            }
+            return true;
+        }
+    }
+
+    @Test public void customSwitchTargetsOppositeSegmentWithoutParentClicks() {
+        FrameLayout parent = new FrameLayout(activity);
+        parent.setOnClickListener(v -> { throw new AssertionError("Unexpected parent click"); });
+        VoiceRecordSwitchModeView control = new VoiceRecordSwitchModeView(activity);
+        parent.addView(control);
+        parent.layout(0, 0, 320, 120);
+        control.layout(0, 0, 240, 80);
+        VoiceModeAccessibility.enhanceTree(parent);
+        int click = android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
+        assertTrue(control.performAccessibilityAction(click, null));
+        assertEquals(120f, control.slider, 0f);
+        assertTrue(control.performAccessibilityAction(click, null));
+        assertEquals(0f, control.slider, 0f);
+        control.slider = 60f;
+        assertFalse(control.performAccessibilityAction(click, null));
+        control.slider = 0f;
+        control.dragging = true;
+        assertFalse(control.performAccessibilityAction(click, null));
+        control.dragging = false;
+        control.setEnabled(false);
+        assertFalse(control.performAccessibilityAction(click, null));
+        assertEquals(2, control.taps);
     }
 }

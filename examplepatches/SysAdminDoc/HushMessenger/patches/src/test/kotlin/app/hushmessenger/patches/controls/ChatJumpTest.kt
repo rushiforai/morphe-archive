@@ -41,11 +41,11 @@ class ChatJumpTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CHAT_JUMP).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CHAT_JUMP).map { it.hookId() }
 
     @Test fun theHookIsTheChatFragmentsOwnViewCreated() {
         assertEquals(listOf(SYNTHETIC_CHAT_JUMP), found(listOf(chatClass())))
-        validateControls(mirroredControls(listOf(chatClass())), setOf(CHAT_JUMP))
+        validateControls(findControls(listOf(chatClass())), setOf(CHAT_JUMP))
         assertEquals(setOf(SYNTHETIC_CHAT_JUMP), SYNTHETIC_PROFILE.hooks.getValue(CHAT_JUMP))
         assertEquals(setOf("LX/1uQ;->onViewCreated$VIEW_ARGS"), BASE_PROFILE.hooks.getValue(CHAT_JUMP))
         // The chat fragment's class is the one the slide-in switch already names.
@@ -66,7 +66,7 @@ class ChatJumpTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_JUMP)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_JUMP)) }
         }
     }
 
@@ -80,6 +80,35 @@ class ChatJumpTest {
         assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
         assertEquals(CHAT_JUMP_CALL, (call as ReferenceInstruction).reference.toString())
         assertEquals(listOf(2, 2), (call as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals(before.map { it.opcode }, code.drop(1).map { it.opcode })
+    }
+
+    @Test fun lockChosenChatsSharesTheHandoverAndTheCallGoesInOnce() {
+        assertEquals("Lock chosen chats", chatLockPatch.name)
+        assertEquals(setOf(HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP, CHAT_JUMP, QUIET_MODE), controlHooks.getValue("chat_lock"))
+        val method = chatView()
+        val before = method.code()
+        // Jump to and Lock chosen chats each inject their hooks, so the same method comes round twice.
+        injectControl(CHAT_JUMP, mapOf(CHAT_JUMP to listOf(method)))
+        injectControl("chat_lock", mapOf(CHAT_JUMP to listOf(method)))
+        val code = method.code()
+        assertEquals(before.size + 1, code.size)
+        assertEquals(1, code.count { (it as? ReferenceInstruction)?.reference?.toString() == CHAT_JUMP_CALL })
+        assertEquals(before.map { it.opcode }, code.drop(1).map { it.opcode })
+    }
+
+    @Test fun sendWithEnterSharesTheHandoverAndAddsNothing() {
+        assertEquals("Send with Enter on a keyboard", enterSendsPatch.name)
+        assertEquals(setOf(CHAT_JUMP), controlHooks.getValue("enter_sends"))
+        val method = chatView()
+        val before = method.code()
+        // Either control can come first; whichever comes second finds the call in place.
+        injectControl("enter_sends", mapOf(CHAT_JUMP to listOf(method)))
+        injectControl(CHAT_JUMP, mapOf(CHAT_JUMP to listOf(method)))
+        injectControl("chat_lock", mapOf(CHAT_JUMP to listOf(method)))
+        val code = method.code()
+        assertEquals(before.size + 1, code.size)
+        assertEquals(1, code.count { (it as? ReferenceInstruction)?.reference?.toString() == CHAT_JUMP_CALL })
         assertEquals(before.map { it.opcode }, code.drop(1).map { it.opcode })
     }
 

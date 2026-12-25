@@ -63,7 +63,7 @@
             "name": "Allow landscape",
             "description": "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Theme",
+            "category": "Fonts and screen",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -462,7 +462,7 @@
             "name": "Bigger chat preview",
             "description": "Gives the chat more room in the preview you get when you press and hold a chat, and lets you scroll back through it there. The menu under it keeps a set height and scrolls when it has more items. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Chat menu",
+            "category": "Chat preview",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -886,6 +886,63 @@
             ]
         },
         {
+            "name": "Copy voice message transcripts",
+            "description": "Adds Copy transcript to the menu you get by holding a voice message, once Messenger shows that message's transcript. It puts the words on your clipboard so you can paste them anywhere. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Voice messages",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: copy_transcript",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Custom chat sounds",
             "description": "Replaces the sounds Messenger plays as you send a message, once it has gone through, and for a new message while Messenger is open, each with an .ogg, .mp3, .m4a or .wav file (1 MB or less) that you choose. Pick them in Morphe Manager's Expert mode. Works as soon as you patch it in, with no switch.",
             "default": false,
@@ -945,7 +1002,7 @@
         },
         {
             "name": "Custom launcher icon",
-            "description": "Makes Messenger's home screen icon white on black or black on white. Pick it and its style in Morphe Manager's Expert mode. Works as soon as you patch it in, with no switch.",
+            "description": "Makes Messenger's home screen icon white on black, black on white, or a square picture of your own. Pick it and its style or picture in Morphe Manager's Expert mode. Works as soon as you patch it in, with no switch.",
             "default": false,
             "category": "Theme",
             "dependencies": [],
@@ -972,6 +1029,15 @@
                 }
             ],
             "options": [
+                {
+                    "key": "iconPicture",
+                    "title": "Your own picture",
+                    "description": "A square .png or .jpg, at least 108 by 108 pixels and 1 MB or smaller, that fills the whole icon in place of the style. Leave it empty to use the style.",
+                    "required": false,
+                    "type": "kotlin.String",
+                    "default": null,
+                    "values": {}
+                },
                 {
                     "key": "iconStyle",
                     "title": "Icon style",
@@ -1049,6 +1115,120 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: message_actions",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Exact times in your chat list",
+            "description": "Shows the time each chat's last message came in your chat list, like 3:42 PM, instead of how long ago it was. Chats from the last week add the day, and older ones the date. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Inbox",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: exact_time",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Export chat",
+            "description": "Adds Export chat to the menu you get when you press and hold a chat. It saves the messages with words that Messenger already keeps on this phone for that chat into a text file in Download/Messenger. Nothing is downloaded or scrolled for it, so older messages your phone never kept aren't in the file. Android 10 or newer. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Chat menu",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: chat_export",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -1242,6 +1422,63 @@
             "options": []
         },
         {
+            "name": "Forward several messages",
+            "description": "Hold a message and tap Forward to get a list of the messages the chat has loaded, with the one you held already ticked. Pick more and Messenger's forward screen opens once for each, one after another, so you choose who gets it and tap Send each time. Scroll up in the chat first to reach older ones. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Chat menu",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: forward_several",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "GmsCore support",
             "description": "Gets Messenger's push notifications through microG-RE instead of Google Play services. It also gives microG-RE the signature of Meta's own Messenger for the Google services that check one. Only for phones with microG-RE installed, since Messenger stops asking Google Play services. Install microG-RE before you open the patched app. Pick it in Morphe Manager's Expert mode. Works as soon as you patch it in, with no switch.",
             "default": false,
@@ -1269,6 +1506,63 @@
                             "type": "Patch",
                             "name": null,
                             "description": "Check GmsCore support's bytecode edits before the manifest changes",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Group chat notifications",
+            "description": "Chats from different people go up as one Messenger notification that expands to show each chat, instead of a notification each. Every chat still rings the way it does now, and Reply works on each one. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Notifications",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: chat_groups",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
                             "dependencies": []
                         }
                     ]
@@ -1378,6 +1672,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: hide_add_friend",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide Add people in calls",
+            "description": "Takes the Add people button off the top right of the call screen, so nobody gets pulled into a call by a stray tap. Everything else on the call screen stays where it was. Your next call picks up the change. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Calls",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: hide_call_invite",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -1606,6 +1957,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: facebook",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide Instants tab",
+            "description": "Hides the Instants tab some accounts get in the middle of the bar at the bottom, the pencil that opens the Instants camera. Restart Messenger to see the tab go. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Tab bar",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: tab_instants",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -1926,6 +2334,63 @@
             "options": []
         },
         {
+            "name": "Hide QR code",
+            "description": "Takes the QR code button out of your chat list's top bar and search bar, and the QR code out of the side menu and your profile. Restart Messenger to see it go. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Inbox",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: qr_code",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Hide Reels badge",
             "description": "Hides the Reels notification badge. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -2043,7 +2508,7 @@
             "name": "Hide Suggested in search",
             "description": "Hides the suggested people at the top of search before you type anything. People still come up when you search for them. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Inbox",
+            "category": "Search",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -2157,7 +2622,7 @@
             "name": "Hide ad banners in business chats",
             "description": "In a chat you started from a business's ad, hides the banner that shows that ad. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Conversations",
+            "category": "Business chats",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -2271,7 +2736,7 @@
             "name": "Hide business reply suggestions",
             "description": "Hides suggested replies in conversations with businesses. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Conversations",
+            "category": "Business chats",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -2328,7 +2793,7 @@
             "name": "Hide business typing suggestions",
             "description": "Hides business suggestions that pop up as you type. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Conversations",
+            "category": "Business chats",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -3069,7 +3534,7 @@
             "name": "Hide people you don't know in search",
             "description": "Hides the people you aren't friends with when you type in search, so you don't message a stranger by mistake. Your friends and groups still come up. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Inbox",
+            "category": "Search",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -3297,7 +3762,7 @@
             "name": "Hide recent reels in search",
             "description": "Hides the reels you watched lately from search before you type anything. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Inbox",
+            "category": "Search",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -3522,6 +3987,63 @@
             "options": []
         },
         {
+            "name": "Hide the Get started tip",
+            "description": "Takes the Get started title and the Tap to send a message line off an empty chat list. Restart Messenger to see it go. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Inbox",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: get_started_tip",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Hide the Instants button",
             "description": "Hides the + button that slides in at the right edge of your chat list and the one under your chat heads. Both open Instants. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -3636,6 +4158,63 @@
             "options": []
         },
         {
+            "name": "Hide the quick reaction button",
+            "description": "Takes the like, or the emoji your chat uses instead, off the end of the message box, so a slip of the thumb can't send it. Start typing and Send shows up there as usual. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Conversations",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: quick_reaction",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Hide the recent photo card",
             "description": "Stops the card above the message box that offers to send the screenshot, photo or video you just took. You can still send it from the gallery. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -3658,6 +4237,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: recent_media",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide the status bar",
+            "description": "Hides Android's status bar, with the clock and battery, while you use Messenger. A swipe down from the top of the screen shows it for a moment. Android's navigation bar stays as it is. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Fonts and screen",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: hide_status_bar",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -4023,7 +4659,7 @@
         },
         {
             "name": "Jump to the first message or a date",
-            "description": "Long press a chat's name at the top of the chat to jump to its first message or to a day you pick. An arrow at the bottom left of a chat goes to its first message, and a long press on the arrow asks for a day. Tapping one of the dates between the messages opens the same day picker on that day. Messenger loads a chat a page at a time, so it scrolls back with a count on screen until it gets there, and Cancel stops it. It can only go as far back as Messenger can load. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "description": "Long press a chat's name at the top of the chat to jump to its first message or to a day you pick. An arrow at the bottom left of a chat goes to its first message, and a long press on the arrow asks for a day. Tapping one of the dates between the messages opens the same day picker on that day. Messenger loads a chat a page at a time, so it scrolls back with a count on screen until it gets there, and Cancel stops it. It can only go as far back as Messenger can load. When the chat has messages you hadn't read, the long press also offers the first of them. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
             "category": "Conversations",
             "dependencies": [
@@ -4284,7 +4920,7 @@
             "name": "Keep taps in the chat preview",
             "description": "A tap on the chat in the preview you get when you press and hold a chat no longer opens it. Your taps go to the chat itself, so its arrow down to the newest message works, and Open chat at the top of the menu under it opens the chat. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Chat menu",
+            "category": "Chat preview",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -4338,10 +4974,67 @@
             "options": []
         },
         {
+            "name": "Keep the old icons",
+            "description": "Keeps Messenger's old icons in the tab bar, chats and menus when Meta tries its redrawn icon set on your account. If you never got the new icons, nothing changes. Restart Messenger after you change it. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Theme",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: keep_old_icons",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Keep the search bar",
             "description": "Brings back the search bar at the top of your chat list when Messenger has swapped it for a search icon. Restart Messenger after changing it. If Messenger never gave you the icon, nothing changes. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Inbox",
+            "category": "Search",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -4360,6 +5053,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: inbox_search_bar",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Keep typed emoticons as text",
+            "description": "Messenger draws :) :( :/ :D ;) :P and the like as emoji, in the message box and in your chats. With this on they stay the way you typed them on your phone. What you send was always the text, so the other person's app still draws it its own way. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Conversations",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: keep_emoticons",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -4452,6 +5202,63 @@
             "options": []
         },
         {
+            "name": "Keep voice messages playing",
+            "description": "A voice message you're playing keeps going when you leave the chat or Messenger, with Pause and Stop in a notification. It still stops at its end, when you pause it, or when another app starts playing sound. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Voice messages",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: voice_keep_playing",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Live captions on calls",
             "description": "Shows what the other people say during a call as captions over Messenger. Your phone makes them itself, and it can translate them into your language and read them aloud. It needs Android 13 or newer with speech recognition on the phone. While it's on, calls use Android's regular audio path instead of Messenger's own, and Messenger needs a restart after you change it. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -4474,6 +5281,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: call_captions",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Lock chosen chats",
+            "description": "Adds Lock this chat to the menu you get when you press and hold a chat. A locked chat stays blank until your fingerprint, face or screen lock opens it, and locks again when you leave Messenger. Its notifications say New message, without the words or who sent them. Needs Android 11 or newer and a screen lock. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Chat menu",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: chat_lock",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -4737,6 +5601,63 @@
             "options": []
         },
         {
+            "name": "Notify for message requests",
+            "description": "Messages from people you aren't friends with notify you like your other chats instead of waiting unseen in Message requests. Spam still doesn't notify, and end-to-end encrypted chats aren't covered. The chat stays in Message requests until you accept it. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Notifications",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: request_notify",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Notify for restricted chats",
             "description": "Chats with people you've restricted notify you like your other chats. A chat you've muted stays quiet. Restricted people still can't see when you're active or when you've read their messages. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -4873,6 +5794,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: menu_row",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Open the chat list from notifications",
+            "description": "Tapping a message notification opens Messenger on your chat list instead of the chat, so the chat doesn't open and isn't marked Seen until you pick it. Messenger starts over on the chat list, so a screen you left open in it closes. Reply and the notification's other buttons work as before. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Notifications",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: notification_chat_list",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -5136,6 +6114,63 @@
             "options": []
         },
         {
+            "name": "Play the next voice message",
+            "description": "When a voice message you play reaches its end, the next voice message further down the chat starts by itself, so a run of them plays through. It stops after the last one, and pausing works as usual. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Voice messages",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: voice_autoplay",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Play video links in the chat",
             "description": "Plays a shared YouTube, TikTok, Instagram or Facebook video in a window over the chat instead of sending you to the app or the browser. The video comes from the site's own player, so nothing is downloaded and the window keeps no cookies. Shortened links (youtu.be aside), Facebook stories and anything that isn't a video page open the way they always did. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -5196,7 +6231,7 @@
             "name": "Preview chats on long press",
             "description": "Pressing and holding a chat opens Messenger's own preview of it, with the chat's menu underneath, so you can peek at a chat without opening it. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Chat menu",
+            "category": "Chat preview",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -5478,6 +6513,177 @@
             "options": []
         },
         {
+            "name": "Quiet the chat heads notice",
+            "description": "Keeps the Chat heads active notice off a paired watch and stops it alerting again each time another chat head opens. Android needs the notice on the phone while chat heads run, so it stays in the notification shade, silent and at the bottom. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Notifications",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: quiet_chat_head_notice",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "React to stories with any emoji",
+            "description": "Adds a + at the end of the emoji row under a story. Tap it, type or paste any emoji, and it goes out as your reaction. The last few you picked stay in the row. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Navigation",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: story_reaction_pick",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Recent themes first",
+            "description": "Remembers the themes each chat has had on this phone and puts that chat's recent ones first in Messenger's theme picker, so a theme you changed by accident is one tap away. A theme Messenger no longer offers stays gone. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Theme",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: theme_history",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Record calls",
             "description": "Adds a Record button over Messenger during a call. The call goes into one sound file in Recordings/Messenger Calls on your phone (Music/Messenger Calls on Android 10 and 11). While it's on, calls use Android's regular audio path instead of Messenger's own, and Messenger needs a restart after you change it. Messenger doesn't tell the other people, and recording laws differ from place to place, so get everyone's OK first. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -5500,6 +6706,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: call_recording",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Remove photo details",
+            "description": "Takes where and when a photo was taken, and the camera it came from, out of the photos you send. The photo still shows the right way up. Small photos that Messenger would send untouched get re-saved first, like bigger ones already are. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Photos and videos",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: strip_photo_details",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -5636,6 +6899,63 @@
             "options": []
         },
         {
+            "name": "Round chat bubbles",
+            "description": "Gives every message bubble full round corners, so messages sent one after another don't get tighter corners where they meet. Restart Messenger to see it. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Theme",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: round_bubbles",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Save any story",
             "description": "Adds Save to the More options menu on other people's stories, so you can keep their photo or video on your phone. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -5696,7 +7016,7 @@
             "name": "Save button for voice messages",
             "description": "Adds Save voice message to the menu you get by holding a voice message, for saving just that one. It goes in the same folder as Save voice messages you play, and that switch can stay off. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Photos and videos",
+            "category": "Voice messages",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -5753,7 +7073,7 @@
             "name": "Save voice messages you play",
             "description": "Each voice message you play is also saved to Recordings/Messenger (Music/Messenger on Android 10 and 11), so your file manager and other players can open it. Playing it again doesn't save another copy. Needs Android 10 or newer. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Photos and videos",
+            "category": "Voice messages",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -5867,7 +7187,7 @@
             "name": "Screen refresh rate",
             "description": "Pick the refresh rate Messenger asks your screen for. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Theme",
+            "category": "Fonts and screen",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -6228,6 +7548,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: original_video",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Send with Enter on a keyboard",
+            "description": "In a chat, the Enter key of a keyboard you plugged in or paired sends your message, and Shift+Enter starts a new line. The on-screen keyboard's Enter stays as it is. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Fonts and screen",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: enter_sends",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -7008,6 +8385,63 @@
             ]
         },
         {
+            "name": "Square chat bubbles",
+            "description": "Draws message bubbles with squarer corners, all at a size you pick in HushMessenger settings, like LINE or KakaoTalk. It wins over Round chat bubbles when both are on. Restart Messenger to see it. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Theme",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: square_bubbles",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Square profile pictures",
             "description": "Shows profile pictures as squares instead of circles, or as rounded squares with Round the corners on. Restart Messenger after changing it. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
@@ -7467,7 +8901,7 @@
             "name": "Swipe between tabs",
             "description": "Swipe sideways on your chats to move to the next tab in the bar at the bottom, instead of reaching down for its button. Hidden tabs are skipped, and a list that scrolls sideways keeps the swipe. Restart Messenger after you turn it on. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Tab bar",
+            "category": "Navigation",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -7543,6 +8977,63 @@
                     "type": "Patch",
                     "name": null,
                     "description": "Record HushMessenger capability: thin_story_rings",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Translate messages",
+            "description": "Shows messages written in another language in your phone's language, with the original words under them. Your phone's own translator does it, the one Live captions on calls uses, so nothing is sent anywhere and there's no account or key to set up. A language your phone has no translation for stays as it is. A message already on screen when its translation is ready changes the next time the chat draws it. Android 13 and newer. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Conversations",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: translate_messages",
                     "dependencies": [
                         {
                             "type": "Patch",
@@ -7693,7 +9184,7 @@
         },
         {
             "name": "Unsend several messages",
-            "description": "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Scroll up in the chat first to reach older ones. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "description": "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Where holding a message offers Delete instead, Delete messages gets a Select all button too. Scroll up in the chat first to reach older ones. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
             "category": "Chat menu",
             "dependencies": [
@@ -7752,7 +9243,7 @@
             "name": "Use system emoji",
             "description": "Shows emoji in your phone's own style instead of Messenger's. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Theme",
+            "category": "Fonts and screen",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -7866,7 +9357,7 @@
             "name": "Use your own font",
             "description": "Shows Messenger's text in your phone's font instead of Meta's, or in a .ttf or .otf file you pick in HushMessenger settings. Emoji don't change. Restart Messenger after changing it. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
-            "category": "Theme",
+            "category": "Fonts and screen",
             "dependencies": [
                 {
                     "type": "Patch",
@@ -7921,7 +9412,7 @@
         },
         {
             "name": "View stories anonymously",
-            "description": "Opens other people's stories without adding you to their viewer list. Messenger still marks them as seen on your side. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "description": "Opens other people's stories and Instants without adding you to their viewer list. Messenger still marks them as seen on your side. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
             "category": "Privacy",
             "dependencies": [
@@ -8034,8 +9525,65 @@
             "options": []
         },
         {
+            "name": "Your own Chats background",
+            "description": "Puts a picture you pick in HushMessenger's settings behind your chat list, dimmed as much as you choose so names and messages stay easy to read. Other tabs keep Messenger's background. Restart Messenger to see the change. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "default": true,
+            "category": "Theme",
+            "dependencies": [
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Load HushMessenger runtime controls",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                },
+                {
+                    "type": "Patch",
+                    "name": null,
+                    "description": "Record HushMessenger capability: chats_background",
+                    "dependencies": [
+                        {
+                            "type": "Patch",
+                            "name": null,
+                            "description": "Install HushMessenger settings",
+                            "dependencies": []
+                        }
+                    ]
+                }
+            ],
+            "compatiblePackages": [
+                {
+                    "packageName": "com.facebook.orca",
+                    "name": "Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#0084FF",
+                    "signatures": [
+                        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+                        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+                    ],
+                    "targets": [
+                        {
+                            "version": "591.1.0.72.94",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": 28,
+                            "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Your own chat sounds",
-            "description": "Plays sound files you pick instead of Messenger's send, sent and in-app message sounds, and you can change them any time without patching again. Messenger still decides when each one plays. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "description": "Plays sound files you pick instead of Messenger's send, sent and in-app message sounds, and you can change them any time without patching again. Messenger still decides when each one plays. Your new-message notification can ring with one of yours too. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
             "category": "Notifications",
             "dependencies": [

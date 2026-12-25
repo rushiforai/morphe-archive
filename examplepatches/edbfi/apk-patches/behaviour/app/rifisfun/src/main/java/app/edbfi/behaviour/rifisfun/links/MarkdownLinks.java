@@ -33,8 +33,9 @@ public final class MarkdownLinks {
     private MarkdownLinks() {}
 
     /**
-     * The body's HTML with each leftover turned into its link, or the same string when it has none. Each edition calls
-     * it with the HTML of every body the app renders as text, before it parses it, and catches what it throws.
+     * The body's HTML with each leftover turned into its link, or the same string when it has none. The patch's
+     * facade calls it with the HTML of every body the app renders as text, before it parses it, and catches what it
+     * throws.
      */
     public static String fix(String html) {
         if (html == null || !html.contains("](")) return html;

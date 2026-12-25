@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.0** (`main`) · **7 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **11 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -28,7 +28,7 @@
 
 ## Habit Tracker - Flame (com.aura.streaktracker)
 
-**Supported versions:** `1.16.2`
+**Supported versions:** `1.16.3`
 
 | Patch | Details |
 |---|---|
@@ -36,13 +36,17 @@
 
 ---
 
-## SAFE Intercom (pl.safe.intercom)
+## Niagara Launcher (bitpit.launcher)
 
-**Supported versions:** `2.0.0.6528`
+**Supported versions:** `1.16.42`
 
 | Patch | Details |
 |---|---|
-| **Allow local network access** | Adds and requests local network access on Android 17 so intercoms work without a VPN. |
+| **Close apps into their icon** | On Samsung phones, makes apps shrink towards their icon when swiping home. Needs Shizuku. |
+| **Fix One UI touch delay** | Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on. |
+| **Open Breezy Weather** | Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather. |
+| **Open-Meteo weather** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo. |
+| **Unlock premium** | Unlocks Niagara Pro and skips the 7-day trial prompt. |
 
 ---
 

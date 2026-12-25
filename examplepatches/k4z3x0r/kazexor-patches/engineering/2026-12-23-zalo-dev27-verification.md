@@ -1,0 +1,3 @@
+# Zalo 26.12.01 dev.27 verification
+
+Source 2142c535, release 9425ea12, feed a0f89de9. CI 51356247145, CodeQL 51356247186 and Release 51356247254 PASS. Download SHA-256 671311477aa4bcc12fd16a2a6e6f5c255c1f6a297677db40587f5f27f3f397ca matched asset digest and verified attestation. Both DEX layers contain the edit binding, duration and waveform methods. The extension includes the explicit edited-send label. Checklist and DEX confirmed 79 selections including 72 recommended and seven optional. 39 source commits verified. See before-send checkpoint for device acceptance and rollback. No message sent or device changed.

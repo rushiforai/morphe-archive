@@ -95,7 +95,7 @@ private fun ClassDef.holdsStrangerChat(): Boolean {
         types.count { it == STRANGER_MESSAGES } == 1
 }
 
-/** The compose fragment's send on the stock builds. scripts/compat/Media.java's confirmStrangers mirrors it. */
+/** The compose fragment's send on the stock builds. */
 internal fun findConfirmStrangers(classes: Iterable<ClassDef>): List<Method> {
     val sends = classes.flatMap { it.methods }.mapNotNull { method -> method.confirmStrangersSite()?.let { method to it.params.type } }
     if (sends.isEmpty()) return emptyList()

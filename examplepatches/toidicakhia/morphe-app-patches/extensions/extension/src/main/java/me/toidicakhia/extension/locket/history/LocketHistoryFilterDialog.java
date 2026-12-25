@@ -18,6 +18,7 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.dp;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -583,9 +584,6 @@ public final class LocketHistoryFilterDialog extends Dialog {
         return d > 0f ? d : 1f;
     }
 
-    private static int dp(float d, float v) {
-        return Math.round(v * d);
-    }
 
     private static boolean isAlive(Activity a) {
         return a != null && !a.isFinishing() && !a.isDestroyed();

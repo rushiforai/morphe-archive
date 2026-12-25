@@ -2,6 +2,7 @@ package dev.hyzor.patches.nytgames.subscription
 
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.nytgames.shared.Constants.NYT_GAMES
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 
 /**
@@ -38,6 +39,7 @@ val unlockSubscriptionPatch = patch(
     default = true,
 ) {
     compatibleWith(NYT_GAMES)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         IsSubscribedFingerprint.method.returnEarly(true)

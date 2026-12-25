@@ -52,6 +52,7 @@ public final class CarInfo {
                 Bundle car = call(context, "get_car_info");
                 status = car == null ? "error" : car.getBoolean("ok") ? "ok" : reason(context, car.getString("error"));
                 if ("ok".equals(status)) {
+                    theme = car.getString("theme");
                     result.putBundle("car", car);
                     result.putBundle("info", infoSometimes(context));
                 }
@@ -63,6 +64,9 @@ public final class CarInfo {
         result.putString("status", status);
         return result;
     }
+
+    /** The colours chosen in BYD Destroyer Services, from the last reading; null until then (or from an older app). */
+    static volatile String theme;
 
     private static Bundle known;
     private static long knownAt;

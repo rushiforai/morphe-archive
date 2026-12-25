@@ -1,13 +1,14 @@
 // Crack's own design system, which plugins draw their settings UI with so it looks and behaves like
 // the rest of the app and follows its light and dark theme. The types say what each component takes
-// as far as the plugins use it; they were read from Crack's bundle (module 2523), which has
+// as far as the plugins use it; they were read from Crack's bundle (module 2725), which has
 // no types of its own. Components fall back to the light theme without Crack's theme provider.
 import type { ResolvedIcon } from '@master/icons/runtime';
+import { crackExport } from './modules.ts';
 import { createContext, h, native, useContext } from './react.ts';
+import type Clipboard from '@react-native-clipboard/clipboard';
 import type {
   BottomSheetModal,
   BottomSheetModalProps,
-  BottomSheetModalProvider,
   BottomSheetView,
   useBottomSheetInternal,
 } from '@gorhom/bottom-sheet';
@@ -27,6 +28,8 @@ import { isRecord } from './util.ts';
 export type Color =
   | 'background'
   | 'blackAllMode'
+  | 'blue'
+  | 'blueForeground'
   | 'border'
   | 'brandForeground'
   | 'brandStroke'
@@ -36,10 +39,13 @@ export type Color =
   | 'green'
   | 'lineGray1'
   | 'lineGray2'
+  | 'lineGray3'
   | 'lineGray4'
   | 'mutedForeground'
   | 'primary'
+  | 'ring'
   | 'secondary'
+  | 'violet'
   | 'whiteAllMode'
   | 'yellowStroke';
 
@@ -75,8 +81,8 @@ type PassedViewProps = GestureResponderHandlers &
 type Accessibility = Pick<AccessibilityProps, 'accessibilityLabel' | 'accessibilityRole'>;
 
 interface TypoProps extends Spacing, Accessibility {
-  /** 12, 14, 16, 18 pixels. Default "base". */
-  size?: 'xs' | 'sm' | 'base' | 'lg';
+  /** 10, 12, 14, 16, 18 pixels. Default "base". */
+  size?: '2xs' | 'xs' | 'sm' | 'base' | 'lg';
   /** Default "regular". */
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   /** Line height: "none" for a single line in a row, "paragraph" (the default) for running text. */
@@ -113,10 +119,10 @@ interface BadgeProps {
   type?: 'primary' | 'secondary' | 'outline' | 'brand';
   /** Heights 24, 20, 16. Default "large". */
   size?: 'large' | 'medium' | 'small';
-  leftElement?: Node;
+  LeftElement?: Node;
 }
 
-interface PressableProps extends ViewProps {
+interface PressableProps extends ViewProps, Pick<AccessibilityProps, 'accessibilityState'> {
   /** Not needed inside a trigger that takes the tap itself. */
   onPress?(): void;
   disabled?: boolean;
@@ -146,6 +152,7 @@ interface SwitchProps extends Accessibility {
   label?: string;
   description?: string;
   disabled?: boolean;
+  hitSlop?: number;
 }
 
 /** One choice of several: the items inside read the choice from the group, at any depth. */
@@ -171,11 +178,27 @@ export interface IconProps {
   height: number;
 }
 
-/** One of Crack's icons, from the path data of its icon modules: the viewBox, then each path and whether it fills even-odd. */
-export type IconPaths = readonly [
-  viewBox: string,
-  paths: ReadonlyArray<readonly [d: string, evenOdd?: boolean]>,
-];
+/** The icons of Crack's that plugins draw, by Crack's names. A test checks that Crack has each, in one color. */
+export const ICON_NAMES = [
+  'addressStroke',
+  'arrowDownSquareStroke',
+  'arrowShortDownStroke',
+  'arrowShortUpStroke',
+  'cancelStroke',
+  'checkStroke',
+  'copyStroke',
+  'documentFill',
+  'downloadStroke',
+  'imagescaleStroke',
+  'informationCircleStroke',
+  'moreVStroke',
+  'myCharacterFill',
+  'settingStroke',
+  'shieldWithPersonFill',
+  'trashStroke',
+  'warningCircleFill',
+] as const;
+type IconName = (typeof ICON_NAMES)[number];
 
 /** A drawing of Master Icons, such as `master` of `@master/icons/data/native/24/sharp/search`. */
 export type MasterIcon = Pick<ResolvedIcon, 'nodes' | 'strokeWidth' | 'opticalSize' | 'corner'>;
@@ -186,29 +209,45 @@ type MasterShapes = Record<
   Component<Record<string, unknown>>
 >;
 
-const svgModule = <Exports = Pick<typeof Svg, 'Svg' | 'Path'>>() =>
+const svgModule = <Exports>() =>
   palace.modules.lookupModule(palace.modules.withProps<Exports>('Svg', 'Path', 'SvgXml'))[0];
 
-/** An icon for an IconButton, a ThemedIcon, or a chat settings row, drawn with Crack's react-native-svg. */
-export function crackIcon([viewBox, paths]: IconPaths): Component<IconProps> {
-  return ({ color, width, height }) => {
-    const svg = svgModule();
-    if (!svg) {
-      return null;
+let icons: Record<string, string> | undefined;
+
+/**
+ * Crack's icons as SVG strings, by name, or undefined when this version of Crack has none that can
+ * be found. Crack loads them with its first long-press menu, so this loads them when an icon is
+ * drawn before one. They export nothing until then, but their place among the modules tells them
+ * apart: the one module of two parts that each only gather many modules that require nothing.
+ */
+function findIcons(): Record<string, string> | undefined {
+  if (!icons) {
+    const { loadByDependencies, lookupModule, withProps } = palace.modules;
+    const named = withProps<{ Icons: Record<string, string> }>('Icons');
+    const { dependencies } = palace.metro;
+    const isIconSet = (id: number) => {
+      const parts = dependencies.get(id);
+      return parts && parts.length > 50 && parts.every((part) => !dependencies.get(part)?.length);
+    };
+    let [found] = lookupModule(named);
+    if (!found) {
+      [found] = loadByDependencies((ids) => ids.length === 2 && ids.every(isIconSet), named);
     }
-    return h(
-      svg.Svg,
-      { width, height, viewBox, fill: 'none', color },
-      paths.map(([d, evenOdd], at) =>
-        h(svg.Path, {
-          key: at,
-          d,
-          fill: 'currentColor',
-          fillRule: evenOdd ? 'evenodd' : undefined,
-          clipRule: evenOdd ? 'evenodd' : undefined,
-        }),
-      ),
-    );
+    icons = found?.Icons;
+  }
+  return icons;
+}
+
+/**
+ * One of Crack's icons for an IconButton, a ThemedIcon, or a chat settings row, drawn with Crack's
+ * react-native-svg. It draws nothing when this version of Crack has no icon of that name.
+ */
+export function crackIcon(name: IconName): Component<IconProps> {
+  return ({ color, width, height }) => {
+    const svg = svgModule<Pick<typeof Svg, 'SvgXml'>>();
+    // Crack's drawings are white.
+    const xml = findIcons()?.[name]?.replace(/"white"/g, '"currentColor"');
+    return svg && xml ? h(svg.SvgXml, { xml, width, height, color }) : null;
   };
 }
 
@@ -269,7 +308,8 @@ export function masterIcon({
 }
 
 interface IconButtonProps extends Spacing {
-  icon: Component<IconProps>;
+  /** Drawn in the button's color and size, such as a ThemedIcon given only its icon. */
+  Icon: Node;
   accessibilityLabel: string;
   /** "plain" is transparent with a gray icon. Default "primary". */
   variant?: 'primary' | 'secondary' | 'outline' | 'plain';
@@ -294,12 +334,14 @@ interface TextFieldProps {
   textInputProps?: TextInputProps;
 }
 
-/** A single-line box without a label. Further props go to the TextInput. */
+/** A single-line box. Further props go to the TextInput. */
 interface InputProps extends TextInputProps {
   value: string;
   onChangeText: (text: string) => void;
   state?: FieldState;
   placeholder?: string;
+  /** Shows at the end of the box, which suits a unit. */
+  label?: string;
   /** Whether a button that empties the box shows. Default true. */
   clearable?: boolean;
 }
@@ -367,6 +409,16 @@ interface DialogOptions {
   backdropDismiss?: boolean;
 }
 
+/** One of a dialog's buttons. */
+interface DialogButton {
+  label: string;
+  /** Does not close the dialog. */
+  onPress(): void;
+  disabled?: boolean;
+  /** Shows a spinner in place of the label and takes no presses. */
+  loading?: boolean;
+}
+
 interface DesignSystem {
   Typo: Component<TypoProps>;
   View: Component<ViewProps>;
@@ -380,27 +432,33 @@ interface DesignSystem {
   /**
    * A screen's header. The "modal" variant needs no navigator; with `onBackPress` it shows a back
    * button and centers the title. The "back" variant needs a navigator; a title that is not text,
-   * such as a search box, fills the row after its back button.
+   * such as a search box, fills the row after its back button. The "title" variant, which Crack's
+   * tabs have, shows no back button.
    */
-  NavigationHeader: Component<{
-    variant: 'modal' | 'back';
-    title: Node;
-    onBackPress(): void;
-    /** Default "primary". */
-    titleColor?: Color;
-    /** Default "primary". */
-    backIconColor?: Color;
-    /** Default "background". */
-    bg?: Color;
-    divider?: boolean;
-    /** Drawn at the header's right end, such as an IconButton. */
-    rightSlot?: Node;
-  }>;
-  /** Shows what showDialog is asked to show. The host mounted last gets the dialogs. */
-  DialogHost: Component<object>;
+  NavigationHeader: Component<
+    ({ variant: 'modal' | 'back'; onBackPress(): void } | { variant: 'title' }) & {
+      title: Node;
+      /** Default "primary". */
+      titleColor?: Color;
+      /** Default "primary". */
+      backIconColor?: Color;
+      /** Default "background". */
+      bg?: Color;
+      divider?: boolean;
+      /** Drawn at the header's right end, such as an IconButton. */
+      RightSlot?: Node;
+    }
+  >;
   /** Resolves to the button pressed, or "dismissed" when the user backs out. */
   showDialog: (options: DialogOptions) => Promise<'primary' | 'secondary' | 'dismissed'>;
   /** Not needed to find the design system, so a Crack without them keeps the rest. */
+  /** The panel showDialog draws, without its window or backdrop. */
+  DialogView?: Component<
+    Pick<DialogOptions, 'title' | 'description' | 'size' | 'children'> & {
+      primaryButton?: DialogButton;
+      secondaryButton?: DialogButton;
+    }
+  >;
   Badge?: Component<BadgeProps>;
   RadioGroup?: Component<RadioGroupProps>;
   RadioItem?: Component<RadioItemProps>;
@@ -427,7 +485,6 @@ const EXPORTS = [
   'Select',
   'Divider',
   'NavigationHeader',
-  'DialogHost',
   'showDialog',
 ] as const;
 
@@ -497,6 +554,27 @@ export function showToast(message: string, tone: 'info' | 'ok' | 'error'): void 
   });
 }
 
+type Copy = (text: string) => void;
+
+/**
+ * Copies text with Crack's own clipboard: its useCopyClipboard helper, or the clipboard library it
+ * wraps. Undefined when neither has loaded.
+ */
+export function findCopy(): Copy | undefined {
+  // Not a hook despite its name: it returns the same function every time.
+  const copy = crackExport<() => Copy | undefined>('useCopyClipboard')?.();
+  if (typeof copy === 'function') {
+    return (text) => copy(text);
+  }
+  const [library] = palace.modules.lookupModule(
+    (exports): exports is { Clipboard: typeof Clipboard } =>
+      isRecord(exports) &&
+      isRecord(exports.Clipboard) &&
+      typeof exports.Clipboard.setString === 'function',
+  );
+  return library && ((text) => library.Clipboard.setString(text));
+}
+
 /**
  * Crack's slider with a stop for each of `stepCount`, which its chat model settings draw. The thumb
  * goes to `step`. Its own gesture takes every touch that starts on it, a scroll too, so draw it
@@ -535,9 +613,8 @@ export function findStepSlider(): StepSlider | undefined {
 }
 
 /**
- * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5125),
- * a sheet in the `card` color over a backdrop. A sheet draws into the nearest
- * `BottomSheetModalProvider`.
+ * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5461),
+ * a sheet in the `card` color over a backdrop, drawn above every screen.
  */
 export interface BottomSheet {
   ThemedBottomSheetModal: Component<{
@@ -546,7 +623,6 @@ export interface BottomSheet {
     onBackdropPress(): void;
     children?: Node;
   }>;
-  BottomSheetModalProvider: typeof BottomSheetModalProvider;
   BottomSheetView: typeof BottomSheetView;
   /** A hook for the sheet's content. A text box sets `target` to itself while it has focus, so the sheet makes room for the keyboard. */
   useBottomSheetInternal: typeof useBottomSheetInternal;
@@ -556,12 +632,7 @@ function isThemedSheet(exports: unknown): exports is Pick<BottomSheet, 'ThemedBo
   return isRecord(exports) && exports.ThemedBottomSheetModal != null;
 }
 
-const GORHOM_EXPORTS = [
-  'BottomSheetModal',
-  'BottomSheetModalProvider',
-  'BottomSheetView',
-  'useBottomSheetInternal',
-] as const;
+const GORHOM_EXPORTS = ['BottomSheetModal', 'BottomSheetView', 'useBottomSheetInternal'] as const;
 
 function isGorhom(exports: unknown): exports is Omit<BottomSheet, 'ThemedBottomSheetModal'> {
   return isRecord(exports) && GORHOM_EXPORTS.every((name) => exports[name] != null);
@@ -572,15 +643,16 @@ let bottomSheet: BottomSheet | undefined;
 /** Crack's bottom sheet, or undefined when this version of Crack has none the plugin can use. */
 export function findBottomSheet(): BottomSheet | undefined {
   if (!bottomSheet) {
-    const [themed] = palace.modules.lookupModule(
-      palace.modules.withProps('ThemedBottomSheetModal'),
-    );
-    // The bundle has a second copy of the library, for the updater, that has no provider.
-    const [gorhom] = palace.modules.lookupModule(palace.modules.withProps(...GORHOM_EXPORTS));
+    const { lookupModule, lookupModules, withProps } = palace.modules;
+    const [themed, themedId] = lookupModule(withProps('ThemedBottomSheetModal'));
+    // The bundle has several copies of the library. The sheet's content must use the copy the
+    // sheet is drawn with, or its hooks find no sheet.
+    const dependencies = (themedId !== undefined && palace.metro.dependencies.get(themedId)) || [];
+    const [gorhom] =
+      lookupModules(withProps(...GORHOM_EXPORTS)).find(([, id]) => dependencies.includes(id)) ?? [];
     if (isThemedSheet(themed) && isGorhom(gorhom)) {
       bottomSheet = {
         ThemedBottomSheetModal: themed.ThemedBottomSheetModal,
-        BottomSheetModalProvider: gorhom.BottomSheetModalProvider,
         BottomSheetView: gorhom.BottomSheetView,
         useBottomSheetInternal: gorhom.useBottomSheetInternal,
       };

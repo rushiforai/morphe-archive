@@ -3,12 +3,15 @@ package dev.abotmaker.ramblerenhancements;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,51 +27,57 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RamblerFlagRuntime {
     private static final String TAG = "RamblerEnhancements";
 
-    // Core Rambler+ / Agentic Dictation enablement flags (ensures ModuleManager always loads
-    // AgenticDictationExtension and Voice typing -> Rambler+ activates immediately)
-    public static final String ENABLE_AGENTIC_DICTATION_FLAG = "enable_agentic_dictation";
-    public static final String CONFIG_AGENTIC_DICTATION_FLAG = "config_agentic_dictation";
-    public static final String ENABLE_JETSON_IN_TOOLBAR_FLAG = "enable_jetson_in_toolbar";
-    public static final String ENABLE_RAMBLER_AL_TOOLBAR_FLAG = "enable_rambler_al_toolbar";
-    public static final String ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG =
-            "enable_rambler_toolbar_at_cursor_position";
-    public static final String AD_ACTIVATION_TYPE_FLAG = "ad_activation_type";
-
-    // nl-morphe-patches Rambler toolbar, revert & quick-paste extras (verified in 18.5.4)
-    public static final String RAMBLER_OVERFLOW_MENU_FLAG =
-            "enable_rambler_al_toolbar_overflow_menu";
-    public static final String RAMBLER_PRESERVE_REWRITTEN_FLAG =
-            "rambler_preserve_rewritten_text_on_revert";
-    public static final String QUICK_PASTE_DIRECT_CHIP_FLAG =
-            "enable_system_clipboard_direct_paste_for_quick_paste";
-    public static final String EMAIL_PROVIDER_COMPLETION_FLAG =
-            "enable_email_provider_completion";
-
     // Custom instructions
     public static final String CUSTOM_INSTRUCTION_FLAG =
             "agentic_dictation_enable_custom_instruction";
+    public static final String EXPERIMENTAL_INSTRUCTIONS_PER_LOCALE_FLAG =
+            "experimental_instructions_per_locale";
 
-    // Personal dictionary (UserFeatureCache MUSE_STATS)
+    // Personal dictionary (UserFeatureCache MUSE_STATS) & biasing accuracy
     public static final String SHOW_DICTIONARY_SETTINGS_FLAG = "show_rambler_dict_settings";
     public static final String SHOW_CLEAR_ALL_FLAG = "show_clear_all_corrected_words_settings";
-    // The correction list's own settings and import/export entries, and the "remember corrected
-    // words" toggle: Gboard ships them off, a re-signed build never receives them from Phenotype.
-    public static final String SHOW_CORRECTION_LIST_SETTING_FLAG =
-            "enable_rambler_voice_correction_list_setting";
-    public static final String SHOW_CORRECTION_LIST_IMPORT_EXPORT_FLAG =
-            "enable_rambler_voice_correction_list_import_export";
-    public static final String SHOW_PERSONAL_DICT_BIASING_TOGGLE_FLAG =
-            "show_personal_dict_biasing_settings_toggle";
     public static final String SEND_WORDS_FLAG = "enable_user_contact_biasing";
+    public static final String EXPERIMENTAL_BIASING_INSTRUCTIONS_FLAG =
+            "enable_experimental_instructions_for_biasing";
+    public static final String EXPERIMENTAL_INSTRUCTIONS_AS_USER_PREFS_FLAG =
+            "experimental_instructions_as_user_preferences";
+    public static final String DUAL_STREAM_BIASING_ARBITRATION_FLAG =
+            "enable_dual_stream_biasing_arbitration";
+    public static final String WINDOW_PHONETIC_ARBITRATION_FLAG =
+            "enable_window_phonetic_arbitration";
     public static final String FEATURE_CACHE_FLAG = "enable_user_feature_cache";
+    public static final String USER_FEATURE_CACHE_FEATURES_FLAG =
+            "enabled_user_feature_cache_features";
+    public static final String INPUT_ACTIONS_PROCESSOR_PARAMS_FLAG =
+            "input_actions_processor_params";
+
+    // Protobuf wire constants for MUSE_STATS UserFeatureCache configuration (Gboard 18.8+ standalone)
+    private static final int MUSE_STATS_FEATURE_FIELD = 23;
+    private static final int MUSE_STATS_CONFIG_FIELD = 8;
+    private static final int MUSE_STATS_MIN_OCCURRENCE_FIELD = 8;
+    private static final int MUSE_STATS_LEARNED_BUDGET_FIELD = 16;
+    private static final int MUSE_STATS_WORD_LIMIT_FIELD = 17;
+    private static final int DEFAULT_MUSE_MIN_OCCURRENCE = 3;
+    private static final int DEFAULT_MUSE_LEARNED_BUDGET = 20;
+    private static final int DEFAULT_MUSE_WORD_LIMIT = 500;
+    private static final int WIRE_VARINT = 0;
+    private static final int WIRE_FIXED64 = 1;
+    private static final int WIRE_LENGTH = 2;
+    private static final int WIRE_FIXED32 = 5;
 
     // Cursor-aware & append-only editing
     public static final String CURSOR_AWARENESS_FLAG = "jetson_enable_cursor_awareness";
     public static final String SELECTED_TEXT_ONLY_FLAG =
             "jetson_send_only_selected_text_if_present";
     public static final String RESELECT_AFTER_EDIT_FLAG = "jetson_reselect_after_edit";
+    public static final String POSITION_CURSOR_AFTER_LAST_DIFF_FLAG =
+            "jetson_position_cursor_after_last_diff";
     public static final String SURROUNDING_TEXT_LIMIT_FLAG =
             "jetson_surrounding_text_length_limit";
+
+    // Undo / transcript revert
+    public static final String PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG =
+            "rambler_preserve_rewritten_text_on_revert";
 
     // App context
     public static final String APP_CONTEXT_FLAG = "agentic_dictation_enable_app_info_context";
@@ -80,11 +89,17 @@ public final class RamblerFlagRuntime {
             "enable_pcm_audio_caching_for_offline_fallback";
     public static final String DEFER_ERROR_PROPAGATION_FLAG =
             "jetson_defer_error_propagation_on_network_failure";
+    /** Off, Gboard throws the recording away when the user stops before the server heard speech. */
+    public static final String KEEP_EARLY_STOP_FLAG = "agentic_dictation_ignore_start_of_speech";
     public static final String MAX_SESSION_DURATION_FLAG =
             "jetson_max_session_duration_seconds";
     public static final String TIMEOUT_WARNING_FLAG = "jetson_timeout_warning_seconds";
+    public static final String JETSON_IN_TOOLBAR_FLAG = "enable_jetson_in_toolbar";
 
     // Writing Tools V2 ("AI Write")
+    public static final String WRITING_TOOLS_ENABLE_V2_FLAG = "enable_writing_tools_v2";
+    public static final String WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG =
+            "enable_writing_tools_v2_on_toolbar";
     public static final String WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG =
             "writing_tools_v2_prompt_template_version";
     public static final String WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG =
@@ -97,18 +112,29 @@ public final class RamblerFlagRuntime {
     private static final AtomicBoolean CONTEXT_HYDRATED = new AtomicBoolean(false);
     private static final AtomicBoolean GBOARD_LISTENER_ATTACHED = new AtomicBoolean(false);
     private static final AtomicBoolean PREF_LISTENER_ATTACHED = new AtomicBoolean(false);
+    private static final ThreadLocal<Boolean> SYNCING_NATIVE_OVERRIDE =
+            new ThreadLocal<Boolean>();
+    private static final ThreadLocal<Boolean> SUPPRESS_PREF_LISTENER_REFRESH =
+            new ThreadLocal<Boolean>();
 
     private static volatile Context applicationContext;
     private static volatile String activePackageName;
     private static volatile FlagHandles cachedHandles;
+    private static volatile NativeOverrideWriter cachedNativeOverrideWriter;
     private static volatile SharedPreferences.OnSharedPreferenceChangeListener livePrefListener;
     private static volatile Boolean useDictionaryWordsOverrideForTesting;
     private static volatile Boolean appendOnlyOverrideForTesting;
     private static volatile Boolean cursorEditingOverrideForTesting;
     private static volatile Boolean reselectAfterEditOverrideForTesting;
+    private static volatile Boolean smartCursorAfterEditOverrideForTesting;
+    private static volatile Boolean preserveTranscriptOnUndoOverrideForTesting;
+    private static volatile Boolean strictBiasingGuardOverrideForTesting;
+    private static volatile Boolean dualStreamArbitrationOverrideForTesting;
+    private static volatile String perLocaleInstructionsOverrideForTesting;
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
+    private static volatile Boolean minimizeKeyboardButtonOverrideForTesting;
     private static volatile Boolean writingToolsPromptFixOverrideForTesting;
 
     private RamblerFlagRuntime() {
@@ -145,7 +171,6 @@ public final class RamblerFlagRuntime {
         boolean newlyHydrated = CONTEXT_HYDRATED.compareAndSet(false, true);
         boolean newlyAttachedGboard = !hadGboardListener && GBOARD_LISTENER_ATTACHED.get();
         if (newlyHydrated || newlyAttachedGboard) {
-            RamblerHiddenFlagOverrideRuntime.applyAtStartupIfNeeded(resolveContext());
             refreshLiveFlags();
         }
     }
@@ -157,7 +182,11 @@ public final class RamblerFlagRuntime {
         if (!GBOARD_LISTENER_ATTACHED.get()) {
             try {
                 if (RamblerEnhancementsSettings.registerGboardToggleListener(
-                        context, RamblerFlagRuntime::refreshLiveFlags)) {
+                        context, () -> {
+                            if (!Boolean.TRUE.equals(SUPPRESS_PREF_LISTENER_REFRESH.get())) {
+                                refreshLiveFlags();
+                            }
+                        })) {
                     GBOARD_LISTENER_ATTACHED.set(true);
                 }
             } catch (Throwable ignored) {
@@ -177,7 +206,8 @@ public final class RamblerFlagRuntime {
                 return;
             }
             SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-                if (RamblerEnhancementsSettings.isLiveToggleKey(key)) {
+                if (RamblerEnhancementsSettings.isLiveToggleKey(key)
+                        && !Boolean.TRUE.equals(SUPPRESS_PREF_LISTENER_REFRESH.get())) {
                     refreshLiveFlags();
                 }
             };
@@ -204,6 +234,26 @@ public final class RamblerFlagRuntime {
         reselectAfterEditOverrideForTesting = enabled;
     }
 
+    static void setSmartCursorAfterEditOverrideForTesting(Boolean enabled) {
+        smartCursorAfterEditOverrideForTesting = enabled;
+    }
+
+    static void setPreserveTranscriptOnUndoOverrideForTesting(Boolean enabled) {
+        preserveTranscriptOnUndoOverrideForTesting = enabled;
+    }
+
+    static void setStrictBiasingGuardOverrideForTesting(Boolean enabled) {
+        strictBiasingGuardOverrideForTesting = enabled;
+    }
+
+    static void setDualStreamArbitrationOverrideForTesting(Boolean enabled) {
+        dualStreamArbitrationOverrideForTesting = enabled;
+    }
+
+    static void setPerLocaleInstructionsOverrideForTesting(String wireValue) {
+        perLocaleInstructionsOverrideForTesting = wireValue;
+    }
+
     static void setAppContextOverrideForTesting(Boolean enabled) {
         appContextOverrideForTesting = enabled;
     }
@@ -216,6 +266,10 @@ public final class RamblerFlagRuntime {
         maxSessionSecondsOverrideForTesting = seconds;
     }
 
+    static void setMinimizeKeyboardButtonOverrideForTesting(Boolean enabled) {
+        minimizeKeyboardButtonOverrideForTesting = enabled;
+    }
+
     static void setWritingToolsPromptFixOverrideForTesting(Boolean enabled) {
         writingToolsPromptFixOverrideForTesting = enabled;
     }
@@ -225,14 +279,24 @@ public final class RamblerFlagRuntime {
         appendOnlyOverrideForTesting = null;
         cursorEditingOverrideForTesting = null;
         reselectAfterEditOverrideForTesting = null;
+        smartCursorAfterEditOverrideForTesting = null;
+        preserveTranscriptOnUndoOverrideForTesting = null;
+        strictBiasingGuardOverrideForTesting = null;
+        dualStreamArbitrationOverrideForTesting = null;
+        perLocaleInstructionsOverrideForTesting = null;
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
+        minimizeKeyboardButtonOverrideForTesting = null;
         writingToolsPromptFixOverrideForTesting = null;
+        RamblerBaseFeatures.clearForTesting();
         activePackageName = null;
         applicationContext = null;
         cachedHandles = null;
+        cachedNativeOverrideWriter = null;
         livePrefListener = null;
+        SYNCING_NATIVE_OVERRIDE.remove();
+        SUPPRESS_PREF_LISTENER_REFRESH.remove();
         CONTEXT_HYDRATED.set(false);
         GBOARD_LISTENER_ATTACHED.set(false);
         PREF_LISTENER_ATTACHED.set(false);
@@ -319,6 +383,71 @@ public final class RamblerFlagRuntime {
         return RamblerEnhancementsSettings.readReselectAfterEditEnabled(resolveContext());
     }
 
+    public static boolean isSmartCursorAfterEditEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+            return false;
+        }
+        Boolean override = smartCursorAfterEditOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(resolveContext());
+    }
+
+    public static boolean isPreserveTranscriptOnUndoEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+            return false;
+        }
+        Boolean override = preserveTranscriptOnUndoOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(resolveContext());
+    }
+
+    public static boolean isStrictBiasingGuardEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+            return false;
+        }
+        if (!isUseDictionaryWordsEnabled()) {
+            return false;
+        }
+        Boolean override = strictBiasingGuardOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(resolveContext());
+    }
+
+    public static boolean isDualStreamArbitrationEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+            return false;
+        }
+        if (!isUseDictionaryWordsEnabled()) {
+            return false;
+        }
+        Boolean override = dualStreamArbitrationOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(resolveContext());
+    }
+
+    public static String getPerLocaleInstructionsWireValue() {
+        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
+            return "";
+        }
+        String override = perLocaleInstructionsOverrideForTesting;
+        if (override != null) {
+            return override;
+        }
+        return RamblerCustomInstructionRules.buildExperimentalInstructionsPerLocale(
+                resolveContext());
+    }
+
     public static boolean isAppContextEnabled() {
         if (!RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
             return false;
@@ -364,6 +493,17 @@ public final class RamblerFlagRuntime {
         return RamblerEnhancementsSettings.readMaxSessionSeconds(resolveContext());
     }
 
+    public static boolean isMinimizeKeyboardButtonEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+            return false;
+        }
+        Boolean override = minimizeKeyboardButtonOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(resolveContext());
+    }
+
     public static boolean isWritingToolsPromptFixEnabled() {
         if (!RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
             return false;
@@ -373,6 +513,37 @@ public final class RamblerFlagRuntime {
             return override.booleanValue();
         }
         return RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(resolveContext());
+    }
+
+    /**
+     * Post-read interceptor for Gboard's {@code enable_rambler_al_toolbar} call sites. Runs after
+     * {@code omh.g()} so it stays conflict-free with GboardWu's {@code oki.g()} hook while
+     * letting users opt into Gboard's native downward minimize-keyboard arrow on the Rambler bar.
+     */
+    public static boolean overrideRamblerAlToolbar(boolean stockValue) {
+        try {
+            if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                return stockValue;
+            }
+            return isMinimizeKeyboardButtonEnabled() ? false : stockValue;
+        } catch (Throwable throwable) {
+            return stockValue;
+        }
+    }
+
+    /**
+     * Post-read interceptor for Gboard's {@code enable_rambler_toolbar_at_cursor_position} call
+     * site so the minimized Rambler bar docks cleanly at the bottom of the screen when enabled.
+     */
+    public static boolean overrideRamblerToolbarAtCursor(boolean stockValue) {
+        try {
+            if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                return stockValue;
+            }
+            return isMinimizeKeyboardButtonEnabled() ? false : stockValue;
+        } catch (Throwable throwable) {
+            return stockValue;
+        }
     }
 
     /**
@@ -400,66 +571,46 @@ public final class RamblerFlagRuntime {
             return rawValue;
         }
         switch (flagName) {
-            case ENABLE_AGENTIC_DICTATION_FLAG:
-            case CONFIG_AGENTIC_DICTATION_FLAG:
-            case ENABLE_JETSON_IN_TOOLBAR_FLAG:
-            case ENABLE_RAMBLER_AL_TOOLBAR_FLAG:
-            case ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG:
-                return (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
-                        || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
-                        || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)
-                        ? enableBoolean(rawValue)
-                        : rawValue;
-
-            case AD_ACTIVATION_TYPE_FLAG:
-                if (rawValue instanceof Long
-                        && (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
-                                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
-                                || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)) {
-                    return Long.valueOf(2L);
-                }
-                return rawValue;
-
-            case RAMBLER_OVERFLOW_MENU_FLAG:
-            case RAMBLER_PRESERVE_REWRITTEN_FLAG:
-            case QUICK_PASTE_DIRECT_CHIP_FLAG:
-                if (!RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
-                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
-                    return rawValue;
-                }
-                rememberLiveFlag(flagInstance, flagName);
-                if (rawValue instanceof Boolean) {
-                    return Boolean.valueOf(RamblerHiddenFlagOverrideRuntime.isEnabled(
-                            resolveContext(), flagName, true));
-                }
-                return rawValue;
-
-            case EMAIL_PROVIDER_COMPLETION_FLAG:
-                if (!RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
-                    return rawValue;
-                }
-                rememberLiveFlag(flagInstance, flagName);
-                if (rawValue instanceof Boolean) {
-                    // Default OFF so Gboard's fixed canned email provider strip does not override
-                    // our personalized @mention strip; opt-in via Hidden Flags Override if wanted.
-                    return Boolean.valueOf(RamblerHiddenFlagOverrideRuntime.isEnabled(
-                            resolveContext(), flagName, false));
-                }
-                return rawValue;
-
             case CUSTOM_INSTRUCTION_FLAG:
                 return RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                         ? enableBoolean(rawValue)
                         : rawValue;
 
+            case EXPERIMENTAL_INSTRUCTIONS_PER_LOCALE_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof String) {
+                    String wire = getPerLocaleInstructionsWireValue();
+                    return wire.isEmpty() ? rawValue : wire;
+                }
+                return rawValue;
+
             case SHOW_DICTIONARY_SETTINGS_FLAG:
             case SHOW_CLEAR_ALL_FLAG:
-            case SHOW_CORRECTION_LIST_SETTING_FLAG:
-            case SHOW_CORRECTION_LIST_IMPORT_EXPORT_FLAG:
-            case SHOW_PERSONAL_DICT_BIASING_TOGGLE_FLAG:
             case FEATURE_CACHE_FLAG:
-                return RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                return (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                                || RamblerDynamicConfig.FEATURE_CONTACT_NAMES)
                         ? enableBoolean(rawValue)
+                        : rawValue;
+
+            case USER_FEATURE_CACHE_FEATURES_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                return rawValue instanceof byte[]
+                        ? withMuseStatsFeature((byte[]) rawValue)
+                        : rawValue;
+
+            case INPUT_ACTIONS_PROCESSOR_PARAMS_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                return rawValue instanceof byte[]
+                        ? withMuseStatsWordLimit((byte[]) rawValue)
                         : rawValue;
 
             case SEND_WORDS_FLAG:
@@ -468,7 +619,35 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 if (rawValue instanceof Boolean) {
+                    Boolean adopted = maybeAdoptNativeBiasingOverride(flagInstance);
+                    if (adopted != null) {
+                        return adopted;
+                    }
                     return Boolean.valueOf(isUseDictionaryWordsEnabled());
+                }
+                return rawValue;
+
+            case EXPERIMENTAL_BIASING_INSTRUCTIONS_FLAG:
+            case EXPERIMENTAL_INSTRUCTIONS_AS_USER_PREFS_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isStrictBiasingGuardEnabled());
+                }
+                return rawValue;
+
+            case DUAL_STREAM_BIASING_ARBITRATION_FLAG:
+            case WINDOW_PHONETIC_ARBITRATION_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isDualStreamArbitrationEnabled());
                 }
                 return rawValue;
 
@@ -510,12 +689,44 @@ public final class RamblerFlagRuntime {
                 }
                 return rawValue;
 
+            case POSITION_CURSOR_AFTER_LAST_DIFF_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isSmartCursorAfterEditEnabled());
+                }
+                return rawValue;
+
+            case PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isPreserveTranscriptOnUndoEnabled());
+                }
+                return rawValue;
+
             case APP_CONTEXT_FLAG:
                 if (!RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
                     return rawValue;
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 return isAppContextEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case WRITING_TOOLS_ENABLE_V2_FLAG:
+            case WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean && isWritingToolsPromptFixEnabled()) {
+                    return Boolean.TRUE;
+                }
+                return rawValue;
 
             case WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG:
             case WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG:
@@ -536,6 +747,10 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 return isAutoParallelRetryEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case KEEP_EARLY_STOP_FLAG:
+                return RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        ? enableBoolean(rawValue) : rawValue;
 
             case MAX_SESSION_DURATION_FLAG:
                 if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
@@ -563,8 +778,438 @@ public final class RamblerFlagRuntime {
                 }
                 return rawValue;
 
+            case JETSON_IN_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isMinimizeKeyboardButtonEnabled() ? enableBoolean(rawValue) : rawValue;
+
             default:
-                return rawValue;
+                if (!RamblerBaseFeatures.isBaseFlag(flagName)) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return RamblerBaseFeatures.shouldUnlock(resolveContext())
+                        ? RamblerBaseFeatures.unlockedValue(flagName, rawValue)
+                        : rawValue;
+        }
+    }
+
+    /** Called by Gboard to learn who rewrites text. Only patched in when GboardWu is not there. */
+    public static int rewriteHandler(int handler) {
+        try {
+            return RamblerBaseFeatures.shouldUnlock(resolveContext())
+                    ? RamblerBaseFeatures.rewriteHandler(handler)
+                    : handler;
+        } catch (Throwable unavailable) {
+            return handler;
+        }
+    }
+
+    /**
+     * What Gboard itself gets when it reads a flag, including changes made by GboardWu. Null when
+     * Gboard has not used the flag yet, or when its lookup could not be found while patching.
+     */
+    static Boolean readBooleanFlag(String flagName) {
+        Object instance = null;
+        synchronized (FLAG_CACHE_LOCK) {
+            for (Map.Entry<Object, String> entry : LIVE_TOGGLE_FLAGS.entrySet()) {
+                if (flagName.equals(entry.getValue())) {
+                    instance = entry.getKey();
+                }
+            }
+        }
+        if (instance == null || RamblerDynamicConfig.FLAG_VALUE_METHOD.isEmpty()) {
+            return null;
+        }
+        try {
+            Method method = instance.getClass().getMethod(RamblerDynamicConfig.FLAG_VALUE_METHOD);
+            method.setAccessible(true);
+            return method.invoke(instance) instanceof Boolean value ? value : null;
+        } catch (Throwable throwable) {
+            logWarningSafely("Reading flag " + flagName + " failed", throwable);
+        }
+        return null;
+    }
+
+    static void runWithoutPrefListenerRefresh(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        Boolean previous = SUPPRESS_PREF_LISTENER_REFRESH.get();
+        SUPPRESS_PREF_LISTENER_REFRESH.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) {
+                SUPPRESS_PREF_LISTENER_REFRESH.remove();
+            } else {
+                SUPPRESS_PREF_LISTENER_REFRESH.set(previous);
+            }
+        }
+    }
+
+    static void runWhileSyncingNativeOverride(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        Boolean previous = SYNCING_NATIVE_OVERRIDE.get();
+        SYNCING_NATIVE_OVERRIDE.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) {
+                SYNCING_NATIVE_OVERRIDE.remove();
+            } else {
+                SYNCING_NATIVE_OVERRIDE.set(previous);
+            }
+        }
+    }
+
+    /**
+     * Synchronizes Rambler Enhancements' "Use dictionary words" toggle to Gboard's native
+     * {@code OverrideFlagPreference} ({@code OVERRIDE} layer for {@code enable_user_contact_biasing})
+     * so Gboard's native "Remember corrected words" switch stays aligned in both directions.
+     */
+    static boolean syncSendWordsNativeOverride(Context context, boolean enabled) {
+        if (context == null || useDictionaryWordsOverrideForTesting != null) {
+            return false;
+        }
+        try {
+            ClassLoader loader = context.getClassLoader();
+            if (loader == null) {
+                loader = RamblerFlagRuntime.class.getClassLoader();
+            }
+            NativeOverrideWriter writer = resolveNativeOverrideWriter(loader);
+            if (writer == null) {
+                return false;
+            }
+            SYNCING_NATIVE_OVERRIDE.set(Boolean.TRUE);
+            try {
+                writer.writeBoolean(SEND_WORDS_FLAG, enabled);
+                return true;
+            } finally {
+                SYNCING_NATIVE_OVERRIDE.remove();
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Syncing native biasing override failed", throwable);
+            return false;
+        }
+    }
+
+    private static Boolean maybeAdoptNativeBiasingOverride(Object flagInstance) {
+        if (flagInstance == null
+                || useDictionaryWordsOverrideForTesting != null
+                || Boolean.TRUE.equals(SYNCING_NATIVE_OVERRIDE.get())) {
+            return null;
+        }
+        Boolean nativeOverride = readNativeOverrideBoolean(flagInstance);
+        if (nativeOverride == null) {
+            return null;
+        }
+        Context ctx = resolveContext();
+        String lastSynced = RamblerEnhancementsSettings.readLastNativeBiasingOverride(ctx);
+        String nativeText = nativeOverride.toString();
+        if (!nativeText.equals(lastSynced)) {
+            if (ctx != null) {
+                RamblerEnhancementsSettings.syncUseDictionaryWordsFromNativeOverride(
+                        ctx, nativeOverride.booleanValue());
+            }
+            return nativeOverride;
+        }
+        return null;
+    }
+
+    static Boolean readNativeOverrideBoolean(Object flagInstance) {
+        if (flagInstance == null) {
+            return null;
+        }
+        try {
+            FlagHandles handles = resolveHandles(flagInstance.getClass());
+            if (handles == null
+                    || handles.layersArrayField == null
+                    || handles.overrideLayerIndex < 0) {
+                return null;
+            }
+            Object rawLayers = handles.layersArrayField.get(flagInstance);
+            if (!(rawLayers instanceof Object[] layers)) {
+                return null;
+            }
+            int idx = handles.overrideLayerIndex;
+            if (idx >= layers.length) {
+                return null;
+            }
+            if (handles.ignoredLayersField != null) {
+                Object rawIgnored = handles.ignoredLayersField.get(flagInstance);
+                if (rawIgnored instanceof boolean[] ignored
+                        && idx < ignored.length
+                        && ignored[idx]) {
+                    return null;
+                }
+            }
+            Object value = layers[idx];
+            return value instanceof Boolean ? (Boolean) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Appends {@code MUSE_STATS} (field 23) to Gboard's {@code enabled_user_feature_cache_features}
+     * serialized proto when absent so standalone Gboard 18.8+ persists voice dictionary entries.
+     * Idempotent when GboardWu or remote config already includes field 23; malformed payloads pass
+     * through untouched.
+     */
+    static byte[] withMuseStatsFeature(byte[] features) {
+        if (features == null || features.length == 0) {
+            return features;
+        }
+        int offset = 0;
+        while (offset < features.length) {
+            ProtoWireField entry = ProtoWireField.read(features, offset);
+            if (entry == null || entry.number != 1 || entry.wireType != WIRE_LENGTH) {
+                return features;
+            }
+            ProtoWireField feature = ProtoWireField.read(features, entry.valueStart);
+            if (feature == null || feature.end > entry.end) {
+                return features;
+            }
+            if (feature.number == MUSE_STATS_FEATURE_FIELD) {
+                return features;
+            }
+            offset = entry.end;
+        }
+        byte[] featureMsg = protoLengthField(MUSE_STATS_FEATURE_FIELD, new byte[0]);
+        return concatBytes(features, protoLengthField(1, featureMsg));
+    }
+
+    /**
+     * Ensures Gboard's {@code input_actions_processor_params} serialized proto carries a
+     * {@code MuseStatsConfig} (field 8) with a positive {@code word_limit} (field 17 = 500) so
+     * standalone Gboard 18.8+ saves voice corrections. Idempotent when already set (> 0); malformed
+     * payloads pass through untouched.
+     */
+    static byte[] withMuseStatsWordLimit(byte[] params) {
+        if (params == null) {
+            return null;
+        }
+        boolean hasConfig = false;
+        int offset = 0;
+        while (offset < params.length) {
+            ProtoWireField field = ProtoWireField.read(params, offset);
+            if (field == null) {
+                return params;
+            }
+            if (field.number == MUSE_STATS_CONFIG_FIELD) {
+                if (field.wireType != WIRE_LENGTH) {
+                    return params;
+                }
+                hasConfig = true;
+                Integer limit = readLastVarintField(
+                        params, field.valueStart, field.end, MUSE_STATS_WORD_LIMIT_FIELD);
+                if (limit == null || limit.intValue() > 0) {
+                    return params;
+                }
+            }
+            offset = field.end;
+        }
+        ByteArrayOutputStream config = new ByteArrayOutputStream();
+        if (!hasConfig) {
+            writeProtoVarintField(
+                    config, MUSE_STATS_MIN_OCCURRENCE_FIELD, DEFAULT_MUSE_MIN_OCCURRENCE);
+            writeProtoVarintField(
+                    config, MUSE_STATS_LEARNED_BUDGET_FIELD, DEFAULT_MUSE_LEARNED_BUDGET);
+        }
+        writeProtoVarintField(config, MUSE_STATS_WORD_LIMIT_FIELD, DEFAULT_MUSE_WORD_LIMIT);
+        return concatBytes(params, protoLengthField(MUSE_STATS_CONFIG_FIELD, config.toByteArray()));
+    }
+
+    private static Integer readLastVarintField(byte[] bytes, int start, int end, int fieldNumber) {
+        int value = 0;
+        int offset = start;
+        while (offset < end) {
+            ProtoWireField field = ProtoWireField.read(bytes, offset);
+            if (field == null || field.end > end) {
+                return null;
+            }
+            if (field.number == fieldNumber) {
+                if (field.wireType != WIRE_VARINT) {
+                    return null;
+                }
+                value = field.varint;
+            }
+            offset = field.end;
+        }
+        return Integer.valueOf(value);
+    }
+
+    private static byte[] protoLengthField(int number, byte[] value) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeProtoVarint(out, (number << 3) | WIRE_LENGTH);
+        writeProtoVarint(out, value.length);
+        out.write(value, 0, value.length);
+        return out.toByteArray();
+    }
+
+    private static void writeProtoVarintField(ByteArrayOutputStream out, int number, int value) {
+        writeProtoVarint(out, (number << 3) | WIRE_VARINT);
+        writeProtoVarint(out, value);
+    }
+
+    private static void writeProtoVarint(ByteArrayOutputStream out, int value) {
+        while ((value & ~0x7f) != 0) {
+            out.write((value & 0x7f) | 0x80);
+            value >>>= 7;
+        }
+        out.write(value);
+    }
+
+    private static byte[] concatBytes(byte[] first, byte[] second) {
+        byte[] result = Arrays.copyOf(first, first.length + second.length);
+        System.arraycopy(second, 0, result, first.length, second.length);
+        return result;
+    }
+
+    private static NativeOverrideWriter resolveNativeOverrideWriter(ClassLoader loader) {
+        NativeOverrideWriter existing = cachedNativeOverrideWriter;
+        if (existing != null && existing.loader == loader) {
+            return existing;
+        }
+        String managerName = RamblerDynamicConfig.FLAG_MANAGER_CLASS;
+        String factoryName = RamblerDynamicConfig.FLAG_EDITOR_FACTORY_METHOD;
+        String enumName = RamblerDynamicConfig.FLAG_LAYER_ENUM_CLASS;
+        String setBoolName = RamblerDynamicConfig.FLAG_EDITOR_SET_BOOL_METHOD;
+        if (managerName == null || managerName.isEmpty()
+                || factoryName == null || factoryName.isEmpty()
+                || enumName == null || enumName.isEmpty()
+                || setBoolName == null || setBoolName.isEmpty()) {
+            return null;
+        }
+        try {
+            Class<?> managerClass = Class.forName(managerName, false, loader);
+            Class<?> enumClass = Class.forName(enumName, false, loader);
+            Object overrideConstant = findEnumConstantByName(enumClass, "OVERRIDE");
+            if (overrideConstant == null) {
+                return null;
+            }
+            Method factoryMethod = managerClass.getMethod(factoryName, enumClass);
+            factoryMethod.setAccessible(true);
+            Class<?> editorClass = factoryMethod.getReturnType();
+            Method setBoolMethod = editorClass.getMethod(setBoolName, String.class, boolean.class);
+            setBoolMethod.setAccessible(true);
+            NativeOverrideWriter created = new NativeOverrideWriter(
+                    loader, factoryMethod, overrideConstant, setBoolMethod);
+            cachedNativeOverrideWriter = created;
+            return created;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object findEnumConstantByName(Class<?> enumClass, String targetName) {
+        Object[] constants = enumClass != null ? enumClass.getEnumConstants() : null;
+        if (constants == null) {
+            return null;
+        }
+        for (Object constant : constants) {
+            if (constant instanceof Enum<?> e && targetName.equals(e.name())) {
+                return constant;
+            }
+        }
+        return null;
+    }
+
+    private static final class NativeOverrideWriter {
+        final ClassLoader loader;
+        final Method factoryMethod;
+        final Object overrideConstant;
+        final Method setBoolMethod;
+
+        NativeOverrideWriter(
+                ClassLoader loader,
+                Method factoryMethod,
+                Object overrideConstant,
+                Method setBoolMethod) {
+            this.loader = loader;
+            this.factoryMethod = factoryMethod;
+            this.overrideConstant = overrideConstant;
+            this.setBoolMethod = setBoolMethod;
+        }
+
+        void writeBoolean(String flagName, boolean value) throws Exception {
+            Object editor = factoryMethod.invoke(null, overrideConstant);
+            if (editor != null) {
+                setBoolMethod.invoke(editor, flagName, Boolean.valueOf(value));
+            }
+        }
+    }
+
+    private static final class ProtoWireField {
+        final int number;
+        final int wireType;
+        final int valueStart;
+        final int end;
+        final int varint;
+
+        private ProtoWireField(int number, int wireType, int valueStart, int end, int varint) {
+            this.number = number;
+            this.wireType = wireType;
+            this.valueStart = valueStart;
+            this.end = end;
+            this.varint = varint;
+        }
+
+        static ProtoWireField read(byte[] bytes, int offset) {
+            long[] tag = readVarint(bytes, offset);
+            if (tag == null || tag[0] > Integer.MAX_VALUE || (tag[0] >>> 3) == 0) {
+                return null;
+            }
+            int number = (int) (tag[0] >>> 3);
+            int wireType = (int) (tag[0] & 7);
+            int position = (int) tag[1];
+            switch (wireType) {
+                case WIRE_VARINT: {
+                    long[] value = readVarint(bytes, position);
+                    return value == null
+                            ? null
+                            : new ProtoWireField(
+                                    number, wireType, position, (int) value[1], (int) value[0]);
+                }
+                case WIRE_FIXED64:
+                    return position + 8 > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, position, position + 8, 0);
+                case WIRE_FIXED32:
+                    return position + 4 > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, position, position + 4, 0);
+                case WIRE_LENGTH: {
+                    long[] length = readVarint(bytes, position);
+                    if (length == null || length[0] > bytes.length) {
+                        return null;
+                    }
+                    int start = (int) length[1];
+                    long end = start + length[0];
+                    return end > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, start, (int) end, 0);
+                }
+                default:
+                    return null;
+            }
+        }
+
+        private static long[] readVarint(byte[] bytes, int offset) {
+            long value = 0;
+            for (int shift = 0; shift < 64 && offset < bytes.length; shift += 7) {
+                int b = bytes[offset++] & 0xff;
+                value |= (long) (b & 0x7f) << shift;
+                if ((b & 0x80) == 0) {
+                    return new long[]{value, offset};
+                }
+            }
+            return null;
         }
     }
 
@@ -747,7 +1392,7 @@ public final class RamblerFlagRuntime {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Hooks must never throw into Gboard.
         }
@@ -758,16 +1403,25 @@ public final class RamblerFlagRuntime {
         final Field nameField;
         final Method recomputeMethod;
         final Method notifyMethod;
+        final Field layersArrayField;
+        final Field ignoredLayersField;
+        final int overrideLayerIndex;
 
         private FlagHandles(
                 Class<?> flagClass,
                 Field nameField,
                 Method recomputeMethod,
-                Method notifyMethod) {
+                Method notifyMethod,
+                Field layersArrayField,
+                Field ignoredLayersField,
+                int overrideLayerIndex) {
             this.flagClass = flagClass;
             this.nameField = nameField;
             this.recomputeMethod = recomputeMethod;
             this.notifyMethod = notifyMethod;
+            this.layersArrayField = layersArrayField;
+            this.ignoredLayersField = ignoredLayersField;
+            this.overrideLayerIndex = overrideLayerIndex;
         }
 
         static FlagHandles forClass(Class<?> cls) {
@@ -794,9 +1448,61 @@ public final class RamblerFlagRuntime {
                 }
             }
 
+            Field layersArrayField = null;
+            Field ignoredLayersField = null;
+            int overrideLayerIndex = -1;
+            for (Field candidate : cls.getDeclaredFields()) {
+                int mods = candidate.getModifiers();
+                Class<?> type = candidate.getType();
+                if (!Modifier.isStatic(mods)) {
+                    if (layersArrayField == null && type == Object[].class) {
+                        candidate.setAccessible(true);
+                        layersArrayField = candidate;
+                    } else if (ignoredLayersField == null && type == boolean[].class) {
+                        candidate.setAccessible(true);
+                        ignoredLayersField = candidate;
+                    }
+                } else if (overrideLayerIndex < 0
+                        && type.isArray()
+                        && type.getComponentType() != null
+                        && type.getComponentType().isEnum()) {
+                    overrideLayerIndex = resolveOverrideSlotIndex(type.getComponentType());
+                }
+            }
+
             Method recompute = findNoArgMethod(cls, RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD, boolean.class);
             Method notify = findNoArgMethod(cls, RamblerDynamicConfig.FLAG_NOTIFY_METHOD, void.class);
-            return new FlagHandles(cls, nameField, recompute, notify);
+            return new FlagHandles(
+                    cls,
+                    nameField,
+                    recompute,
+                    notify,
+                    layersArrayField,
+                    ignoredLayersField,
+                    overrideLayerIndex);
+        }
+
+        private static int resolveOverrideSlotIndex(Class<?> enumClass) {
+            Object override = findEnumConstantByName(enumClass, "OVERRIDE");
+            if (override == null) {
+                return -1;
+            }
+            for (Field field : enumClass.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())
+                        && !field.isSynthetic()
+                        && field.getType() == int.class) {
+                    try {
+                        field.setAccessible(true);
+                        int value = field.getInt(override);
+                        if (value >= 0) {
+                            return value;
+                        }
+                    } catch (Throwable ignored) {
+                        // Try next field or fall back to ordinal.
+                    }
+                }
+            }
+            return ((Enum<?>) override).ordinal();
         }
 
         private static Method findNoArgMethod(

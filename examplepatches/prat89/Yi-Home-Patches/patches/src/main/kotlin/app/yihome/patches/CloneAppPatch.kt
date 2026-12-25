@@ -131,7 +131,7 @@ val cloneAppPatch = patch(
 ) {
     category("General")
     compatibleWith(Compatibility(name = "YI Home", packageName = ORIGINAL,
-        targets = listOf(AppTarget(version = "7.0.4_20261208034542"))))
+        targets = listOf(AppTarget(version = "7.0.4_20261208034542"), AppTarget(version = "7.0.5_20261223112652"))))
     execute {
         val edits = sites.map(::resolve)
         document("AndroidManifest.xml").use { rewriteCloneManifest(it) }

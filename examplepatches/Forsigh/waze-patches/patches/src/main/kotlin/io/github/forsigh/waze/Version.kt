@@ -8,5 +8,5 @@ package io.github.forsigh.waze
  * task fails the build when the two disagree.
  */
 internal object PatchesVersion {
-    const val VALUE = "0.30.80"
+    const val VALUE = "0.30.81"
 }

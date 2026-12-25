@@ -24,6 +24,20 @@ class InstallBesideMetaAppsPatchTest {
     }
 
     @Test
+    fun warnsOnlyOnTheLowDensityBuilds() {
+        val warned = MessengerTarget.VERSION_CODES.filter { lowDensityWarning(it.toString()) != null }.toSet()
+        assertEquals(setOf(348119550, 348119571, 348119515, 348119572), warned)
+        val warning = lowDensityWarning("348119550")!!
+        assertContains(warning, "120-160 dpi")
+        assertContains(warning, "348119480")
+        // Every build the warning sends people to is a supported one with icons for every density.
+        for (code in listOf(348119480, 348119513, 348119570, 348119580)) {
+            assertTrue(code in MessengerTarget.VERSION_CODES, "$code")
+            assertContains(warning, code.toString())
+        }
+    }
+
+    @Test
     fun rejectsAnotherBuildWithTheSameVersionName() {
         val failure = assertFailsWith<PatchException> { validateVersionCode("346814900") }
         // Manager prints another patch's name above this line, so the build comes first.

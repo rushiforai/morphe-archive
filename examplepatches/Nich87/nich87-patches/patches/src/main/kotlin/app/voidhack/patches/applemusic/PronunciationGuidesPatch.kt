@@ -44,6 +44,7 @@ val pronunciationGuidesPatch = bytecodePatch(
     dependsOn(
         lyricsBasePatch,
         lrclibRomanizationResources,
+        thirdPartyLicensesPatch,
         staticLyricsPronunciationPatch,
         karaokePronunciationPatch,
         lyricsGuideSourceMenuPatch,

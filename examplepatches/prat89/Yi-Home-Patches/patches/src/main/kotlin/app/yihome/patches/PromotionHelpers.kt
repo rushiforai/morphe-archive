@@ -14,7 +14,7 @@ import java.util.logging.Logger
 internal val promoLog = Logger.getLogger("YIHomePromoUi")
 internal val promoCompatibility = Compatibility(
     name = "YI Home", packageName = "com.ants360.yicamera.international",
-    targets = listOf(AppTarget(version = "7.0.4_20261208034542")),
+    targets = listOf(AppTarget(version = "7.0.4_20261208034542"), AppTarget(version = "7.0.5_20261223112652")),
 )
 internal const val ALERT = "Lcom/ants360/yicamera/fragment/NewAlertFragment;"
 internal const val CLOUD = "Lcom/ants360/yicamera/account/view/UserAccountCloudView;"

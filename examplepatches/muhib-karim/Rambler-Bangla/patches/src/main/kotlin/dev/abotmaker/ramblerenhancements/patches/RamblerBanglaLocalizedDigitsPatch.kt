@@ -145,7 +145,7 @@ internal val ramblerBanglaLocalizedDigitsResourcePatch = resourcePatch(
         var phoneSymTopRowCount = 0
         var digitHintCount = 0
         var switchKeyCount = 0
-        var takaCurrencyCount = 0
+        val currencyCandidatePaths = mutableListOf<String>()
         for (path in symGraphPaths) {
             val file = this[path, false].takeIf { it.isFile } ?: continue
             val txt = file.readText(Charsets.UTF_8)
@@ -161,16 +161,36 @@ internal val ramblerBanglaLocalizedDigitsResourcePatch = resourcePatch(
                     val sk = appendLanguagesToMatchingElements(doc, setOf("bn-BD", "bn-IN"), listOf("bn-XU"), childTagRequired = null)
                     if (sk > 0) switchKeyCount++
                 }
-                if ("bengali_bangladesh" in txt && "bn-BD" in txt) {
-                    if (injectBnXuCurrencyMapping(doc)) takaCurrencyCount++
+            }
+            if ("bengali_bangladesh" in txt && "bn-BD" in txt) currencyCandidatePaths.add(path)
+        }
+        var primaryCurrencyCount = 0
+        var resolvedCurrencyIds: BnCurrencyIds? = null
+        for (path in currencyCandidatePaths) {
+            document(path).use { doc ->
+                val ids = fixBengaliPrimaryCurrencyMappings(doc)
+                if (ids != null) {
+                    primaryCurrencyCount++
+                    resolvedCurrencyIds = ids
                 }
+            }
+        }
+        val currencyIds = resolvedCurrencyIds
+            ?: failPatch("FAIL-CLOSED: Expected primary Bengali currency XML (sXl.xml) with bn-BD Taka & Rupee mappings, got $primaryCurrencyCount")
+        if (primaryCurrencyCount != 1) {
+            failPatch("FAIL-CLOSED: Expected exactly 1 primary Bengali currency XML updated, got $primaryCurrencyCount")
+        }
+        var secondaryCurrencyCount = 0
+        for (path in currencyCandidatePaths) {
+            document(path).use { doc ->
+                if (fixBengaliSecondaryCurrencyMappings(doc, currencyIds)) secondaryCurrencyCount++
             }
         }
         if (numRowSymCount < 2) failPatch("FAIL-CLOSED: Expected >=2 number-row/tablet-symbol XMLs updated (ctg-BD+bpy-IN), got $numRowSymCount")
         if (phoneSymTopRowCount < 1) failPatch("FAIL-CLOSED: Expected >=1 phone-symbol top-row XML updated (as-IN+bn-BD+bn-IN+ctg-BD), got $phoneSymTopRowCount")
         if (digitHintCount < 1) failPatch("FAIL-CLOSED: Expected >=1 show_secondary_digits hint XML updated, got $digitHintCount")
         if (switchKeyCount < 2) failPatch("FAIL-CLOSED: Expected >=2 ?123->?১২৩ switch-key XMLs updated, got $switchKeyCount")
-        if (takaCurrencyCount != 1) failPatch("FAIL-CLOSED: Expected exactly 1 Taka currency XML updated for bn-XU, got $takaCurrencyCount")
+        if (secondaryCurrencyCount != 1) failPatch("FAIL-CLOSED: Expected exactly 1 secondary Bengali currency XML (SUB_CATEGORY_1) updated, got $secondaryCurrencyCount")
     }
 }
 
@@ -409,23 +429,106 @@ internal fun appendLanguagesToMatchingElements(
     return updated
 }
 
-internal fun injectBnXuCurrencyMapping(doc: Document): Boolean {
+internal data class BnCurrencyIds(val takaKeyId: String, val rupeeKeyId: String)
+
+private val BENGALI_PRIMARY_TAKA_LANGS = listOf("bn-IN", "bn-Latn", "bn-XU")
+private val BENGALI_PRIMARY_TAKA_LANG_EXPR = BENGALI_PRIMARY_TAKA_LANGS.joinToString("|")
+
+/**
+ * Ensures all Bengali keyboards (bn-BD bengali_bangladesh/akkhor/handwriting/qwerty, bn-IN, bn-Latn, bn-XU)
+ * show Taka (৳) on the primary Symbols currency key (C03) instead of Indian Rupee (₹), while leaving
+ * non-Bengali locales (such as en-IN and hi) untouched.
+ */
+internal fun fixBengaliPrimaryCurrencyMappings(doc: Document): BnCurrencyIds? {
     val root = doc.documentElement
-    if (root.childElements("if").any { it.getAttribute("language") == "bn-XU" }) return false
-    val bnEl = collectElementsByTag(root, "else_if").plus(collectElementsByTag(root, "if")).firstOrNull { el ->
-        el.getAttribute("language") == "bn-BD" && el.getAttribute("variant").split('|').any { it.trim() == "bengali_bangladesh" }
+    val topConds = root.childElements().filter { it.tagName in setOf("if", "else_if") }
+    val bnBdMain = topConds.firstOrNull { el ->
+        el.getAttribute("language") == "bn-BD"
+            && el.getAttribute("variant").split('|').any { it.trim() == "bengali_bangladesh" }
+            && el.childElements("key_mapping").any { !it.hasAttribute("state") }
+    } ?: return null
+    val mainMapping = collectElementsByTag(bnBdMain, "mapping").singleOrNull() ?: return null
+    val takaKeyId = mainMapping.getAttribute("key_id")
+    val viewId = mainMapping.getAttribute("view_id")
+    if (takaKeyId.isBlank() || viewId.isBlank()) return null
+
+    val bnBdQwerty = topConds.firstOrNull { el ->
+        el.getAttribute("language") == "bn-BD" && el.getAttribute("variant") == "qwerty"
+    } ?: return null
+    val qwertyMapping = collectElementsByTag(bnBdQwerty, "mapping").singleOrNull() ?: return null
+    val rupeeKeyId = qwertyMapping.getAttribute("key_id")
+    if (rupeeKeyId.isBlank() || rupeeKeyId == takaKeyId) return null
+
+    // Replace bn-BD qwerty ₹ -> ৳.
+    qwertyMapping.setAttribute("key_id", takaKeyId)
+
+    // Remove any legacy trailing <if language="bn-XU"> outside the if/else_if chain.
+    root.childElements("if").filter { it.getAttribute("language") == "bn-XU" }.forEach { root.removeChild(it) }
+
+    // Strip bn-IN / bn-Latn / bn-XU out of any ₹ branch so non-Bengali locales (e.g. en-IN, hi) keep ₹.
+    val stripSet = BENGALI_PRIMARY_TAKA_LANGS.toSet()
+    for (el in root.childElements().filter { it.tagName in setOf("if", "else_if") }) {
+        if (el === bnBdMain || el === bnBdQwerty) continue
+        if (el.getAttribute("variant").isNotEmpty()) continue
+        val m = collectElementsByTag(el, "mapping").singleOrNull() ?: continue
+        if (m.getAttribute("key_id") != rupeeKeyId || m.getAttribute("view_id") != viewId) continue
+        val tokens = el.getAttribute("language").split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        if (tokens.any { it in stripSet }) {
+            val remaining = tokens.filterNot { it in stripSet }
+            if (remaining.isEmpty()) root.removeChild(el)
+            else el.setAttribute("language", remaining.joinToString("|"))
+        }
+    }
+
+    // Insert <else_if language="bn-IN|bn-Latn|bn-XU"> right after bn-BD qwerty (inside the chain).
+    val alreadyHasChainEntry = root.childElements("else_if").any { it.getAttribute("language") == BENGALI_PRIMARY_TAKA_LANG_EXPR }
+    if (!alreadyHasChainEntry) {
+        val elseIfEl = doc.createElement("else_if").apply { setAttribute("language", BENGALI_PRIMARY_TAKA_LANG_EXPR) }
+        val kmEl = doc.createElement("key_mapping")
+        kmEl.appendChild(doc.createElement("mapping").apply {
+            setAttribute("key_id", takaKeyId)
+            setAttribute("view_id", viewId)
+        })
+        elseIfEl.appendChild(kmEl)
+        val next = bnBdQwerty.nextSibling
+        if (next != null) root.insertBefore(elseIfEl, next) else root.appendChild(elseIfEl)
+    }
+    return BnCurrencyIds(takaKeyId, rupeeKeyId)
+}
+
+/**
+ * Ensures the secondary symbols page (SUB_CATEGORY_1, "=\<") shows $ and ৳ (never ₹) across
+ * bn-BD (all variants), bn-IN, bn-Latn, and bn-XU.
+ */
+internal fun fixBengaliSecondaryCurrencyMappings(doc: Document, ids: BnCurrencyIds): Boolean {
+    val root = doc.documentElement
+    val topConds = root.childElements().filter { it.tagName in setOf("if", "else_if") }
+    val bnBdMain = topConds.firstOrNull { el ->
+        el.getAttribute("language") == "bn-BD"
+            && el.getAttribute("variant").split('|').any { it.trim() == "bengali_bangladesh" }
+            && el.childElements("key_mapping").any { it.getAttribute("state") == "SUB_CATEGORY_1" }
     } ?: return false
-    val mapping = collectElementsByTag(bnEl, "mapping").singleOrNull() ?: return false
-    val keyId = mapping.getAttribute("key_id")
-    val viewId = mapping.getAttribute("view_id")
-    if (keyId.isBlank() || viewId.isBlank()) return false
-    val ifEl = doc.createElement("if").apply { setAttribute("language", "bn-XU") }
-    val kmEl = doc.createElement("key_mapping")
-    kmEl.appendChild(doc.createElement("mapping").apply {
-        setAttribute("key_id", keyId)
-        setAttribute("view_id", viewId)
-    })
-    ifEl.appendChild(kmEl)
-    root.appendChild(ifEl)
-    return true
+    var changed = false
+    for (el in topConds) {
+        val langs = el.getAttribute("language").split('|').map { it.trim() }.toSet()
+        if ("bn-BD" !in langs && "bn-IN" !in langs && "bn-Latn" !in langs && "bn-XU" !in langs) continue
+        for (km in el.childElements("key_mapping")) {
+            if (km.getAttribute("state") != "SUB_CATEGORY_1") continue
+            for (m in km.childElements("mapping")) {
+                if (m.getAttribute("key_id") == ids.rupeeKeyId) {
+                    m.setAttribute("key_id", ids.takaKeyId)
+                    changed = true
+                }
+            }
+        }
+    }
+    if (root.childElements("if").none { it.getAttribute("language") == "bn-XU" }) {
+        val srcKm = bnBdMain.childElements("key_mapping").first { it.getAttribute("state") == "SUB_CATEGORY_1" }
+        val ifEl = doc.createElement("if").apply { setAttribute("language", "bn-XU") }
+        val kmClone = srcKm.cloneNode(true)
+        ifEl.appendChild(kmClone)
+        root.appendChild(ifEl)
+        changed = true
+    }
+    return changed
 }

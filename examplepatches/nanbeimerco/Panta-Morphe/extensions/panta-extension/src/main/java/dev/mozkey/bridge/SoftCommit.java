@@ -152,6 +152,21 @@ public final class SoftCommit extends InputConnectionWrapper {
         d("selection " + ss + "-" + se + " cand " + cs + "-" + ce + " start=" + start
             + " len=" + written.length() + " expected=" + expected.size());
         final boolean unchanged = ss == se && selStart == ss && selEnd == se;
+        if (WordOffer.capturing() && start >= 0) {
+            // The sentence put aside while a word is registered from it: late reports of our own
+            // edits change nothing; the cursor moved by the user, the sentence stays as it is.
+            boolean own = unchanged;
+            for (int[] e : expected) own |= ss == se && e[0] == ss && now() - e[3] <= EXPECT_MS;
+            if (!own && selStart >= 0) {
+                WordOffer.captureLeft();
+                start = -1;
+                written = "";
+                expected.clear();
+            }
+            selStart = ss;
+            selEnd = se;
+            return cs;
+        }
         if (WordOffer.capturing() && !unchanged && selStart >= 0) WordOffer.captureLeft();
         selStart = ss;
         selEnd = se;
@@ -307,7 +322,7 @@ public final class SoftCommit extends InputConnectionWrapper {
         final SoftCommit self = this;
         MAIN.postDelayed(() -> {
             synchronized (LOCK) {
-                if (current != self || native_ || start < 0) return;
+                if (current != self || native_ || start < 0 || WordOffer.capturing()) return;
                 if (selStart != between || selEnd != between) return;
                 if (edit != editSeq || end < start || end > start + written.length()) {
                     d("cursor stays at " + between + " (stale edit " + edit + "/" + editSeq + ", end " + end + ")");
@@ -329,7 +344,7 @@ public final class SoftCommit extends InputConnectionWrapper {
         final SoftCommit self = this;
         Runnable snap = () -> {
             synchronized (LOCK) {
-                if (current != self || native_ || start < 0) return;
+                if (current != self || native_ || start < 0 || WordOffer.capturing()) return;
                 if (MozkeyBridge.tapPending()) return;  // the engine has not taken it yet
                 // Where the editor's cursor really is: a quick tap right after a rewrite can
                 // leave it where our own setSelection put it although the tap was reported last.
@@ -455,10 +470,10 @@ public final class SoftCommit extends InputConnectionWrapper {
                 return super.commitText(text, newCursorPosition);
             }
             if (WordOffer.capturing()) {
-                boolean byEnter = MozkeyBridge.takeEnterCommit();
+                boolean byEnter = MozkeyBridge.takeEnterCommit(), bySpace = MozkeyBridge.takeSpaceCommit();
                 dropCommitMarks();
                 WordOffer.captureCommit(text == null ? "" : text.toString(),
-                    byEnter || "\n".contentEquals(text == null ? "" : text));
+                    byEnter || "\n".contentEquals(text == null ? "" : text), bySpace);
                 return true;
             }
             boolean enter = MozkeyBridge.takeEnterCommit();
@@ -841,7 +856,7 @@ public final class SoftCommit extends InputConnectionWrapper {
                 return super.finishComposingText();
             }
             if (WordOffer.capturing()) {
-                WordOffer.captureCommit("", false);
+                WordOffer.captureCommit("", false, false);
                 return true;
             }
             if (native_) {
@@ -956,7 +971,7 @@ public final class SoftCommit extends InputConnectionWrapper {
         int s, e;
         synchronized (LOCK) {
             SoftCommit sc = current;
-            if (sc == null || sc.native_ || sc.start < 0) return false;
+            if (sc == null || sc.native_ || sc.start < 0 || WordOffer.capturing()) return false;
             s = sc.start;
             e = sc.start + sc.written.length();
         }
@@ -976,6 +991,27 @@ public final class SoftCommit extends InputConnectionWrapper {
      * engine ignores) and then to the end. Main thread.
      */
     static boolean pokeEnd(android.inputmethodservice.InputMethodService ims) {
+        return !WordOffer.capturing() && pokeSentence(ims);
+    }
+
+    /**
+     * The sentence in the editor stays as [text] and is ours no more: the engine did not open it
+     * again after a word was registered from it. Main thread.
+     */
+    static void closeSentence(String text) {
+        synchronized (LOCK) {
+            SoftCommit sc = current;
+            if (sc == null || sc.native_ || sc.start < 0) return;
+            if (!text.equals(sc.written)) sc.replace(text, 1, false);
+            sc.start = -1;
+            sc.written = "";
+            SegmentStrip.onSentenceClosed();
+            sc.refreshMeltypeContext();
+        }
+    }
+
+    /** pokeEnd, for the sentence put aside too (WordOffer). */
+    static boolean pokeSentence(android.inputmethodservice.InputMethodService ims) {
         int s, e;
         synchronized (LOCK) {
             SoftCommit sc = current;

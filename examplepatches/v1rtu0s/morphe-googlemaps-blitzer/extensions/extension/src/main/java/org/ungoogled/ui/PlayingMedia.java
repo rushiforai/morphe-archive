@@ -70,9 +70,19 @@ public final class PlayingMedia {
     }
 
     private static final String KEY_ASKED = "media_access_asked";
-    private static final String ASK = "Allow notification access so the media panel can show what any app is playing";
-    private static final String GREYED = "If it's greyed out: tap it once, then App info ⋮ > Allow restricted settings";
     private static boolean asking;
+
+    private static String askText() {
+        return I18n.tr(
+                "Allow notification access so the media panel can show what any app is playing",
+                "Benachrichtigungszugriff erlauben, damit das Medienfeld die Wiedergabe jeder App anzeigen kann");
+    }
+
+    private static String greyedText() {
+        return I18n.tr(
+                "If it's greyed out: tap it once, then App info \u22EE > Allow restricted settings",
+                "Falls ausgegraut: einmal antippen, dann App-Info \u22EE > Eingeschr\u00E4nkte Einstellungen zulassen");
+    }
 
     /**
      * Navigation's media panel opening (with its button's Context) or the Default media app list (with its dialog):
@@ -127,7 +137,9 @@ public final class PlayingMedia {
         try {
             if (a.isFinishing() || a.isDestroyed()) return false;
             boolean restricted = restricted(a);
-            String message = !restricted || back == APP_INFO ? ASK : back == ACCESS ? GREYED : ASK + "\n\n" + GREYED;
+            String ask = askText();
+            String greyed = greyedText();
+            String message = !restricted || back == APP_INFO ? ask : back == ACCESS ? greyed : ask + "\n\n" + greyed;
             SharedPreferences prefs = a.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE);
             android.content.DialogInterface.OnClickListener access = (x, w) -> {
                 prefs.edit().putBoolean(KEY_ASKED, true).apply();
@@ -141,12 +153,12 @@ public final class PlayingMedia {
             };
             AlertDialog.Builder b = theme == 0 ? new AlertDialog.Builder(a) : new AlertDialog.Builder(a, theme);
             b.setMessage(message)
-                    .setNegativeButton("Not now", (x, w) -> prefs.edit().putBoolean(KEY_ASKED, true).apply())
+                    .setNegativeButton(I18n.tr("Not now", "Jetzt nicht"), (x, w) -> prefs.edit().putBoolean(KEY_ASKED, true).apply())
                     .setOnCancelListener(x -> prefs.edit().putBoolean(KEY_ASKED, true).apply())
                     .setOnDismissListener(x -> asking = false);
-            if (restricted && back == ACCESS) b.setPositiveButton("App info", appInfo).setNeutralButton("Allow", access);
-            else if (restricted && back == NONE) b.setPositiveButton("Allow", access).setNeutralButton("App info", appInfo);
-            else b.setPositiveButton("Allow", access);
+            if (restricted && back == ACCESS) b.setPositiveButton(I18n.tr("App info", "App-Info"), appInfo).setNeutralButton(I18n.tr("Allow", "Erlauben"), access);
+            else if (restricted && back == NONE) b.setPositiveButton(I18n.tr("Allow", "Erlauben"), access).setNeutralButton(I18n.tr("App info", "App-Info"), appInfo);
+            else b.setPositiveButton(I18n.tr("Allow", "Erlauben"), access);
             AlertDialog d = b.create();
             d.setCanceledOnTouchOutside(false);
             d.show();

@@ -90,11 +90,11 @@ class PhoneIdSyncTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(PHONE_ID_SYNC).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(PHONE_ID_SYNC).map { it.hookId() }.toSet()
 
     @Test fun theAppListAndTheSyncAreFoundWhenTheyAreTheWholeExchange() {
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), found(phoneIdFixture()))
-        validateControls(mirroredControls(phoneIdFixture()), setOf(PHONE_ID_SYNC))
+        validateControls(findControls(phoneIdFixture()), setOf(PHONE_ID_SYNC))
     }
 
     // Two dex files can each carry a copy of one class. The requesters are the classes by name, so the copy that only
@@ -132,7 +132,7 @@ class PhoneIdSyncTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PHONE_ID_SYNC)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PHONE_ID_SYNC)) }
         }
     }
 
@@ -142,7 +142,7 @@ class PhoneIdSyncTest {
         val wrapped = LIST_BODY.replace("invoke-virtual {v1, v1}, $INSTALLED_PACKAGES", "invoke-static {v1, v1}, $SPOOFED_INSTALLED_PACKAGES")
         val classes = phoneIdFixture(requester = listOf(list(wrapped), query(), sync()))
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), found(classes))
-        validateControls(mirroredControls(classes), setOf(PHONE_ID_SYNC))
+        validateControls(findControls(classes), setOf(PHONE_ID_SYNC))
         val method = list(wrapped)
         val before = method.code()
         injectControl(PHONE_ID_SYNC, mapOf(PHONE_ID_SYNC to listOf(method)))

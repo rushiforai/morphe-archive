@@ -5,8 +5,9 @@ import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
 // ============================================================================
-// VERSÃO SUPORTADA: 3.5.2.0029 (versionCode 26111003),
-// NÃO TESTADO em aparelho.
+// VERSÃO SUPORTADA: 3.6.1.0001 (versionCode 26121004),
+// NÃO TESTADO em aparelho. Na 3.6.1 o manifest segue sem READ_PHONE_STATE/
+// BLUETOOTH_PRIVILEGED e com io.fabric.ApiKey (conferido no AndroidManifest binário).
 //
 // Auditoria de privacidade (dex + manifest), nas duas versões:
 //   - NÃO há SDK de telemetria: sem Firebase/Crashlytics/Analytics/Sentry/AppsFlyer etc. em

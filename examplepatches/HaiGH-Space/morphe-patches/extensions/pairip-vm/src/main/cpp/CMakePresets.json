@@ -1,0 +1,48 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 22,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "android",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "installDir": "${sourceDir}/../../../../../patches/src/main/resources/lib",
+            "toolchainFile": "${sourceDir}/ndk.toolchain.cmake",
+            "cacheVariables": {
+                "ANDROID_PLATFORM": "android-21",
+                "ANDROID_STL": "c++_static",
+                "CMAKE_BUILD_TYPE": "Release",
+                "IDENTITY_CRISIS_BUILD_TESTS": "OFF"
+            }
+        },
+        {
+            "name": "arm64-v8a",
+            "inherits": "android",
+            "cacheVariables": {
+                "ANDROID_ABI": "arm64-v8a"
+            }
+        },
+        {
+            "name": "armeabi-v7a",
+            "inherits": "android",
+            "cacheVariables": {
+                "ANDROID_ABI": "armeabi-v7a"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "arm64-v8a",
+            "configurePreset": "arm64-v8a"
+        },
+        {
+            "name": "armeabi-v7a",
+            "configurePreset": "armeabi-v7a"
+        }
+    ]
+}

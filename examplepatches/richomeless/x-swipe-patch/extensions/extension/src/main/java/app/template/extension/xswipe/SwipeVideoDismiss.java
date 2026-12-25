@@ -25,6 +25,13 @@ public final class SwipeVideoDismiss {
         FORCED_KEYS.add("android_xlite_shared_element_visible_page_flights_enabled");
         FORCED_KEYS.add("android_xlite_shared_element_transitions_early_input_enabled");
         FORCED_KEYS.add("android_xlite_shared_element_post_zoom_close_early_input_enabled");
+        FORCED_KEYS.add("x_android_performance_lean_flight_chrome_layers_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_skip_kept_screen_measure_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_post_zoom_hw_layer_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_bounded_flight_layers_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_lazy_tile_layers_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_skip_root_lookahead_enabled");
+        FORCED_KEYS.add("android_xlite_shared_element_lean_flights_keep_screen_enabled");
     }
 
     private SwipeVideoDismiss() {

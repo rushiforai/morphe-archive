@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.rifisfun.media;
 
+import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
@@ -90,7 +91,7 @@ public final class RedditVideos {
         Matcher matcher;
         if (host.equals("v.redd.it")) {
             matcher = VIDEO_HOST_PATH.matcher(path);
-        } else if (host.equals("reddit.com") || host.endsWith(".reddit.com")) {
+        } else if (RedditHost.matches(host)) {
             matcher = REDDIT_PATH.matcher(path);
         } else {
             return null;

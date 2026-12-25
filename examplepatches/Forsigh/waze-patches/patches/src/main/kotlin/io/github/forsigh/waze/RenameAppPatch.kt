@@ -33,7 +33,7 @@ val renameAppPatch = resourcePatch(
     markPresent("rename-app")
         val value = label?.trim().orEmpty()
         if (value.isEmpty() || value.equals("Waze", ignoreCase = true)) {
-            println("Rename app: stock name kept, nothing changed")
+            patchLog("Rename app: stock name kept, nothing changed")
             return@execute
         }
         if (value.contains('\n') || value.contains('\r')) {
@@ -67,7 +67,7 @@ val renameAppPatch = resourcePatch(
                     }
                 }
             }
-            println("Rename app: label '$before' -> '$value' (+$updated component labels)")
+            patchLog("Rename app: label '$before' -> '$value' (+$updated component labels)")
         }
     }
 }

@@ -44,11 +44,12 @@ public class SettingsColorsAccessibilityTest {
             for (int ground : new int[] {ui.background, ui.card, ui.dialog}) {
                 for (int text : new int[] {ui.text, ui.muted, ui.hint, ui.error})
                     assertAtLeast(look + " text " + hex(text) + " on " + hex(ground), 4.5, text, ground);
-                // The heading color reaches 7:1 where Messenger's blue allows it, and never drops under 4.5.
-                assertAtLeast(look + " heading on " + hex(ground), light ? 4.5 : 7, ui.heading, ground);
-                for (int stop : light ? ShimmerTitle.LIGHT : ShimmerTitle.DARK)
-                    assertAtLeast(look + " gradient stop " + hex(stop) + " on " + hex(ground), 7, stop, ground);
+                // The heading color reaches 7:1 on the black page, and never drops under 4.5 on the raised cards.
+                assertAtLeast(look + " heading on " + hex(ground), light || ground == ui.card ? 4.5 : 7, ui.heading, ground);
             }
+            // The gradient name sits on the page itself.
+            for (int stop : light ? ShimmerTitle.LIGHT : ShimmerTitle.DARK)
+                assertAtLeast(look + " gradient stop " + hex(stop) + " on the page", 7, stop, ui.background);
             assertAtLeast(look + " white on the accent fill", 4.5, ui.onAccent, ui.accentFill);
             assertAtLeast(look + " warning on its surface", 4.5, ui.warning, ui.warningSurface);
             assertAtLeast(look + " heading on the icon surface", 3, ui.heading, ui.iconSurface);
@@ -65,45 +66,49 @@ public class SettingsColorsAccessibilityTest {
                 assertAtLeast(look + " field outline on " + hex(ground), 3, ui.outline, ground);
             }
             assertAtLeast(look + " off thumb on the off track", 3, ui.thumb, ui.switchOff);
-            assertAtLeast(look + " on thumb on the on track", 3, ui.onAccent, ui.accentFill);
+            assertAtLeast(look + " white knob on the green track", 3, 0xffffffff, ui.switchOn);
             // The ripple is the heading color at 20 percent.
             assertEquals(ui.heading & 0x00ffffff, ui.ripple & 0x00ffffff);
             assertEquals(0x33, ui.ripple >>> 24);
         }
     }
 
-    @Test public void theDarkLookIsBlackAndKeepsMessengersBlue() {
-        SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), false);
-        assertEquals(0xff000000, ui.background);
-        assertEquals(0xff000000, ui.card);
-        assertEquals(0xff000000, ui.dialog);
-        assertEquals(0xff0866ff, ui.accentFill);
+    /** HushGram's grouped look: raised grey cards on the black page, white cards on a light grey one, Messenger's blue kept. */
+    @Test public void cardsAreRaisedOffThePageAndMessengersBlueStays() {
+        SettingsUi dark = new SettingsUi(RuntimeEnvironment.getApplication(), false);
+        assertEquals(0xff000000, dark.background);
+        assertEquals(0xff1c1c1e, dark.card);
+        assertEquals(0xff38383a, dark.divider);
+        assertEquals(0xff000000, dark.dialog);
+        assertEquals(0xff0866ff, dark.accentFill);
+        SettingsUi light = new SettingsUi(RuntimeEnvironment.getApplication(), true);
+        assertEquals(0xfff2f2f7, light.background);
+        assertEquals(0xffffffff, light.card);
+        assertEquals(0xffc6c6c8, light.divider);
+        assertEquals(14, SettingsUi.CARD_RADIUS);
+        assertEquals(18, SettingsUi.CARD_SIDE);
     }
 
-    @Test public void switchesAreASquareThumbOnASquaredTrack() {
+    @Test public void switchesAreAPillWithARoundKnobInEveryState() {
         for (boolean light : new boolean[] {false, true}) {
             SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), light);
             Switch toggle = ui.toggle("test", "Test", "", false);
-            Drawable thumb = toggle.getThumbDrawable(), track = toggle.getTrackDrawable();
-            // A 20 dp thumb with 2 dp of track showing around it, in a 40 by 24 dp track.
-            assertEquals(24, thumb.getIntrinsicHeight());
-            assertEquals(40, track.getIntrinsicWidth());
-            assertEquals(24, track.getIntrinsicHeight());
+            LayerDrawable thumb = (LayerDrawable) toggle.getThumbDrawable(), track = (LayerDrawable) toggle.getTrackDrawable();
+            assertEquals(32, track.getIntrinsicHeight());
+            assertEquals(52, track.getIntrinsicWidth());
+            GradientDrawable knob = (GradientDrawable) thumb.getDrawable(0), pill = (GradientDrawable) track.getDrawable(0);
+            assertEquals(GradientDrawable.OVAL, knob.getShape());
+            assertEquals(24, thumb.getLayerWidth(0));
+            assertEquals(24, thumb.getLayerHeight(0));
+            assertEquals(16f, pill.getCornerRadius(), 0f);
             int[][] states = {{android.R.attr.state_enabled, android.R.attr.state_checked}, {android.R.attr.state_enabled},
                 {android.R.attr.state_checked}, {}};
-            int[] thumbs = {ui.onAccent, ui.thumb, SettingsUi.half(ui.onAccent), SettingsUi.half(ui.thumb)};
+            int[] thumbs = {0xffffffff, ui.thumb, SettingsUi.half(0xffffffff), SettingsUi.half(ui.thumb)};
             // A switch that can't be used shows the off track at half strength, whether it's saved on or off.
-            int[] tracks = {ui.accentFill, ui.switchOff, SettingsUi.half(ui.switchOff), SettingsUi.half(ui.switchOff)};
+            int[] tracks = {ui.switchOn, ui.switchOff, SettingsUi.half(ui.switchOff), SettingsUi.half(ui.switchOff)};
             for (int i = 0; i < states.length; i++) {
-                thumb.setState(states[i]);
-                track.setState(states[i]);
-                GradientDrawable handle = (GradientDrawable) ((InsetDrawable) thumb.getCurrent()).getDrawable();
-                GradientDrawable rail = (GradientDrawable) track.getCurrent();
-                assertEquals(20, handle.getIntrinsicWidth());
-                assertEquals(4f, handle.getCornerRadius(), 0f);
-                assertEquals(6f, rail.getCornerRadius(), 0f);
-                assertEquals("thumb in state " + i, thumbs[i], handle.getColor().getDefaultColor());
-                assertEquals("track in state " + i, tracks[i], rail.getColor().getDefaultColor());
+                assertEquals("thumb in state " + i, thumbs[i], toggle.getThumbTintList().getColorForState(states[i], 0));
+                assertEquals("track in state " + i, tracks[i], toggle.getTrackTintList().getColorForState(states[i], 0));
             }
         }
     }
@@ -115,8 +120,9 @@ public class SettingsColorsAccessibilityTest {
                 View root = screen.get().getWindow().getDecorView();
                 List<String> bad = new ArrayList<>();
                 int seen = 0;
-                for (String tab : new String[] {"tab_controls", "tab_app"}) {
-                    root.findViewWithTag(tab).performClick();
+                // The main page's cards, then every category's in the long list, or the other way round.
+                for (int view = 0; view < 2; view++) {
+                    if (view == 1) root.findViewWithTag("view_toggle").performClick();
                     lay(root);
                     seen += corners(root, bad);
                 }
@@ -177,7 +183,7 @@ public class SettingsColorsAccessibilityTest {
         }
     }
 
-    /** Counts the rounded shapes behind every view, adding any off the 0, 4, 6, 8, 10, 12 dp scale or round end to end. */
+    /** Counts the rounded shapes behind every view, adding any off the 0, 4, 6, 8, 10, 12, 14 dp scale or round end to end. */
     private static int corners(View view, List<String> bad) {
         int seen = shapes(view.getBackground(), view, bad);
         if (view instanceof ViewGroup)
@@ -197,6 +203,8 @@ public class SettingsColorsAccessibilityTest {
         } else if (drawable instanceof InsetDrawable) {
             seen += shapes(((InsetDrawable) drawable).getDrawable(), owner, bad);
         } else if (drawable instanceof GradientDrawable) {
+            // HushGram's category chips are its one pill on the page, like the switches' track.
+            if (String.valueOf(owner.getTag()).startsWith(CategoryStrip.CHIP)) return 1;
             GradientDrawable shape = (GradientDrawable) drawable;
             float density = owner.getResources().getDisplayMetrics().density;
             float[] radii = shape.getCornerRadii();
@@ -204,7 +212,7 @@ public class SettingsColorsAccessibilityTest {
             for (float radius : each) {
                 float dp = radius / density;
                 boolean onScale = false;
-                for (int step : new int[] {0, 4, 6, 8, 10, 12}) onScale |= Math.abs(dp - step) < 0.01f;
+                for (int step : new int[] {0, 4, 6, 8, 10, 12, 14}) onScale |= Math.abs(dp - step) < 0.01f;
                 if (!onScale) bad.add(owner.getTag() + " radius " + dp);
                 int side = Math.min(owner.getWidth(), owner.getHeight());
                 if (radius > 0 && side > 0 && 2 * radius >= side) bad.add(owner.getTag() + " pill " + dp + " on " + side);

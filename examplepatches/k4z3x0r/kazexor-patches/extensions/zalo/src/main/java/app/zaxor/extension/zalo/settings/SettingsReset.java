@@ -75,6 +75,7 @@ public final class SettingsReset {
         app.zaxor.extension.zalo.messages.InboxFilter.resetSessionDefault();
         app.zaxor.extension.zalo.ui.ChatFocusReader.refreshAll();
         app.zaxor.extension.zalo.ui.OledNightDimmer.refreshAll();
+        app.zaxor.extension.zalo.ui.DualPaneFoldableLayout.refreshAll();
         app.zaxor.extension.zalo.call.VideoCallBeautyFilter.invalidateCache();
         app.zaxor.extension.zalo.call.SmartCallShield.invalidateCache();
         app.zaxor.extension.zalo.extras.ZaloRemoteConfig.invalidateCache();

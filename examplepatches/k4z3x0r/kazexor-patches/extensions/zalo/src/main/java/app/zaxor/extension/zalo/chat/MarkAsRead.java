@@ -25,6 +25,7 @@ import java.util.List;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
@@ -251,12 +252,12 @@ public final class MarkAsRead {
         attach(chatView);
     }
 
-    /** Clears local unread state quietly on a worker thread (used by Read-Only Peek & Pop quick action). */
-    public static void markConversationReadQuietly(Context context, String convId) {
+    /** Only called after the explicit receipt warning in the preview. */
+    static void confirmedPeekReceipt(Context context, String convId, String account) {
         if (context == null || convId == null || convId.isEmpty()) return;
         Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         boolean group = convId.startsWith("group_");
-        Thread worker = new Thread(() -> run(appContext, convId, group, null), "zaxor-peek-mark-read");
+        Thread worker = new Thread(() -> run(appContext, convId, group, null, account, true), "zaxor-peek-mark-read");
         worker.setDaemon(true);
         worker.start();
     }
@@ -309,43 +310,55 @@ public final class MarkAsRead {
             Object chat = getChat == null ? null : getChat.invoke(presenter);
             Method getMsgs = chat == null ? null : ZaloReflectCache.findPublicMethod(chat.getClass(), "R");
             Object messages = getMsgs == null ? null : getMsgs.invoke(chat);
-            List<?> snapshot = messages instanceof List ? (List<?>) messages : null;
+            List<?> snapshot = messages instanceof List<?> list ? new ArrayList<>(list) : null;
+            String account = ZaloEnv.currentAccount(Patch.HIDE_READ_RECEIPTS);
             Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            Thread worker = new Thread(() -> run(appContext, convId, group, snapshot), "zaxor-mark-read");
+            Thread worker = new Thread(() -> run(appContext, convId, group, snapshot, account, false), "zaxor-mark-read");
             worker.start();
         } catch (Exception | LinkageError error) {
             ZaxorLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Mark as read click failed", error);
         }
     }
 
-    private static void run(Context context, String convId, boolean group, List<?> messages) {
-        boolean ok = false;
+    private static boolean current(Context context, String account, String convId, boolean peek) {
+        return !ZaxorPrefs.isMasterPaused(context)
+            && ChatPeekPreview.sameAccount(account, ZaloEnv.currentAccount(Patch.HIDE_READ_RECEIPTS))
+            && (peek ? ChatPeekPreview.isEnabled(context)
+                : ChatOptions.isMarkAsReadButtonShown(context) && PerChatStealthRules.resolveEffectiveStealth(
+                    PerChatStealthRules.modeForChat(context, convId), ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_READ_RECEIPTS, false)));
+    }
+
+    private static void run(Context context, String convId, boolean group, List<?> messages, String account, boolean peek) {
+        if (!current(context, account, convId, peek)) return;
         try {
-            sendSeen(convId, group, messages);
-            ok = true;
+            sendSeen(convId, group, messages, () -> current(context, account, convId, peek));
         } catch (Exception | LinkageError error) {
             ZaxorLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to send seen ACK", error);
+            if (current(context, account, convId, peek)) receiptNotice(context, false);
+            return;
         }
+        if (!current(context, account, convId, peek)) return;
         try {
             clearLocalUnread(convId);
         } catch (Exception | LinkageError error) {
             ZaxorLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to clear local unread state", error);
         }
-        if (ok) {
-            boolean vietnamese = ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context);
-            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context,
-                vietnamese ? "Đã đánh dấu đã xem" : "Marked as read", Toast.LENGTH_SHORT).show());
-        }
+        receiptNotice(context, true);
     }
 
-    private static void sendSeen(String convId, boolean group, List<?> messages) throws Exception {
+    private static void receiptNotice(Context context, boolean requested) {
+        boolean vi = ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context);
+        String notice = requested ? (vi ? "Đã yêu cầu gửi trạng thái đã xem" : "Read receipt requested")
+            : (vi ? "Không xác nhận được yêu cầu đã xem" : "Could not confirm the read request");
+        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, notice, Toast.LENGTH_SHORT).show());
+    }
+
+    private static void sendSeen(String convId, boolean group, List<?> messages,
+            java.util.function.BooleanSupplier current) throws Exception {
         Object qc = lastIncomingAck(convId, messages);
         if (qc == null) throw new IllegalStateException("No incoming message to acknowledge");
         Field stateField = ZaloReflectCache.findPublicField(qc.getClass(), "a");
         if (stateField == null) throw new NoSuchFieldException("a");
-        stateField.setInt(qc, 3);
-        ArrayList<Object> list = new ArrayList<>();
-        list.add(qc);
         Class<?> mgrCls = ZaloReflectCache.findClass("qmn");
         Method getMgr = ZaloReflectCache.findPublicMethod(mgrCls, "c");
         if (getMgr == null) throw new NoSuchMethodException("qmn.c");
@@ -353,12 +366,32 @@ public final class MarkAsRead {
         Method sendJ = ZaloReflectCache.findPublicMethod(manager.getClass(), "j", ArrayList.class);
         Method sendI = ZaloReflectCache.findPublicMethod(manager.getClass(), "i", ArrayList.class, boolean.class);
         if (sendJ == null || sendI == null) throw new NoSuchMethodException("qmn.j/i");
-        SEEN_BYPASS.set(Boolean.TRUE);
-        try {
-            sendJ.invoke(manager, list);
-            sendI.invoke(manager, list, group);
-        } finally {
-            SEEN_BYPASS.remove();
+        submit(manager, sendJ, sendI, stateField, qc, convId, group, current);
+    }
+
+    static void submit(Object manager, Method stage, Method request, Field state, Object ack, String conversation,
+            boolean group, java.util.function.BooleanSupplier current) throws ReflectiveOperationException {
+        synchronized (manager) {
+            if (!current.getAsBoolean() || !isValid(ack, conversation))
+                throw new IllegalStateException("Stale read receipt");
+            ArrayList<Object> list = new ArrayList<>();
+            list.add(ack);
+            int original = state.getInt(ack);
+            state.setInt(ack, 3);
+            try {
+                stage.invoke(manager, list);
+            } catch (ReflectiveOperationException | RuntimeException failure) {
+                if (state.getInt(ack) == 3) state.setInt(ack, original);
+                throw failure;
+            }
+            if (!current.getAsBoolean() || !isValid(ack, conversation) || list.size() != 1 || list.get(0) != ack)
+                throw new IllegalStateException("Changed read receipt");
+            SEEN_BYPASS.set(Boolean.TRUE);
+            try {
+                request.invoke(manager, list, group);
+            } finally {
+                SEEN_BYPASS.remove();
+            }
         }
     }
 
@@ -374,7 +407,7 @@ public final class MarkAsRead {
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (png)", failure);
         }
-        if (tracked != null && !isValid(tracked)) tracked = null;
+        if (tracked != null && !isValid(tracked, convId)) tracked = null;
 
         Object latest = null;
         if (messages != null) {
@@ -383,16 +416,7 @@ public final class MarkAsRead {
             Constructor<?> constructor = ZaloReflectCache.findConstructor(ackClass, messageClass);
             Method isOutgoing = ZaloReflectCache.findPublicMethod(messageClass, "R3");
             if (messageClass != null && constructor != null && isOutgoing != null) {
-                for (int i = messages.size() - 1; i >= 0; i--) {
-                    Object message = messages.get(i);
-                    if (message == null || !messageClass.isInstance(message)) continue;
-                    if (Boolean.TRUE.equals(isOutgoing.invoke(message))) continue;
-                    Object candidate = constructor.newInstance(message);
-                    if (isValid(candidate)) {
-                        latest = candidate;
-                        break;
-                    }
-                }
+                latest = incoming(convId, messages, messageClass, constructor, isOutgoing);
             }
         }
         if (tracked == null) return latest;
@@ -400,8 +424,26 @@ public final class MarkAsRead {
         return field(latest, "c") > field(tracked, "c") ? latest : tracked;
     }
 
-    private static boolean isValid(Object qc) throws ReflectiveOperationException {
-        return field(qc, "b") != 0L && field(qc, "c") != 0L;
+    static Object incoming(String convId, List<?> messages, Class<?> messageClass, Constructor<?> constructor,
+            Method isOutgoing) throws ReflectiveOperationException {
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            Object message = messages.get(i);
+            if (!messageClass.isInstance(message)) continue;
+            try {
+                if (!Boolean.FALSE.equals(isOutgoing.invoke(message))) continue;
+                Object candidate = constructor.newInstance(message);
+                if (isValid(candidate, convId)) return candidate;
+            } catch (java.lang.reflect.InvocationTargetException invalidRow) {
+                // System rows can lack the numeric sender required by the host ACK constructor.
+                if (!(invalidRow.getCause() instanceof RuntimeException)) throw invalidRow;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isValid(Object qc, String convId) throws ReflectiveOperationException {
+        return qc != null && convId != null && !convId.isEmpty() && convId.equals(fieldValue(qc, "g"))
+            && field(qc, "b") != 0L && field(qc, "c") != 0L;
     }
 
     private static long field(Object owner, String name) throws ReflectiveOperationException {

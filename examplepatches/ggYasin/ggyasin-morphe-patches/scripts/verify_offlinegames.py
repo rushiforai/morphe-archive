@@ -92,8 +92,8 @@ def execute_ui_blocks(library):
     check(u.reg_read(UC_ARM_REG_PC) == 0x15B7A28, "Fresh countdown reaches normal completion block")
 
     u.reg_write(UC_ARM_REG_LR, 0x10008000)
-    u.emu_start(0x15B77AC, 0x10008000, count=1)
-    check(u.reg_read(UC_ARM_REG_PC) == 0x10008000, "OpenStorePage returns before URL resolution")
+    u.emu_start(0x15B77AC, 0x15B7750, count=1)
+    check(u.reg_read(UC_ARM_REG_PC) == 0x15B7750, "Ad tap enters ClosePressed")
     u.reg_write(UC_ARM_REG_LR, 0x10008000)
     u.emu_start(0x12A22F8, 0x10008000, count=1)
     check(u.reg_read(UC_ARM_REG_PC) == 0x10008000, "Rewarded download adapter returns before SDK call")
@@ -168,9 +168,12 @@ def main():
     parser.add_argument('original')
     parser.add_argument('patched')
     parser.add_argument('--fast-startup', action='store_true')
+    parser.add_argument('--unlimited-save-me', action='store_true')
     args = parser.parse_args()
     with zipfile.ZipFile(args.patched) as apk:
         manifest = dict(line.split('=', 1) for line in apk.read(MANIFEST).decode().splitlines() if '=' in line)
+    if args.unlimited_save_me and manifest.get('version') != '3.17.1':
+        parser.error('Unlimited Save me requires 3.17.1')
     if manifest.get('abi') == 'arm64-v8a':
         from verify_offlinegames_arm64 import verify
         verify(args)
@@ -193,7 +196,7 @@ def main():
         for offset, replacement in {
             0x16F47E8: '4d0000ea', 0x12A22F8: '1eff2fe1',
             0x15B6EB0: '0010a0e3', 0x15B6EDC: '0110a0e3',
-            0x15B78AC: '0060a0e3', 0x15B77AC: '1eff2fe1',
+            0x15B78AC: '0060a0e3', 0x15B77AC: 'e7ffffea',
         }.items():
             expected[offset:offset+4] = bytes.fromhex(replacement)
         if args.fast_startup:

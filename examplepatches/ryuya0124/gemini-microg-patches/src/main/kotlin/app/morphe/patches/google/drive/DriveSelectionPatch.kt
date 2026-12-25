@@ -1,5 +1,8 @@
 package app.morphe.patches.google.drive
 
+import app.morphe.patches.google.microg.microgExtension
+import app.morphe.patches.google.microg.microgProviderPatch
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -36,9 +39,9 @@ val driveSelectionPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_DRIVE_SELECTION))
-    dependsOn(registerPicker)
+    dependsOn(registerPicker, microgProviderPatch)
     extendWith(java.util.function.Supplier {
-        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/drive-selection.bin"))
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream(microgExtension("drive-selection.bin")))
     })
     execute {
         val target = VersionHookRegistry.target(HookId.GEMINI_DRIVE_SELECTION, packageMetadata)

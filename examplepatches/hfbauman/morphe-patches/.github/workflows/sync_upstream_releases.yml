@@ -1,0 +1,107 @@
+name: Sync Upstream Releases
+
+# Checks Forsigh/waze-patches every night for new stable releases newer than the
+# current baseline in .github/upstream-sync.json, performs a 3-way merge of the
+# tracked Waze patch and extension paths onto sync/waze-<tag>, and opens either
+# a Pull Request into dev (on clean merge) or a conflict Issue with local
+# resolution commands.
+#
+# Optional secret UPSTREAM_SYNC_TOKEN: if set (fine-grained PAT with
+# contents/pull-requests/issues write), PRs opened by this workflow automatically
+# trigger downstream CI workflows.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  repository_dispatch:
+    types: [upstream-release]
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: 'Which upstream to check'
+        type: choice
+        default: all
+        options:
+          - all
+          - waze
+      tag:
+        description: 'Optional explicit tag to sync (requires a single upstream)'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Test the sync without pushing branches or opening PRs/issues'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-upstream-releases
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check upstream releases
+    runs-on: ubuntu-latest
+    outputs:
+      has_updates: ${{ steps.check.outputs.has_updates }}
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      - name: Sparse checkout sync metadata
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/upstream-sync.json
+            .github/scripts/ci_sync_upstream_releases.py
+          sparse-checkout-cone-mode: false
+
+      - name: Check for new stable upstream releases
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          UPSTREAM: ${{ inputs.upstream || github.event.client_payload.upstream || 'all' }}
+          EXPLICIT_TAG: ${{ inputs.tag || github.event.client_payload.tag || '' }}
+          FORCE_CHECK: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: |
+          args=(check --upstream "$UPSTREAM" --target-repo "$GITHUB_REPOSITORY" --base-sha "$GITHUB_SHA")
+          if [ -n "$EXPLICIT_TAG" ]; then
+            args+=(--tag "$EXPLICIT_TAG")
+          fi
+          if [ -n "$FORCE_CHECK" ]; then
+            args+=(--force)
+          fi
+          python3 .github/scripts/ci_sync_upstream_releases.py "${args[@]}"
+
+  sync:
+    name: Sync upstream releases
+    needs: check
+    if: ${{ needs.check.outputs.has_updates == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Attempt upstream sync
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          SYNC_PLAN: ${{ needs.check.outputs.plan }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: |
+          args=(sync --plan "$SYNC_PLAN" --base-branch dev --target-repo "$GITHUB_REPOSITORY")
+          if [ -n "$DRY_RUN" ]; then
+            args+=(--dry-run)
+          fi
+          python3 .github/scripts/ci_sync_upstream_releases.py "${args[@]}"

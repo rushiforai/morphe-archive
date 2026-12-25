@@ -178,6 +178,21 @@ profile; its **Settings** gear sits close to the status bar — tap the lower ha
 (around y≈200 on a 1080×2424 screen) because a tap at y≈160 is swallowed by the status bar
 region and did not open Settings.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, `disableLoginIntegrityPatch`, the
+base of every other patch, depends on it. Checked statically on 6.110.2 (2026-12-24): the
+default patch set applies with `--validate` and the stock SHA-1 is in the patched DEX.
+
+Device A/B on the Pixel 9 emulator (Android 16, 2026-12-24), both builds of 6.107.4 signed with the
+project key and updated in place: the build without the fix logged `403 Forbidden`
+(`PERMISSION_DENIED`, reason `ACCESS_DENIED`) from `firebaseinstallations.googleapis.com` on
+every launch; with the fix, two launches logged no refusal and no
+`FIS_AUTH_ERROR`. 6.107.4 is the
+version that was installed, not the current target. Delivery of an actual push was not tested.
+
 ## Verification
 
 Static, on the 6.110.2 APKM (arm64-v8a + 480/640dpi, versionCode 2523) with the built bundle

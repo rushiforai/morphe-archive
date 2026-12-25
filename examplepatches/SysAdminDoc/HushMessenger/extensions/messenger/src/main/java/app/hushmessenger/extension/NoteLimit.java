@@ -48,6 +48,20 @@ public final class NoteLimit {
         }
     }
 
+    /**
+     * The Status screen some accounts get where the note screen used to open (#405). Its view model's 60 for the
+     * counter and the check that takes typed text, and its text box's 60 for the filter, both come through here, so
+     * they always move together, and they get the note screen's number.
+     */
+    public static int status(int stock) {
+        try {
+            return Settings.longerNotes() ? Math.max(stock, LIMIT) : stock;
+        } catch (LinkageError | RuntimeException error) {
+            Settings.hookFailed(KEY, "Can't change the Status limit", error);
+            return stock;
+        }
+    }
+
     private static Field limitOf(Class<?> type) {
         Field field = limit;
         if (field != null && field.getDeclaringClass() == type) return field;

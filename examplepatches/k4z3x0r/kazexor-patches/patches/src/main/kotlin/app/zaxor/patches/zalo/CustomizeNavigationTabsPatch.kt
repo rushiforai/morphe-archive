@@ -64,7 +64,7 @@ private object MainTabResumeFingerprint : Fingerprint(
 )
 
 internal val customizeNavigationTabsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
     extendWith(ZALO_EXTENSION_FILE)
 
@@ -111,6 +111,15 @@ internal val customizeNavigationTabsPatch = patch {
             """.trimIndent())
 
             registerHooks(PatchId.CUSTOMIZE_NAVIGATION_TABS, method)
+            val owner = fingerprint.classDef.type
+            val provider = fingerprint.classDef.methods.single {
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.isEmpty() && it.returnType == owner
+            }
+            bakeStringStub(NAVIGATION_TABS, "bakedConfigurationOwner",
+                owner.removePrefix("L").removeSuffix(";").replace('/', '.'))
+            bakeStringStub(NAVIGATION_TABS, "bakedConfigurationProvider", provider.name)
+            bakeStringStub(NAVIGATION_TABS, "bakedConfigurationRebuild", method.name)
         }
 
         // 2. Resume: go back to the first tab (position 0) instead of the Messages tab index. With

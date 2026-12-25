@@ -1,11 +1,11 @@
 package app.morphe.patches.pinterest.ads
 
-// ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.pinterest.PinterestCompatibility.PINTEREST
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -32,7 +32,7 @@ val pinterestRemovePromotedPatch = bytecodePatch(
     name = "Remove promoted pins",
     description = "Removes ads from your feed, search results and boards.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
+    compatibleWith(PINTEREST)
 
     // OBRIGATÓRIO: leva a classe RemovePromoted para o APK (mesmo caminho do outro patch).
     extendWith("extensions/extension.mpe")

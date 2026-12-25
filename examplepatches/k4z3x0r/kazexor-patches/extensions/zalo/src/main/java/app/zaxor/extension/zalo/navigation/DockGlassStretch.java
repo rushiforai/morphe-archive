@@ -43,7 +43,7 @@ final class DockGlassStretch {
     private static final WeakHashMap<LiquidGlassView, View> SHEETS = new WeakHashMap<>();
 
     static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_DOCK_STRETCH, false);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_DOCK_STRETCH, true);
     }
 
     static void install(LiquidGlassView glass) {

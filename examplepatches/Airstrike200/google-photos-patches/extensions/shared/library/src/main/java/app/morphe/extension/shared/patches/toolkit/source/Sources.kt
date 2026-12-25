@@ -34,28 +34,76 @@ internal object Sources {
      * [source]'s items that [purpose] wants, largest first; empty when Photos' database is
      * unreadable.
      */
-    fun itemsFor(account: AccountInfo, source: Source, purpose: Purpose): List<MediaItem> {
+    fun itemsFor(account: AccountInfo, source: Source, purpose: Purpose): List<MediaItem> =
+        filtered(account, source, purpose, ItemFilter.NONE).orEmpty()
+
+    /** [source]'s items that [purpose] wants and [filter] allows; null when unreadable. */
+    fun filtered(
+        account: AccountInfo,
+        source: Source,
+        purpose: Purpose,
+        filter: ItemFilter,
+    ): List<MediaItem>? {
         val items =
             read(account, "items of $source") { db ->
                 PhotosDb.tune(db)
+                val shape = shapeOf(db, REMOTE_MEDIA)
                 val library =
                     SourceQuery.library(
                         source,
                         purpose,
-                        shapeOf(db, REMOTE_MEDIA),
+                        shape,
                         PhotosDb.hasTable(db, LOCAL_MEDIA),
+                        narrowing(db, filter, shape),
                     )
                 val shared =
                     (source as? Source.Album)
                         ?.takeIf { PhotosDb.hasTable(db, SHARED_MEDIA) }
                         ?.let {
-                            SourceQuery.sharedAlbum(it.album, purpose, shapeOf(db, SHARED_MEDIA))
+                            val own = shapeOf(db, SHARED_MEDIA)
+                            SourceQuery.sharedAlbum(
+                                it.album,
+                                purpose,
+                                own,
+                                narrowing(db, filter, own),
+                            )
                         }
-                SourceQuery.ordered(listOfNotNull(library, shared).flatMap { rows(db, it) })
+                val found = listOfNotNull(library, shared).flatMap { rows(db, it, filter) }
+                SourceQuery.ordered(found, filter)
             }
-        Logger.printInfo { "$source for $purpose: ${items.orEmpty().size} items" }
-        return items.orEmpty()
+        val narrowed = if (filter.isSet) " after filtering" else ""
+        Logger.printInfo { "$source for $purpose: ${items.orEmpty().size} items$narrowed" }
+        return items
     }
+
+    /**
+     * The library's items among [keys] that [purpose] wants and [filter] allows; null when it
+     * cannot be read.
+     */
+    fun itemsWithKeys(
+        account: AccountInfo,
+        keys: Collection<String>,
+        purpose: Purpose,
+        filter: ItemFilter = ItemFilter.NONE,
+    ): List<MediaItem>? =
+        read(account, "items by key") { db ->
+            PhotosDb.tune(db)
+            val shape = shapeOf(db, REMOTE_MEDIA)
+            val narrowing = narrowing(db, filter, shape)
+            val found =
+                keys
+                    .chunked(KEYS_PER_QUERY)
+                    .mapNotNull { SourceQuery.withKeys(it, purpose, shape, narrowing) }
+                    .flatMap { rows(db, it, filter) }
+            SourceQuery.ordered(found, filter)
+        }
+
+    /** The filters this Photos build's database can answer; null when it cannot be read. */
+    fun filterSupport(account: AccountInfo): FilterSupport? =
+        read(account, "filter columns") { db ->
+                FilterSupport.of(shapeOf(db, REMOTE_MEDIA), PhotosDb.hasTable(db, SHARED_MEDIA))
+            }
+            .also { Logger.printInfo { "Filters available: $it" } }
 
     fun albums(account: AccountInfo): List<PhotosAlbum> =
         read(account, "albums", Albums::inDb).orEmpty()
@@ -94,12 +142,23 @@ internal object Sources {
             }
         }
 
-    private fun rows(db: SQLiteDatabase, query: SqlQuery): List<MediaItem> =
+    private fun narrowing(db: SQLiteDatabase, filter: ItemFilter, table: TableShape): Narrowing =
+        Narrowing.of(
+            filter,
+            FilterSql.clauses(
+                filter,
+                table,
+                shapeOf(db, REMOTE_MEDIA),
+                PhotosDb.hasTable(db, SHARED_MEDIA),
+            ),
+        )
+
+    private fun rows(db: SQLiteDatabase, query: SqlQuery, filter: ItemFilter): List<MediaItem> =
         db.rawQuery(query.sql, query.args.toTypedArray()).use { c ->
             widen(c)
             buildList {
                 while (c.moveToNext()) {
-                    add(item(c))
+                    item(c).takeIf(filter::allows)?.let(::add)
                 }
             }
         }

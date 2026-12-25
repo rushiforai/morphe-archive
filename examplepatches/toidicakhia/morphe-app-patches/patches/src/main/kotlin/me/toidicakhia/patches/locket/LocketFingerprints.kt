@@ -153,7 +153,7 @@ val LocketCertDigestFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
 )
 
-internal object LocketProfileSupportSectionFingerprint : Fingerprint(definingClass = "Lx9g;", name = "invoke",
+internal object LocketProfilePrivacySectionFingerprint : Fingerprint(definingClass = "Lti4;", name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(definingClass = "Lcom/locket/app/MainActivity;",

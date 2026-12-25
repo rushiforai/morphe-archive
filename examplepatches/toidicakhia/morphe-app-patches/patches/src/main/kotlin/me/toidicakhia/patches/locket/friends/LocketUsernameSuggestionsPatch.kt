@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,12 @@ package me.toidicakhia.patches.locket.friends
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Enables username suggestions while claiming a username by publishing
+ * `android_username_suggestions_enabled`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketUsernameSuggestionsPatch = locketConfigTogglePatch(
     name = "Username suggestions",

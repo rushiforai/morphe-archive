@@ -151,6 +151,14 @@ def verify_extension(classes):
     helper=classes[prefix+'NativeLibraries;']
     names={m.get_name() for m in helper.get_methods()}
     assert {'directory','loadMain','rejectMainFallback','finishLoad'} <= names
+    for method, text in (('finishLoad', 'Patched by Yasin'),
+                         ('failure', 'Patch failed to load. See the error report.')):
+        body = next(m for m in helper.get_methods() if m.get_name() == method)
+        ins = list(body.get_instructions())
+        assert any(i.get_name().startswith('const-string') and f'"{text}"' in i.get_output()
+                   for i in ins), f'Missing {method} toast'
+        assert any('->showStatus(' in i.get_output() for i in ins), f'Missing {method} toast call'
+    print('PASS verified success and failure toast messages')
     status=classes[prefix+'NativeLoadStatus;']
     assert {'problem','unityProblem'} <= {m.get_name() for m in status.get_methods()}
     print('PASS versioned extension contains the actual strict-loader implementation')

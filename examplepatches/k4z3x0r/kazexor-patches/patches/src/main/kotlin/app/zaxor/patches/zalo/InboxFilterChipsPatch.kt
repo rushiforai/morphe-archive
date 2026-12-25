@@ -10,7 +10,7 @@ import app.morphe.patcher.patch.patch
 internal val inboxFilterChipsPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(inboxRowAnchorPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -24,7 +24,7 @@ internal val inboxFilterChipsPatch = patch {
         // 2. Filter the Messages list according to the active chip (high-register-safe invoke-static/range).
         val listMethod = ZaloMessagesViewAnchor.wrapMessagesListReturns(INBOX_FILTER, "filterList")
 
-        registerHooks(PatchId.INBOX_FILTER_CHIPS, createView, listMethod)
+        registerHooks(PatchId.INBOX_FILTER_CHIPS, createView, listMethod, installInboxRowCallback())
         attachZaxorSettings("attachInboxFilterChips")
     }
 }

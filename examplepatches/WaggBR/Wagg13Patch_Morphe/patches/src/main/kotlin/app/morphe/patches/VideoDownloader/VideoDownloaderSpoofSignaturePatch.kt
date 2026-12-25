@@ -12,8 +12,8 @@
  * O helper do Telegraph tem o SHA-256 fixo dele, por isso esta é uma cópia adaptada (só muda
  * a constante e a mensagem). Se quiser, dá para generalizar o helper original depois.
  *
- * Verificado no 2.7.9: o AndroidManifest declara video.downloader.videodownloader.app.BrowserApp
- * e a cadeia é BrowserApp -> aw0 -> android.app.Application; a raiz (aw0) é quem passa a
+ * Verificado no 2.8.0: o AndroidManifest declara video.downloader.videodownloader.app.BrowserApp
+ * e a cadeia é BrowserApp -> jv0 -> android.app.Application; a raiz (jv0) é quem passa a
  * estender o SpoofSignature.
  */
 package app.morphe.patches.videodownloader
@@ -41,7 +41,7 @@ private const val PACKAGE_NAME_PLACEHOLDER = "<package-name>"
 private const val CERTIFICATE_PLACEHOLDER = "<certificate>"
 
 // SHA-256 do certificado original (C=CN, ST=Henan, O=abishkking, CN=abishkking), lido do
-// bloco de assinatura v2 do base.apk do xapk 2.7.9 (SHA-1 953a31b908c5b0eba4e4d366f621f68a9bbd438e). Se o APK de
+// bloco de assinatura v3 do base.apk do .apks 2.8.0 (mesmo certificado; SHA-1 953a31b908c5b0eba4e4d366f621f68a9bbd438e). Se o APK de
 // entrada já foi reassinado (por exemplo, um build corrigido antes), o patch para aqui com
 // uma mensagem clara em vez de gerar um app que falha no aparelho.
 private const val VIDEODOWNLOADER_CERTIFICATE_SHA256 =

@@ -1,3 +1,653 @@
+## [1.163.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.162.0...v1.163.0) (2026-12-24)
+
+### ✨ New Features
+
+* **capcut:** add creator accessibility and isolated workspace for 20.8.0 ([e7e82b7](https://github.com/k4z3x0r/kazexor-patches/commit/e7e82b7d27eeaf542168680a3c2f7417d387d777))
+* **locket:** cap camera JPEG output on build 688 ([0ac405e](https://github.com/k4z3x0r/kazexor-patches/commit/0ac405ea879220224e9f97b8e317496a1507314f))
+* **locket:** integrate camera and media improvements for build 688 ([4509fe1](https://github.com/k4z3x0r/kazexor-patches/commit/4509fe12344008c80ec49b6ad3de6d804e4de371))
+* **locket:** label camera models in local Studio JPEG copies ([2f5d7c7](https://github.com/k4z3x0r/kazexor-patches/commit/2f5d7c769de6468bb8180164f34ee60904e9fd81))
+* **locket:** restore local film strip and photo sharing ([0dfab82](https://github.com/k4z3x0r/kazexor-patches/commit/0dfab82b66265caf1fad0c8845bf3a309d42ef0f))
+* **locket:** restore monthly media ZIP export ([1ccd222](https://github.com/k4z3x0r/kazexor-patches/commit/1ccd2226aaa21f5b6cf8a69cc64454c83c1cc1d8))
+* **locket:** restore offline bilingual caption lookup ([2a9b633](https://github.com/k4z3x0r/kazexor-patches/commit/2a9b6332e08993ed9f674a037fe196cad3bbbe46))
+* **locket:** restore pocket shutter protection for build 688 ([f676f79](https://github.com/k4z3x0r/kazexor-patches/commit/f676f79eb63fd81b063672db6a82ae1702ec7e2b))
+* **locket:** restore profile contact masking on build 688 ([6550b0a](https://github.com/k4z3x0r/kazexor-patches/commit/6550b0aeaaf95d2aeddd985fda1005c6ea4dd974))
+* **locket:** show byte count for prepared photo uploads ([837fffb](https://github.com/k4z3x0r/kazexor-patches/commit/837fffbef745beb14d95f9b62c6f1bb1ba5ba0dc))
+* **locket:** show byte count for staged video uploads ([d21e526](https://github.com/k4z3x0r/kazexor-patches/commit/d21e526eeb4641eb89ef248bb22f8aab7c1f0d68))
+* **photos:** localize PhotosI18n labels in zh-CN ([ba67d90](https://github.com/k4z3x0r/kazexor-patches/commit/ba67d9072fa4a278534b24f0852891fad90d48f3))
+* restore Google Photos and Netflix with four-app attribution and opt-in controls ([ed53db1](https://github.com/k4z3x0r/kazexor-patches/commit/ed53db18354c85eb3ccac14e51956375a9621568))
+* **zalo:** add scoped draft templates, calendar review and safer clipboard and translation controls ([feb509d](https://github.com/k4z3x0r/kazexor-patches/commit/feb509d55412c87bf23e3cb321936fdb1ec74ffa))
+* **zalo:** add six opt-in accessibility and appearance patches ([132fdff](https://github.com/k4z3x0r/kazexor-patches/commit/132fdffc5d4698b12958ad6cb11e1bf54d428393))
+* **zalo:** compare and save a chosen JPEG or WebP encode without modifying the source ([236ad23](https://github.com/k4z3x0r/kazexor-patches/commit/236ad23edb74c961869d4c0d4cc5eeb5e9de516c))
+* **zalo:** compare two local chat photos privately before export ([f597fe9](https://github.com/k4z3x0r/kazexor-patches/commit/f597fe9418fa353ebda201d1c572cb313374b1c5))
+* **zalo:** control notification media previews and reduce Story motion ([297b3d0](https://github.com/k4z3x0r/kazexor-patches/commit/297b3d06029895816b8e6cab530311210f9fb9bd))
+* **zalo:** customize text bubble width and vertical spacing independently ([dac00d6](https://github.com/k4z3x0r/kazexor-patches/commit/dac00d659603569cc298f81e2337acc1793937b8))
+* **zalo:** export selected chat photos and control JPEG capture time retention ([4f50dd2](https://github.com/k4z3x0r/kazexor-patches/commit/4f50dd231e2554970faa0c2bfd45d98095a46310))
+* **zalo:** include all 14 Lab selections in the standard 26.12.01 bundle ([71cc45c](https://github.com/k4z3x0r/kazexor-patches/commit/71cc45cd51ac8f8ef5296ee625c23f16c6217c83))
+* **zalo:** include all 14 Lab selections in the standard 26.12.01 bundle ([5f8a317](https://github.com/k4z3x0r/kazexor-patches/commit/5f8a31735e1c3a340513d5a8649f8d1cbac8c8ac))
+* **zalo:** independently hide viewer thumbnails and clipboard link prompts ([f87b7de](https://github.com/k4z3x0r/kazexor-patches/commit/f87b7de1895d0cec8a0c237b634a59efcc22c0ef))
+* **zalo:** limit outgoing transcode bitrate manually, on metered networks or under heat ([1fd2e6c](https://github.com/k4z3x0r/kazexor-patches/commit/1fd2e6ce3fcca67ebfcb33364ebdf71189de7fd1))
+* **zalo:** offer the native photo blur brush and limit feed detail preloading ([fa51ac6](https://github.com/k4z3x0r/kazexor-patches/commit/fa51ac6542a6785203b316b8b6be555669ebdc89))
+* **zalo:** open an exact original message from the local calendar ([479bc40](https://github.com/k4z3x0r/kazexor-patches/commit/479bc40bade5709e5971d0dda3147c65a2c215b9))
+* **zalo:** preview portable glass styles and measure adaptive performance ([b78852a](https://github.com/k4z3x0r/kazexor-patches/commit/b78852afbfdf19814a4713b5d5df491314d882df))
+* **zalo:** protect bookmark search and add notes, highlight groups and reply reminders ([665255a](https://github.com/k4z3x0r/kazexor-patches/commit/665255a75aaa86790f554736db275aaae10ba939))
+* **zalo:** request microphone mute once for listed direct calls after connection ([f3c8a7e](https://github.com/k4z3x0r/kazexor-patches/commit/f3c8a7ef97376554442be1fb601444fdfb9f59f0))
+* **zalo:** restore 26.12.01 Lab integrations and research catalog [zalo-901-preview] ([9c20bf7](https://github.com/k4z3x0r/kazexor-patches/commit/9c20bf7bdeea2c9d44c43bcc20882534fe4bddcb))
+* **zalo:** reuse gallery preview and harden locale fallback ([5225af9](https://github.com/k4z3x0r/kazexor-patches/commit/5225af90d3227f67890b72af5ba490e2a2c4f782))
+* **zalo:** review Morphe selections, provenance and manual session results offline ([bdb7f65](https://github.com/k4z3x0r/kazexor-patches/commit/bdb7f65300ef77556f00b2d3d6ef8405c8d9544c))
+* **zalo:** scope camera and pasted photo preferences to each conversation ([b8d3e08](https://github.com/k4z3x0r/kazexor-patches/commit/b8d3e086349b22750a70ec1d2b58b06ba51f6466))
+* **zalo:** separate inbox birthday decorations and chat camera controls ([d2f2cc8](https://github.com/k4z3x0r/kazexor-patches/commit/d2f2cc88685d064ec4383d3774fabdd61e3fb4ec))
+* **zalo:** trim, normalize and preview a private AAC voice copy before saving ([281b60d](https://github.com/k4z3x0r/kazexor-patches/commit/281b60d1466787779ef985ab597f97ce08f6d3fb))
+
+### 🐛 Bug Fixes
+
+* **capcut:** align catalog, provenance and audit with both 20.8.0 patches ([7dfd57b](https://github.com/k4z3x0r/kazexor-patches/commit/7dfd57b4b216a7fe12105e7cf70fd245f56030db))
+* **capcut:** register Google Play version source for compatibility reports ([7ef61c4](https://github.com/k4z3x0r/kazexor-patches/commit/7ef61c4de5ef028fd86da146ecdf030988412b9b))
+* **catalog:** distinguish the verified restoration from historical holds ([6e4e422](https://github.com/k4z3x0r/kazexor-patches/commit/6e4e4229b5f44d0ed6334268d1bc61eb7e775482))
+* **ci:** validate audited Zalo preview targets in generated catalog ([d39a885](https://github.com/k4z3x0r/kazexor-patches/commit/d39a8854aa227034e882443680ee87613b7bee66))
+* **ci:** verify exact Zalo ARM64 preview targets ([7b6db4c](https://github.com/k4z3x0r/kazexor-patches/commit/7b6db4c71ad022bf513ff9a14603705d43a8bc16))
+* credit and quarantine two launcher edits and verify the 85-patch catalog ([43d9127](https://github.com/k4z3x0r/kazexor-patches/commit/43d9127dec75b92d3a2aad2ae9153f179b85beea))
+* **locket:** preserve Java 8 compatibility when writing reel frames ([cb15350](https://github.com/k4z3x0r/kazexor-patches/commit/cb15350744843fdc72cb88d3bd1ad9b73c91f12a))
+* **locket:** sync pocket shutter feature count in extension tests ([e541fdc](https://github.com/k4z3x0r/kazexor-patches/commit/e541fdcca918c1057fee17dbf2540d496d58ac8b))
+* **locket:** synchronize feature matrix with restored patches ([7682da8](https://github.com/k4z3x0r/kazexor-patches/commit/7682da841d5717c9186fa811486f4a435865ffa1))
+* **locket:** update portfolio patch count assertion ([36af603](https://github.com/k4z3x0r/kazexor-patches/commit/36af60351e60f9d877c1e3efe50d3b7efba39745))
+* narrow the Morphe catalog and quarantine unverified patches ([d09ba3c](https://github.com/k4z3x0r/kazexor-patches/commit/d09ba3c57dc7c0c01c2bd4293159f429c2320ec7))
+* **photos:** align remaining zh-CN product terms ([9df9b6e](https://github.com/k4z3x0r/kazexor-patches/commit/9df9b6e1eb4d2ae3f02b03a91a43af1109b8d14c))
+* **photos:** resolve zh-CN translation review findings ([fc2b491](https://github.com/k4z3x0r/kazexor-patches/commit/fc2b491030d2d527c18827f513392df40fc6368e))
+* require granted audio documents and bound portrait rows ([19c5262](https://github.com/k4z3x0r/kazexor-patches/commit/19c5262514774a71fc9693ee44bde4287469a9a9))
+* restore four-app catalog, credit Locket sources and target Zalo 26.12.01 ([23c3a28](https://github.com/k4z3x0r/kazexor-patches/commit/23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c))
+* **tests:** exercise opt-in Photos and Zalo settings explicitly ([2b52c9b](https://github.com/k4z3x0r/kazexor-patches/commit/2b52c9b2322964778da64cc12a73f94d7bc8d778))
+* verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([6adc797](https://github.com/k4z3x0r/kazexor-patches/commit/6adc7972b76dff863c73af3e1479a0f515f2d756))
+* **zalo:** add coroutine API to stock fixture test classpath ([a615bae](https://github.com/k4z3x0r/kazexor-patches/commit/a615bae530c34c62f8516b07bd7cb426689065c0))
+* **zalo:** add reversible AMOLED surfaces to the live OLED controls ([56a9bef](https://github.com/k4z3x0r/kazexor-patches/commit/56a9befb00b7f541fedb5a6385aa614147a95170))
+* **zalo:** align avatar switches, preview all colors and respect reduced motion ([c8f0504](https://github.com/k4z3x0r/kazexor-patches/commit/c8f0504c288c334590486f47cffb5a8093c74686))
+* **zalo:** attribute outgoing video controls to their diagnostic owner ([beaa71d](https://github.com/k4z3x0r/kazexor-patches/commit/beaa71db1cadd5ec03605de96170f68b30d59d83))
+* **zalo:** bind activity tracking to the current application instance ([d881bbf](https://github.com/k4z3x0r/kazexor-patches/commit/d881bbfe7ea25570aa33e88e6e0b427f42813695))
+* **zalo:** bind call prompts to floating chats and refine call filtering and glass [zalo-901-preview] ([1c5aa82](https://github.com/k4z3x0r/kazexor-patches/commit/1c5aa824260707ae31b37e2e57bfbf3d5c72122b))
+* **zalo:** compose glass, contrast and custom bubble colors in one draw ([b48081c](https://github.com/k4z3x0r/kazexor-patches/commit/b48081c6d239b952e19f6312c6193ed0d2edd384))
+* **zalo:** connect scheduled drafts, consent prompts, cache review and patch diagnostics ([2b7ae0a](https://github.com/k4z3x0r/kazexor-patches/commit/2b7ae0ab4e23e795983b87b949859ddbdb997a43))
+* **zalo:** dispatch message actions from the native item tap callback ([b18a97d](https://github.com/k4z3x0r/kazexor-patches/commit/b18a97dfcb996d76a68ce30a49937130dc2c5364))
+* **zalo:** expose notification mutations to release audit ([095cf7a](https://github.com/k4z3x0r/kazexor-patches/commit/095cf7ad1a4da98dbecc268897ab9803d434df43))
+* **zalo:** filter locked contacts and blocked OAs from recent search on reload ([358571e](https://github.com/k4z3x0r/kazexor-patches/commit/358571eabe2ee012dd64ed07a927bc2aa63ee77b))
+* **zalo:** filter typed profile and compact message results by conversation owner ([f5074c0](https://github.com/k4z3x0r/kazexor-patches/commit/f5074c0088268f905facdb75c51aee962a319b79))
+* **zalo:** keep emoji dialogs and reactions bound to their originating window ([b5cc2f2](https://github.com/k4z3x0r/kazexor-patches/commit/b5cc2f21ba6f1a3247b1a4b5cae0d66907a274c4)), references [#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)
+* **zalo:** keep frosted chat bubbles independent of dock ([37d07ce](https://github.com/k4z3x0r/kazexor-patches/commit/37d07ce56169f2bf14c5326b881302846afef8c7))
+* **zalo:** open emoji picker from chat heads, brighten sheet, add "All" tab ([#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)) ([9e4d425](https://github.com/k4z3x0r/kazexor-patches/commit/9e4d42503ef4bfccad6ea8a8d13c33002d37ee29))
+* **zalo:** open the expanded emoji sheet before native menu dismissal ([#399](https://github.com/k4z3x0r/kazexor-patches/issues/399)) ([acc956d](https://github.com/k4z3x0r/kazexor-patches/commit/acc956d5b24b4f717e0024dcc49f2e52a95754d9))
+* **zalo:** port selected-photo preview and verify exact targets ([36d964b](https://github.com/k4z3x0r/kazexor-patches/commit/36d964b9e17de32d6dfead7ea2c276914d60daf8))
+* **zalo:** preserve contact search rows with aliased profiles ([9931664](https://github.com/k4z3x0r/kazexor-patches/commit/9931664a85c7774f6f766d9bec8dd8a1230a691e))
+* **zalo:** preserve native pane bounds and add opt-in background diagnostics ([7295a10](https://github.com/k4z3x0r/kazexor-patches/commit/7295a10a93e01b99a7fcbe49484820a2387c77ac))
+* **zalo:** preserve native search tabs when glass lookup fails ([22541f5](https://github.com/k4z3x0r/kazexor-patches/commit/22541f50437d141f2e770b3c8dbf86737cd646f0))
+* **zalo:** preview compact birthday cards on 261202903 ([f3d3596](https://github.com/k4z3x0r/kazexor-patches/commit/f3d3596b8c993c0624a0b178e5467f33a3d0c732))
+* **zalo:** preview full OLED theme on 261202903 ([d7d7204](https://github.com/k4z3x0r/kazexor-patches/commit/d7d7204a011ee2486460b9b2d11dec217ba3dae6))
+* **zalo:** preview launcher label on 261202903 ([ed2e6fc](https://github.com/k4z3x0r/kazexor-patches/commit/ed2e6fc7a0a8ef5cca969548a956186122a6088e))
+* **zalo:** preview quiet reaction picker on 261202903 ([9ea6043](https://github.com/k4z3x0r/kazexor-patches/commit/9ea6043a1390f9db60b335d029efb1a52ecb198c))
+* **zalo:** preview resource accessibility patches on 261202903 ([0ddd442](https://github.com/k4z3x0r/kazexor-patches/commit/0ddd442e74b9984173f6c564a73b01f9a1741ecc))
+* **zalo:** recheck guarded recipients and flag sensitive media filenames ([f2e2be2](https://github.com/k4z3x0r/kazexor-patches/commit/f2e2be288cac9f87a1c21157cd573de6057824c2))
+* **zalo:** redact notification history when chat lock is active ([d5570dc](https://github.com/k4z3x0r/kazexor-patches/commit/d5570dc10bcf4b38a622ea3e0ae2ccbae08f01ba))
+* **zalo:** regenerate diagnostics and check before Android build ([4f2d020](https://github.com/k4z3x0r/kazexor-patches/commit/4f2d020044d7cc9860d5485f251e126825651fdc))
+* **zalo:** reject background dialog owners and summarize startup and recent app exits ([50aee66](https://github.com/k4z3x0r/kazexor-patches/commit/50aee66c7b1887baeab37f42b236a2cd828a7f8f))
+* **zalo:** require explicit peek receipts and expire only opted-in checked copies ([30b6395](https://github.com/k4z3x0r/kazexor-patches/commit/30b6395fe0971b3b6188b538a6b62014da276d22))
+* **zalo:** resolve inbox rows once, attach standalone tag pills and guard paused bookmarks ([166e91c](https://github.com/k4z3x0r/kazexor-patches/commit/166e91c855218e7a42a2ab4bf2de4efd57de1923))
+* **zalo:** restore chat tone access and refine reaction and mention controls ([404df08](https://github.com/k4z3x0r/kazexor-patches/commit/404df084de0f8b2aac8fc291cfd6e64098c1b025))
+* **zalo:** restore default optical liquid glass surfaces ([7272471](https://github.com/k4z3x0r/kazexor-patches/commit/7272471fc504a227c542f4697ee41c230fcca236))
+* **zalo:** restore native search tabs when glass turns off ([1fcd9d6](https://github.com/k4z3x0r/kazexor-patches/commit/1fcd9d663a20caa4eb9a99e1246b17c183444e3f))
+* **zalo:** restore search header backgrounds after glass ([5fddfea](https://github.com/k4z3x0r/kazexor-patches/commit/5fddfea1a81640878fed5ac7e92c983b89fcde4d))
+* **zalo:** restore stock search elevation when glass is off ([9a10315](https://github.com/k4z3x0r/kazexor-patches/commit/9a10315ab07027d4af8ea45f8262ac561db4577f))
+* **zalo:** review selected photo text locally and match seasonal Personal cards ([41cff92](https://github.com/k4z3x0r/kazexor-patches/commit/41cff92a9337c040c2b4d19566544d840a217655))
+* **zalo:** route Personal list exits through filters and add scoped viewer speed ([9cdb4d4](https://github.com/k4z3x0r/kazexor-patches/commit/9cdb4d4cfabb3d72a5f23a172b2ffc29c784fbb0)), references [#397](https://github.com/k4z3x0r/kazexor-patches/issues/397)
+* **zalo:** scope voice exports to the selected message and report local operation outcomes ([e35f685](https://github.com/k4z3x0r/kazexor-patches/commit/e35f685a11a182e598f76d420d8e1588790a84d3))
+* **zalo:** synchronize catalog and diagnostics for dev release ([6772c5c](https://github.com/k4z3x0r/kazexor-patches/commit/6772c5c51392b896b6a3b552bc64aa79eaaa6a4c))
+* **zalo:** target the opposite voice mode segment for TalkBack ([47c896f](https://github.com/k4z3x0r/kazexor-patches/commit/47c896fe7e826937d1f45c284227f969c61ca1bb))
+* **zalo:** trim and preview guarded voice notes before explicit send ([2142c53](https://github.com/k4z3x0r/kazexor-patches/commit/2142c535e071186033fa0e414e59ed58f3b39f23))
+* **zalo:** use shared chat bubble glass descriptor ([e956ba5](https://github.com/k4z3x0r/kazexor-patches/commit/e956ba5b2cc84baa4fd29c7c6bd5a7e469475fa0))
+* **zalo:** validate explicit read receipt owners and isolate malformed rows ([a97894b](https://github.com/k4z3x0r/kazexor-patches/commit/a97894b426a318bf894ac317e19c99d1bd27a2cd))
+* **zalo:** validate Photos picker package input ([fbb238c](https://github.com/k4z3x0r/kazexor-patches/commit/fbb238c8f04dc878393c11351db9d70b92fec6d2))
+* **zalo:** verify 65 restored patches and 14 research selections [zalo-901-preview] ([fcc2d05](https://github.com/k4z3x0r/kazexor-patches/commit/fcc2d05bb270719dafd3d5bf0a011e1c5eae6429))
+* **zalo:** verify all 85 catalog rows in diagnostics tests ([6dd2992](https://github.com/k4z3x0r/kazexor-patches/commit/6dd2992e900a74051b997e8d51e5b0f25d8000b2))
+* **zalo:** verify generated preview catalog and glass hooks ([9209b2a](https://github.com/k4z3x0r/kazexor-patches/commit/9209b2a0995829f17f7cfae5abe10126dd232153))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0/NOTICE)
+
+## [1.163.0-dev.71](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.70...v1.163.0-dev.71) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.71/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.71/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.71/NOTICE)
+
+## [1.163.0-dev.70](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.69...v1.163.0-dev.70) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.70/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.70/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.70/NOTICE)
+
+## [1.163.0-dev.69](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.68...v1.163.0-dev.69) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.69/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.69/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.69/NOTICE)
+
+## [1.163.0-dev.68](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.67...v1.163.0-dev.68) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** restore search header backgrounds after glass ([5fddfea](https://github.com/k4z3x0r/kazexor-patches/commit/5fddfea1a81640878fed5ac7e92c983b89fcde4d))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.68/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.68/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.68/NOTICE)
+
+## [1.163.0-dev.67](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.66...v1.163.0-dev.67) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** restore native search tabs when glass turns off ([1fcd9d6](https://github.com/k4z3x0r/kazexor-patches/commit/1fcd9d663a20caa4eb9a99e1246b17c183444e3f))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.67/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.67/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.67/NOTICE)
+
+## [1.163.0-dev.66](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.65...v1.163.0-dev.66) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve native search tabs when glass lookup fails ([22541f5](https://github.com/k4z3x0r/kazexor-patches/commit/22541f50437d141f2e770b3c8dbf86737cd646f0))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.66/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.66/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.66/NOTICE)
+
+## [1.163.0-dev.65](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.64...v1.163.0-dev.65) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.65/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.65/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.65/NOTICE)
+
+## [1.163.0-dev.64](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.63...v1.163.0-dev.64) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** expose notification mutations to release audit ([095cf7a](https://github.com/k4z3x0r/kazexor-patches/commit/095cf7ad1a4da98dbecc268897ab9803d434df43))
+* **zalo:** redact notification history when chat lock is active ([d5570dc](https://github.com/k4z3x0r/kazexor-patches/commit/d5570dc10bcf4b38a622ea3e0ae2ccbae08f01ba))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.64/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.64/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.64/NOTICE)
+
+## [1.163.0-dev.63](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.62...v1.163.0-dev.63) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.63/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.63/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.63/NOTICE)
+
+## [1.163.0-dev.62](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.61...v1.163.0-dev.62) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** keep frosted chat bubbles independent of dock ([37d07ce](https://github.com/k4z3x0r/kazexor-patches/commit/37d07ce56169f2bf14c5326b881302846afef8c7))
+* **zalo:** verify generated preview catalog and glass hooks ([9209b2a](https://github.com/k4z3x0r/kazexor-patches/commit/9209b2a0995829f17f7cfae5abe10126dd232153))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.62/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.62/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.62/NOTICE)
+
+## [1.163.0-dev.61](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.60...v1.163.0-dev.61) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** validate Photos picker package input ([fbb238c](https://github.com/k4z3x0r/kazexor-patches/commit/fbb238c8f04dc878393c11351db9d70b92fec6d2))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.61/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.61/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.61/NOTICE)
+
+## [1.163.0-dev.60](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.59...v1.163.0-dev.60) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.60/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.60/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.60/NOTICE)
+
+## [1.163.0-dev.59](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.58...v1.163.0-dev.59) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preview full OLED theme on 261202903 ([d7d7204](https://github.com/k4z3x0r/kazexor-patches/commit/d7d7204a011ee2486460b9b2d11dec217ba3dae6))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.59/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.59/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.59/NOTICE)
+
+## [1.163.0-dev.58](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.57...v1.163.0-dev.58) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.58/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.58/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.58/NOTICE)
+
+## [1.163.0-dev.57](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.56...v1.163.0-dev.57) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.57/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.57/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.57/NOTICE)
+
+## [1.163.0-dev.56](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.55...v1.163.0-dev.56) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** restore stock search elevation when glass is off ([9a10315](https://github.com/k4z3x0r/kazexor-patches/commit/9a10315ab07027d4af8ea45f8262ac561db4577f))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.56/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.56/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.56/NOTICE)
+
+## [1.163.0-dev.55](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.54...v1.163.0-dev.55) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.55/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.55/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.55/NOTICE)
+
+## [1.163.0-dev.54](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.53...v1.163.0-dev.54) (2026-12-24)
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.54/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.54/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.54/NOTICE)
+
+## [1.163.0-dev.53](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.52...v1.163.0-dev.53) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **ci:** validate audited Zalo preview targets in generated catalog ([d39a885](https://github.com/k4z3x0r/kazexor-patches/commit/d39a8854aa227034e882443680ee87613b7bee66))
+* **ci:** verify exact Zalo ARM64 preview targets ([7b6db4c](https://github.com/k4z3x0r/kazexor-patches/commit/7b6db4c71ad022bf513ff9a14603705d43a8bc16))
+* **zalo:** port selected-photo preview and verify exact targets ([36d964b](https://github.com/k4z3x0r/kazexor-patches/commit/36d964b9e17de32d6dfead7ea2c276914d60daf8))
+* **zalo:** preview compact birthday cards on 261202903 ([f3d3596](https://github.com/k4z3x0r/kazexor-patches/commit/f3d3596b8c993c0624a0b178e5467f33a3d0c732))
+* **zalo:** preview launcher label on 261202903 ([ed2e6fc](https://github.com/k4z3x0r/kazexor-patches/commit/ed2e6fc7a0a8ef5cca969548a956186122a6088e))
+* **zalo:** preview quiet reaction picker on 261202903 ([9ea6043](https://github.com/k4z3x0r/kazexor-patches/commit/9ea6043a1390f9db60b335d029efb1a52ecb198c))
+* **zalo:** preview resource accessibility patches on 261202903 ([0ddd442](https://github.com/k4z3x0r/kazexor-patches/commit/0ddd442e74b9984173f6c564a73b01f9a1741ecc))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.53/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.53/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.53/NOTICE)
+
+## [1.163.0-dev.52](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.51...v1.163.0-dev.52) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve contact search rows with aliased profiles ([9931664](https://github.com/k4z3x0r/kazexor-patches/commit/9931664a85c7774f6f766d9bec8dd8a1230a691e))
+* **zalo:** restore default optical liquid glass surfaces ([7272471](https://github.com/k4z3x0r/kazexor-patches/commit/7272471fc504a227c542f4697ee41c230fcca236))
+* **zalo:** use shared chat bubble glass descriptor ([e956ba5](https://github.com/k4z3x0r/kazexor-patches/commit/e956ba5b2cc84baa4fd29c7c6bd5a7e469475fa0))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.52/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.52/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.163.0-dev.52/NOTICE)
+
+## [1.163.0-dev.51](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.50...v1.163.0-dev.51) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* require granted audio documents and bound portrait rows ([19c5262](https://github.com/k4z3x0r/kazexor-patches/commit/19c5262514774a71fc9693ee44bde4287469a9a9))
+
+## [1.163.0-dev.50](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.49...v1.163.0-dev.50) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **zalo:** regenerate diagnostics and check before Android build ([4f2d020](https://github.com/k4z3x0r/kazexor-patches/commit/4f2d020044d7cc9860d5485f251e126825651fdc))
+* **zalo:** verify all 85 catalog rows in diagnostics tests ([6dd2992](https://github.com/k4z3x0r/kazexor-patches/commit/6dd2992e900a74051b997e8d51e5b0f25d8000b2))
+
+## [1.163.0-dev.49](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.48...v1.163.0-dev.49) (2026-12-24)
+
+### ✨ New Features
+
+* **zalo:** add six opt-in accessibility and appearance patches ([132fdff](https://github.com/k4z3x0r/kazexor-patches/commit/132fdffc5d4698b12958ad6cb11e1bf54d428393))
+* **zalo:** reuse gallery preview and harden locale fallback ([5225af9](https://github.com/k4z3x0r/kazexor-patches/commit/5225af90d3227f67890b72af5ba490e2a2c4f782))
+
+### 🐛 Bug Fixes
+
+* **zalo:** add coroutine API to stock fixture test classpath ([a615bae](https://github.com/k4z3x0r/kazexor-patches/commit/a615bae530c34c62f8516b07bd7cb426689065c0))
+* **zalo:** restore chat tone access and refine reaction and mention controls ([404df08](https://github.com/k4z3x0r/kazexor-patches/commit/404df084de0f8b2aac8fc291cfd6e64098c1b025))
+* **zalo:** synchronize catalog and diagnostics for dev release ([6772c5c](https://github.com/k4z3x0r/kazexor-patches/commit/6772c5c51392b896b6a3b552bc64aa79eaaa6a4c))
+
+## [1.163.0-dev.48](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.47...v1.163.0-dev.48) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** show byte count for prepared photo uploads ([837fffb](https://github.com/k4z3x0r/kazexor-patches/commit/837fffbef745beb14d95f9b62c6f1bb1ba5ba0dc))
+
+## [1.163.0-dev.47](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.46...v1.163.0-dev.47) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** show byte count for staged video uploads ([d21e526](https://github.com/k4z3x0r/kazexor-patches/commit/d21e526eeb4641eb89ef248bb22f8aab7c1f0d68))
+
+## [1.163.0-dev.46](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.45...v1.163.0-dev.46) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** label camera models in local Studio JPEG copies ([2f5d7c7](https://github.com/k4z3x0r/kazexor-patches/commit/2f5d7c769de6468bb8180164f34ee60904e9fd81))
+* **locket:** restore pocket shutter protection for build 688 ([f676f79](https://github.com/k4z3x0r/kazexor-patches/commit/f676f79eb63fd81b063672db6a82ae1702ec7e2b))
+
+### 🐛 Bug Fixes
+
+* **locket:** sync pocket shutter feature count in extension tests ([e541fdc](https://github.com/k4z3x0r/kazexor-patches/commit/e541fdcca918c1057fee17dbf2540d496d58ac8b))
+
+## [1.163.0-dev.45](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.44...v1.163.0-dev.45) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** restore offline bilingual caption lookup ([2a9b633](https://github.com/k4z3x0r/kazexor-patches/commit/2a9b6332e08993ed9f674a037fe196cad3bbbe46))
+
+## [1.163.0-dev.44](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.43...v1.163.0-dev.44) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** cap camera JPEG output on build 688 ([0ac405e](https://github.com/k4z3x0r/kazexor-patches/commit/0ac405ea879220224e9f97b8e317496a1507314f))
+
+## [1.163.0-dev.43](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.42...v1.163.0-dev.43) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** restore profile contact masking on build 688 ([6550b0a](https://github.com/k4z3x0r/kazexor-patches/commit/6550b0aeaaf95d2aeddd985fda1005c6ea4dd974))
+
+## [1.163.0-dev.42](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.41...v1.163.0-dev.42) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** restore monthly media ZIP export ([1ccd222](https://github.com/k4z3x0r/kazexor-patches/commit/1ccd2226aaa21f5b6cf8a69cc64454c83c1cc1d8))
+
+## [1.163.0-dev.41](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.40...v1.163.0-dev.41) (2026-12-24)
+
+### ✨ New Features
+
+* **locket:** restore local film strip and photo sharing ([0dfab82](https://github.com/k4z3x0r/kazexor-patches/commit/0dfab82b66265caf1fad0c8845bf3a309d42ef0f))
+
+### 🐛 Bug Fixes
+
+* **locket:** synchronize feature matrix with restored patches ([7682da8](https://github.com/k4z3x0r/kazexor-patches/commit/7682da841d5717c9186fa811486f4a435865ffa1))
+* **locket:** update portfolio patch count assertion ([36af603](https://github.com/k4z3x0r/kazexor-patches/commit/36af60351e60f9d877c1e3efe50d3b7efba39745))
+
+## [1.163.0-dev.40](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.39...v1.163.0-dev.40) (2026-12-23)
+
+### ✨ New Features
+
+* **locket:** integrate camera and media improvements for build 688 ([4509fe1](https://github.com/k4z3x0r/kazexor-patches/commit/4509fe12344008c80ec49b6ad3de6d804e4de371))
+
+### 🐛 Bug Fixes
+
+* **locket:** preserve Java 8 compatibility when writing reel frames ([cb15350](https://github.com/k4z3x0r/kazexor-patches/commit/cb15350744843fdc72cb88d3bd1ad9b73c91f12a))
+
+## [1.163.0-dev.39](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.38...v1.163.0-dev.39) (2026-12-23)
+
+### ✨ New Features
+
+* **capcut:** add creator accessibility and isolated workspace for 20.8.0 ([e7e82b7](https://github.com/k4z3x0r/kazexor-patches/commit/e7e82b7d27eeaf542168680a3c2f7417d387d777))
+
+### 🐛 Bug Fixes
+
+* **capcut:** align catalog, provenance and audit with both 20.8.0 patches ([7dfd57b](https://github.com/k4z3x0r/kazexor-patches/commit/7dfd57b4b216a7fe12105e7cf70fd245f56030db))
+* **capcut:** register Google Play version source for compatibility reports ([7ef61c4](https://github.com/k4z3x0r/kazexor-patches/commit/7ef61c4de5ef028fd86da146ecdf030988412b9b))
+
+## [1.163.0-dev.38](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.37...v1.163.0-dev.38) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** separate inbox birthday decorations and chat camera controls ([d2f2cc8](https://github.com/k4z3x0r/kazexor-patches/commit/d2f2cc88685d064ec4383d3774fabdd61e3fb4ec))
+
+## [1.163.0-dev.37](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.36...v1.163.0-dev.37) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** control notification media previews and reduce Story motion ([297b3d0](https://github.com/k4z3x0r/kazexor-patches/commit/297b3d06029895816b8e6cab530311210f9fb9bd))
+
+## [1.163.0-dev.36](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.35...v1.163.0-dev.36) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** offer the native photo blur brush and limit feed detail preloading ([fa51ac6](https://github.com/k4z3x0r/kazexor-patches/commit/fa51ac6542a6785203b316b8b6be555669ebdc89))
+
+## [1.163.0-dev.35](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.34...v1.163.0-dev.35) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** validate explicit read receipt owners and isolate malformed rows ([a97894b](https://github.com/k4z3x0r/kazexor-patches/commit/a97894b426a318bf894ac317e19c99d1bd27a2cd))
+
+## [1.163.0-dev.34](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.33...v1.163.0-dev.34) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** request microphone mute once for listed direct calls after connection ([f3c8a7e](https://github.com/k4z3x0r/kazexor-patches/commit/f3c8a7ef97376554442be1fb601444fdfb9f59f0))
+
+## [1.163.0-dev.33](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.32...v1.163.0-dev.33) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** independently hide viewer thumbnails and clipboard link prompts ([f87b7de](https://github.com/k4z3x0r/kazexor-patches/commit/f87b7de1895d0cec8a0c237b634a59efcc22c0ef))
+
+## [1.163.0-dev.32](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.31...v1.163.0-dev.32) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** review Morphe selections, provenance and manual session results offline ([bdb7f65](https://github.com/k4z3x0r/kazexor-patches/commit/bdb7f65300ef77556f00b2d3d6ef8405c8d9544c))
+
+## [1.163.0-dev.31](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.30...v1.163.0-dev.31) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** customize text bubble width and vertical spacing independently ([dac00d6](https://github.com/k4z3x0r/kazexor-patches/commit/dac00d659603569cc298f81e2337acc1793937b8))
+
+## [1.163.0-dev.30](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.29...v1.163.0-dev.30) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** open an exact original message from the local calendar ([479bc40](https://github.com/k4z3x0r/kazexor-patches/commit/479bc40bade5709e5971d0dda3147c65a2c215b9))
+
+## [1.163.0-dev.29](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.28...v1.163.0-dev.29) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** open the expanded emoji sheet before native menu dismissal ([#399](https://github.com/k4z3x0r/kazexor-patches/issues/399)) ([acc956d](https://github.com/k4z3x0r/kazexor-patches/commit/acc956d5b24b4f717e0024dcc49f2e52a95754d9))
+
+## [1.163.0-dev.28](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.27...v1.163.0-dev.28) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** limit outgoing transcode bitrate manually, on metered networks or under heat ([1fd2e6c](https://github.com/k4z3x0r/kazexor-patches/commit/1fd2e6ce3fcca67ebfcb33364ebdf71189de7fd1))
+
+### 🐛 Bug Fixes
+
+* **zalo:** attribute outgoing video controls to their diagnostic owner ([beaa71d](https://github.com/k4z3x0r/kazexor-patches/commit/beaa71db1cadd5ec03605de96170f68b30d59d83))
+
+## [1.163.0-dev.27](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.26...v1.163.0-dev.27) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** trim and preview guarded voice notes before explicit send ([2142c53](https://github.com/k4z3x0r/kazexor-patches/commit/2142c535e071186033fa0e414e59ed58f3b39f23))
+
+## [1.163.0-dev.26](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.25...v1.163.0-dev.26) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** add reversible AMOLED surfaces to the live OLED controls ([56a9bef](https://github.com/k4z3x0r/kazexor-patches/commit/56a9befb00b7f541fedb5a6385aa614147a95170))
+
+## [1.163.0-dev.25](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.24...v1.163.0-dev.25) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** align avatar switches, preview all colors and respect reduced motion ([c8f0504](https://github.com/k4z3x0r/kazexor-patches/commit/c8f0504c288c334590486f47cffb5a8093c74686))
+
+## [1.163.0-dev.24](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.23...v1.163.0-dev.24) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** review selected photo text locally and match seasonal Personal cards ([41cff92](https://github.com/k4z3x0r/kazexor-patches/commit/41cff92a9337c040c2b4d19566544d840a217655))
+
+## [1.163.0-dev.23](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.22...v1.163.0-dev.23) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** recheck guarded recipients and flag sensitive media filenames ([f2e2be2](https://github.com/k4z3x0r/kazexor-patches/commit/f2e2be288cac9f87a1c21157cd573de6057824c2))
+
+## [1.163.0-dev.22](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.21...v1.163.0-dev.22) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve native pane bounds and add opt-in background diagnostics ([7295a10](https://github.com/k4z3x0r/kazexor-patches/commit/7295a10a93e01b99a7fcbe49484820a2387c77ac))
+
+## [1.163.0-dev.21](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.20...v1.163.0-dev.21) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** require explicit peek receipts and expire only opted-in checked copies ([30b6395](https://github.com/k4z3x0r/kazexor-patches/commit/30b6395fe0971b3b6188b538a6b62014da276d22))
+
+## [1.163.0-dev.20](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.19...v1.163.0-dev.20) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** trim, normalize and preview a private AAC voice copy before saving ([281b60d](https://github.com/k4z3x0r/kazexor-patches/commit/281b60d1466787779ef985ab597f97ce08f6d3fb))
+
+## [1.163.0-dev.19](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.18...v1.163.0-dev.19) (2026-12-23)
+
+## [1.163.0-dev.18](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.17...v1.163.0-dev.18) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** bind activity tracking to the current application instance ([d881bbf](https://github.com/k4z3x0r/kazexor-patches/commit/d881bbfe7ea25570aa33e88e6e0b427f42813695))
+* **zalo:** reject background dialog owners and summarize startup and recent app exits ([50aee66](https://github.com/k4z3x0r/kazexor-patches/commit/50aee66c7b1887baeab37f42b236a2cd828a7f8f))
+
+## [1.163.0-dev.17](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.16...v1.163.0-dev.17) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** compare and save a chosen JPEG or WebP encode without modifying the source ([236ad23](https://github.com/k4z3x0r/kazexor-patches/commit/236ad23edb74c961869d4c0d4cc5eeb5e9de516c))
+
+## [1.163.0-dev.16](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.15...v1.163.0-dev.16) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** keep emoji dialogs and reactions bound to their originating window ([b5cc2f2](https://github.com/k4z3x0r/kazexor-patches/commit/b5cc2f21ba6f1a3247b1a4b5cae0d66907a274c4)), references [#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)
+
+## [1.163.0-dev.15](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.14...v1.163.0-dev.15) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** route Personal list exits through filters and add scoped viewer speed ([9cdb4d4](https://github.com/k4z3x0r/kazexor-patches/commit/9cdb4d4cfabb3d72a5f23a172b2ffc29c784fbb0)), references [#397](https://github.com/k4z3x0r/kazexor-patches/issues/397)
+
+## [1.163.0-dev.14](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.13...v1.163.0-dev.14) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** compare two local chat photos privately before export ([f597fe9](https://github.com/k4z3x0r/kazexor-patches/commit/f597fe9418fa353ebda201d1c572cb313374b1c5))
+
+## [1.163.0-dev.13](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.12...v1.163.0-dev.13) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** scope camera and pasted photo preferences to each conversation ([b8d3e08](https://github.com/k4z3x0r/kazexor-patches/commit/b8d3e086349b22750a70ec1d2b58b06ba51f6466))
+
+## [1.163.0-dev.12](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.11...v1.163.0-dev.12) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** filter typed profile and compact message results by conversation owner ([f5074c0](https://github.com/k4z3x0r/kazexor-patches/commit/f5074c0088268f905facdb75c51aee962a319b79))
+
+## [1.163.0-dev.11](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.10...v1.163.0-dev.11) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** compose glass, contrast and custom bubble colors in one draw ([b48081c](https://github.com/k4z3x0r/kazexor-patches/commit/b48081c6d239b952e19f6312c6193ed0d2edd384))
+
+## [1.163.0-dev.10](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.9...v1.163.0-dev.10) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** target the opposite voice mode segment for TalkBack ([47c896f](https://github.com/k4z3x0r/kazexor-patches/commit/47c896fe7e826937d1f45c284227f969c61ca1bb))
+
+## [1.163.0-dev.9](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.8...v1.163.0-dev.9) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** filter locked contacts and blocked OAs from recent search on reload ([358571e](https://github.com/k4z3x0r/kazexor-patches/commit/358571eabe2ee012dd64ed07a927bc2aa63ee77b))
+
+## [1.163.0-dev.8](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.7...v1.163.0-dev.8) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** dispatch message actions from the native item tap callback ([b18a97d](https://github.com/k4z3x0r/kazexor-patches/commit/b18a97dfcb996d76a68ce30a49937130dc2c5364))
+
+## [1.163.0-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.6...v1.163.0-dev.7) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** scope voice exports to the selected message and report local operation outcomes ([e35f685](https://github.com/k4z3x0r/kazexor-patches/commit/e35f685a11a182e598f76d420d8e1588790a84d3))
+
+## [1.163.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.5...v1.163.0-dev.6) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** export selected chat photos and control JPEG capture time retention ([4f50dd2](https://github.com/k4z3x0r/kazexor-patches/commit/4f50dd231e2554970faa0c2bfd45d98095a46310))
+
+## [1.163.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.4...v1.163.0-dev.5) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **catalog:** distinguish the verified restoration from historical holds ([6e4e422](https://github.com/k4z3x0r/kazexor-patches/commit/6e4e4229b5f44d0ed6334268d1bc61eb7e775482))
+* **zalo:** resolve inbox rows once, attach standalone tag pills and guard paused bookmarks ([166e91c](https://github.com/k4z3x0r/kazexor-patches/commit/166e91c855218e7a42a2ab4bf2de4efd57de1923))
+
+## [1.163.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.3...v1.163.0-dev.4) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** protect bookmark search and add notes, highlight groups and reply reminders ([665255a](https://github.com/k4z3x0r/kazexor-patches/commit/665255a75aaa86790f554736db275aaae10ba939))
+
+## [1.163.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.2...v1.163.0-dev.3) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** preview portable glass styles and measure adaptive performance ([b78852a](https://github.com/k4z3x0r/kazexor-patches/commit/b78852afbfdf19814a4713b5d5df491314d882df))
+
+## [1.163.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.163.0-dev.1...v1.163.0-dev.2) (2026-12-23)
+
+### ✨ New Features
+
+* **photos:** localize PhotosI18n labels in zh-CN ([ba67d90](https://github.com/k4z3x0r/kazexor-patches/commit/ba67d9072fa4a278534b24f0852891fad90d48f3))
+* restore Google Photos and Netflix with four-app attribution and opt-in controls ([ed53db1](https://github.com/k4z3x0r/kazexor-patches/commit/ed53db18354c85eb3ccac14e51956375a9621568))
+* **zalo:** add scoped draft templates, calendar review and safer clipboard and translation controls ([feb509d](https://github.com/k4z3x0r/kazexor-patches/commit/feb509d55412c87bf23e3cb321936fdb1ec74ffa))
+* **zalo:** include all 14 Lab selections in the standard 26.12.01 bundle ([5f8a317](https://github.com/k4z3x0r/kazexor-patches/commit/5f8a31735e1c3a340513d5a8649f8d1cbac8c8ac))
+* **zalo:** restore 26.12.01 Lab integrations and research catalog [zalo-901-preview] ([9c20bf7](https://github.com/k4z3x0r/kazexor-patches/commit/9c20bf7bdeea2c9d44c43bcc20882534fe4bddcb))
+
+### 🐛 Bug Fixes
+
+* credit and quarantine two launcher edits and verify the 85-patch catalog ([43d9127](https://github.com/k4z3x0r/kazexor-patches/commit/43d9127dec75b92d3a2aad2ae9153f179b85beea))
+* narrow the Morphe catalog and quarantine unverified patches ([d09ba3c](https://github.com/k4z3x0r/kazexor-patches/commit/d09ba3c57dc7c0c01c2bd4293159f429c2320ec7))
+* **photos:** align remaining zh-CN product terms ([9df9b6e](https://github.com/k4z3x0r/kazexor-patches/commit/9df9b6e1eb4d2ae3f02b03a91a43af1109b8d14c))
+* **photos:** resolve zh-CN translation review findings ([fc2b491](https://github.com/k4z3x0r/kazexor-patches/commit/fc2b491030d2d527c18827f513392df40fc6368e))
+* restore four-app catalog, credit Locket sources and target Zalo 26.12.01 ([23c3a28](https://github.com/k4z3x0r/kazexor-patches/commit/23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c))
+* **tests:** exercise opt-in Photos and Zalo settings explicitly ([2b52c9b](https://github.com/k4z3x0r/kazexor-patches/commit/2b52c9b2322964778da64cc12a73f94d7bc8d778))
+* verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([6adc797](https://github.com/k4z3x0r/kazexor-patches/commit/6adc7972b76dff863c73af3e1479a0f515f2d756))
+* **zalo:** bind call prompts to floating chats and refine call filtering and glass [zalo-901-preview] ([1c5aa82](https://github.com/k4z3x0r/kazexor-patches/commit/1c5aa824260707ae31b37e2e57bfbf3d5c72122b))
+* **zalo:** connect scheduled drafts, consent prompts, cache review and patch diagnostics ([2b7ae0a](https://github.com/k4z3x0r/kazexor-patches/commit/2b7ae0ab4e23e795983b87b949859ddbdb997a43))
+* **zalo:** open emoji picker from chat heads, brighten sheet, add "All" tab ([#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)) ([9e4d425](https://github.com/k4z3x0r/kazexor-patches/commit/9e4d42503ef4bfccad6ea8a8d13c33002d37ee29))
+* **zalo:** verify 65 restored patches and 14 research selections [zalo-901-preview] ([fcc2d05](https://github.com/k4z3x0r/kazexor-patches/commit/fcc2d05bb270719dafd3d5bf0a011e1c5eae6429))
+
 ## [1.160.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.160.0) (2026-12-23)
 
 ### ✨ New Features
@@ -103,7 +753,7 @@
 
 * verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([31a2ef1](https://github.com/k4z3x0r/kazexor-patches/commit/31a2ef14f841f9407ace7de56dd3d51d8590fc28))
 
-## [1.160.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.160.0) (2026-12-21)
+## 1.160.0 · earlier development changelog entry (2026-12-21)
 
 ### ✨ New Features
 

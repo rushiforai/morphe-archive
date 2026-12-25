@@ -277,6 +277,7 @@ public final class BottomBarMinimizer implements View.OnAttachStateChangeListene
         } else if (row.active()) {
             row.updateColors();
             if (layoutPending) row.layout(progress);
+            row.refreshGlass();
         }
         row.updateTransition(content);
         layoutPending = false;

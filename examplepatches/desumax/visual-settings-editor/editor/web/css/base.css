@@ -94,11 +94,11 @@ button { font: inherit; color: inherit; }
 
 .appbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px 4px; background: var(--m-bg); position: relative; z-index: 30; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; flex: none; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
-@media (hover: hover) { .iconbtn:hover { background: rgba(227,226,230,.08); } }
+.iconbtn:hover { background: rgba(227,226,230,.08); }
 html .iconbtn:active:not(.touchwait) { transform: scale(.92); }
 .iconbtn svg { width: 24px; height: 24px; fill: var(--m-on); }
 .secpill { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 0; background: var(--m-c-high); cursor: pointer; min-width: 0; max-width: max-content; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
-@media (hover: hover) { .secpill:hover { background: var(--m-c-highest); } }
+.secpill:hover { background: var(--m-c-highest); }
 html .secpill:active:not(.touchwait) { transform: scale(.96); }
 .secpill svg { width: 20px; height: 20px; fill: var(--m-primary); flex: none; }
 .secpill { flex: none; }
@@ -125,7 +125,7 @@ html .secpill:active:not(.touchwait) { transform: scale(.96); }
 .picker .grid { display: grid; gap: 4px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 0; background: transparent; text-align: left; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: background var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .picker.open .pick { opacity: 1; transform: none; }
-@media (hover: hover) { .pick:hover { background: rgba(227,226,230,.06); } }
+.pick:hover { background: rgba(227,226,230,.06); }
 .pick[aria-current="true"] { background: var(--m-secondary-c); }
 .pick .pi { width: 36px; height: 36px; border-radius: var(--r-m); background: var(--m-c-highest); display: grid; place-items: center; flex: none; }
 .pick .pi svg { width: 20px; height: 20px; fill: var(--m-primary); }
@@ -160,7 +160,7 @@ html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard { --gc-bg: var(--m-c-high, 
 html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard[aria-current="true"] { background: var(--gc-bg); box-shadow: none; }
 /* the current card's outline is drawn over the rail, not under it */
 .gcard[aria-current="true"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--m-primary, #3ea6ff); pointer-events: none; z-index: 2; }
-@media (hover: hover) { html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard:hover { filter: brightness(1.08); } }
+html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard:hover { filter: brightness(1.08); }
 .gcard .gc-rail { background: var(--gc-tab); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 11px; }
 html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi { width: auto; height: auto; margin: 0; background: none; display: block; }
 html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 23px; display: block; fill: var(--m-on, #f1f1f1); } /* 15% larger than the 20 px of the design */

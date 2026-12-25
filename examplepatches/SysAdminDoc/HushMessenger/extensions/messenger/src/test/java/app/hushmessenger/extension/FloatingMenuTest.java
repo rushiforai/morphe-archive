@@ -9,6 +9,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -376,6 +377,30 @@ public class FloatingMenuTest {
         host.addView(line);
 
         assertSame(text, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /**
+     * #407: a reply is the quote of the earlier message over the reply's own bubble, side by side in one line as wide as
+     * the chat. The press finds the quote, and the bubble under it comes along, while the next message's line doesn't.
+     */
+    @Test public void aReplyBringsItsOwnBubbleWithTheQuoteOverIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        FrameLayout line = at(new FrameLayout(app), 0, 900, 1080, 1150);
+        View quote = bubble(640, 900, 1057, 1040);
+        quote.setClickable(true);
+        View reply = bubble(460, 1030, 1057, 1140);
+        line.addView(quote);
+        line.addView(reply);
+        host.addView(line);
+        FrameLayout next = at(new FrameLayout(app), 0, 1150, 1080, 1270);
+        next.addView(bubble(500, 1155, 1057, 1265));
+        host.addView(next);
+        Rect row = new Rect(112, 760, 969, 938);
+
+        assertSame(quote, FloatingMenu.pressed(host, null, row, s22));
+        assertEquals(Arrays.asList(quote, reply), FloatingMenu.parts(quote, host, null, s22));
+        assertEquals("The card goes under the reply, not over it", new Rect(460, 900, 1057, 1140), FloatingMenu.bubble(host, row, s22));
     }
 
     /**

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when release.yml runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "patches": [
     {
       "name": "Dynamic smart caching",
@@ -280,7 +280,7 @@
     },
     {
       "name": "M3 bottom sheets & menus",
-      "description": "Redesigns Song & Playlist action menus as clean tap-anchored M3 popups with crisp vector icons, alongside rounded bottom sheets, grouped menu cards, overflow menus, and M3 dialogs.",
+      "description": "Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -785,8 +785,8 @@
         },
         {
           "key": "hidePlaylistActionButtons",
-          "title": "Hide playlist action buttons",
-          "description": "Hide the secondary playlist action bar (Favorite, Edit, Download, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
+          "title": "Hide action buttons",
+          "description": "Hide the secondary action bar on Playlists & Albums (Favorite, Edit, Download, Credits, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
           "required": true,
           "type": "kotlin.Boolean",
           "default": false,
@@ -933,6 +933,15 @@
           "values": null
         },
         {
+          "key": "expressiveLoadingIndicators",
+          "title": "M3 shape-morphing loading indicators",
+          "description": "Replaces TIDAL's spinning loading circles (including Compose CircularProgressIndicator) with the Material 3 Expressive shape-morphing indicator (also adjustable live in Settings → MaterialTidal → Theme & Shapes).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
           "key": "blurIntensity",
           "title": "Blur intensity",
           "description": "Controls the strength of progressive blur fades and frosted glass surfaces (also adjustable live in Settings → MaterialTidal).",
@@ -1041,7 +1050,7 @@
     {
       "name": "Song waveform seekbar",
       "description": "Replaces the player seekbar with an animated audio waveform generated from the playing track, featuring smooth track transitions, scrub zoom, and optional real-time beat pulse.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {

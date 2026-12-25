@@ -19,3 +19,40 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code
+================
+
+The Niagara Launcher patches "Open-Meteo weather" and "Open Breezy Weather" are based on
+heval99/Heval-Morphe-Patches (https://github.com/heval99/Heval-Morphe-Patches), licensed under
+the GNU General Public License v3.0, at commit df4d1e3. They were modified for this project on
+2026-12-24. The files based on it name their origin at the top.
+
+The condition texts of "Open-Meteo weather" (ConditionTexts.java) come from Breezy Weather
+(https://github.com/breezy-weather/breezy-weather), licensed under the GNU Lesser General Public
+License v3.0, at commit a4de325. They were converted to a table for this project on 2026-12-24.
+
+The Niagara Launcher patch "Close apps into their icon" includes the Shizuku API 13.1.5
+(https://github.com/RikkaApps/Shizuku-API), under this license:
+
+MIT License
+
+Copyright (c) 2021 RikkaW
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.indexOfFirstOrThrow
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import com.android.tools.smali.dexlib2.Opcode
 
 internal object MainApplicationOnCreateFingerprint : Fingerprint(
@@ -18,6 +19,8 @@ internal object MainApplicationOnCreateFingerprint : Fingerprint(
 internal val extensionHookPatch = patch(
     description = "Connects the Morphe extension to the app.",
 ) {
+    dependsOn(spoofCertificateHeaderPatch)
+
     extendWith(Constants.EXTENSION_FILE)
 
     execute {

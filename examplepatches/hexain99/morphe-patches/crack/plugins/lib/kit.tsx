@@ -383,8 +383,7 @@ const CHEVRONS = {
 };
 
 /**
- * A chevron like the one on Crack's own rows. Crack's icons have no names to find them by, so this
- * draws one: two sides of a square, turned to point the way.
+ * A chevron like the one on Crack's own rows, drawn as two sides of a square, turned to point the way.
  */
 function Chevron(props: { direction: keyof typeof CHEVRONS }) {
   const { View } = crack();

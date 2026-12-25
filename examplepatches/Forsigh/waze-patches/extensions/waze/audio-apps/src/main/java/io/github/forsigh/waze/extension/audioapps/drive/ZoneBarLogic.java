@@ -76,6 +76,27 @@ public final class ZoneBarLogic {
         return metric ? shown : Math.round(shown * 1.609344f);
     }
 
+    /**
+     * Width of the car card: [wantedW], less where the car screen has not that much room between AA's side
+     * cards and Waze's speedometer, never under [minW]. [areaW] is the map's stable area, 0 unknown.
+     */
+    public static int carBarWidth(int wantedW, int minW, int areaW, int speedoW, int gap) {
+        if (areaW <= 0) return wantedW;
+        int room = areaW - speedoW - 2 * gap;
+        return Math.max(Math.min(minW, wantedW), Math.min(wantedW, room));
+    }
+
+    /**
+     * Clear pixels to add on the right of the card. Waze centres its bottom pill in the stable area, without
+     * minding the speedometer in the right corner: with these the drawn card ends before it.
+     */
+    public static int carBarPad(int barW, int areaW, int speedoW, int gap) {
+        if (areaW <= 0 || speedoW <= 0) return 0;
+        int over = areaW / 2 + barW / 2 - (areaW - speedoW - gap);
+        int room = areaW / 2 - barW / 2 - gap; // moving further would put the bar under the side card
+        return 2 * Math.max(0, Math.min(over, room));
+    }
+
     /** Converts the speedometer callback's average-zone speed parameter into km/h (-1 unknown). */
     public static int avgParamToKmh(int avgParam, boolean metric) {
         if (avgParam < 0) return -1;

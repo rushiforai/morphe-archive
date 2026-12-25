@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 import app.edbfi.behaviour.xml.dom.TestXml;
-import java.util.Arrays;
 import org.junit.Test;
 
 public class ProScreensTest {
@@ -19,17 +18,15 @@ public class ProScreensTest {
     private static final String NOTIFICATIONS = screen("<PreferenceCategory>" + NEW_POSTS + MANAGE + "</PreferenceCategory>");
 
     private static String screen(String rows) {
-        return "<PreferenceScreen xmlns:android='a' xmlns:app='b'>" + rows + "</PreferenceScreen>";
+        return "<PreferenceScreen xmlns:android='a'>" + rows + "</PreferenceScreen>";
     }
 
     @Test
-    public void hidesTheRowsThatNeedServersThatAreGone() throws Exception {
-        String hidden = " app:isPreferenceVisible='false'";
+    public void removesTheRowsThatNeedServersThatAreGone() throws Exception {
         assertEdits("general_preferences", GENERAL, GENERAL.replace(" android:dependency='ADS_ENABLED'", ""));
-        assertEdits("about_preferences", ABOUT, ABOUT.replace("'UPGRADE'", "'UPGRADE'" + hidden));
-        assertEdits("history_preferences", HISTORY, HISTORY.replace("'/>", "'" + hidden + "/>"));
-        assertEdits("notification_preferences", NOTIFICATIONS,
-                NOTIFICATIONS.replace("'/>", "'" + hidden + "/>").replace("Category>" + "<com", "Category" + hidden + "><com"));
+        assertEdits("about_preferences", ABOUT, ABOUT.replace("<Preference android:key='UPGRADE'/>", ""));
+        assertEdits("history_preferences", HISTORY, screen(""));
+        assertEdits("notification_preferences", NOTIFICATIONS, screen(""));
     }
 
     @Test
@@ -43,7 +40,9 @@ public class ProScreensTest {
             {"notification_preferences", NOTIFICATIONS.replace(MANAGE, MANAGE + "<Preference android:key='OTHER'/>")},
             {"notification_preferences", screen(NEW_POSTS + MANAGE)},
         }) {
-            assertThrows(changed[1], IllegalStateException.class, () -> ProScreens.edit(changed[0], new TestXml(changed[1]).root()));
+            TestXml xml = new TestXml(changed[1]);
+            assertThrows(changed[1], IllegalStateException.class, () -> ProScreens.edit(changed[0], xml.root()));
+            assertEquals("" + new TestXml(changed[1]), "" + xml);
         }
     }
 
@@ -51,10 +50,11 @@ public class ProScreensTest {
     public void hidesTheThemeListAndItsRefresh() throws Exception {
         TestXml list = new TestXml("<View xmlns:android='a'/>");
         TestXml refresh = new TestXml("<item xmlns:android='a'/>");
-        ProScreens.hideShop(Arrays.asList(list.root()), refresh.root()).run();
+        ProScreens.hideShopView(list.root());
+        ProScreens.hideShopRefresh(refresh.root());
         assertEquals("gone", list.root().get("android:visibility"));
         assertEquals("false", refresh.root().get("android:visible"));
-        assertThrows(IllegalStateException.class, () -> ProScreens.hideShop(Arrays.asList(list.root()), refresh.root()));
+        assertThrows(IllegalStateException.class, () -> ProScreens.hideShopView(list.root()));
     }
 
     @Test
@@ -66,9 +66,7 @@ public class ProScreensTest {
 
     private static void assertEdits(String name, String before, String after) throws Exception {
         TestXml screen = new TestXml(before);
-        Runnable edit = ProScreens.edit(name, screen.root());
-        assertEquals("" + new TestXml(before), "" + screen);
-        edit.run();
+        ProScreens.edit(name, screen.root());
         assertEquals("" + new TestXml(after), "" + screen);
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.160.0",
+  "version": "1.163.0",
   "patches": [
     {
       "name": "1-Tap Master Ghost Mode & Stealth Receipts",
@@ -349,6 +349,42 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Accessible Share Actions",
+      "description": "Experimental. Labels Send and Retry for screen readers and scales the Continue label with Android font size. Select when patching.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
@@ -860,6 +896,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -951,6 +996,60 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "CapCut Creator Accessibility",
+      "description": "Highlight timeline and audio playheads, emphasize export progress, warn about low storage on export screens, and keep the export screen awake. Each option starts off.",
+      "default": true,
+      "category": "01 · Editing accessibility",
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#151515",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "CapCut Isolated Workspace",
+      "description": "Install as CapCut X0R with separate app storage beside the original CapCut installation.",
+      "default": false,
+      "category": "02 · Packaging",
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#151515",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1173,6 +1272,42 @@
       "options": []
     },
     {
+      "name": "Compact Close-Friend Birthday Cards",
+      "description": "Experimental. Hides the illustration on close-friend birthday cards. Keeps names, badges and actions. Select when patching.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Composer Translation and Checked Copy",
       "description": "Choose formatting shortcuts and confirm external translation or sensitive clipboard writes.",
       "default": true,
@@ -1219,6 +1354,15 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3161,6 +3305,98 @@
       "options": []
     },
     {
+      "name": "Locket Camera JPEG Size Limit",
+      "description": "Limit camera JPEGs to 1600 pixels on the longest side.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Camera Model for JPEG Copies",
+      "description": "Add a camera model label to a new JPEG copy from Studio.",
+      "default": true,
+      "category": "03 · Creative FX & Film Lab",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Camera Zoom Stops",
+      "description": "Cycle through configured zoom ratios within the camera's available range.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Caption Templates",
       "description": "Choose a preset caption to copy to the clipboard.",
       "default": true,
@@ -3320,6 +3556,40 @@
       "description": "Keeps direct Email sign-in visible alongside phone authentication on Locket login screens.",
       "default": true,
       "category": "01 · Core & Aurora Hub",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Film Strip Poster",
+      "description": "Arrange 2 to 4 selected photos in a vertical film strip.",
+      "default": true,
+      "category": "03 · Creative FX & Film Lab",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3826,6 +4096,40 @@
       "options": []
     },
     {
+      "name": "Locket Monthly Media ZIP",
+      "description": "Archive local photos and videos by month.",
+      "default": true,
+      "category": "04 · Feed, Captions & Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Multi-Window Support",
       "description": "Requests resizable activities and removes the maximum aspect ratio constraint.",
       "default": true,
@@ -3996,6 +4300,40 @@
       "options": []
     },
     {
+      "name": "Locket Offline Caption Phrases",
+      "description": "Translate common captions between English and Vietnamese.",
+      "default": true,
+      "category": "04 · Feed, Captions & Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Photo Brightness",
       "description": "Lighten or darken a copy of a photo in the studio.",
       "default": true,
@@ -4064,6 +4402,35 @@
       "options": []
     },
     {
+      "name": "Locket Photo Upload Size",
+      "description": "Show the local photo size in bytes before a new upload.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Play Store Update Shield",
       "description": "Raises the APK version code to discourage automatic replacement by the Play Store.",
       "default": false,
@@ -4090,6 +4457,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Pocket Shutter Protection",
+      "description": "Block camera taps when the proximity sensor detects a cover.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4158,6 +4554,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Profile Contact Mask",
+      "description": "Hide phone and email on the profile screen.",
+      "default": true,
+      "category": "05 · Privacy & Security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4404,6 +4829,40 @@
       "options": []
     },
     {
+      "name": "Locket Studio Share Sheet",
+      "description": "Save a JPEG copy and open the Android share sheet.",
+      "default": true,
+      "category": "03 · Creative FX & Film Lab",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Text Size",
       "description": "Apply the text scale selected in advanced settings.",
       "default": true,
@@ -4506,6 +4965,35 @@
       "options": []
     },
     {
+      "name": "Locket Video Upload Size",
+      "description": "Show the local video size in bytes before a new upload.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Viewfinder Rotation",
       "description": "Allow the viewfinder to follow screen rotation.",
       "default": true,
@@ -4566,6 +5054,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Widget Image Styling",
+      "description": "Round widget photo corners or dim photos at night on their next update.",
+      "default": true,
+      "category": "07 · Widget & Packaging",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5227,6 +5744,15 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -5262,7 +5788,7 @@
     },
     {
       "name": "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
-      "description": "Adds a zero-overlay OLED night comfort & warm amber dimmer plus 90/120/144Hz high refresh rate lock for silky scrolling.",
+      "description": "Adds a touch-through OLED night and warm amber dimmer, plus a preferred refresh rate up to the display's supported maximum.",
       "default": true,
       "category": "04 · Appearance",
       "compatiblePackages": [
@@ -5280,6 +5806,15 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5451,7 +5986,7 @@
     },
     {
       "name": "Per-Contact Call Auto-Record & Auto-Mute",
-      "description": "Adds per-contact UID whitelist rules for automatic call recording and opt-in auto-mute microphone on call join.",
+      "description": "Confirm recording by contact. Optionally request mute after connection for listed foreground voice or video calls. Initial audio may be heard.",
       "default": true,
       "category": "02 · Calls & Media",
       "compatiblePackages": [
@@ -6178,6 +6713,52 @@
       "options": []
     },
     {
+      "name": "Quiet Reaction Picker",
+      "description": "Experimental. Hides the Choose reaction hint, with an option to also hide the Edit favorites hint.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keepFavoritesHint",
+          "title": "Keep the Edit favorites hint",
+          "description": "Turn off to hide both introductory hints.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "RAW retention & Locked Folder readiness",
       "description": "Preserves local RAW/DNG copies after upload (blocks post-upload RAW deletion & skip-RAW), enforces Locked Folder readiness flags, enables Memory slideshow controls, and stops shortened Trash retention on non-default gallery devices. [Off by default, toggle live in Aurora X0R]",
       "default": true,
@@ -6245,6 +6826,114 @@
       "options": []
     },
     {
+      "name": "Readable Chat Resume Button",
+      "description": "Experimental. Gives the native chat resume action a larger touch area and room for larger text. Select when patching.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Readable Mention Jump Buttons",
+      "description": "Makes the existing mention jump buttons easier to read and tap. Select when patching.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Readable Photo Selection Count",
+      "description": "Experimental. Scales the selected-photo count and opens the native preview from that count in the chat gallery.",
+      "default": false,
+      "category": "03 · Studios & Productivity",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Recents Shield, Message Blur & Lockscreen Redactor",
       "description": "Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, and redacts lockscreen previews.",
       "default": true,
@@ -6264,6 +6953,15 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6552,7 +7250,7 @@
     },
     {
       "name": "Scheduled Message Queue & Birthday Auto-Sender",
-      "description": "Adds a local scheduled message queue with once/daily/yearly repeat scheduling inside Aurora Studios.",
+      "description": "Type /hen followed by text to schedule a local draft once, daily or yearly. Review with /hen in the same chat and send manually.",
       "default": true,
       "category": "03 · Studios & Productivity",
       "compatiblePackages": [
@@ -6898,7 +7596,7 @@
     },
     {
       "name": "Smart Media & Cache Auto-Purge",
-      "description": "Reclaims stale Zalo cache & media files older than 7-90 days while strictly protecting .kxv encrypted vaults and databases.",
+      "description": "Review old internal cache files and their size before confirming deletion. No unattended deletion.",
       "default": true,
       "category": "08 · Backup & System",
       "compatiblePackages": [
@@ -7021,7 +7719,7 @@
     },
     {
       "name": "Stealth Hidden Chat Search & Biometric Shield",
-      "description": "Hides protected conversation UIDs from local search suggestions and requires biometric unlock before revealing stealth threads.",
+      "description": "Authenticate before opening bookmarks. Hide locked conversations in recent suggestions, contact results and compact message results.",
       "default": true,
       "category": "01 · Security & Privacy",
       "compatiblePackages": [
@@ -7315,6 +8013,15 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7669,7 +8376,7 @@
     },
     {
       "name": "Voice Note Mic Gain & Noise Gate DSP",
-      "description": "Adds pure-Java 16-bit PCM mic gain boost (1.0x-3.0x) with soft-knee limiter and configurable noise-gate threshold.",
+      "description": "Trim downloaded voice notes, adjust gain, gate quiet samples and preview a 16 kHz AAC copy before saving. Does not process the live microphone.",
       "default": true,
       "category": "02 · Calls & Media",
       "compatiblePackages": [
@@ -7832,6 +8539,15 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]

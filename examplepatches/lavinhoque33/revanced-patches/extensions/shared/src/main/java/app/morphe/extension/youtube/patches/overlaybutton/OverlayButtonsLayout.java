@@ -163,7 +163,9 @@ public final class OverlayButtonsLayout {
                     && (saved.contains("|") || top.findViewWithTag(TOP_ROW_TAG) != null)) {
                 LinearLayout upper = topRow(top);
                 if (upper != null) {
-                    arrangeRows(upper, bottom, view -> getIdName(row.getResources(), view), saved);
+                    int circle = LEGACY_ROW_TAG.equals(row.getTag()) ? 0
+                            : ResourceUtils.getDrawableIdentifier("revanced_overlay_button_background");
+                    arrangeRows(upper, bottom, view -> getIdName(row.getResources(), view), saved, circle);
                     return;
                 }
             }
@@ -307,7 +309,8 @@ public final class OverlayButtonsLayout {
         return top;
     }
 
-    static void arrangeRows(LinearLayout top, LinearLayout bottom, Function<View, String> idNameOf, String saved) {
+    static void arrangeRows(LinearLayout top, LinearLayout bottom, Function<View, String> idNameOf,
+                            String saved, int bottomBackground) {
         var groups = new EnumMap<OverlayButton, List<View>>(OverlayButton.class);
         for (LinearLayout parent : List.of(top, bottom)) {
             for (List<View> unit : groupButtons(parent, idNameOf)) {
@@ -321,7 +324,10 @@ public final class OverlayButtonsLayout {
         for (int i = 0; i < order.buttons().size(); i++) {
             boolean above = i < order.topCount();
             LinearLayout target = above ? top : bottom;
-            for (View child : groups.get(order.buttons().get(i))) {
+            List<View> unit = groups.get(order.buttons().get(i));
+            View button = unit.get(0);
+            if (button.getParent() != target) button.setBackgroundResource(above ? 0 : bottomBackground);
+            for (View child : unit) {
                 int index = above ? topIndex++ : bottomIndex++;
                 if (target.getChildAt(index) == child) continue;
                 ((ViewGroup) child.getParent()).removeView(child);

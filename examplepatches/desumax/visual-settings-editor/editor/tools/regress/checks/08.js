@@ -1295,10 +1295,9 @@ module.exports = [
           await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         } else {
           await p.touchscreen.tap(...geo.tap);
-          ok(await p.evaluate(s => document.querySelector(s).getAnimations({ subtree: true }).some(a => a.id === "glass-slide"), sel), "quick tap missed slide");
         }
         const frames = [];
-        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > (held ? 4 : 10)) break; }
+        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
         await sleep(600); const after = await shot();
         // per picture: the darkest pixel, and each word's ink centre (device pixels), read in the page
         const m = await p.evaluate(async ([list, words]) => {
@@ -1312,7 +1311,7 @@ module.exports = [
             const col = words.map(([a, b]) => { const out = []; for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { let sw = 0, sy = 0; for (let y = 0; y < H; y++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } out.push([(x + .5) / k, sw, sy]); } return out; });
             return { min, cy, col }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
         const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
-        if (held && !frames.some(f => f.copy)) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
+        if (!frames.some(f => f.copy)) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
         // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
         const dark = fm.map((x, i) => [Math.round(x.min), i]).filter(([v]) => v < rest - 25);
         if (dark.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: the words went darker than their own grey (${Math.round(rest)} at rest) in ${dark.length} frames: ${dark.slice(0, 6).map(([v, i]) => `frame ${i}: ${v}`).join(", ")}`);
@@ -1333,7 +1332,7 @@ module.exports = [
           const ref0 = cyOn(ma.col[left], keep), now = cyOn(fm[i].col[left], keep), d = now - ref0;
           if (ref0 > 0 && now > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
-        if (held && !calm) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
+        if (!calm) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);
         if (errors.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: ${errors.join("; ")}`);
         await ctx.close();

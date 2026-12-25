@@ -19,6 +19,7 @@ import dev.hyzor.patches.imdb.shared.Constants.PACKAGE_NAME
 import dev.hyzor.patches.imdb.shared.Constants.SIGNATURE
 import dev.hyzor.patches.imdb.shared.Constants.VENDOR
 import dev.hyzor.patches.imdb.shared.replaceStrings
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import org.w3c.dom.Element
 import java.util.logging.Logger
 
@@ -58,7 +59,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(IMDB)
 
-    dependsOn(imdbExtensionPatch)
+    dependsOn(imdbExtensionPatch, spoofCertificateHeaderPatch)
 
     execute {
         document("AndroidManifest.xml").use { document ->

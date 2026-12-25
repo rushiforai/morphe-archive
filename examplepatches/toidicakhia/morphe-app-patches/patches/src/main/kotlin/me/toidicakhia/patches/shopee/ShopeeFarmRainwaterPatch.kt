@@ -26,10 +26,10 @@ import me.toidicakhia.patches.shared.Constants
 @Suppress("unused")
 val shopeeFarmRainwaterPatch = patch(
     name = "Farm rainwater",
-    description = "Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
+    description = "Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
 ) {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {

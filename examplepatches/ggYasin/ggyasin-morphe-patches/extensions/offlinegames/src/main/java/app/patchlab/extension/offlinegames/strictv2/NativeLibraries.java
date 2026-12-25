@@ -72,7 +72,7 @@ public final class NativeLibraries {
                     "\nStock-library fallback is disabled. The native loader does not expose its dlerror here; " +
                     "the mappings below identify missing or unexpected libraries.", maps);
         }
-        String status = "PatchLab: patched native code loaded";
+        String status = "Patched by Yasin";
         Log.i(TAG, status + "\nExpected: " + expectedDirectory + "\n" + maps);
         showStatus(status);
         return null;
@@ -115,7 +115,7 @@ public final class NativeLibraries {
             }
         }
         Log.e(TAG, message);
-        showStatus("PatchLab: native loading failed — see error dialog/report");
+        showStatus("Patch failed to load. See the error report.");
         return message;
     }
 

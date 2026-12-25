@@ -220,10 +220,10 @@ public class CustomFontSettingsTest {
         assertEquals(Boolean.FALSE, Settings.heldUntilRestart(OwnFont.KEY));
     }
 
-    @Test public void theControlSitsUnderThemeAndSaysEmojiDontChange() {
+    @Test public void theControlSitsUnderFontsAndScreenAndSaysEmojiDontChange() {
         String[] row = java.util.Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals(OwnFont.KEY)).findFirst().orElseThrow();
         assertEquals("Use your own font", row[1]);
-        assertEquals("theme", row[3]);
+        assertEquals("fonts_screen", row[3]);
         assertTrue(row[2].contains("Emoji don't change."));
         assertTrue(row[2].contains("Restart Messenger"));
         assertTrue(Settings.installed.contains(OwnFont.KEY));

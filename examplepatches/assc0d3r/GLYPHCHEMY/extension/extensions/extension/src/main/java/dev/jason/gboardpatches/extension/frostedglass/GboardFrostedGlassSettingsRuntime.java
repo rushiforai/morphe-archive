@@ -67,4 +67,17 @@ public final class GboardFrostedGlassSettingsRuntime {
             return false;
         }
     }
+
+    public static boolean isAmoledBlackEnabled() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null && dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings
+                    .readEnabled(p)) {
+                return false;
+            }
+            return p != null && GboardFrostedGlassSettings.readAmoledBlackEnabled(p);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 }

@@ -278,6 +278,8 @@ public class TabIconsTest {
                 rows(page.get().getWindow().getDecorView()));
         }
         assertEquals("People or Stories", new SettingsText(Locale.ENGLISH).get("tab_icons_tab_people"));
+        // On the S22's 591 the jewel tab reads "Notifications, Tab 3 of 3" (#186).
+        assertEquals("Notifications", new SettingsText(Locale.ENGLISH).get("tab_icons_tab_jewel"));
         // A bar that loses a tab loses its row once it's drawn again.
         for (String tab : new String[] {"inbox", "people", "jewel", "more", "inbox"}) TabIcons.tabIcon(new Stock(Color.BLACK), tab);
         try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {

@@ -202,6 +202,16 @@ def main() -> int:
         if any(suf in version for suf in ("-dev", "-rc", "-test", "-alpha", "-beta")):
             msg = f"CURRENT_PATCHES_VERSION '{version}' still has a pre-release suffix"
             (warnings if args.dev else errors).append(msg)
+        java_locales = repo_root / "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/GboardChangelogLocales.java"
+        if java_locales.exists():
+            m_java = re.search(r'CURRENT_VERSION\s*=\s*"([^"]+)"', java_locales.read_text(encoding="utf-8", errors="ignore"))
+            java_ver = m_java.group(1) if m_java else None
+            if java_ver != version:
+                msg = (
+                    f"GboardChangelogLocales.java CURRENT_VERSION ('{java_ver}') does not match "
+                    f"release-notes/changelog.json current_version ('{version}'); run python3 scripts/build_changelog_java.py"
+                )
+                (warnings if args.dev else errors).append(msg)
 
     check_patches_bundle(repo_root / args.patches_bundle, errors, warnings, args.dev)
     check_locales(repo_root, errors, warnings, args.dev)

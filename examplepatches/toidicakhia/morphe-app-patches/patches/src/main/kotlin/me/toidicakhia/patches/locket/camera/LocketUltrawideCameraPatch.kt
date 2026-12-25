@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,13 @@ package me.toidicakhia.patches.locket.camera
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Enables the standalone ultrawide camera mode by publishing
+ * `android_standalone_ultrawide_enabled` into the camera config, where the
+ * device offers an ultrawide lens. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketUltrawideCameraPatch = locketConfigTogglePatch(
     name = "Ultrawide camera",

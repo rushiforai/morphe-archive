@@ -36,6 +36,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.litho.ComponentCreateFingerprint
 import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.shared.litho.hookElementDecode
+import app.morphe.patches.shared.litho.relayout.lithoRelayoutPatch
 import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.textcomponent.hookSpannableStringResult
@@ -502,7 +503,10 @@ private fun hookFeedTitles() {
     hookElement("$FEED_TITLE_CLASS->onElementLoaded([B)[B")
     hookSpannableStringResult(FEED_TITLE_CLASS)
     hookTextComponent(FEED_TITLE_CLASS)
-    hookNativeVideoTitles("$FEED_TITLE_CLASS->onVideoTitleBound(Landroid/widget/TextView;Ljava/lang/String;)V")
+    hookNativeVideoTitles(
+        "$FEED_TITLE_CLASS->onVideoTitleBound(Landroid/widget/TextView;Ljava/lang/String;)V",
+        "$FEED_TITLE_CLASS->onPlaylistTitleBound(Landroid/widget/TextView;Ljava/lang/Object;)V",
+    )
     if (is_21_13_or_greater) {
         val truncate = "Landroid/text/TextUtils\$TruncateAt;"
         val ellipsize = "$FEED_TITLE_CLASS->getEllipsize(Ljava/lang/CharSequence;$truncate)$truncate"
@@ -547,6 +551,7 @@ val feedComponentsPatch = bytecodePatch(
         sharedResourceIdPatch,
         settingsPatch,
         elementProtoParserHookPatch,
+        lithoRelayoutPatch,
         textComponentPatch,
         engagementPanelHookPatch,
         sectionListHookPatch,

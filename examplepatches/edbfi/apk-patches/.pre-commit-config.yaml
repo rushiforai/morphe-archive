@@ -86,11 +86,11 @@ repos:
         language: system
         types: [shell]
       - id: catalog-pages
-        name: Catalog app pages
+        name: Catalog app pages and patch texts
         # prek's Python, from .python-version: the catalog scripts need tomllib (3.11 or later).
         language: python
         entry: python scripts/catalog/render.py --check
-        files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$)
+        files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$|ecosystems/(morphe/.+/Catalog\.kt|reseam/.+/strings\.xml)$)
         pass_filenames: false
       - id: catalog-tests
         name: Catalog tests

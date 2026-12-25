@@ -25,6 +25,7 @@ import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.captions.LocketCaptionSheetBridge;
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 @SuppressWarnings("unused")
@@ -43,6 +44,7 @@ public final class LocketRuntime {
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
 
+    /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
     private static final String RECAPTCHA_DISABLED_ACTIONS_JSON =
             "[\"signup\",\"send_friend_request\",\"group_membership\","
                     + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
@@ -668,16 +670,20 @@ public final class LocketRuntime {
                     LocketCaptionPresets.removeSectionByTitle(catalog, LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
             if (presets) {
                 catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
-                catalog.put(presetSection());
             }
             catalog = LocketCaptionPresets.removeSectionByTitle(catalog, LocketCaptionPresets.CUSTOM_SECTION_TITLE);
-            if (customActive) {
-                String effective =
-                        LocketCaptionPresets.resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
-                JSONObject customSection = LocketCaptionPresets.buildCustomSection(effective);
-                if (customSection != null) {
-                    catalog.put(customSection);
-                }
+            JSONObject customSection = customActive ? LocketCaptionPresets.buildCustomSection(
+                    LocketCaptionPresets.resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get())) : null;
+            if (catalog.length() == 0 && (presets || customSection != null)) {
+                // ponytail: Locket 2.6.2's built-in fallback; recheck against the host when porting.
+                // Supplying patch-only JSON would keep Locket from using this fallback itself.
+                catalog = stockGeneralCatalog();
+            }
+            if (presets) {
+                catalog.put(presetSection());
+            }
+            if (customSection != null) {
+                catalog.put(customSection);
             }
             if (hadExisting || catalog.length() > 0) {
                 values.put(OVERLAY_ITEMS_KEY, catalog.toString());
@@ -685,6 +691,12 @@ public final class LocketRuntime {
         } catch (Throwable ignored) {
 
         }
+    }
+
+    private static JSONArray stockGeneralCatalog() throws JSONException {
+        return new JSONArray("[{\"section\":\"General\",\"items\":["
+                + "{\"overlay_id\":\"caption:standard\",\"source\":\"local\",\"caption\":{\"type\":\"standard\"}},"
+                + "{\"overlay_id\":\"caption:time\",\"source\":\"local\",\"caption\":{\"type\":\"time\"}}]}]");
     }
 
     private static void stripCaptionDateFields(JSONArray catalog) {

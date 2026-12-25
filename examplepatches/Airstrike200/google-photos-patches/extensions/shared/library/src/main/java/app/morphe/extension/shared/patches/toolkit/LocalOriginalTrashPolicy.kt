@@ -35,4 +35,22 @@ internal object LocalOriginalTrashPolicy {
             currentBytes != null && currentBytes != expectedBytes -> Decision.CHANGED
             else -> Decision.TRASH
         }
+
+    /** An SQL LIKE pattern for what Android calls the file at [location] once it is trashed. */
+    fun trashedPattern(location: String): String =
+        "${location.substringBeforeLast('/')}/.trashed-%-${location.substringAfterLast('/')}"
+
+    /**
+     * True when [candidate] is the file at [location] in Android's trash: the same folder, and
+     * `.trashed-<expiry seconds>-` before its name. LIKE alone takes more than that.
+     */
+    fun isTrashedNameOf(location: String, candidate: String): Boolean {
+        val expiry =
+            candidate
+                .removeSurrounding(
+                    "${location.substringBeforeLast('/')}/.trashed-",
+                    "-${location.substringAfterLast('/')}",
+                )
+        return expiry != candidate && expiry.isNotEmpty() && expiry.all(Char::isDigit)
+    }
 }

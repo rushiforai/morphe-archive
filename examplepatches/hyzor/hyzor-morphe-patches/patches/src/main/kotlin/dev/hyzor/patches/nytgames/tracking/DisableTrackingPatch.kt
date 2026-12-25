@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.nytgames.shared.Constants.NYT_GAMES
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 import dev.hyzor.patches.util.returnEarlyNull
 import dev.hyzor.patches.util.returnEarlyVoid
@@ -259,7 +260,7 @@ val disableTrackingPatch = patch(
 ) {
     compatibleWith(NYT_GAMES)
 
-    dependsOn(trackingManifestPatch)
+    dependsOn(trackingManifestPatch, spoofCertificateHeaderPatch)
 
     execute {
         DatadogInitFingerprint.method.returnEarlyNull()

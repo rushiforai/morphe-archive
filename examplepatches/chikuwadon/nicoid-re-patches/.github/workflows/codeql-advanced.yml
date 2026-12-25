@@ -2,7 +2,7 @@ name: CodeQL (Java/Kotlin, Python, JavaScript, Actions)
 
 on:
   push:
-    branches: [main, dev, release/v2.2.0-prep, release/v2.6.2-prep]
+    branches: [main, dev, audit/v263-ui-tools, release/v2.2.0-prep, release/v2.6.2-prep]
   pull_request:
     branches: [main, dev]
   schedule:
@@ -57,12 +57,12 @@ jobs:
           dependency-graph: disabled
       - name: Use the validated Gradle download source
         run: |
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.3-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i '/^distributionUrl=/s#services\.gradle\.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^networkTimeout=.*/networkTimeout=180000/' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^retries=.*/retries=2/' gradle/wrapper/gradle-wrapper.properties
           printf '\nsystemProp.org.gradle.internal.http.connectionTimeout=180000\nsystemProp.org.gradle.internal.http.socketTimeout=180000\n' >> gradle.properties
       - name: Initialize CodeQL Java/Kotlin
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: java-kotlin
           build-mode: manual
@@ -94,7 +94,7 @@ jobs:
                 break
               else
                 result=$?
-                if [[ "$attempt" == 3 ]] || ! grep -Fq "Plugin [id: 'app.morphe.patches', version: '2.1.2'] was not found" "$gradle_log"; then
+                if [[ "$attempt" == 3 ]] || ! grep -Fq "Plugin [id: 'software.morphe.patches', version: '2.3.1'] was not found" "$gradle_log"; then
                   exit "$result"
                 fi
                 echo "::warning::Pinned Morphe plugin resolution failed; retry $attempt of 2"
@@ -225,7 +225,7 @@ jobs:
               :
             else
               result=$?
-              if ! grep -Fq "Plugin [id: 'app.morphe.patches', version: '2.1.2'] was not found" "$gradle_log"; then
+              if ! grep -Fq "Plugin [id: 'software.morphe.patches', version: '2.3.1'] was not found" "$gradle_log"; then
                 exit "$result"
               fi
               sleep 10
@@ -258,8 +258,11 @@ jobs:
             extensions/extension/src/main/java/e/e/a/DetailData.java \
             porting/tests/CodeqlSecurityTest.java
           java -cp /tmp/nicoid-codeql-security-tests:/tmp/nicoid-codeql-orgjson.jar e.e.a.CodeqlSecurityTest
+      - name: Trace audit-candidate runtime and tool sources
+        if: github.ref == 'refs/heads/audit/v263-ui-tools' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/v2.6.3-prep'
+        run: python3 porting/revisions/v2.6.3-dev.9/trace_sources.py "$RUNNER_TEMP/v263-source-inputs" "$RUNNER_TEMP/v263-traced-source" --javac "$JAVA_HOME_21_X64/bin/javac" --java21-home "$JAVA_HOME_21_X64"
       - name: Analyze CodeQL Java/Kotlin
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           upload-database: false
 
@@ -276,10 +279,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
       - name: Analyze CodeQL
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           upload-database: false

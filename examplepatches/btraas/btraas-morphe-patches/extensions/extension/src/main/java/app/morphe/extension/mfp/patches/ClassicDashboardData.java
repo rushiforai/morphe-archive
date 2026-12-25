@@ -685,7 +685,27 @@ final class ClassicDashboardData {
     }
 
     void openWeightProgress() {
-        start("com.myfitnesspal.feature.progress.ui.activity.ProgressActivity", extras("measurementType", "Weight"));
+        openWeightProgress(null);
+    }
+
+    /**
+     * Opens the weight progress screen.
+     *
+     * @param graphPeriod Name of the app's GraphPeriod to show, or null for the app's choice.
+     */
+    void openWeightProgress(String graphPeriod) {
+        String className = "com.myfitnesspal.feature.progress.ui.activity.ProgressActivity";
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(activity, className);
+            intent.putExtra("measurementType", "Weight");
+            if (graphPeriod != null) {
+                putEnum(intent, "graph_period", "com.myfitnesspal.feature.progress.constants.GraphPeriod", graphPeriod);
+            }
+            activity.startActivity(intent);
+        } catch (Exception ex) {
+            Logger.printException(() -> "ClassicDashboard open " + className + " failure", ex);
+        }
     }
 
     void openAddWeight() {

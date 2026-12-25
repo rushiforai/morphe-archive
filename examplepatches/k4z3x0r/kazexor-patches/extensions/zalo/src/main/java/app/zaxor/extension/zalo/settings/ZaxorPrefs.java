@@ -282,6 +282,9 @@ public final class ZaxorPrefs {
     public static final String CHAT_BUBBLE_COLOR_OUT = "chat_bubble_color_out";
     /** Custom incoming message bubble background color (opaque ARGB, 0 = Zalo default). */
     public static final String CHAT_BUBBLE_COLOR_IN = "chat_bubble_color_in";
+    /** Zero preserves the host measurement for each text row. */
+    public static final String TEXT_BUBBLE_WIDTH = "text_bubble_width_pct";
+    public static final String TEXT_BUBBLE_SPACING = "text_bubble_spacing_pct";
     /** Record AAC voice messages at 44.1 kHz / 128 kbps instead of 16 kHz / 64 kbps (opt-in); default off. */
     public static final String HIGH_QUALITY_VOICE = "high_quality_voice";
     /** Skip Zalo's built-in DoH URL setup so system/AdGuard/NextDNS DNS applies (opt-in); default off. */
@@ -381,7 +384,7 @@ public final class ZaxorPrefs {
     public static final String CHAT_SCREEN_GLASS = "chat_screen_glass";
     /** Elastic touch-stretch capsule on the Liquid Glass navigation dock (icons stay sharp); default on. */
     public static final String LIQUID_GLASS_DOCK_STRETCH = "liquid_glass_dock_stretch";
-    /** Translucent frosted-glass message bubbles over custom chat wallpapers; opt-in default off. */
+    /** Translucent frosted-glass message bubbles; default on when the chat glass patch is applied. */
     public static final String CHAT_BUBBLE_GLASS = "chat_bubble_glass";
     /** Transparent edge-to-edge status bar synced to Light/Dark icons when Liquid Glass is active; default on. */
     public static final String LIQUID_GLASS_STATUS_BAR = "liquid_glass_status_bar";
@@ -389,7 +392,7 @@ public final class ZaxorPrefs {
     public static final String VIETNAMESE_LUNAR_CALENDAR = "vietnamese_lunar_calendar";
     /** Soft blur preset ("Blur nhẹ") for Liquid Glass bars; opt-in default off. */
     public static final String LIQUID_GLASS_SOFT_BLUR = "liquid_glass_soft_blur";
-    /** Pulsing radial glow halo behind unread tab badges in Liquid Glass dock; opt-in default off. */
+    /** Pulsing radial glow halo behind unread tab badges in Liquid Glass dock; default on. */
     public static final String LIQUID_GLASS_UNREAD_GLOW = "liquid_glass_unread_glow";
     /** Completely hide the chat reaction bar & suppress accidental heart long-press; opt-in default off. */
     public static final String HIDE_REACTION_BAR = "hide_reaction_bar";
@@ -408,6 +411,7 @@ public final class ZaxorPrefs {
     /** Preferred outgoing photo quality mode ("original", "hd", "default"); absent falls back to SEND_ORIGINAL_PHOTOS. */
     public static final String DEFAULT_PHOTO_QUALITY = "default_photo_quality";
     /** Strip sensitive GPS & camera EXIF metadata from outgoing photos; default on. */
+    public static final String EXIF_KEEP_CAPTURE_TIME = "exif_keep_capture_time";
     public static final String STRIP_PHOTO_EXIF = "strip_photo_exif";
     /** Enable Inline Message Translator in message long-press menu; default on. */
     public static final String INLINE_TRANSLATOR = "inline_translator";
@@ -502,6 +506,7 @@ public final class ZaxorPrefs {
     /** Child of {@link #IMAGE_OCR_ENABLED}: show quick OCR pill inside full-screen image viewer; default on. */
     public static final String IMAGE_OCR_VIEWER_BUTTON = "image_ocr_viewer_button";
     /** Per-app OLED night dimmer & warm amber blue-light filter (opt-in); default off. */
+    public static final String LIVE_BLACK = "oled_live_black";
     public static final String OLED_DIMMER_ENABLED = "oled_dimmer_enabled";
     /** OLED dimmer black-veil opacity percentage (0-75); default 35. */
     public static final String OLED_DIMMER_INTENSITY = "oled_dimmer_intensity";
@@ -526,7 +531,7 @@ public final class ZaxorPrefs {
     public static final String LOCAL_KXV_PIN_SALT = "zaxor_kxv_pin_salt";
     public static final String LOCAL_KXV_PIN_HASH = "zaxor_kxv_pin_hash";
     public static final String LOCAL_KXV_DECOY_HASH = "zaxor_kxv_decoy_hash";
-    /** Opt-in Full-Bleed iOS 26 Floating Liquid Glass mode (content scrolls behind top, filter, and bottom glass bars); default off. */
+    /** Full-Bleed Floating Liquid Glass mode (content scrolls behind top, filter, and bottom glass bars); default on with the glass dock. */
     public static final String LIQUID_GLASS_FULL_BLEED = "liquid_glass_full_bleed";
     /** Route Zalo Location Google Maps via MicroG Dynamite with 16KB ELF preflight safety; default on. */
     public static final String GOOGLE_MAPS_VIA_MICROG = "google_maps_via_microg";
@@ -581,6 +586,10 @@ public final class ZaxorPrefs {
     public static final String GUARD_NOTIF_SOUND_RESET = "guard_notif_sound_reset";
     /** Opt-in remote-only video call recording (omits self PiP overlay); default off. */
     public static final String CALL_RECORDING_REMOTE_ONLY = "call_recording_remote_only";
+    /** Optional limits for outgoing native transcodes. Zero leaves the manual limit unset. */
+    public static final String VIDEO_LIMIT_MBPS = "video_limit_mbps";
+    public static final String VIDEO_LIMIT_METERED = "video_limit_metered";
+    public static final String VIDEO_LIMIT_HOT = "video_limit_hot";
     /** Opt-in skip video re-encode / 25 Mbps ultrafast 500 MB pass-through ceiling; default off. */
     public static final String VIDEO_SKIP_REENCODE = "video_skip_reencode";
     /** Automated media cache janitor retention days (0=off, 30, 60, 90); default 0. */
@@ -646,8 +655,6 @@ public final class ZaxorPrefs {
     public static final String CALL_AUTO_RECORD_WHITELIST_ONLY = "call_auto_record_whitelist_only";
     /** Wave 65: Comma-separated contact UIDs for call auto-record whitelist. */
     public static final String CALL_AUTO_RECORD_WHITELIST_CSV = "call_auto_record_whitelist_csv";
-    /** Wave 65: Auto-mute microphone on call join. */
-    public static final String CALL_AUTO_MUTE_MIC = "call_auto_mute_mic";
     /** Wave 65: Voice note mic gain & noise gate DSP toggle; opt-in default off. */
     public static final String VOICE_DSP_ENABLED = "voice_dsp_enabled";
     /** Wave 65: Voice note mic gain percentage (100-300). */
@@ -771,6 +778,7 @@ public final class ZaxorPrefs {
         } catch (Throwable ignored) { }
         try {
             app.zaxor.extension.zalo.ui.OledNightDimmer.refreshAll();
+            app.zaxor.extension.zalo.ui.DualPaneFoldableLayout.refreshAll();
         } catch (Throwable ignored) { }
         try {
             app.zaxor.extension.zalo.messages.ChatTags.invalidateCache();

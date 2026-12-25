@@ -45,7 +45,7 @@ class WiFiKeyMicroGPatchTest {
         assertEquals(40, sha1Opt.default!!.length)
         // Default is the lowercase form of the SHA-1 the Spoof Firebase
         // signing certificate patch reports (verified with apksigner
-        // against the 5.6.7 base APK).
+        // against the 5.6.9 base APK).
         assertEquals("0227113EC27989FCF07860430D8D7FB2ADB5E150", sha1Opt.default!!.uppercase())
         try {
             sha1Opt.value = "0227113EC27989FCF07860430D8D7FB2ADB5E150"

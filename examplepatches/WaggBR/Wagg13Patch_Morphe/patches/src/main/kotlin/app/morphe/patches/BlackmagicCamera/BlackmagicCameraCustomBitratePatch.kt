@@ -14,10 +14,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 // ============================================================================
-// VERSÃO SUPORTADA: 3.5.2.0029 (versionCode 26111003),
+// VERSÃO SUPORTADA: 3.6.1.0001 (versionCode 26121004),
 // NÃO TESTADO em aparelho.
 //
-// Cálculo do bitrate da gravação (utils.j.C na 3.3.2, hsc.D na 3.5.2), na ordem:
+// Cálculo do bitrate da gravação (utils.j.C na 3.3.2, hsc.D na 3.5.2, Lv12.e / campo `a` na
+// 3.6.1 — conferido no dex: `sget v5, Lv12;->a I` seguido de `if-lez v5`), na ordem:
 //   1. proxy      -> 6 ou 9 Mbps fixos
 //   2. live       -> LiveStreamQuality * 1_000_000
 //   3. OVERRIDE   -> `sget campo:I ; if-lez ; return` (campo estático, 0 = desligado)

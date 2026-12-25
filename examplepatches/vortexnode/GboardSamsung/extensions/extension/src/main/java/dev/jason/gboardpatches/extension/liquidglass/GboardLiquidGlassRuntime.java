@@ -22,6 +22,7 @@ import android.os.VibrationAttributes;
 import android.os.Vibrator;
 import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.util.SparseArray;
@@ -64,7 +65,14 @@ public final class GboardLiquidGlassRuntime {
     private static final String MENU_ENTRY_ICON_TAG = ".access-point-entry-menu-icon";
     private static final String SIDE_FRAME_TAG = ".side-frame-button";
 
-    private static final long CONFIG_CACHE_TTL_MS = 120L;
+    private static final long CONFIG_CACHE_TTL_MS = 250L;
+    private static final long PERIODIC_RECONCILE_INTERVAL_MS = 250L;
+    private static final int DARK_ICON_TINT = 0xFFF1F3F4;
+    private static final int LIGHT_ICON_TINT = 0xFF1F2329;
+    private static final PorterDuffColorFilter DARK_ICON_FILTER =
+            new PorterDuffColorFilter(DARK_ICON_TINT, PorterDuff.Mode.SRC_IN);
+    private static final PorterDuffColorFilter LIGHT_ICON_FILTER =
+            new PorterDuffColorFilter(LIGHT_ICON_TINT, PorterDuff.Mode.SRC_IN);
 
     private static final Map<View, Drawable> SAVED_ORIGINAL_BACKGROUNDS = new WeakHashMap<>();
     private static final Map<View, Drawable> SAVED_ORIGINAL_FOREGROUNDS = new WeakHashMap<>();
@@ -73,6 +81,7 @@ public final class GboardLiquidGlassRuntime {
     private static final Map<View, HintSig> SAVED_HINT_SIGS = new WeakHashMap<>();
     private static final Map<TextView, ColorStateList> SAVED_HINT_COLORS = new WeakHashMap<>();
     private static final Map<View, Boolean> TRACKED_SOFT_KEYS = new WeakHashMap<>();
+    private static final Map<View, Boolean> TRACKED_EXTRA_VIEWS = new WeakHashMap<>();
     private static final Map<TextView, String> CENTERED_CAND_SIG = new WeakHashMap<>();
     private static final Map<TextView, Float> CENTERED_CAND_TY = new WeakHashMap<>();
     private static final Map<View, RootWatcher> WATCHED_ROOTS = new WeakHashMap<>();
@@ -90,6 +99,46 @@ public final class GboardLiquidGlassRuntime {
     private static View activeTouchRoot;
     private static Vibrator cachedVibrator;
     private static Boolean cachedPrimitivesReady;
+
+    /** Called from IME onWindowShown / onInputViewStarted to re-arm watchers while visible. */
+    public static void onWindowShown(Object receiver) {
+        try {
+            for (RootWatcher watcher : WATCHED_ROOTS.values()) {
+                if (watcher != null) {
+                    watcher.onWindowShown();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Called from IME onWindowHidden to immediately stop sensors, Choreographer loops,
+     * animations, and ViewTreeObserver listeners while the keyboard is hidden.
+     */
+    public static void onWindowHidden(Object receiver) {
+        try {
+            Context ctx = receiver instanceof Context c ? c : null;
+            DOWN_KEYS.clear();
+            DOWN_META.clear();
+            activeTouchRoot = null;
+            GboardLiquidGlassGoo.cancel(null);
+            GboardLiquidGlassShader.stopAllTiltLight(ctx);
+            GboardLiquidGlassAiGlow.stopImmediately();
+            GboardLiquidGlassPopup.onWindowHidden();
+            for (View key : TRACKED_SOFT_KEYS.keySet()) {
+                if (key != null && key.getBackground() instanceof GboardLiquidGlassKeyDrawable glass) {
+                    glass.stopAnimations();
+                }
+            }
+            for (RootWatcher watcher : WATCHED_ROOTS.values()) {
+                if (watcher != null) {
+                    watcher.onWindowHidden();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static void onWindowTouch(Object imsObj, MotionEvent ev) {
         if (ev == null) return;
@@ -331,14 +380,25 @@ public final class GboardLiquidGlassRuntime {
         try {
             Context context = softKeyView.getContext();
             if (context == null) return;
-            TRACKED_SOFT_KEYS.put(softKeyView, Boolean.TRUE);
-            RootWatcher watcher = ensureRootWatcher(softKeyView);
+            View root = softKeyView.getRootView();
+            RootWatcher watcher = root != null ? WATCHED_ROOTS.get(root) : null;
             ConfigSnapshot cfg = watcher != null
                     ? watcher.getConfig(context)
                     : readConfigSnapshot(context);
             if (!cfg.enabled) {
-                restoreSoftKey(softKeyView);
+                if (softKeyView.getBackground() instanceof GboardLiquidGlassKeyDrawable
+                        || SAVED_ORIGINAL_BACKGROUNDS.containsKey(softKeyView)) {
+                    restoreSoftKey(softKeyView);
+                }
+                if (cfg.translateGlow && root != null) {
+                    ensureRootWatcher(softKeyView);
+                }
                 return;
+            }
+            TRACKED_SOFT_KEYS.put(softKeyView, Boolean.TRUE);
+            watcher = ensureRootWatcher(softKeyView);
+            if (watcher != null) {
+                watcher.markKeyBound();
             }
             if (isExcludedContainer(softKeyView)) {
                 restoreSoftKey(softKeyView);
@@ -520,20 +580,39 @@ public final class GboardLiquidGlassRuntime {
         }
     }
 
+    private static void applyIconFilterIfNeeded(ImageView iv, boolean dark) {
+        PorterDuffColorFilter target = dark ? DARK_ICON_FILTER : LIGHT_ICON_FILTER;
+        if (iv.getColorFilter() == target) {
+            return;
+        }
+        SAVED_ORIGINAL_IMAGE_FILTERS.putIfAbsent(iv, iv.getColorFilter());
+        iv.setColorFilter(target);
+    }
+
+    private static void applyTextColorIfNeeded(TextView tv, int color) {
+        if (tv.getCurrentTextColor() == color) {
+            return;
+        }
+        SAVED_HINT_COLORS.putIfAbsent(tv, tv.getTextColors());
+        tv.setTextColor(color);
+    }
+
     private static void ensureHeaderIconContrast(View softKeyView, Target target, boolean dark) {
         if (!target.pillShape || !target.actionKey || !isInHeaderOrPanel(softKeyView)
                 || !(softKeyView instanceof ViewGroup group)) {
             return;
         }
-        ArrayList<View> all = new ArrayList<>();
-        collectAll(group, all);
-        int tint = dark ? 0xFFF1F3F4 : 0xFF1F2329;
-        for (int i = 0; i < all.size(); i++) {
-            View v = all.get(i);
+        ensureHeaderIconContrastInGroup(group, dark);
+    }
+
+    private static void ensureHeaderIconContrastInGroup(ViewGroup group, boolean dark) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View v = group.getChildAt(i);
             if (v instanceof ImageView iv && iv.getVisibility() == View.VISIBLE
                     && iv.getDrawable() != null && !isBackgroundIconImage(iv)) {
-                SAVED_ORIGINAL_IMAGE_FILTERS.putIfAbsent(iv, iv.getColorFilter());
-                iv.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+                applyIconFilterIfNeeded(iv, dark);
+            } else if (v instanceof ViewGroup sub) {
+                ensureHeaderIconContrastInGroup(sub, dark);
             }
         }
     }
@@ -835,7 +914,7 @@ public final class GboardLiquidGlassRuntime {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             int id = child.getId();
-            if (id != View.NO_ID) {
+            if (id != View.NO_ID && id != 0) {
                 try {
                     String name = child.getResources().getResourceEntryName(id);
                     if ("host".equals(name)) {
@@ -966,6 +1045,13 @@ public final class GboardLiquidGlassRuntime {
         for (View key : keys) {
             if (key != null && key.getRootView() == root) {
                 restoreSoftKey(key);
+            }
+        }
+        List<View> extras = new ArrayList<>(TRACKED_EXTRA_VIEWS.keySet());
+        for (View extra : extras) {
+            if (extra != null && extra.getRootView() == root) {
+                restoreSoftKey(extra);
+                TRACKED_EXTRA_VIEWS.remove(extra);
             }
         }
     }
@@ -1185,7 +1271,7 @@ public final class GboardLiquidGlassRuntime {
 
     private static String entryName(View view) {
         int id = view.getId();
-        if (id == View.NO_ID) return "";
+        if (id == View.NO_ID || id == 0) return "";
         try {
             return view.getResources().getResourceEntryName(id).toLowerCase(java.util.Locale.ROOT);
         } catch (Throwable ignored) {
@@ -1195,7 +1281,7 @@ public final class GboardLiquidGlassRuntime {
 
     private static boolean isImeActionId(View view) {
         int id = view.getId();
-        if (id == View.NO_ID) return false;
+        if (id == View.NO_ID || id == 0) return false;
         try {
             String name = view.getResources().getResourceEntryName(id);
             return name != null && name.endsWith("ime_action");
@@ -1448,6 +1534,11 @@ public final class GboardLiquidGlassRuntime {
         private int cachedVersion = -1;
         private boolean wasEnabled;
         private int lastTreeSig;
+        private boolean structureDirty = true;
+        private boolean keysDirty = true;
+        private boolean hidden;
+        private long lastPeriodicCheckMs;
+        private int lastReconciledConfigVersion = -1;
         volatile boolean hintsOn;
         volatile float stdKeyW;
 
@@ -1477,7 +1568,32 @@ public final class GboardLiquidGlassRuntime {
             attachIfNeeded();
         }
 
+        void markKeyBound() {
+            keysDirty = true;
+            if (hidden) {
+                hidden = false;
+                attachIfNeeded();
+            }
+        }
+
+        void onWindowShown() {
+            hidden = false;
+            structureDirty = true;
+            keysDirty = true;
+            attachIfNeeded();
+        }
+
+        void onWindowHidden() {
+            hidden = true;
+            detachObservers();
+            View root = rootRef.get();
+            if (root != null) {
+                GboardLiquidGlassShader.setTiltLightActive(root, root.getContext(), false);
+            }
+        }
+
         void attachIfNeeded() {
+            if (hidden) return;
             View root = rootRef.get();
             if (root == null) return;
             ViewTreeObserver vto = root.getViewTreeObserver();
@@ -1487,19 +1603,24 @@ public final class GboardLiquidGlassRuntime {
                 vto.addOnGlobalLayoutListener(globalLayoutListener);
                 registeredObserver = vto;
             }
-            if (root.isAttachedToWindow()) {
+            if (root.isAttachedToWindow() && root.isShown()
+                    && root.getWindowVisibility() == View.VISIBLE) {
                 updateTiltSensor(root, getConfig(root.getContext()));
             }
         }
 
         @Override
         public void onViewAttachedToWindow(View v) {
+            hidden = false;
+            structureDirty = true;
+            keysDirty = true;
             attachIfNeeded();
             updateTiltSensor(v, getConfig(v.getContext()));
         }
 
         @Override
         public void onViewDetachedFromWindow(View v) {
+            hidden = true;
             GboardLiquidGlassGoo.cancel(v);
             detachObservers();
             GboardLiquidGlassShader.setTiltLightActive(v, v.getContext(), false);
@@ -1533,16 +1654,25 @@ public final class GboardLiquidGlassRuntime {
         private void onLayoutPass() {
             try {
                 View root = rootRef.get();
-                if (root == null || !root.isShown()) return;
+                if (root == null || hidden || !root.isShown()
+                        || root.getWindowVisibility() != View.VISIBLE) {
+                    return;
+                }
                 Context context = root.getContext();
                 if (context == null) return;
+                structureDirty = true;
+                keysDirty = true;
                 try {
                     dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime
                             .refreshLocalizedLabelsIfNeeded(context);
                 } catch (Throwable ignored) {
                 }
                 ConfigSnapshot cfg = getConfig(context);
-                if (!cfg.enabled) return;
+                if (!cfg.enabled) {
+                    updateTranslateGlow(root, cfg.translateGlow);
+                    structureDirty = false;
+                    return;
+                }
                 int sig = computeTreeSig(root);
                 if (sig != lastTreeSig) {
                     lastTreeSig = sig;
@@ -1568,7 +1698,7 @@ public final class GboardLiquidGlassRuntime {
             try {
                 View root = rootRef.get();
                 if (root == null) return;
-                if (!root.isShown()) {
+                if (hidden || !root.isShown() || root.getWindowVisibility() != View.VISIBLE) {
                     GboardLiquidGlassShader.setTiltLightActive(root, root.getContext(), false);
                     return;
                 }
@@ -1582,10 +1712,26 @@ public final class GboardLiquidGlassRuntime {
                         restoreAllInRoot(root);
                         GboardLiquidGlassShader.setTiltLightActive(root, context, false);
                     }
-                    updateTranslateGlow(root, cfg.translateGlow);
+                    if (structureDirty) {
+                        structureDirty = false;
+                        updateTranslateGlow(root, cfg.translateGlow);
+                    }
                     return;
                 }
                 wasEnabled = true;
+                int configVersion = GboardLiquidGlassSettings.getConfigVersion();
+                boolean configChanged = configVersion != lastReconciledConfigVersion;
+                long now = SystemClock.uptimeMillis();
+                boolean periodicDue = (now - lastPeriodicCheckMs) >= PERIODIC_RECONCILE_INTERVAL_MS;
+                if (!structureDirty && !keysDirty && !configChanged && !periodicDue) {
+                    return;
+                }
+                boolean runFullPass = structureDirty || configChanged;
+                structureDirty = false;
+                keysDirty = false;
+                lastReconciledConfigVersion = configVersion;
+                lastPeriodicCheckMs = now;
+
                 updateTiltSensor(root, cfg);
                 boolean dark = isDarkTheme(context);
                 scratchKeys.clear();
@@ -1598,14 +1744,18 @@ public final class GboardLiquidGlassRuntime {
                         scratchKeys.add(key);
                     }
                 }
-                GboardLiquidGlassGoo.setKeys(scratchKeys);
-                hintsOn = detectHints(scratchKeys);
-                stdKeyW = measureStdKeyWidth(scratchKeys);
+                if (runFullPass) {
+                    GboardLiquidGlassGoo.setKeys(scratchKeys);
+                    hintsOn = detectHints(scratchKeys);
+                    stdKeyW = measureStdKeyWidth(scratchKeys);
+                }
                 for (int i = 0; i < scratchKeys.size(); i++) {
                     reconcileSoftKey(scratchKeys.get(i), context, cfg, dark, hintsOn, stdKeyW);
                 }
-                reconcileExtraGlassViews(root, cfg, dark);
-                updateTranslateGlow(root, cfg.translateGlow);
+                if (runFullPass || periodicDue) {
+                    reconcileExtraGlassViews(root, cfg, dark);
+                    updateTranslateGlow(root, cfg.translateGlow);
+                }
             } catch (Throwable ignored) {
             }
         }
@@ -1629,6 +1779,7 @@ public final class GboardLiquidGlassRuntime {
             if (ctx == null) return;
             boolean active = root.isAttachedToWindow()
                     && root.isShown()
+                    && root.getWindowVisibility() == View.VISIBLE
                     && cfg.enabled
                     && cfg.tiltLightEnabled;
             GboardLiquidGlassShader.setTiltLightActive(root, ctx, active);
@@ -1924,6 +2075,7 @@ public final class GboardLiquidGlassRuntime {
 
     private static void reconcileExtraGlassViews(View v, ConfigSnapshot cfg, boolean dark) {
         if (v == null || !v.isShown() || v.getWidth() <= 0 || v.getHeight() <= 0) return;
+        if (TRACKED_SOFT_KEYS.containsKey(v)) return;
         boolean secondToolbarBtn = v.getParent() instanceof ViewGroup parentGroup
                 && "gboard-second-toolbar-buttons".equals(parentGroup.getTag());
         boolean clip = !secondToolbarBtn && hasSemanticToken(v, CLIPBOARD_ITEM_TAG);
@@ -1933,7 +2085,7 @@ public final class GboardLiquidGlassRuntime {
                 || hasSemanticToken(v, ".bg-chip-item-suggestion-widget")
                 || isSuggestionPillContainer(v));
         if (clip || chip || trashBtn || secondToolbarBtn || emojiTab) {
-            TRACKED_SOFT_KEYS.put(v, Boolean.TRUE);
+            TRACKED_EXTRA_VIEWS.put(v, Boolean.TRUE);
             Drawable currentBg = v.getBackground();
             if (currentBg != null && !(currentBg instanceof GboardLiquidGlassKeyDrawable)) {
                 SAVED_ORIGINAL_BACKGROUNDS.putIfAbsent(v, currentBg);
@@ -1962,35 +2114,31 @@ public final class GboardLiquidGlassRuntime {
             } else if (trashBtn) {
                 drawable.setRoundAccentMode(0);
                 if (v instanceof android.widget.ImageView iv) {
-                    iv.setColorFilter(dark ? 0xFFF1F3F4 : 0xFF1F2329, android.graphics.PorterDuff.Mode.SRC_IN);
+                    applyIconFilterIfNeeded(iv, dark);
                 }
             } else if (emojiTab) {
                 stripInnerFills(v, v.getContext());
                 drawable.setRoundAccentMode(0);
-                int tint = dark ? 0xFFF1F3F4 : 0xFF1F2329;
                 if (v instanceof ImageView iv && iv.getDrawable() != null) {
-                    SAVED_ORIGINAL_IMAGE_FILTERS.putIfAbsent(iv, iv.getColorFilter());
-                    iv.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+                    applyIconFilterIfNeeded(iv, dark);
                 } else if (v instanceof ViewGroup tabGroup) {
                     for (int i = 0; i < tabGroup.getChildCount(); i++) {
                         View ch = tabGroup.getChildAt(i);
                         if (ch instanceof ImageView iv && iv.getDrawable() != null) {
-                            SAVED_ORIGINAL_IMAGE_FILTERS.putIfAbsent(iv, iv.getColorFilter());
-                            iv.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+                            applyIconFilterIfNeeded(iv, dark);
                         }
                     }
                 }
             } else if (secondToolbarBtn) {
                 drawable.setRoundAccentMode(0);
                 if (v instanceof ViewGroup btnGroup) {
+                    int tint = dark ? DARK_ICON_TINT : LIGHT_ICON_TINT;
                     for (int i = 0; i < btnGroup.getChildCount(); i++) {
                         View ch = btnGroup.getChildAt(i);
                         if (ch instanceof ImageView iv && iv.getDrawable() != null) {
-                            SAVED_ORIGINAL_IMAGE_FILTERS.putIfAbsent(iv, iv.getColorFilter());
-                            iv.setColorFilter(dark ? 0xFFF1F3F4 : 0xFF1F2329, PorterDuff.Mode.SRC_IN);
+                            applyIconFilterIfNeeded(iv, dark);
                         } else if (ch instanceof TextView tv) {
-                            SAVED_HINT_COLORS.putIfAbsent(tv, tv.getTextColors());
-                            tv.setTextColor(dark ? 0xFFF1F3F4 : 0xFF1F2329);
+                            applyTextColorIfNeeded(tv, tint);
                         }
                     }
                 }

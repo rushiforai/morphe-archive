@@ -9,6 +9,7 @@
 
 /** React Native's, which ends an address without a query or fragment with a slash, or the standard one of react-native-url-polyfill once Crack installs it. */
 interface URL {
+  readonly hostname: string;
   readonly origin: string;
   readonly protocol: string;
 }

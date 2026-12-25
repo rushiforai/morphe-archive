@@ -27,15 +27,20 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnNewIntentFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
-import me.toidicakhia.patches.locket.LocketProfileSupportSectionFingerprint
-import me.toidicakhia.patches.locket.history.computeCodeUnits
-import me.toidicakhia.patches.locket.history.isRegisterDeadFrom
+import me.toidicakhia.patches.locket.LocketProfilePrivacySectionFingerprint
+import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -49,11 +54,11 @@ private const val SETTINGS_ROW_METHOD =
  * Injects the Locket Extra settings entrypoints into Locket:
  * - Hooks `MainActivity.onResume` -> `LocketExtraEntry.install(Activity)`
  * - Hooks `MainActivity.onNewIntent` -> `LocketExtraEntry.handleIntent(Activity, Intent)`
- * - Appends a "Locket Extra" row to the Profile -> Support section composable (`Lnj6.invoke`)
+ * - Adds a "Locket Extra" row below Blocked in Profile → Privacy (`Lti4.invoke`)
  */
 @Suppress("unused")
 internal val locketExtraMenuPatch = patch(
-    description = "Adds the Locket Extra settings screen to the Support section of the profile " +
+    description = "Adds the Locket Extra settings screen to the Privacy section of the profile " +
         "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -75,68 +80,62 @@ internal val locketExtraMenuPatch = patch(
             "invoke-static/range {p0 .. p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
         )
 
-        val supportMethod = LocketProfileSupportSectionFingerprint.matchSingle().method
-        val supportImpl = supportMethod.implementation
-            ?: throw PatchException("Lnj6.invoke has no mutable implementation.")
-        val supportInsns = supportMethod.instructions.toList()
-        val rowCall = supportInsns.indexOfLast { instruction ->
-            instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                (instruction as? ReferenceInstruction)
-                    ?.reference
-                    ?.toString() == SETTINGS_ROW_METHOD
-        }
-        // 🐉 extra-menu-patch-da8bfb
-        if (rowCall < 0) {
-            throw PatchException("Could not find the Support row composable in Lnj6.invoke.")
-        }
-
-        val rowRange = supportInsns[rowCall] as RegisterRangeInstruction
-        if (rowRange.registerCount < 14) {
-            throw PatchException(
-                "Expected at least 14 range registers for Support row composable in Lnj6.invoke, found ${rowRange.registerCount}.",
-            )
-        }
-        val baseReg = rowRange.startRegister
-        val endReg = baseReg + 13
-        if (endReg >= supportImpl.registerCount) {
-            throw PatchException(
-                "Support row range v$baseReg..v$endReg exceeds registerCount ${supportImpl.registerCount} in Lnj6.invoke.",
-            )
-        }
-        val composerReg = baseReg + 11
-        val codeUnits = computeCodeUnits(supportInsns)
-        val tryBlocks = supportImpl.tryBlocks
-        val overwrittenRegs = (baseReg..endReg).filter { it != composerReg }
-        val liveOverwritten = overwrittenRegs.filter { reg ->
-            !isRegisterDeadFrom(supportInsns, codeUnits, rowCall + 1, reg, tryBlocks)
-        }
-        if (liveOverwritten.isNotEmpty()) {
-            throw PatchException(
-                "Refusing to clobber live register(s) ${liveOverwritten.joinToString {
-                    "v$it"
-                }} after Support row composable in Lnj6.invoke (composer=v$composerReg).",
-            )
-        }
-
-        val zeroOp: (Int) -> String = { reg -> if (reg <= 15) "const/4 v$reg, 0x0" else "const/16 v$reg, 0x0" }
-        supportMethod.addInstructions(
-            rowCall + 1,
-            """
-                sget-object v$baseReg, Lc9g;->H0:Lc9g;
-                const v${baseReg + 1}, 0x7f070180
-                const v${baseReg + 2}, 0x41a347ae
-                const v${baseReg + 3}, 0x41a347ae
-                invoke-static {}, $EXTRA_MENU_ENTRY->menuAction()Lkotlin/jvm/functions/Function1;
-                move-result-object v${baseReg + 4}
-                ${zeroOp(baseReg + 5)}
-                const-string v${baseReg + 6}, "Locket Extra"
-                const-wide/16 v${baseReg + 7}, 0x0
-                ${zeroOp(baseReg + 9)}
-                ${zeroOp(baseReg + 10)}
-                const/16 v${baseReg + 12}, 0xd86
-                const/16 v${baseReg + 13}, 0x3a0
-                invoke-static/range {v$baseReg .. v$endReg}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
-            """,
-        )
+        val privacy = LocketProfilePrivacySectionFingerprint.matchSingle()
+        mutableClassDefBy(privacy.classDef.type).methods.add(injectExtraPrivacyRow(privacy.method))
     }
+}
+
+internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod {
+    val insns = privacyMethod.instructions.toList()
+    // The Blocked row is emitted before the optional Privacy and Data branch.
+    val rowCall = insns.indices.singleOrNull { index ->
+        val insn = insns[index]
+        if (insn.opcode != Opcode.INVOKE_STATIC_RANGE ||
+            (insn as? ReferenceInstruction)?.reference?.toString() != SETTINGS_ROW_METHOD
+        ) return@singleOrNull false
+        val base = (insn as RegisterRangeInstruction).startRegister
+        val writer = (index - 1 downTo 0).firstOrNull { writesRegister(insns[it], base) }
+            ?.let(insns::get)
+        writer?.opcode == Opcode.SGET_OBJECT &&
+            (writer as? ReferenceInstruction)?.reference?.toString() == "Lc9g;->J0:Lc9g;"
+    } ?: throw PatchException("Expected one Blocked row composable in Lti4.invoke.")
+
+    val rowRange = insns[rowCall] as RegisterRangeInstruction
+    if (rowRange.registerCount != 14) {
+        throw PatchException("Unexpected Blocked row register range in Lti4.invoke.")
+    }
+    val composerReg = rowRange.startRegister + 11
+    // Use a separate register frame: Privacy and Data reuses Blocked's click handler.
+    val helper = ImmutableMethod(
+        privacyMethod.definingClass, "morpheDrawExtraRow",
+        listOf(ImmutableMethodParameter("Lso6;", null, null)), "V",
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, null, null,
+        MutableMethodImplementation(14),
+    ).toMutable()
+    helper.addInstructions(
+        0,
+        """
+            move-object v11, p0
+            sget-object v0, Lc9g;->H0:Lc9g;
+            const v1, 0x7f070180
+            const v2, 0x41a347ae
+            const v3, 0x41a347ae
+            invoke-static {}, $EXTRA_MENU_ENTRY->menuAction()Lkotlin/jvm/functions/Function1;
+            move-result-object v4
+            const/4 v5, 0x0
+            const-string v6, "Locket Extra"
+            const-wide/16 v7, 0x0
+            const/4 v9, 0x0
+            const/4 v10, 0x0
+            const/16 v12, 0xd86
+            const/16 v13, 0x3a0
+            invoke-static/range {v0 .. v13}, $SETTINGS_ROW_METHOD
+            return-void
+        """,
+    )
+    privacyMethod.addInstruction(
+        rowCall + 1,
+        "invoke-static/range {v$composerReg .. v$composerReg}, ${helper.definingClass}->${helper.name}(Lso6;)V",
+    )
+    return helper
 }

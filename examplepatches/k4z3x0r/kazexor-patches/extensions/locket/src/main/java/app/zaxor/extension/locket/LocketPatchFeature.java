@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchFeature.java
-// Java / Android API 26+ / 50 Native 2.6.0 Locket feature descriptors & 55+ AuroraI18n localization
+// Java / Android API 26+ / 56 Native 2.6.0 Locket feature descriptors & 55+ AuroraI18n localization
 
 package app.zaxor.extension.locket;
 
@@ -104,6 +104,15 @@ public enum LocketPatchFeature {
             "Hiện lựa chọn ống kính góc siêu rộng nếu máy hỗ trợ.",
             false
     ),
+    ZOOM_TAP_STOPS(
+            "lk_kx_zoom_tap_stops",
+            Section.CAMERA_CAPTURE,
+            "Camera zoom stops",
+            "Các mức thu phóng camera",
+            "Cycle through available zoom ratios when tapping the zoom button.",
+            "Bấm nút thu phóng để chuyển qua các mức camera hỗ trợ.",
+            false
+    ),
     EXPOSURE_FOCUS(
             "lk_kx_exposure_focus",
             Section.CAMERA_CAPTURE,
@@ -158,6 +167,42 @@ public enum LocketPatchFeature {
             "Dùng mức chất lượng nén JPEG đã chọn trong phần tinh chỉnh.",
             false
     ),
+    PHOTO_UPLOAD_SIZE(
+            "lk_kx_photo_upload_size",
+            Section.CAMERA_CAPTURE,
+            "Photo Upload Size",
+            "Dung lượng ảnh tải lên",
+            "Show the local photo size in bytes before a new upload.",
+            "Hiển thị số byte của ảnh trên máy trước lượt tải lên mới.",
+            false
+    ),
+    VIDEO_UPLOAD_SIZE(
+            "lk_kx_video_upload_size",
+            Section.CAMERA_CAPTURE,
+            "Video Upload Size",
+            "Dung lượng video tải lên",
+            "Show the local video size in bytes before a new upload.",
+            "Hiển thị số byte của video trên máy trước lượt tải lên mới.",
+            false
+    ),
+    POCKET_SHUTTER(
+            "lk_kx_pocket_shutter",
+            Section.CAMERA_CAPTURE,
+            "Pocket Shutter Protection",
+            "Chống chạm nhầm nút chụp",
+            "Block camera taps when the proximity sensor detects a cover.",
+            "Chặn thao tác chạm nút chụp khi cảm biến tiệm cận phát hiện vật che.",
+            false
+    ),
+    CAMERA_JPEG_LIMIT(
+            "lk_kx_camera_jpeg_limit",
+            Section.CAMERA_CAPTURE,
+            "Camera JPEG Size Limit",
+            "Giới hạn kích thước JPEG chụp",
+            "Limit camera JPEGs to 1600 pixels on the longest side.",
+            "Giới hạn cạnh dài nhất của ảnh JPEG chụp ở 1600 pixel.",
+            false
+    ),
     GALLERY_IMPORT(
             "lk_kx_gallery_import",
             Section.CAMERA_CAPTURE,
@@ -168,7 +213,7 @@ public enum LocketPatchFeature {
             false
     ),
 
-    // 03 · Creative FX & Film Lab (7)
+    // 03 · Creative FX & Film Lab (9)
     FILM_FILTERS(
             "lk_kx_film_filters",
             Section.CREATIVE_LAB,
@@ -194,6 +239,33 @@ public enum LocketPatchFeature {
             "Ghép hai ảnh",
             "Place a second photo beside the first in the studio.",
             "Ghép ảnh thứ hai cạnh ảnh đầu trong phòng ảnh.",
+            false
+    ),
+    FILM_STRIP(
+            "lk_kx_film_strip",
+            Section.CREATIVE_LAB,
+            "Film Strip Poster",
+            "Dải ảnh phim",
+            "Arrange 2 to 4 selected photos in a vertical film strip.",
+            "Xếp từ 2 đến 4 ảnh đã chọn thành dải phim dọc.",
+            false
+    ),
+    LOCAL_JPEG_MODEL(
+            "lk_kx_local_jpeg_model",
+            Section.CAMERA_CAPTURE,
+            "Camera Model for JPEG Copies",
+            "Model máy ảnh cho bản sao JPEG",
+            "Add a camera model label to a new JPEG copy from Studio.",
+            "Thêm nhãn model máy ảnh vào bản sao JPEG mới từ Studio.",
+            false
+    ),
+    STUDIO_SHARE(
+            "lk_kx_studio_share",
+            Section.CREATIVE_LAB,
+            "Studio Share Sheet",
+            "Bảng chia sẻ phòng ảnh",
+            "Save a JPEG copy and open the Android share sheet.",
+            "Lưu bản sao JPEG và mở bảng chia sẻ Android.",
             false
     ),
     DATE_STAMP(
@@ -233,7 +305,7 @@ public enum LocketPatchFeature {
             false
     ),
 
-    // 04 · Feed, Captions & Gold Suite (9)
+    // 04 · Feed, Captions & Gold Suite (10)
     GOLD_SUITE(
             "lk_kx_gold_suite",
             Section.FEED_GOLD,
@@ -270,6 +342,15 @@ public enum LocketPatchFeature {
             "Chọn một mẫu chú thích để sao chép vào bộ nhớ tạm.",
             false
     ),
+    CAPTION_PHRASES(
+            "lk_kx_caption_phrases",
+            Section.FEED_GOLD,
+            "Offline Caption Phrases",
+            "Dịch cụm từ chú thích ngoại tuyến",
+            "Translate common captions between English and Vietnamese.",
+            "Dịch chú thích thông dụng giữa tiếng Anh và tiếng Việt.",
+            false
+    ),
     TIMESTAMPS_COPY(
             "lk_kx_timestamps_copy",
             Section.FEED_GOLD,
@@ -295,6 +376,15 @@ public enum LocketPatchFeature {
             "Yêu cầu bản lưu tài khoản",
             "Show the export option in Locket settings. Locket controls delivery and contents.",
             "Hiện mục yêu cầu xuất dữ liệu trong cài đặt Locket. Locket quyết định nội dung và thời điểm gửi.",
+            false
+    ),
+    MONTHLY_ZIP(
+            "lk_kx_monthly_zip",
+            Section.FEED_GOLD,
+            "Monthly Media ZIP",
+            "ZIP ảnh và video theo tháng",
+            "Archive local photos and videos by month.",
+            "Lưu ảnh và video trên máy vào ZIP theo tháng.",
             false
     ),
     RECALL_VAULT(
@@ -360,6 +450,15 @@ public enum LocketPatchFeature {
             "Riêng tư màn hình và thông báo",
             "Restrict screenshots and mark public notifications as private.",
             "Hạn chế chụp màn hình và chuyển thông báo công khai sang riêng tư.",
+            false
+    ),
+    CONTACT_MASK(
+            "lk_kx_contact_mask",
+            Section.PRIVACY_SECURITY,
+            "Profile Contact Mask",
+            "Che liên hệ trên hồ sơ",
+            "Hide phone and email on the profile screen.",
+            "Che số điện thoại và email trên màn hình hồ sơ.",
             false
     ),
     EXIF_SCRUBBER(
@@ -436,6 +535,15 @@ public enum LocketPatchFeature {
             "Giãn cập nhật tiện ích",
             "Limit repeated widget updates in battery saver mode.",
             "Giãn cách cập nhật từng tiện ích khi máy bật tiết kiệm pin.",
+            false
+    ),
+    WIDGET_IMAGE_STYLE(
+            "lk_kx_widget_image_style",
+            Section.WIDGET_PACKAGING,
+            "Widget Image Styling",
+            "Kiểu ảnh tiện ích",
+            "Round the widget photo corners and reduce brightness at night on the next update.",
+            "Bo góc và giảm sáng ảnh tiện ích vào ban đêm ở lần cập nhật tiếp theo.",
             false
     ),
     WIDGET_PRIVACY(

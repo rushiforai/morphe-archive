@@ -97,7 +97,7 @@ class CallRecordingTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CALL_RECORDING).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CALL_RECORDING).map { it.hookId() }.toSet()
 
     private fun inject(method: MutableMethod) = injectControl(CALL_RECORDING, mapOf(CALL_RECORDING to listOf(method)))
 
@@ -107,7 +107,7 @@ class CallRecordingTest {
 
     @Test fun aCallPlaysThroughTheseFiveStepsNotMetaAisCopy() {
         assertEquals(everyStep, found(callRecordingFixture()))
-        validateControls(mirroredControls(callRecordingFixture()), setOf(CALL_RECORDING))
+        validateControls(findControls(callRecordingFixture()), setOf(CALL_RECORDING))
         assertEquals(everyStep, SYNTHETIC_PROFILE.hooks.getValue(CALL_RECORDING))
         assertEquals(5, BASE_PROFILE.hooks.getValue(CALL_RECORDING).size)
     }
@@ -128,7 +128,7 @@ class CallRecordingTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CALL_RECORDING)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CALL_RECORDING)) }
         }
     }
 

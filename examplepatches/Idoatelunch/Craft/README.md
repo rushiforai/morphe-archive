@@ -4,6 +4,8 @@
 
 Originally created for NeoFilm, Craft brings FilmCraft and SongCraft together in a single Morphe patch source, with more apps planned.
 
+**[Add Craft to Morphe](https://morphe.software/add-source?github=Idoatelunch/Craft)** · [Installation guide](docs/INSTALLATION.md) · [Download v1.5.0](https://github.com/Idoatelunch/Craft/releases/download/v1.5.0/patches-1.5.0.mpp)
+
 
 > [!IMPORTANT]
 > Unlike other repos, **EVERY** patch and app is tested both in an Android emulator and A Samsung Galaxy A35.
@@ -12,7 +14,7 @@ Originally created for NeoFilm, Craft brings FilmCraft and SongCraft together in
 > [!NOTE]
 > SongCraft's patches (Spotify) is intended to be patched with other sources (like spicetify) but wasn't tested with any. things might break if patched with other sources.
 
-**Craft v1.5.0** introduces SongCraft for Spotify and retains the eight existing FilmCraft photography patches. No unfinished NeoFilm feature changes are included. **New NeoFilm patch update coming soon!**
+**[Craft v1.5.0](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0)** (released December 19, 2026) introduces SongCraft for Spotify and retains the eight existing FilmCraft photography patches. No unfinished NeoFilm feature changes are included. **New NeoFilm patch update coming soon!**
 
 ## FilmCraft vs. SongCraft
 
@@ -35,16 +37,16 @@ Both products use the same release bundle; choose the patches for your target ap
 
 The existing GitHub repository was renamed from `Idoatelunch/NeoFilm-patches` to [`Idoatelunch/Craft`](https://github.com/Idoatelunch/Craft). Historical releases and tags remain in the same repository. Existing installed patched apps are not automatically changed.
 
-Morphe sources using the old raw GitHub metadata URL may stop updating or show **Metadata N/A**. Cached v1.4.0 patches can remain usable locally; automatic source migration is not guaranteed.
+Existing Morphe sources were reported to update automatically after the rename, and the updated community catalog is available. If your source already loads v1.5.0 and shows both apps, you do not need to add it again. Old raw GitHub metadata URLs may stop working in the future; if your source shows **Metadata N/A** or remains on v1.4.0, follow these migration steps:
 
-1. Open Morphe and add the new **Craft — Creative Patches** source from its catalog once the updated listing is available, or add the repository `Idoatelunch/Craft` using Morphe's remote-source controls.
-2. Confirm that the new source loads and, once its v1.5.0 metadata is available, lists both NeoFilm and Spotify.
+1. Open Morphe and add the **Craft — Creative Patches** source from its catalog or use [Add Craft to Morphe](https://morphe.software/add-source?github=Idoatelunch/Craft). You can also enter `Idoatelunch/Craft` using Morphe's remote-source controls.
+2. Confirm that the source loads v1.5.0 and lists both NeoFilm and Spotify.
 3. If **Bring new apps** is disabled, open the source's **Apps** list and enable Spotify (which may show a **New** badge).
 4. Remove the old FilmCraft / NeoFilm-patches source only after confirming that the replacement works. Do not uninstall NeoFilm or clear its data to migrate a source.
 
 ## Download and documentation
 
-- [Craft releases](https://github.com/Idoatelunch/Craft/releases) — the unified v1.5.0 asset is `patches-1.5.0.mpp` once published; the historical [v1.4.0 FilmCraft release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0) remains available.
+- [Craft releases](https://github.com/Idoatelunch/Craft/releases) — the unified v1.5.0 asset is [`patches-1.5.0.mpp`](https://github.com/Idoatelunch/Craft/releases/download/v1.5.0/patches-1.5.0.mpp); the historical [v1.4.0 FilmCraft release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0) remains available.
 - [Installation, source migration and data protection](docs/INSTALLATION.md)
 - [Compatibility](docs/COMPATIBILITY.md) · [Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md)
 
@@ -98,7 +100,7 @@ Illustration generated from FilmCraft's synthetic rendering test.
 | 1.5.0 (Craft) / 1.4.0 | 1.6.5 (52), 1.6.6 (53), 1.7.1 (55) | 8.0+ (API 26+) |
 | 1.3.0 | 1.6.5 (52) | 8.0+ (API 26+) |
 
-NeoFilm 1.6.5 (build 52), 1.6.6 (build 53) and 1.7.1 (build 55) are supported in FilmCraft 1.4.0. Other versions are not supported.
+NeoFilm 1.6.5 (build 52), 1.6.6 (build 53) and 1.7.1 (build 55) are supported in FilmCraft 1.4.0 and Craft 1.5.0. Other versions are not supported.
 
 FilmCraft includes an internal PairIP startup compatibility dependency adapted from Doom's project, applied automatically whenever any FilmCraft patch is enabled on NeoFilm rather than listed as a separate selectable patch. In testing, the re-signed app stopped at a Google Play licensing prompt without that component. A changed signing identity can affect Google Play licensing and purchases, including Restore Purchases. The photography features do not unlock NeoFilm Pro or VIP entitlements.
 

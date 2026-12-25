@@ -33,6 +33,9 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     KEY_SOUNDS_RUNTIME_IS_CUSTOM_SOUND_ENABLED("Ldev/jason/gboardpatches/extension/keyeffects/GboardKeyEffectsSettings;->isCustomSoundEnabled(Landroid/content/Context;)Z"),
     KEY_SOUNDS_RUNTIME_PLAY("Ldev/jason/gboardpatches/extension/keyeffects/GboardKeySoundsEngine;->play(Landroid/content/Context;I)V"),
 
+    SHOW_ALL_EMOJI_RUNTIME_ON_RENDERABLE_CHECKED("Ldev/jason/gboardpatches/extension/showallemoji/GboardShowAllEmojiRuntime;->onRenderableChecked(Ljava/lang/String;Z)Z"),
+    CURSOR_MAGNIFIER_UPDATE_CURSOR_ANCHOR_INFO("Ldev/jason/gboardpatches/extension/cursormagnifier/GboardCursorMagnifierPopup;->updateCursorAnchorInfo(Landroid/view/inputmethod/CursorAnchorInfo;)V"),
+    TOP_ROW_NUMBER_HINTS_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/toprownumberhints/GboardTopRowNumberHintsRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
     SHIFT_DELETE_RUNTIME_REMAP_INPUT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->remapInput(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     SHIFT_DELETE_RUNTIME_ON_TOUCH_EVENT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->onTouchEvent(Landroid/view/MotionEvent;)V"),
     VIETNAMESE_TONE_RUNTIME_WRAP("Ldev/jason/gboardpatches/extension/vietnamesetone/GboardVietnameseToneRuntime;->wrap(Landroid/view/inputmethod/InputConnection;)Landroid/view/inputmethod/InputConnection;"),

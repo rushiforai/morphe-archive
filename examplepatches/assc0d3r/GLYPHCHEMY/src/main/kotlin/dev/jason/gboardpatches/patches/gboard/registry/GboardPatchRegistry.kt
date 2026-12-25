@@ -16,6 +16,8 @@ import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboard
 import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.showallemoji.gboardShowAllEmojiBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.showallemoji.gboardShowAllEmojiFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
@@ -197,6 +199,14 @@ import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextS
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardCircleToSearchEnterFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorMagnifierFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorAnchorInfoBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.shiftcase.gboardShiftCaseFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.autofill.gboardAutofillToolbarFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.typingstats.gboardTypingStatsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipeselection.gboardSwipeSelectionLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.favemoji.gboardFavemojiLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsEmojiColumnsFlagPatch
@@ -210,6 +220,7 @@ import dev.custom.gboardpatches.patches.haptics.modernKeypressHapticsPatch
 import dev.custom.gboardpatches.patches.haptics.modernKeypressHapticsSettingsPatch
 import dev.custom.gboardpatches.patches.shared.encarnianSettingsHubPatch
 import dev.custom.gboardpatches.patches.shared.gboardSettingsUiBridgePatch
+import dev.arch.gboardairewrite.patches.oneTapAiRewritePatch
 import dev.custom.gboardpatches.patches.punctuation.punctuationSpacingPatch
 
 @Suppress("unused")
@@ -237,6 +248,132 @@ val gboardKeypressHapticsPatch = gboardPublicResourcePatch(
     dependsOn(gboardPatchesSettingsPatch,
         dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFeatureMarkerPatch,
         dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFlagValuePatch)
+}
+
+@Suppress("unused")
+val gboardTypingStatsPatch = gboardPublicResourcePatch(
+    featureId = "typing_stats",
+    name = "Typing Statistics & Typo Analyze",
+    description = "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTypingStatsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardAutofillToolbarButtonPatch = gboardPublicResourcePatch(
+    featureId = "autofill_toolbar_button",
+    name = "Autofill Toolbar Button",
+    description = "Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardAutofillToolbarFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardWhatsAppEnterKeyPatch = gboardPublicResourcePatch(
+    featureId = "whatsapp_enter_key",
+    name = "WhatsApp Enter Key",
+    description = "Show the newline Enter key instead of the Send button in WhatsApp chats without affecting Search in other apps.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardWhatsAppEnterFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCircleToSearchEnterKeyPatch = gboardPublicResourcePatch(
+    featureId = "circle_to_search_enter_key",
+    name = "Circle to Search Enter Key",
+    description = "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCircleToSearchEnterFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardTopRowNumberHintsPatch = gboardPublicResourcePatch(
+    featureId = "top_row_number_hints",
+    name = "Hide Top Row Number Hints",
+    description = "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTopRowNumberHintsFeatureMarkerPatch,
+        gboardTopRowNumberHintsSoftKeyPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCursorMagnifierPatch = gboardPublicResourcePatch(
+    featureId = "cursor_magnifier",
+    name = "Cursor Magnifier",
+    description = "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCursorMagnifierFeatureMarkerPatch,
+        gboardSpacebarGestureBytecodePatch,
+        gboardCursorAnchorInfoBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardShiftCaseCyclingPatch = gboardPublicResourcePatch(
+    featureId = "shift_case_cycling",
+    name = "Shift Case Cycling",
+    description = "Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardShiftCaseFeatureMarkerPatch,
+        gboardSpacebarGestureBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardShowAllEmojiPatch = gboardPublicResourcePatch(
+    featureId = "show_all_emoji",
+    name = "Show All Emoji",
+    description = "在表情符號面板中保留系統字型無法顯示的表情符號，通常顯示為方框。\n" +
+        "Keep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardShowAllEmojiFeatureMarkerPatch,
+        gboardShowAllEmojiBytecodePatch,
+    )
 }
 
 private fun gboardPublicResourcePatch(
@@ -1400,6 +1537,13 @@ object GboardPublishedPatchCatalog {
         gboardTextShortcutsFeatureMarkerPatch,
         gboardSmoothSuggestionsFeatureMarkerPatch,
         gboardWhatsAppEnterFeatureMarkerPatch,
+        gboardTypingStatsPatch,
+        gboardAutofillToolbarButtonPatch,
+        gboardWhatsAppEnterKeyPatch,
+        gboardCircleToSearchEnterKeyPatch,
+        gboardTopRowNumberHintsPatch,
+        gboardCursorMagnifierPatch,
+        gboardShiftCaseCyclingPatch,
         gboardAtMentionSuggestionsPatch,
         gboardSwiftKeyModePatch,
         gboardRemoveGoogleComponentsPublicPatch,
@@ -1425,6 +1569,7 @@ object GboardPublishedPatchCatalog {
         gboardEmojiKitchenBrowsePatch,
         gboardEmojiSizePatch,
         gboardEmojiFastAccessRowPatch,
+        gboardShowAllEmojiPatch,
         gboardSwipeSelectionPatch,
         gboardFavemojiPatch,
         gboardCustomSettingsPatch,
@@ -1445,6 +1590,7 @@ object GboardPublishedPatchCatalog {
         modernKeypressHapticsPatch,
         encarnianSettingsHubPatch,
         gboardSettingsUiBridgePatch,
+        oneTapAiRewritePatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {

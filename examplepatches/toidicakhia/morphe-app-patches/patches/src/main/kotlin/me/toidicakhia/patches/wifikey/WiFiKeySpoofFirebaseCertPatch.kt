@@ -13,7 +13,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * Morphe re-signs the APK, so Firebase sees a different X-Android-Cert and
  * may reject Firebase Installations registration with 403, which breaks
  * the Firebase-backed Google Sign-In token exchange that follows it.
- * In 5.6.7 every Firebase SDK obtains the certificate SHA-1 digest from
+ * In 5.6.9 every Firebase SDK obtains the certificate SHA-1 digest from
  * the single AndroidUtilsLight producer, so returning the original
  * WiFi Master certificate digest for this package (and falling through
  * to the stock method for any other package) restores those flows.

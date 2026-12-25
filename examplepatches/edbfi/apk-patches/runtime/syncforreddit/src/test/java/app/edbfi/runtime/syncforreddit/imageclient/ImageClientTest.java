@@ -9,6 +9,7 @@ import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews;
+import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviewsTest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ import okhttp3.ResponseBody;
 import org.junit.Test;
 
 /**
- * Sync's image client as both editions' image client hooks build it: Sync's own interceptor, the parts patches add,
+ * Sync's image client as the image client hook builds it: Sync's own interceptor, the parts patches add,
  * then {@link ImageServer}, then the network. Checks routing, not the parts' order: Tenor's links and websites' never
  * overlap. Each image server link reaches its handler, and the rest fail with nothing sent.
  */
@@ -47,6 +48,7 @@ public final class ImageClientTest {
                         ("{\"thumbnail_url\":\"" + STILL + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
             }));
         }
+        WebsitePreviews.on(WebsitePreviewsTest.settings(websites), "previews");
         if (websites) WebsitePreviews.addTo(builder);
         ImageServer.addTo(builder);
         return builder.addInterceptor(chain -> {

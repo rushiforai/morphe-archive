@@ -82,9 +82,11 @@ const KEY_NEEDED: Record<DecisionProvider, string> = {
 function availabilityOf(credential: Credential): Record<AiOperation, string> {
   const decide = !decides(credential)
     ? '판단 모델 API가 없는 연결.'
-    : credential.key
-      ? ''
-      : KEY_NEEDED[credential.provider];
+    : credential.provider === 'openai' && !credential.baseUrl
+      ? 'OpenAI 호환 URL 필요.'
+      : credential.key
+        ? ''
+        : KEY_NEEDED[credential.provider];
   const embed = !embeds(credential)
     ? '임베딩 API가 없는 연결.'
     : credential.provider === 'openai'

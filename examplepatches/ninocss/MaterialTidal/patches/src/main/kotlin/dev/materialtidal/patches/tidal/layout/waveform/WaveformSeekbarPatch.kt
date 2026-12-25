@@ -42,7 +42,7 @@ private val WAVEFORM_BAR_DENSITY_CHOICES = mapOf(
 val waveformSeekbarPatch = patch(
     name = "Song waveform seekbar",
     description = "Replaces the player seekbar with an animated audio waveform generated from the playing track, featuring smooth track transitions, scrub zoom, and optional real-time beat pulse.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_TIDAL)
 

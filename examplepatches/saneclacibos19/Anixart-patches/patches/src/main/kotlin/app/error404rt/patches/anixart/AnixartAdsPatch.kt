@@ -93,7 +93,8 @@ val anixartAdsPatch = bytecodePatch(
                     instruction.opcode == Opcode.IF_NEZ &&
                         (instruction as? OneRegisterInstruction)?.registerA == register
                 } ?: throw PatchException("MainActivity visibility handler: ad predicate branch not found")
-                method.addInstructions(branchIndex, "const/4 v" + register + ", 0x0")
+                // A true value takes IF_NEZ past the code that expands the banner.
+                method.addInstructions(branchIndex, "const/4 v" + register + ", 0x1")
             }
 
             // The banner refresh handler only reloads the banner ad; stop it completely.

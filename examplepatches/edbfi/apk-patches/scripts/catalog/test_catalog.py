@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import unittest
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import parity
 from catalog import App, CatalogError, check
-from render import render
+from render import android_string, kotlin_string, morphe_texts, outputs, render, reseam_texts
 
 
 class CatalogTests(unittest.TestCase):
     def setUp(self):
         editions = ["morphe", "reseam"]
         self.option = {"id": "style", "type": "string", "default": "wide", "required": True, "title": "Style",
+                       "description": "The style.",
                        "keys": {"morphe": "Style", "reseam": "style"}}
         self.patch = {"id": "layout", "name": "Set layout", "description": "Sets the layout.", "area": "layout",
                       "default": True, "ecosystems": editions, "reseam_id": "app.edbfi.patches.test.layout.layout.setLayout",
@@ -30,6 +32,7 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "default must have type int"):
             check(self.app)
         differences.insert(0, dict(change, field="default", value=7))
+        differences.append(dict(change, field="description", value="Another style."))
         check(self.app)
         differences[0]["absent"] = False
         with self.assertRaisesRegex(CatalogError, "absent must be true"):
@@ -121,6 +124,67 @@ class CatalogTests(unittest.TestCase):
         page = render(self.app)
         self.assertIn("### &#42;Set&#42; &#124; &#91;layout&#93;(url)", page)
         self.assertIn("Option `Style` (<code>style&#124;&#96;</code>): default | <code>https&#58;//example.test/a&#124;b</code>", page)
+
+    def test_android_escaping(self):
+        for text, expected in (("rif's \"more\"", r"rif\'s \"more\""), ("a & b < c > d", "a &amp; b &lt; c &gt; d"),
+                               ("C:\\new", r"C:\\new"), ("@name", r"\@name"), ("?attr", r"\?attr"), ("u/a@b?", "u/a@b?")):
+            with self.subTest(text=text):
+                self.assertEqual(android_string(text), expected)
+
+    def test_kotlin_escaping(self):
+        self.assertEqual(kotlin_string('"$HOME" isn\'t C:\\new'), r'''"\"\$HOME\" isn't C:\\new"''')
+
+    def test_generated_texts_follow_each_edition(self):
+        self.patch["difference"] = [
+            {"ecosystem": "morphe", "field": "default", "value": False},
+            {"ecosystem": "reseam", "field": "name", "value": "Set the app's layout"},
+            {"ecosystem": "reseam", "option": "style", "field": "description", "value": "Another style."}]
+        only = {"name": "Other", "description": "Does more.", "area": "layout", "default": True}
+        self.app.patches.append(dict(only, id="morpheonly", ecosystems=["morphe"]))
+        self.app.patches.append(dict(only, id="reseamonly", ecosystems=["reseam"],
+                                     reseam_id="app.edbfi.patches.test.layout.reseamonly.other"))
+        check(self.app)
+        kotlin = morphe_texts(self.app)
+        self.assertIn("""    val LAYOUT =
+        CatalogPatch(
+            name = "Set layout",
+            description = "Sets the layout.",
+            default = false,
+        )
+
+    val LAYOUT_STYLE =
+        CatalogOption(
+            key = "Style",
+            description = "The style.",
+        )
+""", kotlin)
+        self.assertIn("val MORPHEONLY =", kotlin)
+        self.assertNotIn("RESEAMONLY", kotlin)
+        strings = ElementTree.fromstring(reseam_texts(self.app))
+        self.assertEqual({string.get("name"): string.text for string in strings}, {
+            "layout": r"Set the app\'s layout", "layout_description": "Sets the layout.",
+            "layout_style": "Style", "layout_style_description": "Another style.",
+            "reseamonly": "Other", "reseamonly_description": "Does more."})
+
+    def test_generated_files_follow_the_app_editions(self):
+        names = ["test.md", "Catalog.kt", "strings.xml"]
+        self.assertEqual([path.name for path in outputs(self.app)], names)
+        del self.app.data["app"]["compatibility"]["morphe"]
+        self.assertEqual([path.name for path in outputs(self.app)], ["test.md", "strings.xml"])
+
+    def test_texts_generated_files_cannot_hold(self):
+        for text in ("Sets\nthe layout.", "Sets  the layout.", " Sets the layout.", "Sets \x01 the layout."):
+            with self.subTest(text=text), self.assertRaisesRegex(CatalogError, "single spaces"):
+                self.patch["description"] = text
+                check(self.app)
+        self.patch["description"] = "Sets the layout."
+        self.option["keys"]["morphe"] = "Two\nlines"
+        with self.assertRaisesRegex(CatalogError, "option keys"):
+            check(self.app)
+        self.option["keys"]["morphe"] = "Style"
+        self.option["id"] = "description"
+        with self.assertRaisesRegex(CatalogError, "bad option"):
+            check(self.app)
 
     def test_readme_headers_and_unlinked_rows(self):
         header = "| App | Package | Morphe |"

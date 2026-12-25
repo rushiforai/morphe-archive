@@ -6,7 +6,7 @@ import { args, bard, clone, digest, makeADB, passed, pause, run, writeJSON } fro
 import { contains, makeUI } from "./ui.mjs";
 
 const a = args(["adb", "serial", "baseline-apk", "fixed-apk", "gemini-apk", "report-dir"], {
-  "microg-apk": { type: "string" }, "verify-upgrade": { type: "boolean" }, aapt2: { type: "string" },
+  "morphe8": { type: "boolean" }, "microg-apk": { type: "string" }, "verify-upgrade": { type: "boolean" }, aapt2: { type: "string" },
 });
 assert.match(a.serial, /^emulator-\d+$/, "Refusing physical devices");
 const avd = run(a.adb, ["-s", a.serial, "emu", "avd", "name"]).stdout.split(/\r?\n/)[0];
@@ -14,9 +14,10 @@ assert.ok(["GeminiPatch_Issue8_API31", "GeminiPatch_Issue8_API36"].includes(avd)
 const sdk = avd.slice(-2);
 const adb = makeADB(a, avd, sdk);
 const out = a["report-dir"];
-const provider = "app.revanced.android.gms";
+const vendor = a.morphe8 ? "app.morphe" : "app.revanced";
+const provider = vendor + ".android.gms";
 const accounts = "android.permission.GET_ACCOUNTS";
-const extended = "app.revanced.gms.EXTENDED_ACCESS";
+const extended = vendor + ".gms.EXTENDED_ACCESS";
 const title = "Account access for Gemini";
 const entry = bard + "/com.google.android.apps.bard.shellapp.BardEntryPointActivity";
 const tests = [];
@@ -34,7 +35,7 @@ function command(...argv) {
 
 const counts = Array.from(command("shell", "dumpsys", "account").matchAll(/^\s*Accounts:\s*(\d+)/gm), match => Number(match[1]));
 assert.ok(counts.length && counts.every(count => count === 0), "Refusing to clear test apps while Android accounts exist");
-assert.match(command("shell", "pm", "path", provider), /package:/, "Install microG RE first");
+assert.match(command("shell", "pm", "path", provider), /package:/, "Install " + provider + " first");
 const inputs = {};
 const aapt2 = a.aapt2 ?? resolve(a.adb, "../../build-tools/36.0.0/aapt2");
 for (const [key, pkg] of [["baseline", clone], ["fixed", clone], ["gemini", bard], ["microg", provider]]) {

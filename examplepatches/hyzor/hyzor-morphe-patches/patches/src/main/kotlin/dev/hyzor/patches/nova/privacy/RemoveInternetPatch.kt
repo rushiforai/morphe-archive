@@ -76,8 +76,19 @@ private val COMPONENT_TAGS = listOf("service", "provider", "receiver", "activity
 private const val REQUIRED_PERMISSION = "android.permission.INTERNET"
 
 /**
- * Removes the `INTERNET` permission and the ad-tracking permissions, and disables the Branch,
- * Audience Network, FCM and GMS-measurement components.
+ * Firebase Messaging's own switch for fetching a push token at startup.
+ *
+ * `FirebaseInitProvider` stays enabled, so without this flag Firebase Messaging still starts
+ * its token sync task, which takes the `fiid-sync` partial wakelock and waits for a token.
+ * With `INTERNET` gone that wait never ends and the wakelock is held for good, which keeps the
+ * device out of deep sleep (issue #203).
+ */
+private const val MESSAGING_AUTO_INIT = "firebase_messaging_auto_init_enabled"
+
+/**
+ * Removes the `INTERNET` permission and the ad-tracking permissions, disables the Branch,
+ * Audience Network, FCM and GMS-measurement components, and stops Firebase Messaging from
+ * requesting a push token at startup.
  *
  * On by default: it is an OS-enforced offline mode. The launcher itself keeps working (home
  * screen, drawer, gestures, widgets, local backup/restore, local search), but weather, Nova Now
@@ -139,6 +150,21 @@ val removeInternetPatch = patch(
                         "Re-resolve this patch against the current Nova Launcher version.",
                 )
             }
+
+            val application = manifest.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException(
+                    "Nova Launcher: no <application> element in AndroidManifest.xml, so Firebase " +
+                        "Messaging's startup token request cannot be turned off.",
+                )
+            val metaData = application.getElementsByTagName("meta-data")
+            val autoInit = (0 until metaData.length)
+                .mapNotNull { metaData.item(it) as? Element }
+                .firstOrNull { it.getAttribute("android:name") == MESSAGING_AUTO_INIT }
+                ?: document.createElement("meta-data").also {
+                    it.setAttribute("android:name", MESSAGING_AUTO_INIT)
+                    application.appendChild(it)
+                }
+            autoInit.setAttribute("android:value", "false")
         }
     }
 }

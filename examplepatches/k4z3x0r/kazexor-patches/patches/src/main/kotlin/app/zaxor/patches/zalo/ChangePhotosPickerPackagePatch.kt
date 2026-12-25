@@ -45,11 +45,11 @@ val changePhotosPickerPackagePatch = patch(
         title = "Photos package name",
         description = "Package name of your patched Google Photos app. Its provider authority is derived as <package>.contentprovider.",
         required = true,
-    )
+    ) { validPhotosPickerPackage(it) }
 
     execute {
-        val newPackage = photosPackage!!.trim()
-        check(newPackage.isNotEmpty()) { "Photos package name must not be blank" }
+        val newPackage = photosPackage?.trim().orEmpty()
+        check(validPhotosPickerPackage(newPackage)) { "Enter a Photos application package name, not a URI or provider authority." }
         registerApplied(PatchId.CHANGE_PHOTOS_PICKER_PACKAGE, mapOf("photosPackage" to newPackage))
 
         fun replacement(classType: String, value: String): String? = when {
@@ -122,4 +122,13 @@ val changePhotosPickerPackagePatch = patch(
 
         registerHooks(PatchId.CHANGE_PHOTOS_PICKER_PACKAGE, *touchedMethods.toTypedArray())
     }
+}
+
+private object PhotosPickerPackageSyntax {
+    val pattern = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+}
+
+internal fun validPhotosPickerPackage(value: String?): Boolean {
+    val name = value?.trim() ?: return false
+    return PhotosPickerPackageSyntax.pattern.matches(name) && name != GOOGLE_PHOTOS_PROVIDER
 }

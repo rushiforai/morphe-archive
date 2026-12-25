@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0-dev.4",
+  "version": "2.1.0-dev.5",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -60,6 +60,33 @@
       "name": "Backup frequency",
       "description": "Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports. On by default. Always removes the two advertising ID permissions.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -1059,6 +1086,60 @@
       "options": []
     },
     {
+      "name": "Hide update prompts",
+      "description": "Hides Zalo's new version notification and red dots, and stops it from installing a Google Play update at startup. Updating from Zalo's About page still works.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "High quality voice messages",
+      "description": "Adds a setting to record voice messages at 44.1 kHz and 128 kbps. Off by default.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Improve camera capture quality",
       "description": "Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed.",
       "default": false,
@@ -1410,6 +1491,33 @@
       "options": []
     },
     {
+      "name": "Remove photo metadata",
+      "description": "Removes location, device, time and motion photo video from photos before Zalo sends them. The image itself is not changed. Photos sent as files are left alone.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Replace Google services via microG",
       "description": "Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
       "default": true,
@@ -1492,7 +1600,7 @@
     },
     {
       "name": "Send long text as file",
-      "description": "Sends a long text typed in a 1-1 chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters.",
+      "description": "Sends a long text typed in a 1-1 or group chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1520,6 +1628,33 @@
     {
       "name": "Send photos in original quality",
       "description": "Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Send videos in high quality",
+      "description": "Adds a setting to send chat videos at up to 1080p, 8 Mbps and 60 fps. Longer videos get a lower bitrate to stay within Zalo's size limit. Off by default.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1601,6 +1736,33 @@
     {
       "name": "View online status privately",
       "description": "Hides your activity status and shows the other person's confirmed online status in the chat header when available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "View stories anonymously",
+      "description": "Stops telling Zalo which Stories you have seen, so you do not appear in the viewer list. They still show as seen on this phone. Reacting or replying to a Story still reveals you.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -6,6 +6,7 @@
  *
  * Modified by lavinhoque33, 2026-10-24
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -158,7 +159,21 @@ public final class LocalQueueSheet {
         mainLayout.addView(header);
 
         scrollView = SheetBottomDialog.createCappedScrollView(context);
-        list = new LinearLayout(context);
+        list = new LinearLayout(context) {
+            @Override
+            protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+                if (!glass || drag == null || child == drag.row.root) {
+                    return super.drawChild(canvas, child, drawingTime);
+                }
+                // Let the glass show through the moving row, not the text of the row under it.
+                View moving = drag.row.root;
+                int save = canvas.save();
+                canvas.clipOutRect(0, moving.getY(), getWidth(), moving.getY() + moving.getHeight());
+                boolean more = super.drawChild(canvas, child, drawingTime);
+                canvas.restoreToCount(save);
+                return more;
+            }
+        };
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, 0, 0, Dim.dp12);
         scrollView.addView(list);
@@ -261,8 +276,7 @@ public final class LocalQueueSheet {
         @Nullable
         final LocalQueuePatch.Item item;
         final SwipeRevealRow root;
-        final LinearLayout foreground;
-        final QueueRowFill fill;
+
         final ImageView thumbnail;
         final TextView titleView;
         final TextView channelView;
@@ -271,14 +285,13 @@ public final class LocalQueueSheet {
         float shift;
 
         Row(String videoId, int index, @Nullable LocalQueuePatch.Item item,
-            SwipeRevealRow root, LinearLayout foreground, QueueRowFill fill, ImageView thumbnail,
+            SwipeRevealRow root, ImageView thumbnail,
             TextView titleView, TextView channelView, View titleBar, View channelBar) {
             this.videoId = videoId;
             this.index = index;
             this.item = item;
             this.root = root;
-            this.foreground = foreground;
-            this.fill = fill;
+
             this.thumbnail = thumbnail;
             this.titleView = titleView;
             this.channelView = channelView;
@@ -382,7 +395,7 @@ public final class LocalQueueSheet {
         View channelBar = createPlaceholderBar(Dim.dp(90), Dim.dp10);
         texts.addView(channelBar);
 
-        Row row = new Row(videoId, index, item, root, foreground, fill, thumbnail, titleView,
+        Row row = new Row(videoId, index, item, root, thumbnail, titleView,
                 channelView, titleBar, channelBar);
         if (nowPlaying) {
             String title = emptyToNull(VideoInformation.getVideoTitle());
@@ -554,8 +567,7 @@ public final class LocalQueueSheet {
                 row.root.getParent().requestDisallowInterceptTouchEvent(true);
                 beginInteraction();
                 drag = new DragSession(row, event.getRawY());
-                row.foreground.setElevation(Dim.dp8);
-                row.fill.lift();
+                row.root.setElevation(Dim.dp8);
                 row.root.setScaleX(1.02f);
                 row.root.setScaleY(1.02f);
                 scrollView.postOnAnimation(drag.autoScroll);
@@ -571,7 +583,13 @@ public final class LocalQueueSheet {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (drag == null || drag.row != row) return false;
-
+                if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    drag.target = drag.origin;
+                } else {
+                    drag.lastRawY = event.getRawY();
+                    updateDrag(drag);
+                }
+                scrollView.removeCallbacks(drag.autoScroll);
                 finishDrag(drag);
                 return true;
 
@@ -592,15 +610,8 @@ public final class LocalQueueSheet {
         finger = Math.max(minY, Math.min(finger, maxY));
         dragged.root.setTranslationY(finger);
 
-        final float center = session.tops[origin] + finger + session.heights[origin] / 2f;
-        float[] others = new float[Math.max(0, last)];
-        int n = 0;
-        for (int j = 0; j <= last; j++) {
-            if (j != origin) {
-                others[n++] = session.tops[j] + session.heights[j] / 2f;
-            }
-        }
-        session.target = dropIndex(center, others);
+        if (glass) list.invalidate();
+        session.target = dropIndex(origin, finger, session.heights);
 
         final float draggedHeight = session.heights[origin];
         for (int j = 0; j <= last; j++) {
@@ -637,17 +648,18 @@ public final class LocalQueueSheet {
                 .scaleX(1f)
                 .scaleY(1f)
                 .setDuration(SETTLE_MILLISECONDS)
+                .setUpdateListener(glass ? animation -> list.invalidate() : null)
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        session.row.root.animate().setListener(null);
+                        session.row.root.animate().setListener(null).setUpdateListener(null);
                         for (Row row : rows) {
                             row.root.animate().cancel();
                             row.root.setTranslationY(0);
                             row.shift = 0;
                         }
-                        session.row.foreground.setElevation(0);
-                        session.row.fill.rest();
+                        session.row.root.setElevation(0);
+                        list.invalidate();
                         if (drag == session) {
                             drag = null;
                         }
@@ -921,18 +933,18 @@ public final class LocalQueueSheet {
         }
     }
 
-    /**
-     * Index a dragged row ends at, from the center of the dragged row and the centers of the other
-     * rows in their current order.
-     */
-    private static int dropIndex(float draggedCenter, float[] otherCenters) {
-        int before = 0;
-        for (float center : otherCenters) {
-            if (center < draggedCenter) {
-                before++;
-            }
+    // Cross half the height of the next row. The dragged center cannot pass the last center
+    // at the clamped end of the list, and two rows need not have the same height.
+    static int dropIndex(int origin, float offset, float[] heights) {
+        int target = origin;
+        int step = offset < 0 ? -1 : 1;
+        float remaining = Math.abs(offset);
+        for (int next = origin + step; next >= 0 && next < heights.length; next += step) {
+            if (remaining < heights[next] / 2f) break;
+            target = next;
+            remaining -= heights[next];
         }
-        return before;
+        return target;
     }
 
     private RippleDrawable createRipple(int color, int radius) {

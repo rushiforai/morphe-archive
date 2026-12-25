@@ -11,6 +11,7 @@ object MangraCompatibility {
         apkFileType = ApkFileType.APK,
         targets = listOf(
             AppTarget(version = "1.5"),
+            AppTarget(version = "1.7"),
         ),
         appIconColor = 0xFF5722,
     )

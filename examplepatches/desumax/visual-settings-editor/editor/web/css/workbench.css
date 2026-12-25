@@ -32,7 +32,7 @@ i.anim { background: var(--m-brand-2); } i.shown { background: var(--m-brand-1);
 .big { font-size: calc(30px * var(--tx, 1)); font-weight: 500; font-variant-numeric: tabular-nums; }
 .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .btn { border: 0; background: var(--m-c-high); border-radius: 999px; height: 36px; padding: 0 16px; font-size: calc(13px * var(--tx, 1)); font-weight: 500; cursor: pointer; transition: background var(--dur) var(--ease); }
-@media (hover: hover) { .btn:hover { background: var(--m-c-highest); } }
+.btn:hover { background: var(--m-c-highest); }
 .btn[aria-pressed="true"] { background: var(--m-primary); color: var(--m-on-primary); }
 .btn.danger { color: var(--m-error); }
 .devices .btnrow { margin-top: 0; }
@@ -72,13 +72,13 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .app.barhidden > .editor { translate: 0 0; }
 .dlg .choice { display: grid; gap: 2px; margin: 4px 0 6px; }
 .dlg .choice button { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 12px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: calc(14px * var(--tx, 1)); cursor: pointer; }
-@media (hover: hover) { .dlg .choice button:hover:not(:disabled) { background: rgba(255,255,255,.06); } }
+.dlg .choice button:hover:not(:disabled) { background: rgba(255,255,255,.06); }
 .dlg .choice button:disabled { opacity: .4; cursor: default; }
 .dlg .choice small { color: #aaa; font-size: calc(12px * var(--tx, 1)); white-space: nowrap; }
 .app.searching .stick { display: none; }
 .sres { display: flex; flex-direction: column; gap: 1px; padding: 10px 16px; cursor: pointer; }
 .sres + .sres { border-top: 1px solid rgba(67,71,78,.55); }
-@media (hover: hover) { .sres:hover { background: rgba(227,226,230,.04); } }
+.sres:hover { background: rgba(227,226,230,.04); }
 .sres .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; }
 .sres .ttl mark { background: rgba(164,201,255,.22); color: inherit; border-radius: 3px; }
 .sres .where { font-size: calc(12px * var(--tx, 1)); color: var(--m-primary); }
@@ -89,7 +89,7 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .shint { padding: 18px 20px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); }
 /* reset */
 .resetbtn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 calc(10px - (var(--tx, 1) - 1) * 14px) 0 calc(8px - (var(--tx, 1) - 1) * 14px); border-radius: 999px; border: 0; background: transparent; color: var(--m-primary); font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; cursor: pointer; transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
-@media (hover: hover) { .resetbtn:hover { background: rgba(164,201,255,.08); } }
+.resetbtn:hover { background: rgba(164,201,255,.08); }
 .resetbtn svg { width: 16px; height: 16px; fill: currentColor; }
 .resetbtn:disabled { opacity: .38; cursor: default; background: transparent; }
 /* rows: compact locked layout */
@@ -182,8 +182,7 @@ html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(1
 .offnew { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,140,128,.32); background: rgba(255,90,78,.09); color: #f0a49b; font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; padding: 6px 11px 6px 9px; border-radius: 16px; cursor: pointer; text-align: left; line-height: 1.2; }
 .offnew .ofl > span { display: block; white-space: nowrap; }
 .offnew svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
-.offnew:focus-visible { color: #ffb4ab; border-color: rgba(255,180,171,.5); }
-@media (hover: hover) { .offnew:hover { color: #ffb4ab; border-color: rgba(255,180,171,.5); } }
+.offnew:hover, .offnew:focus-visible { color: #ffb4ab; border-color: rgba(255,180,171,.5); }
 .phone.theme-glass .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(255,90,78,.22)); color: #f0a49b; }
 .seg3 { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: var(--m-c-highest, #303134); position: relative; isolation: isolate; }
 .seg3 button { border: 0; background: transparent; color: var(--m-on-var, #aaa); font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; padding: 6px calc(12px - (var(--tx, 1) - 1) * 28px); border-radius: 999px; cursor: pointer; transition: color 300ms var(--ease); }
@@ -407,7 +406,7 @@ html .phone.phone.phone:not(.theme-glass) .band:active:not(.touchwait) > .bandbt
 .phone.phone.phone.theme-m3 .gtitle.band { margin: 12px 5px 0; }
 .phone.phone.phone.theme-glass :is(.subhead, .gtitle).band { background-color: var(--g-card); box-shadow: var(--g-card-edge); }
 .phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
-.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .zgrid, .shared), .gtitle.band:not(.bandshut) + .group > :first-child), /* (by the markup too: a card drawn after the band never shows round for a frame) */
+.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .zgrid, .shared), .gtitle.band:not(.bandshut) + .group > :is(.row, .unit, .zgrid, .shared, .subhead):first-child), /* (the cards by name: "any first part" had the whole group styled again whenever a heading was drawn, Dec 24) */ /* (by the markup too: a card drawn after the band never shows round for a frame) */
 .phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
 /* an area box's name is its card's top already */
 .phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

@@ -292,7 +292,7 @@ final class GboardLiquidGlassGoo {
     };
 
     private boolean step(float dt) {
-        if (!key.isAttachedToWindow()) {
+        if (!key.isAttachedToWindow() || !key.isShown() || key.getWindowVisibility() != View.VISIBLE) {
             reset();
             return false;
         }

@@ -16,9 +16,9 @@ Prints:
 
 Exits 1 when anything needs attention, so it can gate a port.
 """
-import sys, os, hashlib, struct
+import sys, os, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hbc import Bundle, CLOSURES
+from hbc import Bundle
 from privacy_targets import G
 
 BOOTSTRAP_MODULES = [
@@ -27,6 +27,9 @@ BOOTSTRAP_MODULES = [
     (   19, None, ['exports'], 'React'),
     (   81, None, ['pickScale', 'setCustomSourceTransformer', 'addCustomSourceTransformer', 'default'], 'resolveAssetSource (Icon packs)'),
     (1119, None, ['registerAsset', 'getAssetByID'], 'AssetRegistry (Icon packs)'),
+    (11307, None, ["default"], "CustomEmojiContent (Sharp emoji corners)"),
+    (1630, None, ['default'], 'useSafeAreaInsets (Image zoom)'),
+    (5887, None, ['default'], 'ActionSheetContext (Image zoom)'),
     ( 27, None, ['enableIntersectionObserverByDefault', 'enableMutationObserverByDefault'], 'RN Environment setup'),
     (  328, None, ['displayName', 'getSize', 'prefetch', 'resolveAssetSource', 'default'], 'RN.Image (Icon packs)'),
     (  414, None, ['Pressable', 'android_disableSound'], 'Chat Picker Pressable'),
@@ -347,6 +350,7 @@ BOOTSTRAP_MODULES = [
     (12674, 'design/components/Icon/native/redesign/generated/ArrowAngleLeftUpIcon.tsx', ['ArrowAngleLeftUpIcon'], 'ArrowAngleLeftUpIcon'),
     (12686, 'modules/messages/canEditMessage.tsx', ['default'], 'canEditMessage'),
     (10553, 'design/components/Icon/native/redesign/generated/UserIcon.tsx', ['UserIcon'], 'UserIcon'),
+    (14602, 'modules/chat_input/native/useChatInputRefs.tsx', ['default'], 'useChatInputRefs (AI text helper: the open message bar)'),
     (14603, 'actions/TypingActionCreators.tsx', ['default'], 'TypingActionCreators'),
     (12100, 'design/components/Icon/native/redesign/generated/ArrowsUpDownIcon.tsx', ['ArrowsUpDownIcon'], 'ArrowsUpDownIcon'),
     (14646, 'modules/chat_input/native/action_buttons/ChatInputActions.tsx', ['displayName', 'default'], 'ChatInputSendAndGiftButton'),

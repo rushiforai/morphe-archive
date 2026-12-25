@@ -31,11 +31,10 @@ val hideFollowUpsPatch = bytecodePatch(
         // The same list is built in two places: one with its own state, one from a plain list.
         hideComposables(
             "chatgpt_followups",
-            composable("FollowupPromptsContent", 8),
-            composable("FollowupPromptsContent", 6),
+            composable("FollowupPromptsContent"),
             // Suggested next steps under a writing block (email, document); two versions of the same list.
-            composable("NativeSuggestedFollowups", 5),
-            composable("ValdiSuggestedFollowups", 5),
+            composable("NativeSuggestedFollowups"),
+            composable("ValdiSuggestedFollowups"),
         )
     }
 }

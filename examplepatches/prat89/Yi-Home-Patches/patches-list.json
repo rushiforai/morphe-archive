@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "patches": [
+    {
+      "name": "Auto-play SD card recordings",
+      "description": "Adds an App Settings switch for opening eligible SD recordings directly, using the original View on SD Card action.",
+      "default": true,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Clone app",
       "description": "Installs YI Home Clone beside the original, with its own package, provider authorities, permissions and local app data.",
@@ -19,6 +53,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -50,6 +91,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -58,7 +106,7 @@
     },
     {
       "name": "Default video quality",
-      "description": "Automatically requests the highest available live video quality up to a preferred limit on supported direct camera connections.",
+      "description": "Selects Auto or the highest supported live quality up to your preference for each direct camera connection.",
       "default": false,
       "category": "​Video & Playback",
       "compatiblePackages": [
@@ -73,6 +121,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -104,6 +159,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -127,6 +189,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -158,6 +227,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -181,6 +257,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -212,6 +295,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -235,6 +325,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -266,6 +363,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -289,6 +393,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -320,6 +431,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -347,6 +465,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -370,6 +495,13 @@
           "targets": [
             {
               "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

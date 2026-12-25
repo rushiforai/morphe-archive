@@ -6,6 +6,32 @@ import sys
 import tempfile
 import unittest
 
+from omega_deep_patch_audit import has_local_bytecode_mutation
+
+
+class OmegaMutationEvidence(unittest.TestCase):
+    def test_called_bytecode_helper_counts_as_mutation(self):
+        source = """
+internal fun installBehavior(body: MutableMethodImplementation) {
+    body.replaceInstruction(index, newInstruction)
+}
+"""
+        self.assertTrue(has_local_bytecode_mutation(source, "execute { installBehavior(body) }"))
+        self.assertFalse(has_local_bytecode_mutation(source, "execute { /* installBehavior(body) */ }"))
+        self.assertFalse(has_local_bytecode_mutation(source, 'execute { println("installBehavior(body)") }'))
+        self.assertFalse(has_local_bytecode_mutation(source, "execute { settings.installBehavior(body) }"))
+
+    def test_read_or_text_only_helper_does_not_count(self):
+        source = """
+private fun inspectBehavior(body: MutableMethodImplementation) {
+    // body.replaceInstruction(index, newInstruction)
+    log("body.removeInstruction(index)")
+    other.replaceInstruction(index, newInstruction)
+    val original = body.instructions[index]
+}
+"""
+        self.assertFalse(has_local_bytecode_mutation(source, "execute { inspectBehavior(body) }"))
+
 
 class ReportPrivacy(unittest.TestCase):
     def test_overlapping_findings_never_echo_source(self):

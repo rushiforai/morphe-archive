@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-12T11:09:19",
-  "description": "## [1.5.0](https://github.com/sahilwasgood/patches/compare/v1.4.3...v1.5.0) (2026-11-12)\n\n### ✨ New Features\n\n* **tradingview:** route native watchlist UI to Cloudflare sync backend and remove custom button ([4ac04bc](https://github.com/sahilwasgood/patches/commit/4ac04bc4b6ab62db1b6052938a3f035dfa996f39))",
-  "download_url": "https://github.com/sahilwasgood/patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-24T17:19:51",
+  "description": "## [1.6.1](https://github.com/sahilwasgood/patches/compare/v1.6.0...v1.6.1) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **aadhaar:** kill PairIP exit doors (local installer, processResponse, KeyImport, StartupLauncher) ([afd8349](https://github.com/sahilwasgood/patches/commit/afd8349e9a4b37eccdaabceccdb09228fe6717b5))",
+  "download_url": "https://github.com/sahilwasgood/patches/releases/download/v1.6.1/patches-1.6.1.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.6.1"
 }

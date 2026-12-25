@@ -141,6 +141,20 @@ public class GmsCoreTest {
         }
     }
 
+    /** #420: Dual Messenger runs as Android user 95 and can't see a microG-RE installed only in the main profile. */
+    @Test public void inDualMessengerTheReportSaysMicroGIsMissingFromThatProfile() throws Exception {
+        patchIn();
+        int uid = android.os.Process.myUid();
+        org.robolectric.shadows.ShadowProcess.setUid(95 * 100000 + uid % 100000);
+        try {
+            assertEquals(95, GmsCore.androidUser());
+            assertEquals("none, GmsCore support is patched in and microG-RE isn't installed in this profile "
+                    + "(Android user 95), which only sees apps installed in it", GmsCore.pushRoute(context));
+        } finally {
+            org.robolectric.shadows.ShadowProcess.setUid(uid);
+        }
+    }
+
     @Test public void patchedInWithMicroGPushGoesThroughIt() throws Exception {
         patchIn();
         install(GmsCore.PACKAGE);

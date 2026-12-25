@@ -1,0 +1,11 @@
+{
+  "url": "https://dl.google.com/android/repository/platform-37.2_r02.zip",
+  "bytes": 68094624,
+  "sha256": "17af98ec1427a1fed9ea278184aba71e53b87eca103655602f9fc64ef11ea4d3",
+  "publisher_sha1": "d52b3062af96f7c4dfdca5a479cd1db33ae83762",
+  "entry": "android-37.2/android.jar",
+  "extracted_bytes": 44042952,
+  "extracted_sha256": "2507cf762abe2171a8cb3c289837fc71f2e66e598f396f1cc10bb7dc10020329",
+  "api_index_entry": "android-37.2/data/api-versions.xml",
+  "api_index_sha256": "03553ed82088a2764877aad933ca195891f4807ba4d2bfdac6ea03f8cd38b03b"
+}

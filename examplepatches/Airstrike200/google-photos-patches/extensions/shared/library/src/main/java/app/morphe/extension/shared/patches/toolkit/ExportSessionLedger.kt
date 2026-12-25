@@ -177,6 +177,9 @@ internal class ExportSessionLedger(context: Context) {
             )
         }
 
+        /** Where the exported copy is on the device, when that was recorded. */
+        fun copyPath(): String? = (ItemStateMachine.exportOf(state)?.file as? CopyFile.At)?.path
+
         fun estimatedBytes(): Long =
             progress.expected ?: if (isVideo) UNKNOWN_VIDEO_BYTES else UNKNOWN_PHOTO_BYTES
 
@@ -273,6 +276,8 @@ internal class ExportSessionLedger(context: Context) {
         @JvmField val speedMBs: Double,
         @JvmField val etaSeconds: Long,
         @JvmField val activeEntries: List<EntrySnapshot>,
+        /** Copies done but for a favourite, archive or album, which Retry tries again. */
+        @JvmField val notCarriedCount: Int,
     )
 
     class EntrySnapshot(e: Entry) {
@@ -327,25 +332,6 @@ internal class ExportSessionLedger(context: Context) {
     }
 
     fun getStageFile(e: Entry): File = File(getStageDir(), e.stageFilename)
-
-    fun attachAccount(account: StorageScanner.AccountInfo) {
-        synchronized(lock) {
-            this.account = account
-            mode = ExportMode.SAFE_OFFLOAD
-            dirty = true
-        }
-    }
-
-    fun addEntries(additions: List<Entry>) {
-        synchronized(lock) {
-            for (e in additions) {
-                if (entryMap.containsKey(e.itemKey)) continue
-                entries.add(e)
-                entryMap[e.itemKey] = e
-            }
-            dirty = true
-        }
-    }
 
     fun resetNewSession(
         account: StorageScanner.AccountInfo?,
@@ -490,6 +476,7 @@ internal class ExportSessionLedger(context: Context) {
                 speedMBs,
                 etaSeconds,
                 activeList,
+                entries.count { it.kind() == Kind.NOT_CARRIED },
             )
         }
 
@@ -497,7 +484,7 @@ internal class ExportSessionLedger(context: Context) {
         var count = 0
         synchronized(lock) {
             for (e in entries) {
-                if (e.kind() == Kind.FAILED) {
+                if (e.kind() == Kind.FAILED || e.kind() == Kind.NOT_CARRIED) {
                     e.retryFailed()
                     count++
                 }

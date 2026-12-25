@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **219 patches** across **27 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.1** (`main`) · **219 patches** across **27 apps** · back to [README](README.md)
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## Bing / Copilot (com.microsoft.bing)
 
-**Supported versions:** `34.7.441217022`
+**Supported versions:** `34.7.441217022` `34.7.441218006`
 
 | Patch | Details |
 |---|---|
@@ -33,7 +33,7 @@
 
 ## DeepSeek (com.deepseek.chat)
 
-**Supported versions:** `2.10.0` `2.10.4`
+**Supported versions:** `2.10.0` `2.10.4` `2.11.1`
 
 | Patch | Details |
 |---|---|
@@ -65,7 +65,7 @@
 
 ## Grok (ai.x.grok)
 
-**Supported versions:** `1.2.66-release.00` `1.2.60-release.01`
+**Supported versions:** `1.2.66-release.00` `1.2.60-release.01` `1.2.67-release.01`
 
 | Patch | Details |
 |---|---|
@@ -93,7 +93,7 @@
 
 ## Hutch (com.omobio.etisalatone)
 
-**Supported versions:** `5.0.0` `4.4.1`
+**Supported versions:** `5.0.0` `4.4.1` `5.1.0`
 
 | Patch | Details |
 |---|---|
@@ -121,7 +121,7 @@
 
 ## Kimi (com.moonshot.kimichat)
 
-**Supported versions:** `3.2.3`
+**Supported versions:** `3.2.3` `3.2.5`
 
 | Patch | Details |
 |---|---|
@@ -156,7 +156,7 @@
 
 ## Material Capsule (com.pryshedko.mtisland)
 
-**Supported versions:** `17.3` `20.5`
+**Supported versions:** `17.3` `20.5` `20.9`
 
 | Patch | Details |
 |---|---|
@@ -266,7 +266,7 @@
 
 ## Pdb (pdb.app)
 
-**Supported versions:** `2.135.1` `2.143.0`
+**Supported versions:** `2.135.1` `2.143.0` `2.144.0`
 
 | Patch | Details |
 |---|---|

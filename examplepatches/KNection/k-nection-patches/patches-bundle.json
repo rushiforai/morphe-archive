@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-24T17:04:18",
+  "description": "## [1.1.0](https://github.com/KNection/k-nection-patches/compare/v1.0.1...v1.1.0) (2026-12-24)\n\n### ✨ New Features\n\n* Add an optional patch that fixes notifications ([5b0735c](https://github.com/KNection/k-nection-patches/commit/5b0735c0a85e6a1911c77345bee41fb15aa9f13e))\n* Help users allow the Yahoo sign-in link ([6ae3adb](https://github.com/KNection/k-nection-patches/commit/6ae3adbad6fe809a206b968690e7379ba9f1920a))\n\n### 🐛 Bug Fixes\n\n* Ask for the Android 12L+ bundle of Yahoo Mail ([47849c7](https://github.com/KNection/k-nection-patches/commit/47849c752a5005a946cd96bf1ea8395170a7e91c))\n* Send Morphe Manager to the real Yahoo Mail app ([a9c8fe0](https://github.com/KNection/k-nection-patches/commit/a9c8fe0109ceab691e5efacadfcb1f9e07c2584a))",
+  "download_url": "https://github.com/KNection/k-nection-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

@@ -197,6 +197,19 @@ public final class MeltypeBridge {
         return kana.getBytes(StandardCharsets.UTF_8);
     }
 
+    /** The reading of letters typed for one word, or null (see toKanaForNative). */
+    static String kana(String raw) {
+        byte[] b = toKanaForNative(raw.getBytes(StandardCharsets.UTF_8));
+        return b == null ? null : new String(b, StandardCharsets.UTF_8);
+    }
+
+    /** Letters that are Japanese up to a capital (dorumagedonnX): "どるまげどん TAB X", or null. */
+    public static byte[] headKanaForNative(byte[] rawUtf8) {
+        if (rawUtf8 == null) return null;
+        String[] h = WordPlace.head(new String(rawUtf8, StandardCharsets.UTF_8), MeltypeBridge::kana);
+        return h == null ? null : (h[0] + "\t" + h[1]).getBytes(StandardCharsets.UTF_8);
+    }
+
     /**
      * For the typo correction: how many of the first letters of {@code rawUtf8} are an English
      * word to leave alone, in decimal. {@code english}: Meltype reads them as English; all of

@@ -16,13 +16,15 @@ public class RedgifsApiTest {
     @Test
     public void asksForATokenWithTheSystemsAgentAndNoRedirects() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
-        RedgifsTokens.Session session = new RedgifsApi(transport).session(0);
+        RedgifsTokens.Session session = new RedgifsApi(transport, 7).session(null);
 
         assertEquals("t1", session.token);
         assertEquals("203.0.113.7", session.addr);
         FakeTransport.Sent sent = transport.sent.get(0);
         assertEquals("https://api.redgifs.com/v2/auth/temporary", sent.url);
+        assertEquals("GET", sent.method);
         assertFalse(sent.followRedirects);
+        assertEquals(7, sent.timeoutMs);
         assertEquals(Http.systemUserAgent(), sent.headers.get("user-agent"));
         assertNull(sent.headers.get("Authorization"));
     }
@@ -31,7 +33,7 @@ public class RedgifsApiTest {
     public void refusesATokenRedgifsDidntIssue() throws Exception {
         FakeTransport transport = new FakeTransport().reply(429, "{\"token\":\"t\"}");
         try {
-            new RedgifsApi(transport).session(0);
+            new RedgifsApi(transport, 7).session(null);
             fail("Took a token from a refusal");
         } catch (IllegalStateException expected) {
             // No token.
@@ -41,7 +43,7 @@ public class RedgifsApiTest {
     @Test
     public void looksUpAGifWithTheToken() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1").reply(200, "{\"gif\":{}}");
-        Http.Reply reply = new RedgifsApi(transport).gif("abc");
+        Http.Reply reply = new RedgifsApi(transport, 7).gif("abc");
 
         assertEquals(200, reply.status);
         assertEquals("{\"gif\":{}}", new String(reply.body, StandardCharsets.UTF_8));
@@ -56,7 +58,7 @@ public class RedgifsApiTest {
     @Test
     public void renewsARejectedTokenOnce() throws Exception {
         FakeTransport transport = new FakeTransport().token("old").reply(401, "").token("new").reply(401, "");
-        RedgifsApi api = new RedgifsApi(transport);
+        RedgifsApi api = new RedgifsApi(transport, 7);
 
         assertEquals(401, api.gif("abc").status);
         assertEquals(4, transport.sent.size());
@@ -72,7 +74,7 @@ public class RedgifsApiTest {
         FakeTransport transport = new FakeTransport();
         for (String id : new String[] {null, "", "Abc", "a/b", "abc?x=1"}) {
             try {
-                new RedgifsApi(transport).gif(id);
+                new RedgifsApi(transport, 7).gif(id);
                 fail("Looked up " + id);
             } catch (IllegalArgumentException expected) {
                 // Nothing sent.

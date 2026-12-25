@@ -11,6 +11,7 @@ class ShopeeFacebookLoginPatchTest {
         val compat = shopeeFacebookLoginPatch.compatibility
         assertNotNull(compat)
         assertTrue(compat.any { it.packageName == "com.shopee.vn" })
+        assertTrue(compat.any { it.packageName == "com.shopee.ph" })
     }
 
     @Test

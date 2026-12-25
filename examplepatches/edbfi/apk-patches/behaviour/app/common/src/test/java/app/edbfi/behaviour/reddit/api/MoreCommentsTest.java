@@ -445,13 +445,35 @@ public class MoreCommentsTest {
     }
 
     @Test
-    public void anIdInANestedMoreRowIsNotLeftForLater() throws Exception {
-        JSONObject nested = new JSONObject().put("kind", "more").put("data", new JSONObject().put("id", "y")
-                .put("parent_id", "t1_x").put("children", new JSONArray().put("y").put("z")));
-        Pages pages = new Pages().with(comment("x", LINK, nested));
-        pages.budget = 1;
+    public void aCommentIsOfferedOnce() throws Exception {
+        for (int budget = 1; budget <= 3; budget++) {
+            JSONObject nested = MoreComments.more(Arrays.asList("y", "z"), "t1_x");
+            // Reddit counts the replies below the comments too.
+            nested.getJSONObject("data").put("count", 5);
+            Pages pages = new Pages().with(comment("x", LINK, nested), comment("y", "t1_x"), comment("z", "t1_x"));
+            pages.budget = budget;
 
-        assertEquals(Arrays.asList("x under t3_post", "more y,z under t1_x"),
+            // Not left for later when a nested row loads it, nor in that row once it is loaded itself.
+            List<List<String>> expected = Arrays.asList(
+                    Arrays.asList("x under t3_post", "more y,z under t1_x"),
+                    Arrays.asList("x under t3_post", "more z under t1_x", "y under t1_x"),
+                    Arrays.asList("x under t3_post", "y under t1_x", "z under t1_x"));
+            JSONArray things = MoreComments.things(LINK, Arrays.asList("x", "y", "z"), pages, POOL, TIMEOUT);
+            assertEquals(expected.get(budget - 1), rows(things));
+            if (budget != 2) continue;
+            // The apps know the row by its first comment's ID, which can't be y's any more.
+            JSONObject row = things.getJSONObject(1).getJSONObject("data");
+            assertEquals("z t1_z 4", row.getString("id") + " " + row.getString("name") + " " + row.getInt("count"));
+        }
+    }
+
+    @Test
+    public void rowsThatOverlapOfferACommentOnce() throws Exception {
+        Pages pages = new Pages().with(comment("x", LINK, MoreComments.more(Arrays.asList("y", "z"), "t1_x")),
+                comment("y", "t1_x", MoreComments.more(Arrays.asList("z"), "t1_y")));
+        pages.budget = 2;
+
+        assertEquals(Arrays.asList("x under t3_post", "y under t1_x", "more z under t1_y"),
                 rows(MoreComments.things(LINK, Arrays.asList("x", "y"), pages, POOL, TIMEOUT)));
     }
 
@@ -622,6 +644,31 @@ public class MoreCommentsTest {
                 throw new IOException(error);
             }
         };
+    }
+
+    @Test
+    public void queuedPagesAreNotSentOnceTheReserveIsReached() throws Exception {
+        List<String> urls = Collections.synchronizedList(new ArrayList<>());
+        // The page in hand tells nothing of the rate limit; the first request finds only the reserve left.
+        MoreComments.Transport reserveLeft = url -> {
+            urls.add(url);
+            try {
+                String id = url.replaceAll(".*/_/([a-z0-9]+)\\.json.*", "$1");
+                return reply("20", "60", page(comment(id, LINK)).toString().getBytes(StandardCharsets.UTF_8));
+            } catch (JSONException error) {
+                throw new IOException(error);
+            }
+        };
+        ExecutorService oneThread = Executors.newSingleThreadExecutor();
+        try {
+            JSONObject answer = MoreComments.answer(MoreComments.wanted(appForm("a,b,c,d")), "https://oauth.reddit.com",
+                    null, page(comment("a", LINK)), reserveLeft, 4711, () -> 0, () -> false, oneThread, TIMEOUT);
+            assertEquals(Arrays.asList("a under t3_post", "b under t3_post", "more c,d under t3_post"),
+                    rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
+            assertEquals(1, urls.size());
+        } finally {
+            oneThread.shutdownNow();
+        }
     }
 
     @Test

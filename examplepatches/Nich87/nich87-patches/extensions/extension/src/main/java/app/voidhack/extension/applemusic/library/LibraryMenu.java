@@ -44,8 +44,7 @@ public final class LibraryMenu {
         String pkg = activity.getPackageName();
         int libraryId = resources.getIdentifier("top_level_library_page", "id", pkg);
         if (libraryId == 0) return false;
-        int useDrawer = resources.getIdentifier("useNavigationDrawer", "bool", pkg);
-        if (useDrawer != 0 && resources.getBoolean(useDrawer)) {
+        if (PatchSettings.usesNavigationDrawer(activity)) {
             View drawer = activity.findViewById(resources.getIdentifier("drawer_nav_view", "id", pkg));
             if (drawer == null) return false;
             MenuItem checked = (MenuItem) MusicReflection.call(drawer, "getCheckedItem");

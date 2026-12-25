@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.debug
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Adds a Remote Config viewer to Locket Extra (Debug section) showing
+ * the latest native feature-configuration snapshot the app built,
+ * including Extra overrides. Read-only; values are truncated for
+ * display. Garbage-collected snapshot is refreshed on each rebuild.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketRemoteConfigExplorerPatch = locketConfigTogglePatch(
     name = "Remote Config explorer",

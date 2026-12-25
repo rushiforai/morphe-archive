@@ -32,6 +32,17 @@ dependencies {
 }
 
 tasks {
+    // Empty inline XML comments wrap long source lines without adding a space or a line break.
+    // The Android resource writer treats those comments as literal text. Join them before packaging.
+    named<ProcessResources>("processResources") {
+        doLast {
+            val wrap = Regex("<!--\\s*-->")
+            outputs.files.asFileTree.matching { include("**/strings.xml") }.forEach { file ->
+                val xml = file.readText()
+                if (wrap.containsMatchIn(xml)) file.writeText(xml.replace(wrap, ""))
+            }
+        }
+    }
     named<JavaCompile>("compileTestJava") {
         options.release.set(17)
     }

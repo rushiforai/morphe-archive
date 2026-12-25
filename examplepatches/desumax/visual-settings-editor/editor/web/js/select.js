@@ -9,7 +9,7 @@ import { esc, SECTIONS, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, 
 import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { GLASS_KEY, glassFlip } from "./scenes/feed.js";
-import { trayOpen, fading, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
+import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
@@ -71,7 +71,6 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 let drawnSel = null; // the preview was just drawn with this setting selected (afterChange)
 function select(k, from, arrive = false) {
-  cancelLanding();
   const prevSel = selected;
   if (warnCard() && k !== warnCard() && k !== heldWarnKey()) flushWarning(); // another card: the left card's question (holdWarning)
   if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
@@ -410,53 +409,16 @@ const parts0 = () => [$("stage"), $("list")];
 // A switch still waiting for its screen (the 120 ms the old one takes to slide out): a newer one replaces it,
 // so only the last tab tapped is drawn (quick taps between Fullscreen and Seekbar & gestures made
 // the tabs flip back and forth, every queued switch re-marking its own tab as it was drawn).
-let switching = null, previewResize = null, landingFrame = 0, landingTask = 0;
-function cancelLanding() {
-  cancelAnimationFrame(landingFrame); clearTimeout(landingTask);
-}
+let switching = null, previewResize = null;
 function cancelSwitch() {
-  cancelLanding();
   if (switching) { clearTimeout(switching.timer); switching = null; markTab(section); }
   previewResize?.cancel();
   parts0().forEach(p => p.classList.remove("swap-out", "swap-in"));
 }
-// During search the old scroll position belongs to the results. Start the new list near
-// a distant hit, so a single glide doesn't rasterize a whole tab of glass controls.
-function stageResult(key) {
-  const sc = $("scroller");
-  const row = k => k && $("list").querySelector(`[data-row="${k}"]`);
-  let r = row(key);
-  if (!r?.offsetHeight) r = row(PARENT_OF[key]);
-  if (!r?.offsetHeight) { sc.scrollTop = 0; return; }
-  const two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked");
-  const stick = two ? 0 : $("stick").offsetHeight, room = Math.max(0, sc.clientHeight - stick);
-  const y = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - stick + r.offsetHeight / 2;
-  sc.scrollTop = Math.max(0, y - room * .75);
-}
 function switchSection(id, after, resultKey) {
-  cancelLanding();
   if (id !== section) flushWarning(); // another screen: the left card's question first (holdWarning)
   const was = switching; switching = null;
   if (was) clearTimeout(was.timer);
-  if (after && !searching && $("list").dataset.view === "search") {
-    // Search covered the preview. Draw the destination directly, even on a same-tab
-    // result, and let it paint before selecting, scrolling and starting the demo.
-    cancelSwitch();
-    const change = id !== section;
-    if (change) resetToSection(id);
-    $("scroller").scrollTop = 0;
-    const draw = change ? renderAll : () => { renderStage(); renderList(); };
-    if (resultKey && !PARENT_OF[resultKey]) drawTab(draw, 320, resultKey);
-    else draw();
-    setProgScrollUntil(performance.now() + 600);
-    stageResult(resultKey);
-    landingFrame = requestAnimationFrame(() => {
-      landingTask = setTimeout(() => {
-        if (!switching && !searching && !pickerOpen && section === id) after();
-      }, 0);
-    });
-    return;
-  }
   if (id === section && !was) { if (after) { growRelease(); after(); } return; } // (back to the screen still shown before a replaced switch: it is drawn again, as its preview was stopped)
   growPause();
   const from = SECTIONS.findIndex(s => s.id === section), to = SECTIONS.findIndex(s => s.id === id);
@@ -474,7 +436,8 @@ function switchSection(id, after, resultKey) {
     if (switching !== me) return; switching = null;
     resetToSection(id);
     $("scroller").scrollTop = 0;
-    if (after) renderAll(); else drawTab(renderAll, 320); // (going to a card: the whole tab, its place is needed at once)
+    // (going to a card: the tab as far as that card and a screen more, its place is needed at once)
+    if (after && (!resultKey || PARENT_OF[resultKey])) renderAll(); else drawTab(renderAll, 320, after && resultKey);
     const h1 = shown(box) ? box.offsetHeight : 0;
     if (h0 && h1 && Math.abs(h1 - h0) > 2) {
       previewResize?.cancel();
@@ -558,9 +521,8 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
   resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
   parts0: () => parts0, switching: () => switching, previewResize: () => previewResize,
-  landingFrame: () => landingFrame, landingTask: () => landingTask, cancelLanding: () => cancelLanding,
-  cancelSwitch: () => cancelSwitch, stageResult: () => stageResult, switchSection: () => switchSection,
-  screenKids: () => screenKids, screenLead: () => screenLead, goToSetting: () => goToSetting },
+  cancelSwitch: () => cancelSwitch, switchSection: () => switchSection, screenKids: () => screenKids,
+  screenLead: () => screenLead, goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), drawnSel: v => (drawnSel = v), select: v => (select = v),
   pointToParents: v => (pointToParents = v), lend: v => (lend = v), clearGhost: v => (clearGhost = v),
@@ -570,6 +532,5 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
   fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
   resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
-  previewResize: v => (previewResize = v), landingFrame: v => (landingFrame = v), landingTask: v => (landingTask = v),
-  cancelLanding: v => (cancelLanding = v), cancelSwitch: v => (cancelSwitch = v), stageResult: v => (stageResult = v),
+  previewResize: v => (previewResize = v), cancelSwitch: v => (cancelSwitch = v),
   switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

@@ -411,7 +411,7 @@ public class QuietModeTest {
         assertFalse(ChoiceCodec.encode(Settings.preferences, Set.of("stories")).contains(QuietMode.DAILY));
     }
 
-    @Test public void theControlSitsUnderNotificationsStartsOffIsExperimentalAndStaysOutOfTheQuickSetups() {
+    @Test public void theControlSitsUnderNotificationsStartsOffIsExperimental() {
         assertTrue(Settings.installed.contains(QuietMode.KEY));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals(QuietMode.KEY)).findFirst().orElseThrow();
         assertEquals("Quiet mode", row[1]);
@@ -419,9 +419,6 @@ public class QuietModeTest {
         assertTrue(SettingsActivity.EXPERIMENTAL.contains(QuietMode.KEY));
         assertFalse(Settings.preferences.contains(QuietMode.KEY));
         assertFalse(Settings.wouldUse(QuietMode.KEY));
-        // A phone that goes quiet on its own is easy to miss, so no one-tap setup turns it on.
-        assertFalse(QuickSetups.QUIET.contains(QuietMode.KEY));
-        assertFalse(QuickSetups.PRIVACY.contains(QuietMode.KEY));
     }
 
     /** Tracks [name] under Special contacts, the way the chat menu's row does. */

@@ -29,14 +29,17 @@ import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_ROW
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_ROW_ID
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_SESSION
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_SHEET_SESSION
+import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_TRANSCRIPT
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_VOICE_URI
 import app.hushmessenger.patches.controls.SCHEDULED_SENDS
 import app.hushmessenger.patches.controls.SCHEDULED_SEND_TEXT
 import app.hushmessenger.patches.controls.SEARCH_ICON_STUB
 import app.hushmessenger.patches.controls.TAB_SWIPE_ROUTE
 import app.hushmessenger.patches.controls.UNSEND_MORE_STUBS
+import app.hushmessenger.patches.controls.FORWARD_SEVERAL_STUBS
 import app.hushmessenger.patches.controls.HOST_SCREENS
 import app.hushmessenger.patches.controls.activeStringTables
+import app.hushmessenger.patches.controls.UNSEND_PICKING_STUBS
 import app.hushmessenger.patches.controls.collectLifecycle
 import app.hushmessenger.patches.controls.discoveredControls
 import app.hushmessenger.patches.controls.hookId
@@ -94,10 +97,10 @@ class WholePatchTest {
         MARK_READ_BUILD, MARK_READ_BUTTON_BUILD, MESSAGE_LOG_BUTTON_BUILD, MESSAGE_LOG_BUTTON_ID_OF,
         SAVE_VOICE_MENU_ADD_ROW, SAVE_VOICE_MENU_FETCH, SAVE_VOICE_MENU_FETCH_URI, SAVE_VOICE_MENU_HELD,
         SAVE_VOICE_MENU_IS_VOICE, SAVE_VOICE_MENU_ROW, SAVE_VOICE_MENU_ROW_ID, SAVE_VOICE_MENU_SESSION,
-        SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI,
+        SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI, SAVE_VOICE_MENU_TRANSCRIPT,
         AUTO_REPLY_PICTURES, AUTO_REPLY_PICTURE_MESSAGES, AUTO_REPLY_SEND_MESSAGE, LEGACY_SECTION, SEARCH_ICON_STUB,
         REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT,
-    ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS
+    ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS + UNSEND_PICKING_STUBS + FORWARD_SEVERAL_STUBS
 
     @Tag("native") @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, patches().filterTo(mutableSetOf()) { it.default }, intendedWrites)

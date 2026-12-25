@@ -42,7 +42,7 @@ Or
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.24.0](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.24.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;102 patches total
+> **[v1.25.0](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;103 patches total
 <details open>
 <summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
 <br>
@@ -174,7 +174,7 @@ Or
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Disable telemetry](#disable-telemetry) | Reduces Adjust / analytics style callbacks where possible. Flutter Sentry/Amplitude may still run partially. |  |
-| [Unlock Plus](#unlock-plus) | Forces RevenueCat Plus entitlement checks so Finch treats the account as Finch Plus (cosmetics, full activity libraries, shop perks). |  |
+| [Unlock Plus](#unlock-plus) | Forces RevenueCat Plus entitlement and local isPlus/isPro checks. Soft-success. |  |
 
 </details>
 
@@ -253,7 +253,7 @@ Or
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Force region](#force-region) | Forces TikTok store_region-related getters to a chosen ISO country code. | • Region (ISO country) |
+| [Force region](#force-region) | Forces TikTok store_region-related getters to a chosen ISO country code. Soft-success on new builds. | • Region (ISO country) |
 | [Remove ads](#remove-ads) | Disables common TikTok ad load/show methods (best-effort). |  |
 
 </details>
@@ -413,6 +413,21 @@ Or
 </details>
 
 <details open>
+<summary>📦 Mangra - Manga Translator&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.5 | 1.7 |
+| :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Premium](#unlock-premium) | Unlocks Mangra Pro by forcing RevenueCat isActive gates and app isPro flags. Soft-success on 1.5+ / 1.7. |  |
+
+</details>
+
+<details open>
 <summary>📦 My Drama&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -538,7 +553,7 @@ Or
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock Premium (Experimental)](#unlock-premium-experimental) | Unlocks Remini premium by forcing 'isFreeUser' to true. WARNING: May cause crashes or unexpected behavior. |  |
+| [Unlock Premium (Experimental)](#unlock-premium-experimental) | Unlocks Remini premium gates client-side when found. Soft-success; server quotas may still apply. May be unstable on some builds. |  |
 
 </details>
 

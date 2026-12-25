@@ -174,7 +174,8 @@ final class LiquidGlassCategory {
                         + "to blur.")));
         glass.addPreference(glassLiftRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
-                L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
+                L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. "
+                        + "With Glass tab bar off, it works with Instagram's own floating bar.")));
     }
 
     /**
@@ -196,8 +197,7 @@ final class LiquidGlassCategory {
                         + "glass discs. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_SHEETS, L10n.t("Glass share and comments sheets"),
                 slowsOlderPhones(L10n.t("The share and comments sheets turn see-through, with the screen behind them "
-                        + "blurred, a playing reel included. Over a video in your feed the sheet is see-through "
-                        + "without the blur. Needs Android 12 or newer for the blur."))));
+                        + "blurred, a playing reel included. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_ACTIVITY_EDGES, L10n.t("Frosted edges on Activity"),
                 slowsOlderPhones(L10n.t("Activity, the screen the heart opens, blurs softly under its top bar and "
                         + "above the tab bar. Needs Android 12 or newer for the blur."))));

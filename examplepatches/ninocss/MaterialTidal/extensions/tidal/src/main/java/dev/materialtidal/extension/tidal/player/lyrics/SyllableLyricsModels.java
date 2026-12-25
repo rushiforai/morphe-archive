@@ -51,7 +51,7 @@ public final class SyllableLyricsModels {
             this.startMs = Math.max(0L, startMs);
             this.endMs = Math.max(this.startMs + 1L, endMs);
             this.isBackground = isBackground;
-            this.isLongSwell = !isBackground && (this.endMs - this.startMs) >= 1000L && this.text.length() <= 10;
+            this.isLongSwell = !isBackground && (this.endMs - this.startMs) >= 850L;
         }
     }
 
@@ -241,7 +241,7 @@ public final class SyllableLyricsModels {
         LyricLineData first = sorted.get(0);
         if (first.startMs >= MIN_INSTRUMENTAL_GAP_MS) {
             long breakEnd = Math.max(INTRO_BREAK_START_MS + 1000L, first.startMs - BREAK_PAD_MS);
-            out.add(new LyricLineData("", INTRO_BREAK_START_MS, breakEnd, null, null, false, true));
+            out.add(new LyricLineData("", INTRO_BREAK_START_MS, breakEnd, null, null, first.isOppositeSide, true));
         }
 
         long maxEndSoFar = first.endMs;
@@ -253,7 +253,7 @@ public final class SyllableLyricsModels {
                 long bStart = maxEndSoFar + BREAK_PAD_MS;
                 long bEnd = next.startMs - BREAK_PAD_MS;
                 if (bEnd > bStart + 800L) {
-                    out.add(new LyricLineData("", bStart, bEnd, null, null, false, true));
+                    out.add(new LyricLineData("", bStart, bEnd, null, null, next.isOppositeSide, true));
                 }
             }
             out.add(next);

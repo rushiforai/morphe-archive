@@ -1,8 +1,10 @@
 # Opera compatibility and open issues
 
-Updated for v1.5.0
+Updated for v1.6.0
 
-**[v1.5.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.5.0) is the latest Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
+**Beta 105 phone patching and startup remain unresolved.** See [the report and reproduction steps](v1.6.0-testing.md).
+
+**[v1.6.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.0) is the latest Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
 
 ## Release and source verification
 

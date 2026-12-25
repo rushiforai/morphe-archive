@@ -29,6 +29,13 @@ export interface Known extends Candidate {
   roles: ReadonlyArray<StoredRole>;
 }
 
+/** A stored role from one entry to another. */
+export interface Link {
+  from: Entry;
+  to: Entry;
+  name: string;
+}
+
 export interface RoomView extends SearchIndex {
   chatId: string;
   /** In the order the entries were first written. */
@@ -36,9 +43,11 @@ export interface RoomView extends SearchIndex {
   /** What the room learned from its chat and may show, whether or not it is an entry. */
   known: ReadonlyArray<Known>;
   /**
-   * The entries one role away from the entry, in either direction, in the order they were first
-   * written. A role that pins what its target said links the two only while the target still says it.
+   * The roles between entries, in the order of the entries they leave. A role that pins what its
+   * target said links the two only while the target still says it.
    */
+  links: ReadonlyArray<Link>;
+  /** The entries one link away from the entry, in either direction, in the order they were first written. */
   linked(entry: Entry): ReadonlyArray<Entry>;
 }
 
@@ -48,19 +57,12 @@ export const CLOSED_PHASES: ReadonlyArray<string> = ['fulfilled', 'abandoned'];
 
 const NOTHING: Attached = { roles: new Map(), cues: new Map() };
 
-/**
- * The view of the room. A row that links to a node the room no longer holds does not pass. A promise
- * that was kept or dropped is no entry, so its terms never read as still owed, and neither is a row
- * that only says something about another: a promise's phase, or who is who. The index and the links
- * between entries are built from what passed.
- */
-export function prepareView(
-  chatId: string,
-  candidates: ReadonlyArray<Candidate>,
-  attached: Attached = NOTHING,
-): RoomView {
+/** The rows that pass, and those of them that are entries, by the rules `prepareView` describes. */
+export function visibleRows<T extends Pick<Candidate, 'nodeId' | 'predicate' | 'value'>>(
+  candidates: ReadonlyArray<T>,
+  rolesOf: (candidate: T) => ReadonlyArray<Pick<StoredRole, 'name' | 'target'>>,
+) {
   const shown = new Set(candidates.map((candidate) => candidate.nodeId));
-  const rolesOf = (candidate: Candidate) => attached.roles.get(candidate.revision) || [];
   const visible = candidates.filter((candidate) =>
     rolesOf(candidate).every((role) => shown.has(role.target)),
   );
@@ -73,44 +75,60 @@ export function prepareView(
         : [],
     ),
   );
-  const entries = visible
-    .filter(
-      (candidate) =>
-        candidate.predicate !== 'phase' &&
-        candidate.predicate !== 'identity' &&
-        !closed.has(candidate.nodeId),
-    )
-    .map((candidate): Entry => {
-      const authored = candidate.origin === 'authored';
-      const entry: Entry = {
-        revision: candidate.revision,
-        nodeId: candidate.nodeId,
-        kind: candidate.kind,
-        title: candidate.title,
-        body: candidate.body,
-        source: authored ? candidate.source : LEARNED_SOURCE,
-      };
-      const cues = attached.cues.get(candidate.revision);
-      if (cues?.length) {
-        entry.cues = cues;
-      }
-      const cites = attached.cites?.get(candidate.revision);
-      if (cites?.length) {
-        entry.cites = cites;
-      }
-      if (candidate.collectionId) {
-        entry.collectionId = candidate.collectionId;
-      }
-      if (!authored && (candidate.kind === 'state' || candidate.kind === 'promise')) {
-        entry.mutable = true;
-      }
-      return entry;
-    });
+  const entries = visible.filter(
+    (candidate) =>
+      candidate.predicate !== 'phase' &&
+      candidate.predicate !== 'identity' &&
+      !closed.has(candidate.nodeId),
+  );
+  return { visible, entries };
+}
+
+/**
+ * The view of the room. A row that links to a node the room no longer holds does not pass. A promise
+ * that was kept or dropped is no entry, so its terms never read as still owed, and neither is a row
+ * that only says something about another: a promise's phase, or who is who. The index and the links
+ * between entries are built from what passed.
+ */
+export function prepareView(
+  chatId: string,
+  candidates: ReadonlyArray<Candidate>,
+  attached: Attached = NOTHING,
+): RoomView {
+  const rolesOf = (candidate: Candidate) => attached.roles.get(candidate.revision) || [];
+  const { visible, entries: rows } = visibleRows(candidates, rolesOf);
+  const entries = rows.map((candidate): Entry => {
+    const authored = candidate.origin === 'authored';
+    const entry: Entry = {
+      revision: candidate.revision,
+      nodeId: candidate.nodeId,
+      kind: candidate.kind,
+      title: candidate.title,
+      body: candidate.body,
+      source: authored ? candidate.source : LEARNED_SOURCE,
+    };
+    const cues = attached.cues.get(candidate.revision);
+    if (cues?.length) {
+      entry.cues = cues;
+    }
+    const cites = attached.cites?.get(candidate.revision);
+    if (cites?.length) {
+      entry.cites = cites;
+    }
+    if (candidate.collectionId) {
+      entry.collectionId = candidate.collectionId;
+    }
+    if (!authored && (candidate.kind === 'state' || candidate.kind === 'promise')) {
+      entry.mutable = true;
+    }
+    return entry;
+  });
   const known = visible
     .filter((candidate) => candidate.origin !== 'authored')
     .map((candidate): Known => ({ ...candidate, roles: rolesOf(candidate) }));
   const byNode = new Map(entries.map((entry) => [entry.nodeId, entry]));
-  const links = new Map<Entry, Set<Entry>>(entries.map((entry) => [entry, new Set()]));
+  const links: Array<Link> = [];
+  const near = new Map<Entry, Set<Entry>>(entries.map((entry) => [entry, new Set()]));
   for (const entry of entries) {
     for (const role of attached.roles.get(entry.revision) || []) {
       const target = byNode.get(role.target);
@@ -121,10 +139,11 @@ export function prepareView(
       ) {
         continue;
       }
-      links.get(entry)?.add(target);
-      links.get(target)?.add(entry);
+      links.push({ from: entry, to: target, name: role.name });
+      near.get(entry)?.add(target);
+      near.get(target)?.add(entry);
     }
   }
-  const linked = (entry: Entry) => entries.filter((other) => links.get(entry)?.has(other));
-  return { chatId, entries, known, linked, ...indexEntries(entries) };
+  const linked = (entry: Entry) => entries.filter((other) => near.get(entry)?.has(other));
+  return { chatId, entries, known, links, linked, ...indexEntries(entries) };
 }

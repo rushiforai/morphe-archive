@@ -12,7 +12,7 @@ private const val WIFIMASTER_PACKAGE_NAME = "com.halo.wifikey.wifilocating"
 // Lowercase form of ORIGINAL_CERT_SHA1 in WiFiKeySpoofFirebaseCertPatch: the
 // original WiFi Master signing-certificate SHA-1 MicroG presents when Google
 // Sign-In requests an ID token for this package (verified with apksigner
-// against the 5.6.7 base APK).
+// against the 5.6.9 base APK).
 internal const val WIFIMASTER_ORIGINAL_CERT_SHA1 = "0227113ec27989fcf07860430d8d7fb2adb5e150"
 
 /**

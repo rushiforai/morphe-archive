@@ -5,6 +5,8 @@
 
 package app.idm.patches.menu
 
+import app.loki.patches.universal.AppResources
+import app.loki.patches.universal.appResourcesPatch
 import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -18,9 +20,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val MAIN = "Lidm/internet/download/manager/MainActivity;"
 private const val ROWS = "Lapp/loki/extension/LokiRows;"
 
-/** `R.id.nav_upgrade` in 1DM 20.0: the drawer's "Upgrade to 1DM+" row. */
-private const val NAV_UPGRADE = 0x7f0a0865
-
 /**
  * A "Loki Patches" row in 1DM's own navigation drawer.
  *
@@ -32,6 +31,7 @@ private const val NAV_UPGRADE = 0x7f0a0865
  */
 internal val idmMenuRowPatch = bytecodePatch {
     dependsOn(menuPatch)
+    dependsOn(appResourcesPatch)
 
     execute {
         var main: ClassDef? = null
@@ -42,7 +42,9 @@ internal val idmMenuRowPatch = bytecodePatch {
         } ?: throw PatchException("1DM: MainActivity.onCreate was not found")
 
         val body = onCreate.implementation!!.instructions.toList()
-        val lookup = body.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == NAV_UPGRADE }
+        // Resource ids are renumbered in every release, so the row is looked up by its name.
+        val navUpgrade = AppResources.id("id", "nav_upgrade")
+        val lookup = body.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == navUpgrade }
         if (lookup < 0) throw PatchException("1DM: the drawer's upgrade row (nav_upgrade) is no longer looked up in onCreate")
 
         val click = (lookup until body.size).firstOrNull {

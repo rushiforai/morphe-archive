@@ -79,6 +79,74 @@ public class CallConfirmTest {
         }
     }
 
+    /** The call log a group call bubble keeps, with Messenger's one yes or no: whether the call was a video call. */
+    static final class MessengerCallLogProperties {
+        final String callId = "call";
+        final long started = 1L;
+        final boolean video;
+
+        MessengerCallLogProperties(boolean video) {
+            this.video = video;
+        }
+    }
+
+    /** What a one-to-one call bubble knows about its call: several yes or no answers, one of them video. */
+    static final class CallDetails {
+        final boolean missed = true;
+        final boolean outgoing = true;
+        final boolean video;
+
+        CallDetails(boolean video) {
+            this.video = video;
+        }
+    }
+
+    /**
+     * A group call bubble's button handler the way 589 builds one (HHS): its action as its only text, the call log
+     * beside other holders, and the tap taking the view and three of Messenger's objects, with the patch's hook at its
+     * top naming the call log, whose one yes or no is the video flag.
+     */
+    static final class GroupCallButton {
+        final Object session = new Object();
+        final MessengerCallLogProperties log;
+        final String action;
+        int taps;
+        View tapped;
+        Object component;
+
+        GroupCallButton(String action, MessengerCallLogProperties log) {
+            this.action = action;
+            this.log = log;
+        }
+
+        void tap(View view, CharSequence litho, Integer event, Long extra) {
+            if (CallConfirm.callAgain(this, view, litho, event, extra, "log")) return;
+            taps++;
+            tapped = view;
+            component = litho;
+        }
+    }
+
+    /**
+     * A one-to-one call bubble's Call again handler the way 589 builds one (HHU): it only ever starts a call, its one text
+     * is where the tap came from, and the video flag sits on the call's details among others.
+     */
+    static final class OneToOneCallButton {
+        final CallDetails details;
+        final String source = "admin_message";
+        final boolean group = false;
+        int taps;
+
+        OneToOneCallButton(CallDetails details) {
+            this.details = details;
+        }
+
+        void tap(View view, CharSequence litho, Integer event, Long extra) {
+            if (CallConfirm.callAgain(this, view, litho, event, extra, "details.video")) return;
+            taps++;
+        }
+    }
+
     private final List<Boolean> asked = new ArrayList<>();
     private final List<Runnable> waiting = new ArrayList<>();
     private final CallConfirm.Asker shown = CallConfirm.asker;
@@ -368,5 +436,90 @@ public class CallConfirmTest {
         assertFalse(CallConfirm.profileCall(new Object(), view.getContext(), view, "message", 0));
         assertTrue(asked.isEmpty());
         assertTrue(Settings.hookErrors.containsKey(CallConfirm.KEY));
+    }
+
+    /** #310: Call again under a call in a one-to-one chat rang straight away, since only the call buttons asked. */
+    @Test public void callAgainOnAOneToOneCallAsksFirstAndCancelStartsNothing() {
+        on(true);
+        OneToOneCallButton audio = new OneToOneCallButton(new CallDetails(false));
+        OneToOneCallButton video = new OneToOneCallButton(new CallDetails(true));
+        audio.tap(view, "bubble", 1, 2L);
+        video.tap(view, "bubble", 1, 2L);
+        assertEquals("The question names the kind of call the bubble shows", Arrays.asList(false, true), asked);
+        assertEquals(0, audio.taps);
+        assertEquals(0, video.taps);
+        waiting.get(1).run();
+        assertEquals(1, video.taps);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void callAgainOnAGroupCallAsksFirstAndCancelStartsNothing() {
+        on(true);
+        GroupCallButton audio = new GroupCallButton("CALL_AGAIN", new MessengerCallLogProperties(false));
+        GroupCallButton video = new GroupCallButton("CALL_AGAIN", new MessengerCallLogProperties(true));
+        audio.tap(view, "bubble", 1, 2L);
+        video.tap(view, "bubble", 1, 2L);
+        assertEquals(Arrays.asList(false, true), asked);
+        assertEquals(0, audio.taps);
+        assertEquals(0, video.taps);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void callOnCallAgainRunsTheBubblesOwnTapOnceAndTheNextTapAsksAgain() {
+        on(true);
+        GroupCallButton button = new GroupCallButton("CALL_AGAIN", new MessengerCallLogProperties(false));
+        button.tap(view, "bubble", 1, 2L);
+        waiting.get(0).run();
+        assertEquals("Call must not ask a second time", 1, asked.size());
+        assertEquals(1, button.taps);
+        assertSame(view, button.tapped);
+        assertEquals("bubble", button.component);
+
+        button.tap(view, "bubble", 1, 2L);
+        assertEquals(2, asked.size());
+        assertEquals(1, button.taps);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void joinOnAGroupCallBubbleGoesStraightThrough() {
+        on(true);
+        GroupCallButton join = new GroupCallButton("JOIN", new MessengerCallLogProperties(true));
+        join.tap(view, "bubble", 1, 2L);
+        assertTrue(asked.isEmpty());
+        assertEquals(1, join.taps);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void offCallAgainCallsStraightAway() {
+        on(false);
+        OneToOneCallButton one = new OneToOneCallButton(new CallDetails(false));
+        GroupCallButton group = new GroupCallButton("CALL_AGAIN", new MessengerCallLogProperties(false));
+        one.tap(view, "bubble", 1, 2L);
+        group.tap(view, "bubble", 1, 2L);
+        assertTrue(asked.isEmpty());
+        assertEquals(1, one.taps);
+        assertEquals(1, group.taps);
+    }
+
+    @Test public void aCallAgainQuestionThatCantGoUpLetsTheCallThroughAndSaysWhy() {
+        on(true);
+        CallConfirm.asker = (tapped, video, call) -> { throw new IllegalStateException("no window"); };
+        OneToOneCallButton button = new OneToOneCallButton(new CallDetails(false));
+        button.tap(view, "bubble", 1, 2L);
+        assertEquals(1, button.taps);
+        assertTrue(Settings.hookErrors.containsKey(CallConfirm.KEY));
+    }
+
+    @Test public void aCallBubbleWhoseDetailsAreMissingAsksAsAVoiceCall() {
+        on(true);
+        OneToOneCallButton bare = new OneToOneCallButton(null);
+        GroupCallButton noLog = new GroupCallButton("CALL_AGAIN", null);
+        bare.tap(view, "bubble", 1, 2L);
+        noLog.tap(view, "bubble", 1, 2L);
+        assertTrue(CallConfirm.callAgain(new OneToOneCallButton(new CallDetails(true)), view, "bubble", 1, 2L, "details.gone"));
+        assertEquals(Arrays.asList(false, false, false), asked);
+        assertEquals(0, bare.taps);
+        assertEquals(0, noLog.taps);
+        assertTrue(Settings.hookErrors.isEmpty());
     }
 }

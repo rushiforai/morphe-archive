@@ -1,14 +1,18 @@
 package dev.jason.gboardpatches.extension.spacebargesture;
 
 import android.os.SystemClock;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.Selection;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.InputConnection;
+import android.widget.EditText;
 
 /**
  * Safely moves the text cursor in 2D (left/right/up/down) during spacebar long-press cursor mode
@@ -52,6 +56,22 @@ public final class GboardSpacebarCursorSender {
         }
     }
 
+    public static boolean finishComposingText(EditText editText) {
+        if (editText == null) {
+            return false;
+        }
+        try {
+            Editable text = editText.getText();
+            if (text == null) {
+                return false;
+            }
+            BaseInputConnection.removeComposingSpans(text);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     @FunctionalInterface
     interface KeyActionEmitter {
         boolean emit(int action, int keyCode);
@@ -88,10 +108,52 @@ public final class GboardSpacebarCursorSender {
      * Never emits vertical DPAD keycodes and never leaves touch mode.
      */
     public static boolean sendHorizontalSteps(InputConnection connection, int signedSteps) {
+        return sendHorizontalStepsInternal(connection, signedSteps, null);
+    }
+
+    public static boolean sendHorizontalStepsDidMove(InputConnection connection, int signedSteps) {
+        boolean[] moved = new boolean[1];
+        sendHorizontalStepsInternal(connection, signedSteps, moved);
+        return moved[0];
+    }
+
+    private static boolean sendHorizontalStepsInternal(
+            InputConnection connection, int signedSteps, boolean[] didMoveOut) {
         if (connection == null || signedSteps == 0) {
             return false;
         }
-        return moveHorizontalWithAdapter(new InputConnectionAdapter(connection), signedSteps);
+        return moveHorizontalWithAdapter(new InputConnectionAdapter(connection), signedSteps, didMoveOut);
+    }
+
+    public static boolean sendHorizontalSteps(EditText editText, int signedSteps) {
+        return sendHorizontalStepsInternal(editText, signedSteps, null);
+    }
+
+    public static boolean sendHorizontalStepsDidMove(EditText editText, int signedSteps) {
+        boolean[] moved = new boolean[1];
+        sendHorizontalStepsInternal(editText, signedSteps, moved);
+        return moved[0];
+    }
+
+    private static boolean sendHorizontalStepsInternal(
+            EditText editText, int signedSteps, boolean[] didMoveOut) {
+        if (editText == null || signedSteps == 0) {
+            return false;
+        }
+        return moveHorizontalWithAdapter(new InternalEditTextAdapter(editText), signedSteps, didMoveOut);
+    }
+
+    public static boolean sendVerticalSteps(EditText editText, int signedSteps) {
+        if (editText == null || signedSteps == 0) {
+            return false;
+        }
+        EditorInfo info = new EditorInfo();
+        info.inputType = editText.getInputType();
+        if (editText.getMaxLines() > 1
+                && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+            info.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        }
+        return moveVerticalWithAdapter(new InternalEditTextAdapter(editText), info, signedSteps);
     }
 
     /**
@@ -229,6 +291,11 @@ public final class GboardSpacebarCursorSender {
     }
 
     static boolean moveHorizontalWithAdapter(CursorEditorAdapter adapter, int signedSteps) {
+        return moveHorizontalWithAdapter(adapter, signedSteps, null);
+    }
+
+    static boolean moveHorizontalWithAdapter(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         if (adapter == null || signedSteps == 0) {
             return false;
         }
@@ -238,13 +305,13 @@ public final class GboardSpacebarCursorSender {
         }
 
         // Primary path: direct selection update (impossible to exit touch mode or steal focus).
-        Boolean selectionResult = tryMoveViaSelection(adapter, clampedSignedSteps);
+        Boolean selectionResult = tryMoveViaSelection(adapter, clampedSignedSteps, didMoveOut);
         if (selectionResult != null) {
             return selectionResult;
         }
 
         // Fallback path (WebView, RTL, password/custom editors): boundary-guarded soft-keyboard DPAD.
-        return sendBoundaryGuardedDpad(adapter, clampedSignedSteps);
+        return sendBoundaryGuardedDpad(adapter, clampedSignedSteps, didMoveOut);
     }
 
     /**
@@ -255,6 +322,11 @@ public final class GboardSpacebarCursorSender {
      *         fall back to boundary-guarded DPAD.
      */
     static Boolean tryMoveViaSelection(CursorEditorAdapter adapter, int signedSteps) {
+        return tryMoveViaSelection(adapter, signedSteps, null);
+    }
+
+    static Boolean tryMoveViaSelection(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         if (adapter == null || signedSteps == 0) {
             return null;
         }
@@ -278,19 +350,31 @@ public final class GboardSpacebarCursorSender {
                     computeTargetSelectionOffset(text, selStart, selEnd, signedSteps);
             if (selStart == selEnd && targetLocalOffset == selStart) {
                 // Already at the start (0) or end (textLength) boundary: safe no-op, zero KeyEvents.
+                if (didMoveOut != null && didMoveOut.length > 0) {
+                    didMoveOut[0] = false;
+                }
                 return Boolean.TRUE;
             }
 
             int absoluteTarget = snapshot.startOffset + targetLocalOffset;
-            return adapter.setSelection(absoluteTarget, absoluteTarget)
-                    ? Boolean.TRUE
-                    : null;
+            if (adapter.setSelection(absoluteTarget, absoluteTarget)) {
+                if (didMoveOut != null && didMoveOut.length > 0) {
+                    didMoveOut[0] = true;
+                }
+                return Boolean.TRUE;
+            }
+            return null;
         } catch (Throwable ignored) {
             return null;
         }
     }
 
     static boolean sendBoundaryGuardedDpad(CursorEditorAdapter adapter, int signedSteps) {
+        return sendBoundaryGuardedDpad(adapter, signedSteps, null);
+    }
+
+    static boolean sendBoundaryGuardedDpad(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         int keyCode = signedSteps < 0
                 ? KeyEvent.KEYCODE_DPAD_LEFT
                 : KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -299,12 +383,19 @@ public final class GboardSpacebarCursorSender {
         int boundedCount = clampStepsToEditorBoundary(adapter, signedSteps < 0, requestedCount);
         if (boundedCount <= 0) {
             // Already at the text boundary: suppress DPAD to prevent ViewRootImpl focusSearch.
+            if (didMoveOut != null && didMoveOut.length > 0) {
+                didMoveOut[0] = false;
+            }
             return true;
         }
-        return sendHorizontalStepCount(
+        boolean sent = sendHorizontalStepCount(
                 keyCode,
                 boundedCount,
                 (action, code) -> adapter.sendDpadKeyEvent(action, code, CURSOR_KEY_EVENT_FLAGS));
+        if (sent && didMoveOut != null && didMoveOut.length > 0) {
+            didMoveOut[0] = true;
+        }
+        return sent;
     }
 
     static int clampStepsToEditorBoundary(
@@ -318,9 +409,38 @@ public final class GboardSpacebarCursorSender {
         try {
             // Request up to 2 chars per step to cover UTF-16 surrogate pairs (e.g. emoji).
             int probeChars = Math.max(2, requestedSteps * 2);
-            CharSequence adjacent = moveLeft
-                    ? adapter.getTextBeforeCursor(probeChars)
-                    : adapter.getTextAfterCursor(probeChars);
+            CharSequence before = adapter.getTextBeforeCursor(probeChars);
+            CharSequence after = adapter.getTextAfterCursor(probeChars);
+            if (before == null && after == null) {
+                return requestedSteps;
+            }
+            boolean rtlBefore = containsRtlCodePoint(before);
+            boolean rtlAfter = containsRtlCodePoint(after);
+            if (rtlBefore || rtlAfter) {
+                // In RTL text (e.g. Arabic/Hebrew), visual RIGHT (moveLeft=false) moves logically
+                // backward into `before`, while visual LEFT (moveLeft=true) moves logically forward
+                // into `after`. In mixed Bidi where both sides have text, allow movement up to the
+                // larger available span; at a pure-RTL boundary, clamp cleanly to 0 so DPAD never
+                // escapes the editor via focusSearch.
+                int beforeCount = countCodePoints(before);
+                int afterCount = countCodePoints(after);
+                if (beforeCount == 0 && afterCount == 0) {
+                    return 0;
+                }
+                if (afterCount == 0 && rtlBefore) {
+                    // Cursor at logical end (visual left) of RTL text: RIGHT moves into `before`.
+                    return moveLeft ? 0 : Math.min(requestedSteps, beforeCount);
+                }
+                if (beforeCount == 0 && rtlAfter) {
+                    // Cursor at logical start (visual right) of RTL text: LEFT moves into `after`.
+                    return moveLeft ? Math.min(requestedSteps, afterCount) : 0;
+                }
+                int available = moveLeft
+                        ? (rtlAfter ? afterCount : Math.max(beforeCount, afterCount))
+                        : (rtlBefore ? beforeCount : Math.max(beforeCount, afterCount));
+                return Math.min(requestedSteps, available);
+            }
+            CharSequence adjacent = moveLeft ? before : after;
             if (adjacent == null) {
                 return requestedSteps;
             }
@@ -332,6 +452,28 @@ public final class GboardSpacebarCursorSender {
         } catch (Throwable ignored) {
             return requestedSteps;
         }
+    }
+
+    private static boolean containsRtlCodePoint(CharSequence text) {
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        int index = 0;
+        int length = text.length();
+        while (index < length) {
+            int cp = Character.codePointAt(text, index);
+            byte dir = Character.getDirectionality(cp);
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE
+                    || dir == Character.DIRECTIONALITY_FIRST_STRONG_ISOLATE) {
+                return true;
+            }
+            index += Character.charCount(cp);
+        }
+        return false;
     }
 
     static int computeTargetSelectionOffset(
@@ -471,6 +613,67 @@ public final class GboardSpacebarCursorSender {
                 0,
                 flags,
                 InputDevice.SOURCE_KEYBOARD);
+    }
+
+    private static final class InternalEditTextAdapter implements CursorEditorAdapter {
+        private final EditText editText;
+
+        InternalEditTextAdapter(EditText editText) {
+            this.editText = editText;
+        }
+
+        @Override
+        public SelectionSnapshot readFullSelection() {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int start = Selection.getSelectionStart(text);
+            int end = Selection.getSelectionEnd(text);
+            return new SelectionSnapshot(text.toString(), 0, start, end);
+        }
+
+        @Override
+        public boolean setSelection(int start, int end) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return false;
+            }
+            int len = text.length();
+            int s = Math.max(0, Math.min(start, len));
+            int e = Math.max(0, Math.min(end, len));
+            editText.setSelection(s, e);
+            return true;
+        }
+
+        @Override
+        public CharSequence getTextBeforeCursor(int maxChars) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int start = Math.max(0, Selection.getSelectionStart(text));
+            int from = Math.max(0, start - Math.max(0, maxChars));
+            return text.subSequence(from, start).toString();
+        }
+
+        @Override
+        public CharSequence getTextAfterCursor(int maxChars) {
+            Editable text = editText.getText();
+            if (text == null) {
+                return null;
+            }
+            int len = text.length();
+            int end = Math.max(0, Math.min(Selection.getSelectionEnd(text), len));
+            int to = Math.min(len, end + Math.max(0, maxChars));
+            return text.subSequence(end, to).toString();
+        }
+
+        @Override
+        public boolean sendDpadKeyEvent(int action, int keyCode, int flags) {
+            long now = SystemClock.uptimeMillis();
+            return editText.dispatchKeyEvent(createKeyEvent(now, action, keyCode, flags));
+        }
     }
 
     private static final class InputConnectionAdapter implements CursorEditorAdapter {

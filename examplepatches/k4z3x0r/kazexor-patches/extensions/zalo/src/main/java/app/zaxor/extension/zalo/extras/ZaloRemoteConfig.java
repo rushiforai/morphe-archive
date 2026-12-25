@@ -193,6 +193,12 @@ public final class ZaloRemoteConfig {
         original = app.zaxor.extension.zalo.settings.Studio.config(key, original);
         if (key == null || key.isEmpty()) return original;
         try {
+            if (original == 1 && ("contacttab@birthdayhub@enable_banner_tab_chat".equals(key)
+                    || "contacttab@birthdayhub@enable_icon_bd_tab_chat".equals(key))) {
+                int result = app.zaxor.extension.zalo.settings.LocalPolicy.birthdayDecoration(key, original);
+                if (result != original) markHiddenHit();
+                return result;
+            }
             String k = normalizeKey(key);
             if (!isManagedIntKey(k)) return original;
             int flags = loadLiveFlags();
@@ -347,6 +353,24 @@ public final class ZaloRemoteConfig {
     public static boolean filterLegacyBool(String key, boolean original) {
         if (key == null || key.isEmpty()) return original;
         try {
+            if ("ENABLE_GALLERY_PICKER_WHEN_OPENING_CAMERA_CHAT".equals(key)
+                    || "ENABLE_ANIM_JUMP_CAMERA_ICON".equals(key)) {
+                boolean result = app.zaxor.extension.zalo.settings.LocalPolicy.cameraPreference(key, original);
+                if (result != original) markHiddenHit();
+                return result;
+            }
+            if (key.startsWith("ENABLE_PHOTO_EDIT_DOODLE_BLUR_")
+                    || key.startsWith("ENABLE_PRELOAD_PHOTO_DETAILS_VIEWFULL_")) {
+                boolean value = app.zaxor.extension.zalo.settings.LocalPolicy.photoEditorOrFeed(key, original);
+                if (value != original) markHiddenHit();
+                return value;
+            }
+            if ("ENABLE_CHAT_PHOTO_SLIDER".equals(key) || "ENABLE_PASTEBOARD_SUGGESTION".equals(key)
+                    || "ENABLE_ANIMATION_STORY_VIEWER".equals(key)) {
+                boolean show = app.zaxor.extension.zalo.settings.LocalPolicy.showNativeHint(key, original);
+                if (original && !show) markHiddenHit();
+                return show;
+            }
             if (!isHiddenLegacyBoolKey(key)
                     && !"ENABLE_SUGGEST_PROMOTION".equals(key)
                     && !"ENABLE_SUBMIT_TRACKING_LOG_STICKER_PANEL".equals(key)
@@ -387,6 +411,16 @@ public final class ZaloRemoteConfig {
     }
 
     public static int filterLegacyInt(String key, int original) {
+        if (original == 1 && key != null && key.startsWith("ENABLE_SHOW_PREVIEW_")) {
+            try {
+                int out = app.zaxor.extension.zalo.settings.LocalPolicy.notificationPreview(key, original);
+                if (out != original) markHiddenHit();
+                return out;
+            } catch (Throwable failure) {
+                ZaxorLog.swallowedOnce(Patch.HIDDEN_ZALO_FEATURES, TAG, "notificationPreview failed", failure);
+                return original;
+            }
+        }
         if (!"KEEP_SUGGEST_STICKER_AFTER_SEND_MSG".equals(key)
                 && !"CONFIG_AUTO_DOWNLOAD_HD".equals(key)
                 && !"CONFIG_ENABLE_AUTO_OPEN_FILE_AFTER_DOWNLOAD".equals(key)

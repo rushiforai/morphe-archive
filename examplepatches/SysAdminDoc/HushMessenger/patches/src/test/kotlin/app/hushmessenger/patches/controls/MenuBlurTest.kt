@@ -80,11 +80,11 @@ class MenuBlurTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MENU_BLUR)
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MENU_BLUR)
 
     @Test fun findsDialogFragmentsOnStartAndTheInChatMenusView() {
         assertEquals(listOf(SYNTHETIC_MENU_BLUR, SYNTHETIC_IN_CHAT_MENU), found(menuBlurFixture()).map { it.hookId() })
-        validateControls(mirroredControls(menuBlurFixture()), setOf(MENU_BLUR))
+        validateControls(findControls(menuBlurFixture()), setOf(MENU_BLUR))
         assertEquals(setOf(SYNTHETIC_MENU_BLUR, SYNTHETIC_IN_CHAT_MENU), SYNTHETIC_PROFILE.hooks.getValue(MENU_BLUR))
         for ((code, profile) in controlProfiles) {
             assertTrue("$REACTIONS_BAR->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V" in profile.hooks.getValue(MENU_BLUR), "$code")
@@ -103,7 +103,7 @@ class MenuBlurTest {
         )
         for ((case, classes) in cases) {
             assertEquals(listOf(SYNTHETIC_MENU_BLUR), found(classes).map { it.hookId() }, case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MENU_BLUR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MENU_BLUR)) }
         }
     }
 
@@ -140,7 +140,7 @@ class MenuBlurTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MENU_BLUR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MENU_BLUR)) }
         }
     }
 
@@ -162,6 +162,20 @@ class MenuBlurTest {
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[show + 1].opcode)
         assertEquals(1 to 1, call.startRegister to call.registerCount)
         assertStockKept(before, code.filterIndexed { i, _ -> i != show + 1 }, "onStart")
+    }
+
+    @Test fun hideTheStatusBarSharesTheHookAndEitherControlSecondAddsNothing() {
+        // #418: its windows come through the same DialogFragment.onStart, with no hook of its own.
+        assertEquals(setOf(MENU_BLUR), controlHooks.getValue("hide_status_bar"))
+        val onStart = onStart()
+        val inChat = reactionsView()
+        val methods = mapOf(MENU_BLUR to listOf(onStart, inChat))
+        injectControl("hide_status_bar", methods)
+        val once = onStart.code() to inChat.code()
+        injectControl(MENU_BLUR, methods)
+        assertEquals(once, onStart.code() to inChat.code())
+        assertEquals(1, onStart.code().count { it.reference() == MENU_BLUR_CALL })
+        assertEquals(1, inChat.code().count { it.reference() == MENU_BLUR_IN_CHAT_CALL })
     }
 
     @Tag("native") @Test fun everySupportedBuildHooksDialogFragmentsOnStart() {

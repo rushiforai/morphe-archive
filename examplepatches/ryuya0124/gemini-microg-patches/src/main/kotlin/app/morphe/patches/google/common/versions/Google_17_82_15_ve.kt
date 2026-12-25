@@ -18,6 +18,7 @@ val google178215Ve = google178019Ve.copy(
         "2026-12-11: Enable assistant overlay applied and checked statically; not run on a device"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laoiz;"),
         HookId.GEMINI_DRIVE_SELECTION to driveTarget("Lekdl;"),
         HookId.GEMINI_LOCATION_FALLBACK to previous.getValue(HookId.GEMINI_LOCATION_FALLBACK).copy(
             className = "Lammo;",

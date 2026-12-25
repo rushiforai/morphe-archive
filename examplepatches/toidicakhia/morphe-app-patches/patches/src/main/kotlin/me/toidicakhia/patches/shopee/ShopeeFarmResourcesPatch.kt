@@ -41,7 +41,7 @@ private fun Document.hasComponent(tagName: String, className: String): Boolean {
 }
 
 internal val shopeeFarmResourcesPatch = patch {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
 
     execute {
         document("AndroidManifest.xml").use { manifest ->

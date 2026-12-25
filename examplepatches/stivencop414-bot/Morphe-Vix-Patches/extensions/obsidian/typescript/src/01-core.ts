@@ -9,7 +9,7 @@ namespace PatchLab {
     [key: string]: boolean;
   }
 
-  export const VERSION = "1.0.0-obsidian-1.15.1";
+  export let VERSION = "1.1.0-obsidian-1.16.2";
   export let compiledFeatures: CompiledFeatures = {};
   export let prefs: Record<string, any> = {};
   export let diagnosticsLog: Array<{ ts: number; level: string; mod: string; msg: string }> = [];

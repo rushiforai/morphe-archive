@@ -104,11 +104,11 @@ class ViewOnceAnywhereTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(VIEW_ONCE_ANYWHERE)
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(VIEW_ONCE_ANYWHERE)
 
     @Test fun findsTheComposersGalleryPlugin() {
         assertEquals(listOf(SYNTHETIC_VIEW_ONCE), found(fixture()).map { it.hookId() })
-        validateControls(mirroredControls(fixture()), setOf(VIEW_ONCE_ANYWHERE))
+        validateControls(findControls(fixture()), setOf(VIEW_ONCE_ANYWHERE))
         assertEquals(ViewOnceGate(VIEW_ONCE_BUILDER, VIEW_ONCE_COMPONENT, 1), viewOnceGate)
         assertEquals(setOf(SYNTHETIC_VIEW_ONCE), SYNTHETIC_PROFILE.hooks.getValue(VIEW_ONCE_ANYWHERE))
         // The fixtures keep 587's names. 589 renames the builder and both its scope types.
@@ -143,7 +143,7 @@ class ViewOnceAnywhereTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(VIEW_ONCE_ANYWHERE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(VIEW_ONCE_ANYWHERE)) }
         }
     }
 

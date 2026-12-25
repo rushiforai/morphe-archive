@@ -44,7 +44,11 @@ private val HOTKEY_CTOR_SITE = HotkeySite(
     receiver = "p0",
 )
 
-private fun hotkeyRefreshSite(controllerField: String, moduleContextGetter: String = MODULE_CONTEXT) = HotkeySite(
+private fun hotkeyRefreshSite(
+    controllerField: String,
+    moduleContextGetter: String = MODULE_CONTEXT,
+    argRegister: String = "v2",
+) = HotkeySite(
     labelPrefix = HOTKEY_REFRESH_LABEL,
     prelude = """
         invoke-virtual { p0 }, $moduleContextGetter
@@ -52,7 +56,7 @@ private fun hotkeyRefreshSite(controllerField: String, moduleContextGetter: Stri
     """.trimIndent(),
     ctx = "v1",
     guard = "v0",
-    arg = "v2",
+    arg = argRegister,
     ordinal = "v1",
     tailLoad = "iget-object v1, p0, $controllerField",
     receiver = "v1",
@@ -167,17 +171,23 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
         it.toDescriptor() == startDescriptor
     }
     val registerCount = start.getToolbarStartInputRegisterCount()
-    val argumentCount = if (registerCount == 8) 5 else 6 // 18.8.3 has 5 params, 18.8.1 has 6 params
     start.assertRegisterCount(registerCount, startDescriptor)
 
-    // Safe scratch registers: first N registers that aren't parameters
-    // For 18.8.3 (registerCount=8, argumentCount=5): avoid=[3,4,5,6,7], safe=[0,1,2]
-    // For 18.8.1 (registerCount=14, argumentCount=6): avoid=[8,9,10,11,12,13], safe=[0,1,2,4] (legacy)
-    val safeScratch = if (registerCount == 8) listOf(0, 1, 2) else listOf(0, 1, 2, 4)
+    // Safe scratch registers.
+    // 18.8.3 has 8 registers and 5 params + this (p0=v2..p5=v7), so only v0/v1 are locals.
+    // The refresh code runs at the sole return, after all params are dead, so p1 (v3) is a
+    // safe third scratch; p0 (v2) must never be touched because the tail reads myl.r from it.
+    // 18.8.1 (registerCount=14, 6 params + this): avoid=[8..13], safe=[0,1,2,4] (legacy).
+    val safeScratch = if (registerCount == 8) listOf(0, 1, 3) else listOf(0, 1, 2, 4)
+    val avoid = if (registerCount == 8) {
+        listOf(2, 4, 5, 6, 7)
+    } else {
+        (registerCount - 6 until registerCount).toList()
+    }
 
     validateScratchRegisters(
         scratch = safeScratch,
-        avoid = (registerCount - argumentCount until registerCount).toList(),
+        avoid = avoid,
         what = startDescriptor,
         registerCount = registerCount,
     )
@@ -205,7 +215,11 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
     check(returnIndex >= 0) { "$startDescriptor has no return — shape moved" }
     assertTailReturnUntargeted(start.implementation!!.instructions.toList(), returnIndex, startDescriptor)
 
-    val refreshSite = hotkeyRefreshSite(controllerFieldDesc, moduleContextGetter)
+    val refreshSite = hotkeyRefreshSite(
+        controllerFieldDesc,
+        moduleContextGetter,
+        argRegister = if (registerCount == 8) "v3" else "v2",
+    )
     val emission = ((1..HOTKEY_SLOTS).joinToString("\n\n") { slot ->
         hotkeyBlock(slot, builder, refreshSite, canvas.registerCall)
     } + "\n\nnop\n").trimIndent()

@@ -24,6 +24,38 @@ public final class AuroraTrDictionary {
     static {
         HashMap<String, String> m = new HashMap<>(256);
 
+        m.put("Camera zoom stops", "Kamera yakınlaştırma kademeleri");
+        m.put("Cycle through available zoom ratios when tapping the zoom button.",
+                "Yakınlaştırma düğmesine dokunarak kullanılabilir oranlar arasında geçiş yapın.");
+        m.put("Zoom to", "Şu orana yakınlaştır");
+        m.put("Offline Caption Phrases", "Çevrimdışı altyazı ifadeleri");
+        m.put("Translate common captions between English and Vietnamese.", "Yaygın altyazıları İngilizce ve Vietnamca arasında çevirin.");
+        m.put("Camera Model for JPEG Copies", "JPEG kopyaları için kamera modeli");
+        m.put("Add a camera model label to a new JPEG copy from Studio.", "Stüdyo’dan alınan yeni JPEG kopyasına kamera modeli etiketi ekle.");
+        m.put("Photo Upload Size", "Yüklenecek fotoğraf boyutu");
+        m.put("Show the local photo size in bytes before a new upload.", "Yeni bir yükleme öncesinde yerel fotoğrafın boyutunu bayt olarak göster.");
+        m.put("Video Upload Size", "Yüklenecek video boyutu");
+        m.put("Show the local video size in bytes before a new upload.", "Yeni bir yükleme öncesinde yerel videonun boyutunu bayt olarak göster.");
+        m.put("Pocket Shutter Protection", "Cep deklanşör koruması");
+        m.put("Block camera taps when the proximity sensor detects a cover.", "Yakınlık sensörü kapalıyken ekrandaki deklanşöre dokunmayı engelle.");
+        m.put("Camera JPEG Size Limit", "Kamera JPEG boyut sınırı");
+        m.put("Limit camera JPEGs to 1600 pixels on the longest side.", "Kamera JPEG görüntülerinin en uzun kenarını 1600 pikselle sınırlayın.");
+        m.put("Profile Contact Mask", "Profil iletişim bilgilerini gizleme");
+        m.put("Hide phone and email on the profile screen.", "Profil ekranında telefon ve e-posta adresini gizleyin.");
+        m.put("Monthly Media ZIP", "Aylık medya ZIP arşivi");
+        m.put("Archive local photos and videos by month.", "Cihazdaki fotoğraf ve videoları aya göre arşivleyin.");
+        m.put("Film Strip Poster", "Film şeridi posteri");
+        m.put("Arrange 2 to 4 selected photos in a vertical film strip.", "Seçilen 2 ila 4 fotoğrafı dikey bir film şeridine yerleştirin.");
+        m.put("Studio Share Sheet", "Stüdyo paylaşım paneli");
+        m.put("Save a JPEG copy and open the Android share sheet.", "Bir JPEG kopyası kaydedin ve Android paylaşım panelini açın.");
+        m.put("Widget Image Styling", "Widget görseli biçimi");
+        m.put("Round the widget photo corners and reduce brightness at night on the next update.",
+                "Bir sonraki güncellemede widget fotoğrafının köşelerini yuvarlayın ve gece parlaklığını azaltın.");
+        m.put("Applies on the next widget update", "Bir sonraki widget güncellemesinde uygulanır");
+        m.put("Corner radius (0–25% of the short side)", "Köşe yarıçapı (kısa kenarın %0–25’i)");
+        m.put("Dimming from 22:00 to 07:00 (0–75%)", "22.00–07.00 arasında karartma (%0–75)");
+        m.put("Enter a value in range", "Aralık içinde bir değer girin");
+
         // --- Core Hub Controls, Actions & Navigation ---
         m.put("Close", "Kapat");
         m.put("Cancel", "İptal");

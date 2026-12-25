@@ -164,13 +164,13 @@ class RecoveryCodeRowTest {
     private fun firstAt(code: List<Instruction>, literal: Int) = code.indexOfFirst { it.rcLiteral() == literal }
 
     @Test fun theFinderAndItsMirrorTakeTheStockHook() {
-        assertEquals(setOf(SYNTHETIC_RECOVERY_CODE_ROW), mirroredControls(recoveryCodeRowFixture()).getValue(RECOVERY_CODE_ROW).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_RECOVERY_CODE_ROW), findControls(recoveryCodeRowFixture()).getValue(RECOVERY_CODE_ROW).map { it.hookId() }.toSet())
     }
 
     @Test fun theArmeabiV7aStringPacksNumberTheTwoTitlesTwoHigher() {
         val method = rcMethod(rcBody(createPin = RC_CREATE_PIN_V7A, generate = RC_GENERATE_V7A))
         val classes = listOf(fixtureClass(RC_HOST, listOf(method)))
-        assertEquals(listOf(SYNTHETIC_RECOVERY_CODE_ROW), mirroredControls(classes).getValue(RECOVERY_CODE_ROW).map { it.hookId() })
+        assertEquals(listOf(SYNTHETIC_RECOVERY_CODE_ROW), findControls(classes).getValue(RECOVERY_CODE_ROW).map { it.hookId() })
         val at = firstAt(method.rcCode(), RC_MORE_OPTIONS)
         hook(method)
         assertEquals(RC_GENERATE_V7A, method.rcCode()[at + 3].rcLiteral())
@@ -256,7 +256,7 @@ class RecoveryCodeRowTest {
         )
         for ((why, method) in refused) {
             assertNull(method.recoveryCodeSite(), why)
-            assertEquals(emptyList(), mirroredControls(listOf(fixtureClass(RC_HOST, listOf(method)))).getValue(RECOVERY_CODE_ROW), why)
+            assertEquals(emptyList(), findControls(listOf(fixtureClass(RC_HOST, listOf(method)))).getValue(RECOVERY_CODE_ROW), why)
         }
         assertNotNull(rcMethod().recoveryCodeSite())
     }

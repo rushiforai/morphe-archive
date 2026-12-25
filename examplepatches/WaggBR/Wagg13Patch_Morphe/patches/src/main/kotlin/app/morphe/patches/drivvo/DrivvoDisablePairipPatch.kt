@@ -6,12 +6,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -158,6 +160,89 @@ private object DiagnosticsWorkerFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+// `zl7.g()` dispara o POST versao/android (payload WsDispositivo sem token).
+private object VersionCheckFingerprint : Fingerprint(
+    definingClass = "Lzl7;",
+    name = "g",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+// Telemetria identificável: k7.b() é o setUserId do Crashlytics (case 17 do
+// Runnable postado por z52.a0 com o idWeb); op6.a() despacha setUserId/
+// setUserProperty do Analytics (va7/AppMeasurement). vg9.{k,m,j,l,f,e} são os
+// reportes de erro/rede do app ao Firebase. Neutralizar os três canais corta o
+// vínculo conta<->crash/telemetria no Firebase do desenvolvedor (conta banida
+// em 2026-12-23 após a janela de crashes dos builds iniciais).
+private object CrashlyticsUserIdFingerprint : Fingerprint(
+    definingClass = "Lk7;",
+    name = "b",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+private object AnalyticsDispatchFingerprint : Fingerprint(
+    definingClass = "Lop6;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+private object Vg9KFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "k",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/Throwable;"),
+)
+
+private object Vg9MFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "m",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/Throwable;"),
+)
+
+private object Vg9JFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "j",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
+)
+
+private object Vg9LFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "l",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/io/IOException;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+    ),
+)
+
+private object Vg9FFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "f",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Z",
+        "Ljava/lang/String;",
+    ),
+)
+
+private object Vg9EFingerprint : Fingerprint(
+    definingClass = "Lvg9;",
+    name = "e",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Lez0;"),
+)
+
 /** `AppApplication.onCreate` chama por reflexão o Method hoisted do VM. */
 private object AppOnCreateFingerprint : Fingerprint(
     definingClass = "Lbr/com/ctncardoso/ctncar/inc/AppApplication;",
@@ -174,6 +259,21 @@ private object StartActivityOnCreateFingerprint : Fingerprint(
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
+)
+
+/**
+ * Menu "Mais opções" (`e52.z0()`): monta os itens da lista. O item
+ * "Restaurar backup" (importação local de CSV de outros apps, incl. o
+ * "Drivvo CSV") só entra se `ma9.d()` (bool DevUpload) for true — no build
+ * release é false, então a tela existe mas é inalcançável. Forçar true só
+ * neste call-site: virar o bool global desligaria o sync (`e.java` usa o
+ * mesmo `ma9.d()` como condição de bloqueio).
+ */
+private object MenuBuilderFingerprint : Fingerprint(
+    definingClass = "Le52;",
+    name = "z0",
+    returnType = "Ljava/util/ArrayList;",
+    parameters = listOf(),
 )
 
 private const val START_ACTIVITY = "Lbr/com/ctncardoso/ctncar/StartActivity;"
@@ -213,6 +313,53 @@ val drivvoDisablePairipPatch = bytecodePatch {
         PairIpSignatureCheckFingerprint.method.addInstructions(0, "return-void")
         PairIpCheckLicenseFingerprint.method.addInstructions(0, "return-void")
 
+        // Anti-detecção (conta de teste banida em 2026-12-23): nunca enviar o
+        // WsDispositivo ao servidor. zl7.g() é o único disparador do
+        // versao/android (abertura via i() é throttled a 10 dias, worker
+        // diário e tela de atualização chamam o mesmo g()).
+        VersionCheckFingerprint.method.addInstructions(0, "return-void")
+
+        // Telemetria identificável: sem userId (Crashlytics/Analytics) e sem
+        // os reportes do vg9, crash/network-failure não vincula mais a conta.
+        CrashlyticsUserIdFingerprint.method.addInstructions(0, "return-void")
+        AnalyticsDispatchFingerprint.method.apply {
+            val impl = implementation ?: throw PatchException("op6.a() sem implementação")
+            var replaced = 0
+            for (index in impl.instructions.indices) {
+                val instruction = impl.instructions[index]
+                if (
+                    (instruction.opcode == Opcode.INVOKE_INTERFACE ||
+                        instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
+                    instruction.getReference<MethodReference>()?.name in setOf("setUserId", "setUserProperty")
+                ) {
+                    replaceInstruction(index, "nop")
+                    replaced++
+                }
+            }
+            if (replaced != 2) throw PatchException("Esperados setUserId+setUserProperty em op6.a(), foram $replaced")
+        }
+        Vg9KFingerprint.method.addInstructions(0, "return-void")
+        Vg9MFingerprint.method.addInstructions(0, "return-void")
+        Vg9JFingerprint.method.addInstructions(0, "return-void")
+        Vg9LFingerprint.method.addInstructions(0, "return-void")
+        Vg9FFingerprint.method.addInstructions(0, "return-void")
+        Vg9EFingerprint.method.addInstructions(0, "return-void")
+
+        // Restaurar backup local (CSV model) alcançável no menu: forçar true
+        // só no teste do e52.z0() (única chamada ma9.d do método). Inserir o
+        // const/4 logo após o move-result, antes do if-eqz.
+        MenuBuilderFingerprint.method.apply {
+            val impl = implementation ?: throw PatchException("e52.z0() sem implementação")
+            val invokeIndex = impl.instructions.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    instruction.getReference<MethodReference>()?.toString() ==
+                    "Lma9;->d(Landroid/content/Context;)Z"
+            }
+            if (invokeIndex < 0) throw PatchException("Chamada ma9.d() não encontrada em e52.z0()")
+            val resultRegister = getInstruction<OneRegisterInstruction>(invokeIndex + 1).registerA
+            addInstructions(invokeIndex + 2, "const/4 v$resultRegister, 0x1")
+        }
+
         // Endurecimento anti-detecção: o POST versao/android (sem token) leva a
         // tier de plano local (lm0.a: l7.c ? l7.q().toUpperCase() : "FREE").
         // Com o hook do unlock, reportaria sempre "PRO" sem compra — sinal
@@ -232,6 +379,26 @@ val drivvoDisablePairipPatch = bytecodePatch {
             if (invokeIndex < 0) throw PatchException("Chamada l7.q() não encontrada em lm0.a()")
             val resultRegister = getInstruction<OneRegisterInstruction>(invokeIndex + 1).registerA
             replaceInstruction(invokeIndex + 1, "const-string v$resultRegister, \"FREE\"")
+
+            // Esvaziar os campos de hardware restantes (fabricante/modelo/
+            // dimensoes/versaoAndroid/numeroVersao): o mesmo WsDispositivo vai
+            // em contato/app e contato/importacao — sem eles, o payload vira
+            // genérico (versao/package/versões/idioma) e não correlaciona o
+            // aparelho. Inserir de trás p/ frente p/ não deslocar os índices.
+            val hardwareFields = setOf("versaoAndroid", "numeroVersao", "fabricante", "modelo", "dimensoes")
+            val targets = impl.instructions.withIndex()
+                .filter { (_, instruction) ->
+                    instruction.opcode == Opcode.IPUT_OBJECT &&
+                        instruction.getReference<FieldReference>()?.name in hardwareFields
+                }
+                .map { (index, instruction) -> index to (instruction as TwoRegisterInstruction).registerA }
+                .sortedByDescending { it.first }
+            if (targets.size != hardwareFields.size) {
+                throw PatchException("Esperados ${hardwareFields.size} iputs de hardware em lm0.a(), foram ${targets.size}")
+            }
+            targets.forEach { (index, register) ->
+                addInstructions(index, "const-string v$register, \"\"")
+            }
         }
 
         // Cosmético: card "Sua assinatura" lê a pref RenovacaoAutomatica duas
@@ -473,6 +640,22 @@ val drivvoDisablePairipPatch = bytecodePatch {
             .initHoistedString("XzDJsrlupJO", "zzl")
         mutableClassDefBy("Lcom/android/billingclient/api/XnZw/dtfuStumFdaEM;")
             .initHoistedString("fyyfBWMnHUnt", "zzo")
+
+        // 3s) v71.a (normalização de categorias de despesa/serviço, chamada
+        //     pela aba "Lembretes" via ge2.a/ge2.r -> v02.n0 -> bp0.D) usa
+        //     wNSoFW.HePqzErXmn como replacement de
+        //     replaceAll("\\s*\\([^)]*\\)", str): null -> NPE ao abrir a aba.
+        //     A normalização remove o sufixo entre parênteses => "".
+        mutableClassDefBy("Lcom/android/billingclient/api/XnZw/wNSoFW;")
+            .initHoistedString("HePqzErXmn", "")
+
+        // 3t) Nome da seção de serviços do importador CSV (q50.m compara a
+        //     seção ao campo TBhqOPt.RwOgwLZ em vez do literal). Sem VM o
+        //     campo fica null e as linhas ##Service são descartadas no
+        //     Restaurar backup. Valor é o mesmo literal da lista de seções
+        //     de q50.i().
+        mutableClassDefBy("Lbr/com/ctncardoso/ctncar/qh/TBhqOPt;")
+            .initHoistedString("RwOgwLZ", "##Service")
 
         // 3r) Nomes de marcas hoisted na lista do seletor de marca do cadastro
         //     de veículo (qt6.r()): o sort por nome (da4.compare -> toLowerCase)

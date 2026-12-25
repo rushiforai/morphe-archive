@@ -1,0 +1,244 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.7.0",
+  "patches": [
+    {
+      "name": "Disable permission nags",
+      "description": "Stops the \"Caller ID will not be shown\" notification and the \"permissions are missing\" warnings, so Me runs quietly with only the permissions you chose to grant.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable pop-ups",
+      "description": "Drops every pop-up queued on the main screen: cloud-backup prompt, caller-ID and Wear promos, \"notify your contacts\", upsells.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes all ads: banners, native ads, interstitials, app-open and rewarded ads, in every screen and the caller pop-up. Does not unlock Me Pro features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock close caller ID after answering",
+      "description": "Makes the \"close caller-ID window after answering\" settings toggle work without Me Pro, so you can turn it on or off yourself; the stored choice is respected. Also removes the Pro paywall popup that appears when tapping locked features. Pro itself is not unlocked, and the bubble/full-close behavior choice is unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock driving mode",
+      "description": "Makes Driving Mode work without Me Pro: the Settings toggle stays on instead of reverting with a paywall popup, and the Quick Settings tile is available and toggles driving mode instead of opening the Pro screen. Your on/off choice is saved as the app designed. Pro itself is not unlocked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock spam shield",
+      "description": "Makes the Spam Shield (AutoShield) level picker in Settings > Block work without Me Pro: pick Off, Confirmed spam only, or Aggressive yourself; the choice is saved and the shield is never auto-disabled for not having Pro. Pro itself is not unlocked. Note the spam verdict comes from Me's server, so blocking depends on the server answering for your account.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock unknown call summary toggle",
+      "description": "Makes the \"calls from unknown numbers\" call-summary settings toggle work without Me Pro, so you can turn the post-call summary for numbers that are not saved contacts on or off yourself; the choice is respected and does not expire after 7 days, and the paywall banner for this toggle is removed. Call summary for contacts is unchanged and Pro itself is not unlocked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nfo.me.android",
+          "name": "Me",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A9E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.22.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

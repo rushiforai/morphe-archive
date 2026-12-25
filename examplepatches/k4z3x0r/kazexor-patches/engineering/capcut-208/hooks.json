@@ -1,0 +1,192 @@
+[
+  {
+    "method": "Lcom/vega/main/MainActivity;->onCreate(Landroid/os/Bundle;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/main/MainActivity;",
+      "--string",
+      "HomeScreenToolWidget_medium",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/os/Bundle;"
+    ],
+    "result": "classes15.dex\tLcom/vega/main/MainActivity;->onCreate(Landroid/os/Bundle;)V\t17\t282\t71ac8a102e8bd50af9d6",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/nativesettings/SettingActivity;->onCreate(Landroid/os/Bundle;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/nativesettings/SettingActivity;",
+      "--string",
+      "SettingActivity",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/os/Bundle;"
+    ],
+    "result": "classes15.dex\tLcom/vega/nativesettings/SettingActivity;->onCreate(Landroid/os/Bundle;)V\t17\t418\t02d61b34bd936ebc1e7b",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/edit/editpage/activity/EditActivity;->onCreate(Landroid/os/Bundle;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/edit/editpage/activity/EditActivity;",
+      "--string",
+      "action.template.enter.edit",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/os/Bundle;"
+    ],
+    "result": "classes15.dex\tLcom/vega/edit/editpage/activity/EditActivity;->onCreate(Landroid/os/Bundle;)V\t17\t381\t77fed511e1e488e7d81a",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/export/edit/view/ExportActivity;->onCreate(Landroid/os/Bundle;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/export/edit/view/ExportActivity;",
+      "--string",
+      "finish_export_activity",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/os/Bundle;"
+    ],
+    "result": "classes7.dex\tLcom/vega/export/edit/view/ExportActivity;->onCreate(Landroid/os/Bundle;)V\t17\t244\tcfba6a43a4a57eb0bc4c",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/export/edit/view/ImageExportActivity;->onCreate(Landroid/os/Bundle;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/export/edit/view/ImageExportActivity;",
+      "--string",
+      "finish_export_activity",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/os/Bundle;"
+    ],
+    "result": "classes7.dex\tLcom/vega/export/edit/view/ImageExportActivity;->onCreate(Landroid/os/Bundle;)V\t17\t208\t13513a71a1f57f68e03e",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/edit/editpage/fragment/BaseEditTrackFragment;->initView(Landroid/view/View;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/edit/editpage/fragment/BaseEditTrackFragment;",
+      "--string",
+      "ivPlayHead",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/view/View;"
+    ],
+    "result": "classes21.dex\tLcom/vega/edit/editpage/fragment/BaseEditTrackFragment;->initView(Landroid/view/View;)V\t1\t287\t2050e56e4642f78fef7b",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/audio/library/MusicWavePreviewContent;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/audio/library/MusicWavePreviewContent;",
+      "--string",
+      "#FFFFFF",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/content/Context;,Landroid/util/AttributeSet;"
+    ],
+    "result": "classes6.dex\tLcom/vega/audio/library/MusicWavePreviewContent;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V\t65537\t96\t4461bb1c22492e17092f",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/audio/library/MusicLiveWavePreviewContent;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V",
+    "filters": [
+      "--class",
+      "Lcom/vega/audio/library/MusicLiveWavePreviewContent;",
+      "--string",
+      "#FFFFFF",
+      "--returns",
+      "V",
+      "--params",
+      "Landroid/content/Context;,Landroid/util/AttributeSet;"
+    ],
+    "result": "classes14.dex\tLcom/vega/audio/library/MusicLiveWavePreviewContent;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V\t65537\t44\td3955447ed0a3f64f766",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/export/edit/view/BaseOriginExportMainPanel$progressTv$2;->invoke()Ljava/lang/Object;",
+    "filters": [
+      "--class",
+      "Lcom/vega/export/edit/view/BaseOriginExportMainPanel$progressTv$2;",
+      "--returns",
+      "Ljava/lang/Object;",
+      "--params",
+      ""
+    ],
+    "result": "classes7.dex\tLcom/vega/export/edit/view/BaseOriginExportMainPanel$progressTv$2;->invoke()Ljava/lang/Object;\t17\t5\taf37cdb0bed25d24ab29",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/export/edit/view/ImageBaseOriginExportMainPanel$progressTv$2;->invoke()Ljava/lang/Object;",
+    "filters": [
+      "--class",
+      "Lcom/vega/export/edit/view/ImageBaseOriginExportMainPanel$progressTv$2;",
+      "--returns",
+      "Ljava/lang/Object;",
+      "--params",
+      ""
+    ],
+    "result": "classes7.dex\tLcom/vega/export/edit/view/ImageBaseOriginExportMainPanel$progressTv$2;->invoke()Ljava/lang/Object;\t17\t5\taf37cdb0bed25d24ab29",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/core/ext/FileProviderUtilsKt;->a(Landroid/content/Context;Ljava/io/File;)Landroid/net/Uri;",
+    "filters": [
+      "--class",
+      "Lcom/vega/core/ext/FileProviderUtilsKt;",
+      "--string",
+      "com.lemon.lvoverseas.provider"
+    ],
+    "result": "classes3.dex\tLcom/vega/core/ext/FileProviderUtilsKt;->a(Landroid/content/Context;Ljava/io/File;)Landroid/net/Uri;\t25\t21\tb2c9bda26afca5ec34c1",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/feedx/information/ConstantsKt;-><clinit>()V",
+    "filters": [
+      "--class",
+      "Lcom/vega/feedx/information/ConstantsKt;",
+      "--string",
+      "com.lemon.lvoverseas.provider"
+    ],
+    "result": "classes3.dex\tLcom/vega/feedx/information/ConstantsKt;-><clinit>()V\t65545\t6\t46459c60c771be85ecb6",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/util/MediaUtil;-><clinit>()V",
+    "filters": [
+      "--class",
+      "Lcom/vega/util/MediaUtil;",
+      "--string",
+      "com.lemon.lvoverseas.provider"
+    ],
+    "result": "classes4.dex\tLcom/vega/util/MediaUtil;-><clinit>()V\t65545\t9\t1aff0721fd1737947171",
+    "delta": "same"
+  },
+  {
+    "method": "Lcom/vega/localdraft/home/ui/HomeDraftManageMenuFragment$onViewCreated$2$4;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+    "filters": [
+      "--class",
+      "Lcom/vega/localdraft/home/ui/HomeDraftManageMenuFragment$onViewCreated$2$4;",
+      "--string",
+      "com.lemon.lvoverseas.provider"
+    ],
+    "result": "classes4.dex\tLcom/vega/localdraft/home/ui/HomeDraftManageMenuFragment$onViewCreated$2$4;->invoke(Ljava/lang/Object;)Ljava/lang/Object;\t17\t62\tba53c51b149978ab84b4",
+    "delta": "same"
+  }
+]

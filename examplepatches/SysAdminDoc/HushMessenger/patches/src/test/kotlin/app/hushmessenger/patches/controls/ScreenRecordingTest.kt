@@ -212,7 +212,7 @@ class ScreenRecordingTest {
 
     private fun found(fixture: List<MutableClass>): Set<String> {
         val ids = findScreenRecordingSites(fixture).map { it.hookId() }.toSet()
-        assertEquals(ids, mirroredControls(fixture).getValue("allow_screenshot").map { it.hookId() }.toSet())
+        assertEquals(ids, findControls(fixture).getValue("allow_screenshot").map { it.hookId() }.toSet())
         return ids
     }
 

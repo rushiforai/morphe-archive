@@ -86,7 +86,8 @@ val picsartAmoledThemePatch = resourcePatch {
     compatibleWith(COMPATIBILITY_PICSART)
 
     execute {
-        val resDir = get("res", false)
+        decode("res/**")
+        val resDir = get("res")
 
         resDir.listFiles { file -> file.isDirectory && file.name.startsWith("values") }
             ?.forEach { dir ->

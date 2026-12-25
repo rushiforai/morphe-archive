@@ -9,7 +9,8 @@ internal data class AdComposableTarget(
     val trace: String,
 )
 
-// Verified against Bing / Copilot 34.7.441217022 (441217022).
+// Verified against Bing / Copilot 34.7.441217022 (441217022) and
+// 34.7.441218006 (441218006).
 internal val adsCardContent = AdComposableTarget(
     fingerprint = Fingerprint(
         definingClass = "Lay;",

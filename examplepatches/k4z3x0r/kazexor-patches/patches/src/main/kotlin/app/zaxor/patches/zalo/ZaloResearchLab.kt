@@ -23,7 +23,7 @@ val floatingCallWindowPatch = patch(
     description = "Confirm outgoing calls inside the originating chat window. Closing the window cancels the prompt.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     dependsOn(confirmBeforeCallPatch)
 }
 

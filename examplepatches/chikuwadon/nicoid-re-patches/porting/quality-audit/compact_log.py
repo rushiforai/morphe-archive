@@ -11,7 +11,7 @@ PATTERN = re.compile(r"\b(?:fatal|exception|error|failed|failure|warning|warn|an
 
 TIMESTAMP = re.compile(r'^(?:\d{4}-)?\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+')
 
-THREADTIME = re.compile(r'^\d+\s+\d+\s+([VDIWEFAS])\s+([^:]+):\s?')
+THREADTIME = re.compile(r'^(\d+)\s+(\d+)\s+([VDIWEFAS])\s+([^:]+):\s?')
 
 TRACE = re.compile(r'^\s*(?:at\s+|Caused by:|Suppressed:|\.\.\. \d+ more)')
 
@@ -31,6 +31,7 @@ def summarize_stream(stream, limit=20, max_distinct=10000):
     digest = hashlib.sha256()
     lines = size = 0
     active = None
+    active_source = None
     traces = {}
     trace_counts = Counter()
     for raw in stream:
@@ -41,18 +42,22 @@ def summarize_stream(stream, limit=20, max_distinct=10000):
         normalized = TIMESTAMP.sub('', line)
         thread = THREADTIME.match(normalized)
         trace_text = normalized[thread.end():] if thread else normalized
+        source = (thread[1], thread[2], thread[4].strip()) if thread else None
         if thread:
-            normalized = f'{thread[1]}/{thread[2].strip()}: {trace_text}'
-        if active is not None and TRACE.match(trace_text):
-            trace_counts[active] += 1
-            if len(traces[active]) < 8:
-                traces[active].append({'line': lines, 'text': trace_text[:500], 'truncated': len(trace_text)>500})
+            normalized = f'{thread[3]}/{thread[4].strip()}: {trace_text}'
+        if active is not None and source == active_source and TRACE.match(trace_text):
+            if active in examples:
+                trace_counts[active] += 1
+                if len(traces[active]) < 8:
+                    traces[active].append({'line': lines, 'text': trace_text[:500], 'truncated': len(trace_text)>500})
             continue
         else:
             active = None
         if PATTERN.search(line):
             key = normalized
             matched += 1
+            active = key
+            active_source = source
             if key not in counts and len(counts) >= max_distinct:
                 overflow += 1
                 continue
@@ -60,8 +65,6 @@ def summarize_stream(stream, limit=20, max_distinct=10000):
             if len(examples) < limit and key not in examples:
                 examples[key] = lines
                 traces[key] = []
-            if key in examples:
-                active = key
     return {"sha256": digest.hexdigest(), "bytes": size, "lines": lines,
             "matched_lines": matched, "distinct_matches": len(counts) if not overflow else None,
             "distinct_matches_lower_bound": len(counts) + bool(overflow),

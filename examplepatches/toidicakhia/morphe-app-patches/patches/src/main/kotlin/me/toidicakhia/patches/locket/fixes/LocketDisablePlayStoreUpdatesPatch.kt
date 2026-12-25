@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -25,6 +25,15 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.LOCKET_PACKAGE_NAME
 import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 
+/**
+ * Sets the manifest `android:versionCode` to `Int.MAX_VALUE` so Google Play
+ * never overwrites the patched Locket with a stock update, while spoofing
+ * every in-app `PackageInfo` version-code lookup back to the genuine code.
+ * Build-time only (not toggleable at runtime), opt-in.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0) and the W3Schools
+ * variant of this patch in this repository.
+ */
 @Suppress("unused")
 val locketDisablePlayStoreUpdatesPatch = disablePlayStoreUpdatesPatch(
     name = "Disable Play Store auto-updates",

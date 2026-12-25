@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 
+// Verified against 2.10.0, 2.10.4 and 2.11.1.
 internal val deepSeekCaptchaGate = Fingerprint(
     definingClass = "Lf17;",
     name = "g",
@@ -71,9 +72,14 @@ internal fun matchesDeepSeekCredentialManagerGet(
         "Landroid/content/Context;", "Lsb5;", "Landroid/os/CancellationSignal;",
         "Ljava/util/concurrent/Executor;", "Ldl3;",
     )
+    val official2111 = listOf(
+        "Landroid/content/Context;", "Lzh5;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Ltp3;",
+    )
     return (classType == "Lri3;" && parameters == old) ||
         (classType == "Ltk3;" && parameters == new) ||
-        (classType == "Lml3;" && parameters == official2104)
+        (classType == "Lml3;" && parameters == official2104) ||
+        (classType == "Ldq3;" && parameters == official2111)
 }
 
 internal val deepSeekPlayServicesCredentialGet = Fingerprint(
@@ -92,6 +98,12 @@ internal val deepSeekPlayServicesCredentialGet = Fingerprint(
             ) || parameters == listOf(
                 "Landroid/content/Context;", "Lsb5;", "Landroid/os/CancellationSignal;",
                 "Ljava/util/concurrent/Executor;", "Ldl3;",
+            ) || parameters == listOf(
+                "Landroid/content/Context;", "Lzh5;", "Landroid/os/CancellationSignal;",
+                "Ljava/util/concurrent/Executor;", "Ltp3;",
+            ) || parameters == listOf(
+                "Landroid/content/Context;", "Lad9;", "Landroid/os/CancellationSignal;",
+                "Ljava/util/concurrent/Executor;", "Ltp3;",
             )
         } else false
     },
@@ -182,7 +194,7 @@ internal val webViewCustomReportExtended = Fingerprint(
  */
 internal fun matchesDeepSeekSettingsDispatcher(
     classType: String, methodName: String, returnType: String, parameters: List<String>,
-): Boolean = (classType == "Lo73;" || classType == "Lh93;" || classType == "Laa3;") &&
+): Boolean = (classType == "Lo73;" || classType == "Lh93;" || classType == "Laa3;" || classType == "Lzb3;") &&
     methodName == "q" && returnType == "Ljava/lang/Object;" &&
     parameters == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
 
@@ -220,7 +232,8 @@ internal fun matchesDeepSeekNavigate(
     if (methodName != "o" || returnType != "V") return false
     return (classType == "Ljy7;" && parameters == listOf("Ljava/lang/Object;", "Ldz7;")) ||
         (classType == "Lb58;" && parameters == listOf("Ljava/lang/Object;", "Lw58;")) ||
-        (classType == "Lu68;" && parameters == listOf("Ljava/lang/Object;", "Lo78;"))
+        (classType == "Lu68;" && parameters == listOf("Ljava/lang/Object;", "Lo78;")) ||
+        (classType == "Lac8;" && parameters == listOf("Ljava/lang/Object;", "Lvc8;"))
 }
 
 internal val deepSeekNavigate = Fingerprint(
@@ -242,7 +255,8 @@ internal fun matchesDeepSeekNavPop(
     if (methodName != "q" || returnType != "V") return false
     return (classType == "Ljy7;" && parameters == listOf("Lby7;", "Z", "Lu00;")) ||
         (classType == "Lb58;" && parameters == listOf("Ls48;", "Z", "Lr10;")) ||
-        (classType == "Lu68;" && parameters == listOf("Lm68;", "Z", "Lz10;"))
+        (classType == "Lu68;" && parameters == listOf("Lm68;", "Z", "Lz10;")) ||
+        (classType == "Lac8;" && parameters == listOf("Lqb8;", "Z", "Ln20;"))
 }
 
 internal val deepSeekNavPop = Fingerprint(

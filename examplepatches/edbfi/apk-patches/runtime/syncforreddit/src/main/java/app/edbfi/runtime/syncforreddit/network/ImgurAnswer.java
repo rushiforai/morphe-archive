@@ -5,12 +5,10 @@ import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.behaviour.syncforreddit.network.ImgurCache;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
@@ -25,7 +23,6 @@ import okhttp3.Response;
  * RapidAPI proxy that refuses its key (401). Its parsers already read the API's shapes.
  */
 public final class ImgurAnswer {
-    static final String API = "https://api.imgur.com/3/";
     private static final String MIRROR = "https://images.syncforreddit.com/";
     private static final String ALBUM_MIRROR = MIRROR + "a/";
     private static final String IMAGE_MIRROR = MIRROR + "image/";
@@ -39,9 +36,9 @@ public final class ImgurAnswer {
     private static final int UPLOAD_TIMEOUT_S = 60;
     /** The most of an answer Sync gets, which it read without a limit: as much as of a Reddit page. */
     private static final int MAX_REPLY_BYTES = 16 * 1024 * 1024;
-    // What an image's answer says about caching, which its answer as an album of one keeps. Volley reads Expires
-    // against Date, and ignores it without one.
-    private static final String[] CACHE_HEADERS = {"Cache-Control", "Date", "Expires", "Pragma"};
+    // Imgur sends no cache headers, so the app would store its answers already expired: it would ask again on every
+    // open and forget the album page it was on. An hour, as the app caches its own gallery answers.
+    private static final String KEPT = "max-age=3600";
 
     /** Imgur's API: Sync's client on the phone, a fake in tests. */
     interface Api {
@@ -86,8 +83,8 @@ public final class ImgurAnswer {
             }
             RequestBody form = body == null ? null
                     : RequestBody.create(body, contentType == null ? null : MediaType.parse(contentType));
-            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(API + path).method(method, form);
-            for (Map.Entry<String, String> header : headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
+            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(ImgurAlbums.API + path).method(method, form);
+            for (Map.Entry<String, String> header : ImgurAlbums.headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
             Call call = http.newCall(api.build());
             request.setCall(call);
             // Sync cancels the call the request has at that moment, which may have been the one before this.
@@ -96,15 +93,6 @@ public final class ImgurAnswer {
                 return SyncHttp.reply(response, MAX_REPLY_BYTES);
             }
         };
-    }
-
-    /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one Sync sends Reddit. */
-    static Map<String, String> headers(String clientId) {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Authorization", "Client-ID " + clientId);
-        headers.put("Accept", "application/json");
-        headers.put("User-Agent", Http.systemUserAgent());
-        return headers;
     }
 
     /** Imgur's answer to Sync's request: the upload switch, an upload, an image, or an album. */
@@ -125,23 +113,12 @@ public final class ImgurAnswer {
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
         if (image.status != 200) return cached(album);
-        Map<String, String> headers = Answers.jsonHeaders();
-        for (String name : CACHE_HEADERS) {
-            if (image.header(name) != null) headers.put(name, image.header(name));
-        }
-        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), headers), image);
+        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), Answers.jsonHeaders()));
     }
 
-    /** Imgur's answer with the one Cache-Control Sync's cache reads as Imgur meant ({@link ImgurCache}). */
+    /** The answer, which Sync's cache may keep for a while if it is a 200. */
     private static Http.Reply cached(Http.Reply reply) {
-        return cached(reply, reply);
-    }
-
-    /** The reply with the caching that Imgur's answer, {@code from}, asked for. */
-    private static Http.Reply cached(Http.Reply reply, Http.Reply from) {
-        String policy = ImgurCache.cacheControl(from.status, from.headers("Cache-Control"), from.headers("Pragma"),
-                from.header("Expires") != null);
-        return policy == null ? reply : withCacheControl(reply, policy);
+        return reply.status == 200 ? withCacheControl(reply, KEPT) : reply;
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {

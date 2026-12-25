@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "patches": [
     {
       "name": "App icon",
@@ -1423,7 +1423,7 @@
     },
     {
       "name": "Force region",
-      "description": "Forces TikTok store_region-related getters to a chosen ISO country code.",
+      "description": "Forces TikTok store_region-related getters to a chosen ISO country code. Soft-success on new builds.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -3281,7 +3281,7 @@
     },
     {
       "name": "Unlock Plus",
-      "description": "Forces RevenueCat Plus entitlement checks so Finch treats the account as Finch Plus (cosmetics, full activity libraries, shop perks).",
+      "description": "Forces RevenueCat Plus entitlement and local isPlus/isPro checks. Soft-success.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -3435,6 +3435,40 @@
               "version": "1.50.0",
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Mangra Pro by forcing RevenueCat isActive gates and app isPro flags. Soft-success on 1.5+ / 1.7.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.basel.mangra",
+          "name": "Mangra - Manga Translator",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF5722",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.7",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -3951,7 +3985,7 @@
     },
     {
       "name": "Unlock Premium (Experimental)",
-      "description": "Unlocks Remini premium by forcing 'isFreeUser' to true. WARNING: May cause crashes or unexpected behavior.",
+      "description": "Unlocks Remini premium gates client-side when found. Soft-success; server quotas may still apply. May be unstable on some builds.",
       "default": false,
       "category": null,
       "dependencies": [],

@@ -118,6 +118,7 @@ val miuiNotesInstallAlongsidePatch = bytecodePatch(
 
                 // Update any string resources that contain the authority or permission
                 // (e.g., content:// URIs in strings.xml)
+                decode("res/**")
                 val resDir = get("res")
                 val valuesDirs = resDir.listFiles { dir -> dir.isDirectory && dir.name.startsWith("values") } ?: emptyArray()
                 for (dir in valuesDirs) {

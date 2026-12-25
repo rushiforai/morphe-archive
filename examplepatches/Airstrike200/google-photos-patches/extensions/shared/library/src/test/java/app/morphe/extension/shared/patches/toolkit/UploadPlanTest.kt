@@ -26,26 +26,16 @@ class UploadPlanTest {
     }
 
     @Test
-    fun aStaleRequestIsWithdrawnAndNoLongerFillsTheWindow() {
-        val states = mapOf("a" to REQUESTED, "b" to REQUESTED, "c" to NOT_QUEUED)
-        val plan = SafeOffloadPolicy.uploadPlan(states, 2, stale = listOf("a"))
-        assertEquals(listOf("a"), plan.withdraw)
-        assertEquals(listOf("c"), plan.start)
-    }
-
-    @Test
-    fun aStaleKeyThatIsNoLongerRequestedIsIgnored() {
-        val states = mapOf("a" to QUEUED, "b" to UPLOADED)
-        val plan = SafeOffloadPolicy.uploadPlan(states, 5, stale = listOf("a", "b"))
-        assertEquals(emptyList<String>(), plan.withdraw)
-        assertEquals(listOf("a"), plan.start)
-    }
-
-    @Test
-    fun staleKeysAreNotWithdrawnTwiceWhenTheWindowOverflows() {
-        val states = mapOf("a" to REQUESTED, "b" to REQUESTED, "c" to REQUESTED)
-        val plan = SafeOffloadPolicy.uploadPlan(states, 1, stale = listOf("a"))
-        assertEquals(listOf("a", "c"), plan.withdraw)
+    fun anOpenRequestIsLeftAloneWhileTheWindowHoldsIt() {
+        val states = mapOf("a" to REQUESTED, "b" to REQUESTED, "c" to UPLOADED)
+        val plan = SafeOffloadPolicy.uploadPlan(states, 5)
         assertEquals(emptyList<String>(), plan.start)
+        assertEquals(emptyList<String>(), plan.withdraw)
+    }
+
+    @Test
+    fun aBackupItemWithNoOpenRequestIsAskedFor() {
+        val plan = SafeOffloadPolicy.uploadPlan(mapOf("a" to QUEUED), 5)
+        assertEquals(listOf("a"), plan.start)
     }
 }

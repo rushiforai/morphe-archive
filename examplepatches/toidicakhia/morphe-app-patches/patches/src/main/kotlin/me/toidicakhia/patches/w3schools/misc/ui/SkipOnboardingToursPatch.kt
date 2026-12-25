@@ -66,6 +66,8 @@ internal fun skipOnboardingToursRules(skipLeagueWelcomeDefault: Boolean = true):
             id = "SkipOnboardingTours.adventTour",
             prefilter = { it.contains("useEffect") && it.contains(".storage.getItem(") },
             regex = ADVENT_TOUR_EFFECT_REGEX,
+            // W3Schools 1.0.11/1.0.12 combine Home and Advent tours in the homeTour useEffect; keep optional if split.
+            minHits = 0,
             ownerPatch = PATCH_NAME,
             transform = { match ->
                 "${match.groupValues[1]}$enabledCheck||${match.groupValues[2]}${match.groupValues[3]}"

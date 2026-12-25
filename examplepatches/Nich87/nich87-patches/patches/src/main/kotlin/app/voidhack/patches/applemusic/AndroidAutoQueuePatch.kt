@@ -40,9 +40,10 @@ private object PlatformQueue : Fingerprint(
         methodCall(definingClass = MEDIA_SESSION, name = "setQueue")),
 )
 
-private object QueueSeek : Fingerprint(
+internal object QueueSeek : Fingerprint(
     name = "seekToDefaultPosition",
     parameters = listOf("I"),
+    returnType = "V",
     filters = listOf(methodCall(definingClass = CONTROLLER, name = "skipToQueueItemWithId")),
 )
 

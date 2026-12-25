@@ -94,7 +94,7 @@ val noCarAlertCardPatch = bytecodePatch(
                 $wrap
             """.trimIndent(),
         )
-                println(
+                patchLog(
             "noCarAlertCardPatch: car alert card gated on the Forsigh Waze Settings switch " +
                 "(default off, applies without a restart)"
         )

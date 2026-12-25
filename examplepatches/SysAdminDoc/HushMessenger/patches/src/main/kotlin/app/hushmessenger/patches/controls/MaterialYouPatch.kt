@@ -40,7 +40,7 @@ internal const val LIGHT_SCHEME = "Lcom/facebook/mig/scheme/schemes/LightColorSc
 internal const val FDS_COLORS = "Lcom/facebook/fds/core/theme/component/FDSColors;"
 
 /**
- * Route 3: dark surface constants and the MaterialYouTheme fields that replace them. scripts/CompatReport.java counts the
+ * Route 3: dark surface constants and the MaterialYouTheme fields that replace them. CompatTool's report counts the
  * same constants. Whole references, like every extension member the patches name, so the catalog check can find them.
  */
 internal val materialYouSurfaces = mapOf(
@@ -51,7 +51,7 @@ internal val materialYouSurfaces = mapOf(
     0xFF323339.toInt() to "$THEME->DARK_323339:I",
 )
 
-/** Route 4: colour calls and their MaterialYouTheme replacements. scripts/CompatReport.java counts the same calls. */
+/** Route 4: colour calls and their MaterialYouTheme replacements. CompatTool's report counts the same calls. */
 internal val materialYouColorCalls = mapOf(
     "Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I" to "$THEME->parseColor(Ljava/lang/String;)I",
     "Landroid/content/Context;->getColor(I)I" to "$THEME->getColor(Landroid/content/Context;I)I",
@@ -89,7 +89,7 @@ private fun isFdsResolver(method: Method): Boolean =
 /**
  * FDSColors by its shape, for the builds that dropped its name (584 calls it LX/9TH;): a class whose only field is a
  * static instance of itself, with FDS resolvers. 588 (LX/APm;) dropped the instance too and keeps one static resolver in
- * a class with no fields. scripts/CompatReport.java looks for the same shape.
+ * a class with no fields. CompatTool's report uses it too.
  */
 internal fun isFdsColorsShape(cls: ClassDef): Boolean {
     val fields = cls.fields.toList()
@@ -142,7 +142,7 @@ val materialYouPatch = patch(
         val resolver = classDefBy(DARK_SCHEME).methods.filter(::isTokenColorMethod).singleOrNull()
             ?: throw app.morphe.patcher.patch.PatchException("DarkColorScheme's color token method not found")
         planReturns(resolver, "$THEME->mig(I)I")
-        // Light mode's accent (#132). A build without the light scheme keeps the dark routes; CompatReport flags it.
+        // Light mode's accent (#132). A build without the light scheme keeps the dark routes; CompatTool's report flags it.
         classDefByOrNull(LIGHT_SCHEME)?.let { light ->
             val lightResolver = light.methods.filter(::isTokenColorMethod).singleOrNull()
                 ?: throw app.morphe.patcher.patch.PatchException("LightColorScheme's color token method not found")

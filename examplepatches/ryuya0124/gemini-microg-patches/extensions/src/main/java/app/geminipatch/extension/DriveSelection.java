@@ -134,7 +134,7 @@ public final class DriveSelection extends Activity implements View.OnClickListen
     private void selectAccount() {
         String requested = getIntent().getStringExtra("accountName");
         Account[] available;
-        try { available = AccountManager.get(this).getAccountsByType("app.revanced"); }
+        try { available = AccountManager.get(this).getAccountsByType(MicrogConfig.VENDOR); }
         catch (RuntimeException denied) { available = new Account[0]; }
         account = matchAccount(available, requested);
         toolbar();

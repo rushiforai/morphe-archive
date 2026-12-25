@@ -3,6 +3,8 @@
 Patches for YouTube XR (Android XR / Snapdragon XR headsets), for use with
 [Morphe](https://morphe.software) — an independent, unaffiliated project.
 
+# If you came here from morphe, you need to follow the below instructions, adding this as a repo to the morphe app won't work due to permission issues.
+
 ## ❓ About
 
 Patches for `com.google.android.apps.youtube.xr`, pinned to **1.91.10** and verified on an

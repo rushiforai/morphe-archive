@@ -141,11 +141,11 @@ class RestrictedNotifyTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(RESTRICTED_NOTIFY).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(RESTRICTED_NOTIFY).map { it.hookId() }
 
     @Test fun findsTheThreadCheck() {
         assertEquals(listOf(SYNTHETIC_RESTRICTED_NOTIFY), found(restrictedNotifyFixture()))
-        validateControls(mirroredControls(restrictedNotifyFixture()), setOf(RESTRICTED_NOTIFY))
+        validateControls(findControls(restrictedNotifyFixture()), setOf(RESTRICTED_NOTIFY))
         assertEquals(setOf(SYNTHETIC_RESTRICTED_NOTIFY), SYNTHETIC_PROFILE.hooks.getValue(RESTRICTED_NOTIFY))
         // 588 gave the check its own class again, as 586 did (587 merged it into an obfuscated one), and 590 renames it.
         assertEquals(setOf(SYNTHETIC_RESTRICTED_NOTIFY.replace("\$getThreadLevelResult\$", "\$getThreadSummaryThreadLevelResult\$")),
@@ -184,7 +184,7 @@ class RestrictedNotifyTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(RESTRICTED_NOTIFY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(RESTRICTED_NOTIFY)) }
         }
     }
 
@@ -213,7 +213,7 @@ class RestrictedNotifyTest {
     // 589 reads the folder out of line and joins the lookup's result at the compares, so the guard goes where both meet.
     @Test fun theJoinedReadIsGuardedWhereBothWaysMeet() {
         assertEquals(listOf(SYNTHETIC_RESTRICTED_NOTIFY), found(restrictedNotifyFixture(threadCheck(JOINED_CHECK_BODY))))
-        validateControls(mirroredControls(restrictedNotifyFixture(threadCheck(JOINED_CHECK_BODY))), setOf(RESTRICTED_NOTIFY))
+        validateControls(findControls(restrictedNotifyFixture(threadCheck(JOINED_CHECK_BODY))), setOf(RESTRICTED_NOTIFY))
         val method = threadCheck(JOINED_CHECK_BODY)
         val before = method.code()
         val site = method.folderRead()!!
@@ -249,7 +249,7 @@ class RestrictedNotifyTest {
         for ((case, body) in cases) {
             val classes = restrictedNotifyFixture(threadCheck(body))
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(RESTRICTED_NOTIFY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(RESTRICTED_NOTIFY)) }
         }
     }
 
@@ -257,7 +257,7 @@ class RestrictedNotifyTest {
     // meet at the compares, so the guard there sees the folder whichever way it came.
     @Test fun a590FolderGoesThroughTheGuardWithTheServerSwitchOnOrOff() {
         assertEquals(listOf(SYNTHETIC_RESTRICTED_NOTIFY), found(restrictedNotifyFixture(threadCheck(MAP_CHECK_BODY))))
-        validateControls(mirroredControls(restrictedNotifyFixture(threadCheck(MAP_CHECK_BODY))), setOf(RESTRICTED_NOTIFY))
+        validateControls(findControls(restrictedNotifyFixture(threadCheck(MAP_CHECK_BODY))), setOf(RESTRICTED_NOTIFY))
         val method = threadCheck(MAP_CHECK_BODY)
         val before = method.code()
         val site = method.folderRead()!!
@@ -289,7 +289,7 @@ class RestrictedNotifyTest {
         for ((case, body) in cases) {
             val classes = restrictedNotifyFixture(threadCheck(body))
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(RESTRICTED_NOTIFY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(RESTRICTED_NOTIFY)) }
         }
     }
 

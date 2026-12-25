@@ -1,7 +1,6 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
-import app.hushmessenger.patches.CompatMirror
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -28,6 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import app.hushmessenger.patches.StockFixtureCache
+import app.hushmessenger.tools.recordableHooks
 
 /** The compose fragment mediaCaptionFixture builds, and the send of the editor's result in it (#236). */
 private const val RESULT_COMPOSER = "LX/9CF;"
@@ -183,13 +183,13 @@ class MediaCaptionResultTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION_RESULT).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MEDIA_CAPTION_RESULT).map { it.hookId() }.toSet()
 
     @Test fun theEditorsResultSendIsFoundBesideTheEditorsSend() {
         val classes = mediaCaptionFixture()
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_RESULT), found(classes))
-        validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_RESULT))
-        assertEquals(listOf(SYNTHETIC_MEDIA_CAPTION_RESULT), CompatMirror.controls(classes).getValue(MEDIA_CAPTION_RESULT))
+        validateControls(findControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_RESULT))
+        assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_RESULT), recordableHooks(classes, MEDIA_CAPTION_RESULT))
         // The site is the enum read in front of the send, with the registers the stock send takes.
         val method = mediaCaptionResultMethod()
         val code = method.code()
@@ -284,7 +284,7 @@ class MediaCaptionResultTest {
             val before = method.code()
             // Found by its shape, so the refusal says why instead of only that the hooks differ.
             assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_RESULT), found(composer(method)), "v$base")
-            assertEquals(null, CompatMirror.controls(composer(method))[MEDIA_CAPTION_RESULT], "v$base")
+            assertEquals(emptySet(), recordableHooks(composer(method), MEDIA_CAPTION_RESULT), "v$base")
             val refused = assertFailsWith<PatchException>("v$base") { injectControl(MEDIA_CAPTION, mapOf(MEDIA_CAPTION_RESULT to listOf(method))) }
             assertTrue(refused.message!!.contains("past the v15"), refused.message)
             assertEquals(before, method.code(), "v$base")
@@ -329,11 +329,11 @@ class MediaCaptionResultTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_RESULT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_RESULT)) }
         }
         // The editor's own hook stays when only the result changed.
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_EDITOR),
-            mirroredControls(composer(resultChanged(MESSAGE_CHECK, "nop"))).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet())
+            findControls(composer(resultChanged(MESSAGE_CHECK, "nop"))).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet())
     }
 
     @Test fun anUnusableResultRefusesTheSwitchBeforeAnyEdit() {

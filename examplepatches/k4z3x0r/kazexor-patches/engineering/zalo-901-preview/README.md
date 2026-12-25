@@ -1,8 +1,10 @@
 # Zalo 26.12.01 Lab in the regular Morphe bundle
 
-The standard catalog includes all 14 research selections alongside the previous 65. Use one current bundle with a clean `com.zing.zalo` 26.12.01 input on API 32 or newer. Recommended selects 72 of 79. Leave cloning off for the primary package. Enable desired switches in Hidden Zalo Client Features Lab after patching.
+[Selection evidence](selection-evidence.md) lists implementation references, license categories, direct Android permission references and device status. Regenerate it from the repository root with `python engineering/zalo-901-preview/evidence.py`.
 
-Eleven selections group existing hooks and shared Lab code. Profile image export and offline OCR add host integrations. The standalone Maps selection writes a user-supplied credential. The public slot count does not represent 79 independent runtime implementations.
+The source catalog includes the 14 Lab selections, the previous 65 entries and six opt-in appearance and accessibility selections. Recommended selects 72 of 85. The [integration record](../zalo-901-dev-ui.md) tracks validation and publication for the six additions.
+
+Use a clean `com.zing.zalo` 26.12.01 input on API 32 or newer. Leave cloning off for the primary package. Enable the desired Lab switches after patching. Eleven Lab selections group existing hooks and shared code. Profile image export and offline OCR add host integrations. The standalone Maps selection writes a user-supplied credential.
 
 | Research entry | Default |
 | --- | --- |

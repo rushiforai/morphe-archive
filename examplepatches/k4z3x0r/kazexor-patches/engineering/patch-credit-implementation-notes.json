@@ -1,0 +1,288 @@
+{
+  "com.netflix.mediaclient": {
+    "Always-On Picture-in-Picture (PiP)": [
+      "Giữ mục tiêu PiP của upstream. KazeXor đưa quyết định PiP vào công tắc thời gian chạy. Hook trả lại giá trị của app khi tùy chọn tắt.",
+      "Keeps upstream's PiP behavior. KazeXor puts the PiP decision behind a runtime switch and preserves the host value while it is off."
+    ],
+    "Background Audio Playback": [
+      "Giữ phát nền từ upstream. KazeXor đưa phát nền vào công tắc thời gian chạy và bổ sung tùy chọn tự tạm dừng khi màn hình tắt.",
+      "Keeps upstream background playback. KazeXor adds a runtime switch and an optional screen-off auto-pause."
+    ],
+    "Disable Player Pause Timeout": [
+      "Giữ mục tiêu tránh thoát trình phát khi tạm dừng lâu. KazeXor nối quyết định vào `shouldDisablePauseTimeout` theo công tắc trong app.",
+      "Keeps upstream's pause-timeout behavior. KazeXor wires the decision through `shouldDisablePauseTimeout` to an in-app switch."
+    ],
+    "Disable Trailer & Episode Autoplay": [
+      "Giữ hai lựa chọn tắt trailer và tập kế. KazeXor chuyển chúng vào hai nhánh thời gian chạy riêng và giữ giá trị của app khi lựa chọn tương ứng tắt.",
+      "Keeps upstream's separate trailer and next-episode controls. KazeXor binds both to separate runtime handlers that preserve the host value when off."
+    ],
+    "Player Orientation & System Rotation Lock": [
+      "Giữ việc tôn trọng khóa xoay Android. KazeXor thêm lựa chọn xoay cho trình phát và đưa nút chọn vào Player Toolbox.",
+      "Keeps the system rotation-lock behavior. KazeXor adds selectable player orientation and controls in Player Toolbox."
+    ],
+    "Remove Unwanted Bottom Nav Tabs": [
+      "Nguồn đã ghim lọc Clips và Games. KazeXor thêm Up Next, Search và My Netflix, với công tắc riêng. Tab app gốc đã ẩn vẫn bị ẩn.",
+      "The pinned upstream filters Clips and Games. KazeXor also adds Up Next, Search and My Netflix with individual switches. The handler keeps host-hidden tabs hidden."
+    ]
+  },
+  "com.google.android.apps.photos": {
+    "AMOLED pure black dark theme": [
+      "Giữ mục tiêu đen AMOLED của upstream. Bản KazeXor áp dụng ở thời gian chạy qua `PhotosWindowController`, kiểm tra chế độ tối và công tắc trước khi tô giao diện.",
+      "Keeps upstream's AMOLED black behavior. KazeXor applies styling at runtime in `PhotosWindowController` after checking dark mode and the feature switch."
+    ],
+    "Hide AI & Gemini tools": [
+      "`Promos.ai` ở upstream lọc hai nhóm giao diện Ask Photos và My Fits cùng từ khóa AI. `PhotosHooks` giữ các nhóm lọc đó, thêm công tắc thời gian chạy, ghi nhận lượt lọc và tách nhánh lọc công cụ/hành động Create. Đối chiếu này xác định phạm vi lọc quảng bá AI.",
+      "Upstream `Promos.ai` filters Ask Photos and My Fits surfaces and AI keywords. `PhotosHooks` keeps those patterns, adds runtime gating and hit counts, and separates Create tool and action filters. This comparison covers AI promotion filtering."
+    ],
+    "Hide Google One, storage & print store promos": [
+      "Nguồn `Promos.upsell` gộp các nhóm quảng bá, gồm MONETIZATION, BACKUP và GNP_IN_APP. `PhotosHooks` giữ ba nhóm đó dưới công tắc dung lượng, thêm lọc ID và một công tắc riêng cho ưu đãi in ảnh/cửa hàng.",
+      "Upstream `Promos.upsell` groups several promo categories, including MONETIZATION, BACKUP and GNP_IN_APP. `PhotosHooks` keeps those three under a storage switch and adds identifier checks and a separate print/shop switch."
+    ],
+    "Hide Memories nags & top stories carousel": [
+      "Nguồn `Promos.upsell` gom GTM và FREE_FEATURES trong bộ lọc quảng bá. `PhotosHooks` đặt hai nhóm này dưới công tắc Memories/Creations và lọc thêm theo ID. Việc ẩn cả hàng Memories là tùy chọn riêng trong danh mục KazeXor.",
+      "Upstream `Promos.upsell` includes GTM and FREE_FEATURES in its promo filter. `PhotosHooks` gates those categories under the Memories/Creations switch and adds identifier matching. The Memories row is a separate KazeXor catalog option."
+    ],
+    "Customize bottom nav, floating dock & Story fonts": [
+      "Nhánh trong `PhotosHooks` kiểm tra Activity và công tắc trước khi áp dụng kiểu chữ Story. Ghi công dock và kiểu chữ ở cấp repo, còn phần tương ứng chính xác cần đối chiếu riêng.",
+      "The `PhotosHooks` path checks the Activity and feature switch before applying Story typography. The dock and typography credit is recorded at repository level pending a finer match."
+    ],
+    "DCIM Camera roll & per-folder backup control": [
+      "Giữ điều khiển sao lưu theo thư mục từ nguồn đã ghi. KazeXor nối phân loại thư mục ảnh camera vào công tắc trong `PhotosHooks`. Danh mục mô tả việc giữ thư mục DCIM bên thứ ba tách khỏi sao lưu Camera bắt buộc.",
+      "Keeps the credited per-folder backup functionality. KazeXor routes camera-folder classification through a runtime feature switch in `PhotosHooks`. The catalog describes keeping third-party DCIM folders separate from mandatory Camera backup."
+    ],
+    "Local, SD card & USB OTG media scanner": [
+      "Bộ quét hai pha và cầu nối USB đã có ở nguồn đối chiếu. Bản trong KazeXor đi qua công tắc `EXTERNAL_USB_OTG_BRIDGE` trong `PhotosHooks`.",
+      "The pinned upstream already includes a two-phase scanner and USB bridge. KazeXor's integration goes through the `EXTERNAL_USB_OTG_BRIDGE` switch in `PhotosHooks`."
+    ],
+    "Lift 200 MiB media cap to 10 GiB (4K)": [
+      "Mốc 200 MiB lên 10 GiB cũng có trong nguồn bộ quét đã ghi công. KazeXor kiểm tra công tắc trong đường giám sát sao lưu của `PhotosBackupHealthMonitor`.",
+      "The 200 MiB to 10 GiB limit change also appears in the credited scanner source. KazeXor checks the switch in the backup monitoring path in `PhotosBackupHealthMonitor`."
+    ],
+    "Restore Creations & Made-for-You archive": [
+      "Nguồn đã có khôi phục Made for You và lưu bản sáng tạo. KazeXor nối hành vi khôi phục với công tắc thời gian chạy và đi kèm mục lưu trữ Creations trong Aurora.",
+      "The credited source already restores Made for You and enables local saves. KazeXor connects restoration to a runtime switch and includes the Creations archive in Aurora."
+    ],
+    "Photos Phenotype & Dynamic Flag Lab": [
+      "Nguồn đã có trình quản lý cờ và bộ thiết lập sẵn. KazeXor đưa phần điều khiển vào `PhotosPhenotypeLab`, với công tắc riêng. Mức tái sử dụng bên trong từng cờ chưa xác định.",
+      "Upstream already includes a flag manager and presets. KazeXor integrates controls in `PhotosPhenotypeLab` behind its own switch. Reuse within individual flag handlers remains unresolved."
+    ],
+    "Proactive on-device AI & MDD prefetcher": [
+      "Nguồn đã có chức năng tải trước mô hình. KazeXor nối hành vi với công tắc `PROACTIVE_AI_MODEL_PREFETCH` và ghi lượt hook chạy qua `PhotosHooks`.",
+      "The upstream already prefetches models. KazeXor connects the behavior to the `PROACTIVE_AI_MODEL_PREFETCH` switch and records hook hits in `PhotosHooks`."
+    ],
+    "Timeline folder filter & filename EXIF date restorer": [
+      "Giữ lọc timeline theo thư mục và sửa truy vấn từ hai tệp upstream đã ghim. Danh mục KazeXor bổ sung phát hiện thư mục qua MediaStore và ghép công cụ khôi phục ngày ảnh từ tên tệp.",
+      "Keeps per-folder timeline filtering and query rewriting from two pinned upstream files. The KazeXor suite adds MediaStore folder discovery and bundles filename-based photo date restoration."
+    ],
+    "Smart 4K upload cap, grace window & power guard": [
+      "Mã hiện hành kiểm tra công tắc giới hạn video trong `PhotosHooks`. Danh mục gộp giới hạn dung lượng, thời gian chờ và điều kiện sạc, pin và roaming. Chưa tách được nguồn theo từng điều kiện.",
+      "Current code checks the video cap switch in `PhotosHooks`. The suite combines size limits, a grace window and charging, battery and roaming conditions. Individual upstream origins for those checks remain unpinned."
+    ],
+    "GmsCore / MicroG-RE support": [
+      "Nguồn ghi công là tích hợp GmsCore của Akash-Sriram. `PhotosRuntime` có nhánh riêng để khởi tạo cấu hình Phenotype sau khi kiểm tra bản vá đã áp dụng.",
+      "The credited source is Akash-Sriram’s GmsCore integration. `PhotosRuntime` has a separate Phenotype bootstrap that checks whether the patch was applied."
+    ],
+    "Photos zero-telemetry privacy shield": [
+      "`PhotosHooks.shouldBlockTelemetry` đọc công tắc tại thời gian chạy và ghi nhận lượt lọc. Phần mã tương ứng chính xác bên bearinmindcat vẫn chưa được ghim.",
+      "`PhotosHooks.shouldBlockTelemetry` reads the runtime switch and records filter hits. The equivalent bearinmindcat code region remains unpinned."
+    ],
+    "Spoof Pixel device profile": [
+      "Nguồn đã ghim cung cấp lựa chọn hồ sơ thiết bị. `PhotosDeviceProfileEngine` quản lý hồ sơ hiện hành và phân biệt lựa chọn tùy chỉnh với chế độ giữ giá trị mặc định.",
+      "The pinned source provides device-profile options. `PhotosDeviceProfileEngine` manages the active profile and distinguishes a selected profile from passthrough."
+    ]
+  },
+  "com.zing.zalo": {
+    "5x2 Contacts Grid, Focus Reader & Profile MP3 Music": [
+      "Bộ vá ghép ba vị trí riêng: giới hạn danh sách liên hệ, gắn Focus Reader vào khung chat và khởi tạo nhạc hồ sơ. Hồ sơ hiện ghi nguồn ở cấp repo cho cả bộ.",
+      "The suite combines three implementation sites: the recent-contact list limit, the Focus Reader attachment and profile music initialization. Attribution is recorded at repository level for the suite."
+    ],
+    "Bottom Navigation Customizer & Minimal Top Bar": [
+      "Phần sửa thanh dưới có đoạn trùng với tệp CustomizeNavigationTabsPatch của Nezumi. Bộ KazeXor còn nối `MinimalTopBarPatch` làm phần riêng của thanh trên.",
+      "The bottom-navigation file shares a code span with Nezumi's CustomizeNavigationTabsPatch. The KazeXor suite also attaches `MinimalTopBarPatch` for the top bar."
+    ],
+    "External Link Opener, Partial Copy & Exact Time": [
+      "Phần mở liên kết có đoạn trùng với upstream. Điểm nối riêng trong bộ hiện hành gồm sao chép đoạn văn bản, Quick Copy và định dạng giờ có giây.",
+      "The external link opener shares an upstream code span. Separate current integration sites cover partial copy, Quick Copy and timestamp formatting with seconds."
+    ],
+    "Floating Mini Chat Heads & Foldable Bounds Guard": [
+      "Dùng phần Chat Heads ghi nguồn Nezumi. Bộ hiện hành có thêm điểm gắn giới hạn cửa sổ và nhánh bố cục hai ngăn từ `DualPaneFoldablePatch`.",
+      "Uses the credited Nezumi Chat Heads work. The current suite also includes a window-bounds attachment and the `DualPaneFoldablePatch` split layout."
+    ],
+    "Glass Inbox Filter Chips, Tags & Work Labels": [
+      "KazeXor gắn bộ lọc độc lập với chế độ bố cục. Hồ sơ kiểm tra ghi việc tái tạo hàng chat, gỡ nhãn và giữ riêng hàng đang khóa.",
+      "KazeXor attaches filters independently of layout. The engineering record covers recycled rows, tag removal and keeping locked rows private."
+    ],
+    "Inbox Privacy Declutter & Compact Layout": [
+      "Bộ hiện hành gộp lọc hộp thư, bố cục gọn và các tùy chọn ẩn hộp. Hồ sơ #395 ghi phần KazeXor chia sẻ điểm gắn hàng chat đã kiểm tra giữa bộ lọc và bố cục.",
+      "The current suite combines inbox filtering, compact layout and box visibility. The #395 record documents KazeXor's shared validated inbox-row attachment for filters and layout."
+    ],
+    "Notification Quick Mark-Read, Promo & Stranger Filter": [
+      "Điểm đánh dấu đã đọc có mẫu mã trùng với upstream. Bộ KazeXor còn có điểm nối riêng cho lọc quảng bá OA và thông báo từ người lạ.",
+      "The mark-read implementation shares upstream text. The KazeXor suite includes separate attachments for OA promotion and stranger-notification filters."
+    ],
+    "Stealth Story Viewer, Online Status & Peek": [
+      "Phần xem trạng thái riêng tư có đoạn trùng với upstream. Bộ hiện hành gắn Chat Peek ở điểm riêng, bên cạnh kiểm soát chế độ xem Story.",
+      "Private status viewing shares an upstream code span. The current suite attaches Chat Peek independently alongside Story viewing controls."
+    ],
+    "VN Notification Keyword Rules & @All Mute": [
+      "Nhánh tắt @All có đoạn trùng với upstream. KazeXor ghép bộ quy tắc từ khóa tiếng Việt và lịch yên lặng qua `NotificationRulesPatch`.",
+      "The @All mute file shares an upstream code span. KazeXor combines it with Vietnamese keyword rules and quiet hours through `NotificationRulesPatch`."
+    ],
+    "1-Tap Media, Story Saver & Expired Media": [
+      "`SaveMediaPatch` có đoạn trùng trong phần menu media. `KeepExpiredMediaPatch` là điểm nối riêng của nhánh giữ media hết hạn trong bộ hiện hành.",
+      "`SaveMediaPatch` shares code around the media menu. `KeepExpiredMediaPatch` is the separate expired-media integration in the current suite."
+    ],
+    "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker": [
+      "Nhóm lọc có điểm nối riêng cho tin nhắn, feed và ZVideo. Đối chiếu tệp xác nhận các đoạn trùng với upstream. Bộ KazeXor tập hợp chúng dưới cùng một lựa chọn.",
+      "The suite has separate message, feed and ZVideo integration sites. File comparison identifies upstream matches. KazeXor groups the handlers under one selection."
+    ],
+    "Adaptive Launcher Icon Studio": [
+      "Tệp đổi icon giữ đoạn xử lý alias từ upstream. Nhánh KazeXor dẫn từ thao tác biểu tượng sang bộ tùy chọn Studio, gồm các preset và nhập icon.",
+      "The icon file retains an upstream alias-handling span. The KazeXor integration connects icon actions to Studio options, including presets and icon import."
+    ],
+    "Call, Send & Sticker Confirmation Guards": [
+      "Bộ hiện hành chia xác nhận gọi, ẩn nút gọi ở danh sách, xác nhận gửi và xác nhận sticker thành bốn điểm nối. Nguồn Nezumi ghi theo repo cho bộ này.",
+      "The suite combines separate call confirmation, chat-list call-button, send confirmation and sticker confirmation sites. The Nezumi credit is repository-level for this suite."
+    ],
+    "Chat Ergonomics, Multi-Select & Pin Jump": [
+      "Phần chỉnh số dòng ô nhập có đoạn trùng với `MessageInputLinesPatch` upstream. Các vị trí riêng xử lý ẩn bàn phím, giữ màn hình, giới hạn chọn và nhảy tới tin ghim.",
+      "Input line control shares an upstream span in `MessageInputLinesPatch`. Separate sites handle keyboard dismissal, screen wake, selection limits and pin jumps."
+    ],
+    "Clean Search, Private DNS & Block Update/Rating Nags": [
+      "Bộ KazeXor ghép dọn tìm kiếm toàn cục, tùy chọn dùng DNS của hệ thống và hai bộ lọc nhắc cập nhật, đánh giá. Sổ nguồn ghi Nezumi ở cấp repo.",
+      "The KazeXor suite combines global-search cleanup, a system DNS option and separate update and rating prompt filters. The registry credits Nezumi at repository level."
+    ],
+    "Custom Wallpaper, Typeface, Font Scale & Timestamps": [
+      "Bộ cài font có đoạn trùng với upstream. Phần hiện hành có các điểm gắn riêng cho hình nền theo chat, mốc giờ tương phản cao và tỷ lệ chữ.",
+      "The font implementation shares an upstream span. The current suite attaches separate per-chat wallpaper, high-contrast timestamp and font-scale controls."
+    ],
+    "Dynamic Accent Colors, Bubble Text & Avatar Comet": [
+      "`CustomAccentColorPatch` giữ đoạn trùng với nguồn đã ghim. Hai điểm triển khai khác điều khiển màu chữ trong chat và vòng hiệu ứng avatar.",
+      "`CustomAccentColorPatch` retains a span matching the pinned source. Two other implementation sites control chat text color and the avatar effect."
+    ],
+    "Google Photos Picker Redirect": [
+      "Mã KazeXor có riêng điểm đổi tên gói trình chọn ảnh và khai báo đích trong manifest. Credit Nezumi hiện ở cấp repo.",
+      "The KazeXor patch has a dedicated site for changing the picker package and manifest destination. The Nezumi credit is at repository level."
+    ],
+    "Inline 8-Language Chat Translator & Smart Auto-Reply": [
+      "Nguồn đối chiếu ghi hook thông báo. Bộ hiện hành có điểm gắn trình dịch trong chat và nhánh trả lời theo lịch; vùng mã chung trong thông báo chưa đủ để gán toàn bộ hai tính năng cho upstream.",
+      "The credited comparison covers a notification hook. The current suite integrates inline translation and scheduled replies. Shared notification code establishes file-level overlap for only that portion."
+    ],
+    "Lossless Original Photos & Wall Picker": [
+      "Mã gửi ảnh dạng tệp có đoạn trùng với nguồn Nezumi. Bộ KazeXor còn gắn trình chọn Google Photos vào luồng Wall và bình luận tại tệp riêng.",
+      "The send-as-file implementation shares a Nezumi span. The suite also attaches the Google Photos picker to Wall and comments in a separate module."
+    ],
+    "MicroG Dynamite Google Maps Location Bridge": [
+      "`GoogleMapsMicroGPatch` có điểm riêng nối dịch vụ bản đồ vào trình chia sẻ vị trí. Nguồn hiện được ghi theo repo và chưa chốt tệp đối chiếu trực tiếp.",
+      "`GoogleMapsMicroGPatch` attaches the map service at the location-sharing entry. Attribution is repository-level and the equivalent upstream file is still unpinned."
+    ],
+    "MicroG-RE Drive Backup, OAuth, Intervals & Media Age": [
+      "Đường Drive có đoạn trùng trong tệp tích hợp nguồn đã ghi. Bộ hiện hành ghép thêm các điểm khôi phục giao diện sao lưu, tùy chọn khoảng thời gian và xử lý giới hạn tuổi media.",
+      "The Drive integration shares an upstream span. The current suite also combines backup-UI restoration, selectable intervals and media-age handling."
+    ],
+    "Notification Burst Cooldown & History Log": [
+      "Đối chiếu ghi đoạn trùng tại đường xử lý thông báo chung. Hai tệp cục bộ cung cấp nhật ký và điều tiết thông báo dồn dập.",
+      "Comparison identifies a match in the shared notification path. Two local modules provide notification history and burst throttling."
+    ],
+    "Official Accounts & zStyle Blocker": [
+      "Tệp lọc OA có đoạn trùng nguồn đã ghim. Bộ hiện hành đặt bộ lọc zStyle ở một điểm xử lý khác.",
+      "The OA filter file shares a span with the pinned source. The current suite has a separate zStyle filter site."
+    ],
+    "Offline HTML/TXT Chat History Exporter": [
+      "Sổ nguồn ghi thanh định dạng Nezumi. Mã hiện hành có điểm lấy nội dung chat và đưa vào đường xuất HTML/TXT ngoại tuyến; quan hệ mã cụ thể với tệp upstream còn mở.",
+      "The registry credits Nezumi’s formatting toolbar. The local implementation resolves chat content for offline HTML/TXT export. The precise code relationship to the upstream file remains open."
+    ],
+    "Offline VietQR Invoice, Bill Splitter & Entity Studio": [
+      "Nguồn ghi công là thanh định dạng. Điểm `ChatEntityExtractorPatch` nối dữ liệu chat với công cụ nhận diện nội dung; VietQR và chia hóa đơn là mô-đun của bộ công cụ KazeXor.",
+      "The recorded credit is for the formatting toolbar. `ChatEntityExtractorPatch` connects chat data to entity tools, with VietQR and bill splitting in the KazeXor suite."
+    ],
+    "Passcode Relock Grace Timer": [
+      "Tệp có đoạn trùng dài với `PasscodeRelockGracePatch` của Nezumi. Bản KazeXor có kiểm tra vị trí gắn mã lúc khởi động; phạm vi phần sửa còn lại cần tách theo hàm.",
+      "The file shares a long span with Nezumi’s `PasscodeRelockGracePatch`. The KazeXor site checks its startup attachment point. The remaining changes lack function-level attribution."
+    ],
+    "Pro Camera & 1080p Video Capture": [
+      "Mã hiện hành tách điều chỉnh JPEG ở camera khỏi nhánh tùy chọn chất lượng tải video. Nguồn ghi theo repo cho bộ này.",
+      "Current code separates camera JPEG changes from the uploaded-video quality options. The suite credits upstream at repository level."
+    ],
+    "Pure-Java 1:1 & Group Voice/Video Call Recorder": [
+      "Tệp hook cuộc gọi có đoạn trùng với nguồn Nezumi. Bộ hiện hành nối kết quả với lịch sử ghi âm theo liên hệ. Phạm vi mã ghi âm từng codec cần đối chiếu riêng.",
+      "The call hook shares code with Nezumi. The current bundle connects recordings to per-contact history. Individual recording codec implementations need separate attribution."
+    ],
+    "Read-Only Composer Lock, Custom TTL & E2EE": [
+      "Bộ hiện hành có ba điểm riêng cho ô soạn tin chỉ đọc, thời gian tự xóa và tùy chọn E2EE. Sổ nguồn ghi ở cấp repo cho nhóm này.",
+      "The current suite has separate implementation points for the read-only composer, disappearing-message duration and E2EE controls. Attribution is at repository level."
+    ],
+    "Recents Shield, Message Blur & Lockscreen Redactor": [
+      "Bộ hiện hành tách ẩn hình xem trước ở Recents, làm mờ tin trong chat và che thông báo khóa màn hình. Đoạn trùng chỉ xác nhận phần đường thông báo gần nguồn đã ghi.",
+      "The suite separates Android Recents masking, in-chat blur and lockscreen notification redaction. The observed span concerns the shared notification path."
+    ],
+    "Side-by-side app clone": [
+      "Tệp đổi tên gói có đoạn trùng với nguồn Nezumi. Bộ hiện hành công bố lựa chọn tên gói cài song song và tên hiển thị. Phạm vi thay đổi từng phần manifest vẫn chưa tách riêng.",
+      "The package-renaming file shares a span with Nezumi. The current bundle exposes side-by-side package and display-name choices. Individual manifest changes still need attribution."
+    ],
+    "True-Black OLED Static Theme": [
+      "Tệp sửa tài nguyên màu có đoạn trùng với `AmoledThemePatch` upstream. Điểm triển khai hiện hành sửa màu nền theo bảng màu tối và các tùy chọn đi kèm.",
+      "The resource-color file shares a span with upstream `AmoledThemePatch`. Its current implementation applies a dark palette with associated options."
+    ],
+    "Video Call Beauty, Rotation, Volume Boost & HUD": [
+      "Bộ hiện hành có các điểm gắn riêng cho làm đẹp, thông báo kết thúc cuộc gọi, HUD mạng và âm lượng. Nguồn Nezumi được ghi cấp repo.",
+      "The current suite has separate sites for beauty, call-ended notifications, the network HUD and volume. The registry credits Nezumi at repository level."
+    ],
+    "Video Call Speaker Volume Fix": [
+      "Tệp sửa âm lượng có đoạn trùng với `FixVideoCallVolumePatch` của Nezumi. Danh mục giữ đây là tùy chọn xử lý theo thiết bị.",
+      "The volume fix shares a code span with Nezumi’s `FixVideoCallVolumePatch`. The catalog retains it as an opt-in hardware workaround."
+    ],
+    "Zero-Telemetry, Background Trackers & QoS Blocker": [
+      "Mã hiện hành tách ba đường: gỡ đo lường, chặn báo cáo QoS và ngăn bộ theo dõi nền. Nguồn ghi theo repo cho cả bộ.",
+      "Current code separates telemetry handling, QoS tracking filters and background tracker controls. The upstream credit applies at suite repository level."
+    ],
+    "Chat Attachment Audit and PDF Export": [
+      "Nguồn nền ghi thanh định dạng và bộ xuất chat. `ArchiveTools.open` xử lý phần KazeXor kiểm kê, lọc trùng và xuất tệp đính kèm sang PDF.",
+      "The registry credits the formatting and chat-export foundation. KazeXor’s `ArchiveTools.open` handles attachment inventory, duplicate checks and PDF export."
+    ],
+    "Composer Translation and Checked Copy": [
+      "Nguồn ghi phần ô nhập và thanh định dạng. `ComposerTools.translate` ghép xác nhận khi dịch ngoài và hỗ trợ xác nhận khi chép nội dung nhạy cảm.",
+      "The registry credits the message input and formatting toolbar. `ComposerTools.translate` and its companion controls integrate confirmation for external translation and sensitive copy."
+    ],
+    "Confirm Calls in Floating Chats": [
+      "`ChatCallWindow.show` là điểm KazeXor gắn hộp xác nhận vào đúng cửa sổ chat đang hiện và kiểm tra token của cửa sổ. Nguồn nền chỉ được ghi ở cấp repo.",
+      "KazeXor’s `ChatCallWindow.show` attaches confirmation to the active floating chat and checks the source window token. The foundation has a repository-level credit."
+    ],
+    "Conversation Notification Groups and Quiet Hours": [
+      "Nguồn ghi hook thông báo. `ConversationTools.group` là điểm KazeXor gom theo tài khoản và hội thoại, kèm lịch che nội dung thông báo.",
+      "The registry credits a notification hook. KazeXor’s `ConversationTools.group` groups by account and conversation, with scheduled notification redaction."
+    ],
+    "Conversation Tints and Bubble Contrast": [
+      "Nguồn ghi phần màu chủ đề. `Studio.bubbleColor` tính màu bong bóng theo từng hội thoại và tùy chọn tương phản của bộ hiện hành.",
+      "The registry credits upstream theme color work. `Studio.bubbleColor` applies per-conversation bubble color and contrast settings."
+    ],
+    "Draft Countdown and Text Attachments": [
+      "`ConversationTools.draft` kiểm tra bản nháp trong chat và nối luồng hoãn gửi, xác nhận người nhận, hoặc chia sẻ tệp văn bản. Nguồn nền ghi theo repo.",
+      "`ConversationTools.draft` checks the chat draft and connects delayed sending, recipient confirmation and text-file sharing. The foundation has a repository-level credit."
+    ],
+    "Highlighted Chat Filter": [
+      "Nguồn ghi phần lọc hộp thư. `ConversationTools.bind` nối đánh dấu đã lưu với bộ lọc hội thoại hiện hành.",
+      "The registry credits inbox filtering. `ConversationTools.bind` connects saved highlights to the current conversation filter."
+    ],
+    "Local OA List and Timed Chat Mute": [
+      "Nguồn ghi bộ lọc OA. `DeviceTools.blockAlert` nối danh sách ID chặn với đường cảnh báo, còn bộ hiện hành ghép thời hạn tắt tiếng từng chat.",
+      "The registry credits the OA filter. `DeviceTools.blockAlert` connects the local blocked-ID list to alerts, and the current feature adds per-chat mute deadlines."
+    ],
+    "Metered Network Photo Rules": [
+      "Nguồn ghi đường gửi ảnh dạng tệp. `LocalPolicy.quality` bổ sung quyết định theo mạng, ưu tiên ảnh gốc trên Wi-Fi không tính lưu lượng và giữ mặc định qua mạng di động.",
+      "The registry credits send-as-file behavior. `LocalPolicy.quality` adds network-aware policy, preferring originals on unmetered Wi-Fi and the default on cellular."
+    ],
+    "Offline Chat Image Text Search": [
+      "Nguồn ghi nền lấy nội dung chat và bộ xuất. `ArchiveTools.search` nối bộ nhận dạng trên máy với tìm kiếm ảnh gần đây.",
+      "The registry credits chat-content and export foundations. `ArchiveTools.search` connects on-device recognition to searching recent chat images."
+    ],
+    "Sculpted Glass Chat Controls": [
+      "Nguồn ghi hiệu ứng kính điều hướng. `ChatGlassFinish.install` gắn lớp viền chuyển màu theo bề mặt chat hiện hành, kèm kiểm tra chế độ giao diện.",
+      "The registry credits navigation glass. `ChatGlassFinish.install` attaches a gradient rim to the current chat surface and checks the active UI style."
+    ],
+    "Wristwatch Video Speaker Routing": [
+      "Nguồn ghi mô-đun cuộc gọi. `DeviceTools.preferSpeaker` là điểm định tuyến riêng trên Android 12 trở lên cho trường hợp kết nối đồng hồ.",
+      "The registry credits call integration. `DeviceTools.preferSpeaker` is the separate Android 12+ routing entry for the wristwatch case."
+    ]
+  }
+}

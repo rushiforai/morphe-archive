@@ -35,10 +35,10 @@
     <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
-  <img src="https://img.shields.io/badge/MANIFEST-1.5.8-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-143-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-143-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-0-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/MANIFEST-1.5.14-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-159-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-154-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-5-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
@@ -97,12 +97,12 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **8 / 143 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **142 / 143 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 143 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **81 / 143 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 143 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **143 / 143 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 159 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **142 / 159 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 159 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **82 / 159 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 159 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **159 / 159 patches** |
 <!-- PATCH-COMPAT:END -->
 
 > [!NOTE]
@@ -245,7 +245,7 @@ Generated from every package/build pair in `compatiblePackages`; coverage counts
 ## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.5.8` · **143 patches** · **143 ON by default** · **0 OFF by default**
+**Manifest:** `1.5.14` · **159 patches** · **154 ON by default** · **5 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -277,6 +277,8 @@ Theme creation, key styling, blur, transparency, animated feedback and keyboard 
 | **Key Press Visual Effects** | 🟢 **ON** | Add layered keyboard-underlay and keycap visual effects with customizable palettes. |
 | **Rounded Keyboard Panel** | 🟢 **ON** | Adjust keyboard panel corner radii, with per-corner radius control. |
 | **Material 3 Expressive Look** | 🟢 **ON** | M3 Expressive sunburst/4-leaf clover toolbar + spring physics. Styles header keys, companion widget, key press scale, and popup entrance. |
+| **Z-Board UI & Glass** | 🟢 **ON** | Z-Board frosted glass backdrop blur, luminous top/bottom contour glow, rounded top corners, seamless gesture bar, dynamic Monet Enter accent, Z-Board outline icons, minimal monochrome key popups, full sub-panel styling, glitch fixes, and the Z-Board Tweaks settings page. If stacking with jasonwu1994/Gboard-patches, disable its Frosted Glass & Rounded Panel patches. |
+| **Z-Board OnePlus Motion & Haptics** | 🟢 **ON** | Cancel-safe analytical damped spring animations (OnePlus Snappy, Z-Board Liquid, Classic Flat), panel slide/fade morph, AGSL nearby-key spotlight pulse (API 33+), and optional O-Haptics (EFFECT_TICK). Reuses verified SoftKeyView & InputView hooks. **Options:** 1 configurable option in Morphe. |
 
 ### ⌨️ Typing, editing & suggestions
 
@@ -318,6 +320,11 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Long Press Quick Actions Pointer Owner** | 🟢 **ON** | 18.0.3 pointer owner Gboard stock long-press scheduler **Requires:** `Gboard Pointer Owner Composer`. |
 | **Selection Caps Cycling** | 🟢 **ON** | Cycle through case options (lowercase, UPPERCASE, Title Case, Sentence case) for selected text via keyboard shortcuts. |
 | **Swipe Left Delete Pointer Owner** | 🟢 **ON** | pointer-owner **Requires:** `Gboard Pointer Owner Composer`. |
+| **Circle to Search Enter Key** | 🟠 **OFF** | Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap. |
+| **Cursor Magnifier** | 🟢 **ON** | Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes. |
+| **Shift Case Cycling** | 🟠 **OFF** | Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default. |
+| **Typing Statistics & Typo Analyze** | 🟠 **OFF** | Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode. |
+| **WhatsApp Enter Key** | 🟢 **ON** | Show the newline Enter key instead of the Send button in WhatsApp chats without affecting Search in other apps. |
 
 ### 🎙️ Voice typing & dictation
 
@@ -355,6 +362,7 @@ Writing assistance, scan-to-text, autofill, grammar, smart suggestions and trans
 | **Field adaptation** | 🟢 **ON** | Adjusts suggestions and auto-correct to the field being edited (search, URL, email, password, code). Key size and glide sensitivity are not touched. |
 | **Rambler AI Write & Saved Prompts** | 🟢 **ON** | Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Learned words backup** | 🟢 **ON** | Adds the Learned words backup settings screen. |
+| **One-Tap AI Rewrite Button** | 🟢 **ON** | Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send. |
 
 ### 📋 Clipboard, toolbar & productivity
 
@@ -386,6 +394,8 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Toolbar ID Admission** | 🟢 **ON** | Admits Flexboard's toolbar button ids into Gboard's allowed-set array. |
 | **Toolbar Text Action Buttons** | 🟢 **ON** | Add Select all, Copy and Paste buttons to the toolbar. **Requires:** `Toolbar ID Admission`, `Toolbar Text Action Service Capture`. |
 | **Toolbar Text Action Service Capture** | 🟢 **ON** | Bind Gboard's InputMethodService instance to the extension so toolbar text actions can operate on the current input connection, and release it when the service is destroyed. |
+| **Autofill Toolbar Button** | 🟢 **ON** | Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill. |
+| **Z-Board Inline Calculator** | 🟢 **ON** | 100% offline BigDecimal recursive-descent calculator engine (ZBoardCalculatorEngine) for the suggestion strip. Note: suggestion-strip bytecode hook target is PENDING verification against a clean Gboard 18.8.3 XAPK. **Options:** 1 configurable option in Morphe. |
 
 ### 🌐 Layouts, languages & emoji
 
@@ -411,6 +421,10 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **Hide Long-Press Accents** | 🟢 **ON** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
 | **Vietnamese Tone Style** | 🟢 **ON** | Choose where Vietnamese tone marks go in oa, oe and uy: old style hoa or new style hoa. |
 | **Emoji Kitchen Browse** | 🟢 **ON** | Restore Emoji Kitchen Browse by enforcing the reviewed public MDD descriptor and the Browse UI flags a patched build never receives from Phenotype. Ported from jasonwu1994/Gboard-patches v5.0.0-dev.2. |
+| **Hide Top Row Number Hints** | 🟠 **OFF** | Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged. |
+| **Show All Emoji** | 🟢 **ON** | Keep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes. |
+| **Stable Emoji Fast-Access Row** | 🟢 **ON** | Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, preventing the row from collapsing and re-animating on every keyboard-context switch. |
+| **Z-Board Fonts & Emoji Packs** | 🟢 **ON** | Offline SAF .ttf/.otf font and emoji pack manager (ZBoardPackManager) for custom keycap fonts and emoji styles in Z-Board's picker/grid/popups (non-root Android renders sent messages with system NotoColorEmoji.ttf). Note: keycap/emoji-grid typeface hook targets are PENDING verification against a clean Gboard 18.8.3 XAPK. |
 
 ### 🛡️ Settings, controls & privacy
 
@@ -440,6 +454,8 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Custom Settings** | 🟢 **ON** | Adds the GboardTweaks controls to the Gboard Patches settings: Swipe Selection, Favemoji, Emoji Picker Columns, Hide Undo/Redo Suggestions and the 0-9 digit snippets. Applies the undo_max_chunk and emoji_picker_columns flag overrides. |
 | **Gboard Flag Family Composer** | 🟢 **ON** | Compose selected Gboard flag getter policies in one verified transformation. |
 | **Gboard Pointer Owner Composer** | 🟢 **ON** | Compose the admitted Gboard pointer-owner transformations in a verified order. |
+| **App Name & ID** | 🟢 **ON** | Makes these patches work on their own: installs as "Gboard Rambler" next to Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu's name and ID are kept, so you can leave it on. **Options:** 2 configurable options in Morphe. |
+| **Z-Board MicroG RE Support** | 🟠 **OFF** | Redirects Gboard's Google Play Services (GMS) references to Morphe GmsCore / microG RE for non-root Google sign-in and Gemini features. Optional (off by default). **Options:** 1 configurable option in Morphe. |
 <!-- PATCH-FEATURES:END -->
 
 ---

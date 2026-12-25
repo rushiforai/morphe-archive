@@ -85,8 +85,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
 
     public static int size(Resources resources, int nativeDimension) {
         Configuration config = resources.getConfiguration();
-        if (config.smallestScreenWidthDp < 320 || config.screenWidthDp < 480 ||
-                config.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+        if (config.orientation != Configuration.ORIENTATION_LANDSCAPE) {
             return resources.getDimensionPixelSize(nativeDimension);
         }
         return splitSize(resources);

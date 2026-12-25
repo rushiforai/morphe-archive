@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import dev.hyzor.patches.calm.shared.Constants.CALM
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 
 /**
  * Calm stores the subscription state in one `Subscription` object (`valid` field) and every
@@ -58,6 +59,7 @@ val calmPremiumPatch = patch(
     default = true,
 ) {
     compatibleWith(CALM)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         val returnTrue = "const/4 v0, 0x1\nreturn v0"

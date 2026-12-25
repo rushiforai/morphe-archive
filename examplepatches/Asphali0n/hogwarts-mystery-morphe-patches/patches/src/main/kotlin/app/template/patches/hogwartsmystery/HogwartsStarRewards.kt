@@ -5,15 +5,15 @@ import app.morphe.patcher.patch.intOption
 @Suppress("unused")
 val multiplyHogwartsStarRewards = hogwartsPatch(
     name = "Star rewards multiplier",
-    description = "Experimental. Multiplies the reward you choose after each star of an activity by a whole number from 1 to 1000, on the choice screen and when it is granted.",
+    description = "Experimental. Multiplies the reward you choose after each star of an activity by a whole number you choose, on the choice screen and when it is granted.",
 ) {
     val multiplier = intOption(
         key = "multiplier",
         default = 10,
         title = "Multiplier",
-        description = "Whole number from 1 to 1000. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
+        description = "Whole number from 1, with no upper limit. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
         required = true,
-    ) { it != null && it in 1..1000 }
+    ) { it != null && it >= 1 }
 
     execute {
         // The compiled code ends with its multiplier, a little-endian float.

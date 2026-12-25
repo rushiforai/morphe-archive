@@ -1,3 +1,24 @@
+## [1.13.0](https://github.com/WZSE/aapam-patches/compare/v1.12.1...v1.13.0) (2026-12-25)
+
+### ✨ New Features
+
+* **cheq:** disable spying, security checks, and asset DEX protection ([0754db3](https://github.com/WZSE/aapam-patches/commit/0754db39084ffb35f138acaf4c9e7514018d645e))
+* **jiohotstartv:** add hide 4K badge patch ([76b6c94](https://github.com/WZSE/aapam-patches/commit/76b6c94916aa020fd6bcb12e661ba4c07627142d))
+* **truephone:** add disable ads patch and strip ad SDK payloads ([419035d](https://github.com/WZSE/aapam-patches/commit/419035dbc081f9e39d03f6f9830e5bd0112e4f4b))
+
+## [1.13.0-dev.2](https://github.com/WZSE/aapam-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-23)
+
+### ✨ New Features
+
+* **cheq:** disable spying, security checks, and asset DEX protection ([0754db3](https://github.com/WZSE/aapam-patches/commit/0754db39084ffb35f138acaf4c9e7514018d645e))
+* **jiohotstartv:** add hide 4K badge patch ([76b6c94](https://github.com/WZSE/aapam-patches/commit/76b6c94916aa020fd6bcb12e661ba4c07627142d))
+
+## [1.13.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.12.1...v1.13.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **truephone:** add disable ads patch and strip ad SDK payloads ([419035d](https://github.com/WZSE/aapam-patches/commit/419035dbc081f9e39d03f6f9830e5bd0112e4f4b))
+
 ## [1.12.1](https://github.com/WZSE/aapam-patches/compare/v1.12.0...v1.12.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

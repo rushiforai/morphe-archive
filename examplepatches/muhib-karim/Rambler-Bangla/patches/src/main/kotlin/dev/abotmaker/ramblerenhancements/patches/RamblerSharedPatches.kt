@@ -63,6 +63,7 @@ internal const val BLUETOOTH_AUDIO_RUNTIME_TYPE = "$EXT_PKG/RamblerBluetoothAudi
 internal const val PER_APP_AUTOCORRECT_RUNTIME_TYPE = "$EXT_PKG/RamblerPerAppAutocorrectRuntime;"
 internal const val OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE = "$EXT_PKG/RamblerOfflineVoiceSelectorRuntime;"
 internal const val VOICE_TRANSLATE_RUNTIME_TYPE = "$EXT_PKG/RamblerVoiceTranslateRuntime;"
+internal const val STANDARD_VOICE_RUNTIME_TYPE = "$EXT_PKG/RamblerStandardVoiceRuntime;"
 internal const val XML_CACHE_GUARD_TYPE = "$EXT_PKG/RamblerXmlCacheGuard;"
 
 internal enum class RamblerFeature {
@@ -500,8 +501,18 @@ internal fun installOfflineVoiceAndTranslateHooks(mutableClassDefBy: (String) ->
     installVoiceEventInterceptHook(mutableClassDefBy, targets.voiceImeExtensionEventMethod, "morpheRamblerStockOfflineVoiceExtEvent", "rambler_stock_vext_ev")
     val latinClass = targets.latinImeClass; val latinCommit = targets.latinVoiceCommitMethod
     if (latinClass != null && latinCommit != null) {
-        latinClass.wrapMethodWithHelper(latinCommit, "morpheRamblerStockVoiceCommit", wrapperRegisters = 4, withLabels = false,
-            body = "invoke-direct/range {p0 .. p3}, ${latinClass.type}->morpheRamblerStockVoiceCommit(${latinCommit.paramTypeList.joinToString("")})V\ninvoke-static/range {p0 .. p3}, $VOICE_TRANSLATE_RUNTIME_TYPE->onStandardLatinVoiceResult(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V\nreturn-void")
+        latinClass.wrapMethodWithHelper(latinCommit, "morpheRamblerStockVoiceCommit", wrapperRegisters = 5, withLabels = true,
+            body = "invoke-static/range {p0 .. p3}, $STANDARD_VOICE_RUNTIME_TYPE->beforeStandardLatinVoiceResult(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z\nmove-result v0\nif-eqz v0, :rambler_stock_voice_commit\nreturn-void\n:rambler_stock_voice_commit\ninvoke-direct/range {p0 .. p3}, ${latinClass.type}->morpheRamblerStockVoiceCommit(${latinCommit.paramTypeList.joinToString("")})V\ninvoke-static/range {p0 .. p3}, $VOICE_TRANSLATE_RUNTIME_TYPE->onStandardLatinVoiceResult(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V\nreturn-void")
+    }
+    targets.voiceImeUtilsGetSessionParamsMethod?.let { spMethod ->
+        val owner = mutableClassDefBy(spMethod.definingClass); val helper = "morpheRamblerStockGetSessionParams"; val retType = spMethod.returnType
+        owner.wrapMethodWithHelper(spMethod, helper, wrapperRegisters = 4, withLabels = false,
+            body = "invoke-direct {p0, p1, p2}, ${owner.type}->$helper(${spMethod.paramTypeList.joinToString("")})$retType\nmove-result-object v0\ninvoke-static {v0, p1}, $STANDARD_VOICE_RUNTIME_TYPE->rewriteSessionParamsIfNeeded(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;)Ljava/lang/Object;\nmove-result-object v0\ncheck-cast v0, $retType\nreturn-object v0")
+    }
+    targets.voiceInputManagerStopEventMethod?.let { stopMethod ->
+        stopMethod.prependGuardedHookIfMissing("VoiceInputManagerWrapper.onStopEvent", "rambler_stock_vim_stop_ev",
+            "invoke-static {p1}, $STANDARD_VOICE_RUNTIME_TYPE->shouldIgnoreStopEvent(Ljava/lang/Object;)Z\nmove-result v0\nif-eqz v0, :rambler_stock_vim_stop_ev\nreturn-void",
+            minRegs = 3, guardRefSubstr = "$STANDARD_VOICE_RUNTIME_TYPE->shouldIgnoreStopEvent")
     }
     targets.voiceIconUpdateMethod?.let { iconMethod ->
         val impl = iconMethod.implementation; val ifEqzIndex = targets.voiceIconUpdateIfEqzIndex; val defReg = targets.voiceIconUpdateDefReg
@@ -641,6 +652,15 @@ internal fun rewriteDynamicConfigClinitOnClass(configClass: MutableClass, state:
         "SELECTOR_LISTENER_FIELD" to (ov?.selectorListenerField ?: "c"), "SELECTOR_EXTRA_CLICK_METHOD" to (ov?.selectorExtraClickMethod ?: "an"),
         "TWO_STATE_SET_CHECKED_METHOD" to (ov?.twoStateSetCheckedMethod ?: "k"), "VOICE_ICON_REFRESH_METHOD" to (ov?.voiceIconRefreshMethodName ?: "a"),
         "VOICE_ICON_CONTEXT_FIELD" to (ov?.voiceIconContextFieldName ?: "b"), "VOICE_ICON_STATE_FIELD" to (ov?.voiceIconStateFieldName ?: "d"),
+        "SESSION_PARAMS_PRIMARY_LANG_FIELD" to (ov?.sessionParamsPrimaryLangField ?: "b"),
+        "SESSION_PARAMS_SECONDARY_LANGS_FIELD" to (ov?.sessionParamsSecondaryLangsField ?: "c"),
+        "SESSION_PARAMS_JETSON_FIELD" to (ov?.sessionParamsJetsonField ?: "n"),
+        "SESSION_PARAMS_BUILDER_CLASS" to (ov?.sessionParamsBuilderClass ?: "ktg"),
+        "SESSION_PARAMS_BUILDER_PRIMARY_FIELD" to (ov?.sessionParamsBuilderPrimaryField ?: "a"),
+        "SESSION_PARAMS_BUILDER_SECONDARY_FIELD" to (ov?.sessionParamsBuilderSecondaryField ?: "b"),
+        "SESSION_PARAMS_BUILDER_BUILD_METHOD" to (ov?.sessionParamsBuilderBuildMethod ?: "a"),
+        "LANGUAGE_TAG_CLASS" to (ov?.languageTagClass ?: "sfc"),
+        "LANGUAGE_TAG_FACTORY_METHOD" to (ov?.languageTagFactoryMethod ?: "f"),
     )
     for ((fieldName, value) in entries) sb.appendLine("const-string v0, \"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\"\nsput-object v0, $DYNAMIC_CONFIG_TYPE->$fieldName:Ljava/lang/String;")
     clinit.addInstructions(0, sb.appendLine("return-void").toString().trimIndent()); configClass.methods.add(clinit)

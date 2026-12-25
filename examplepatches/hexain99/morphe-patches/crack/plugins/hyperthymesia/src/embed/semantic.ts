@@ -474,6 +474,11 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           paced = { connection, pace: createPace(pack.cloud ? CLOUD_PARALLEL : 1) };
         }
         const { pace } = paced;
+        /** Whether the player opened another room meanwhile that waits for vectors, which goes before this one. */
+        const yields = () =>
+          focus !== null &&
+          focus !== chatId &&
+          !!rooms.get(focus)?.some((entry) => !known.has(entry.revision));
         try {
           const revisions = wanted.map((entry) => entry.revision);
           const linked = await orm
@@ -504,9 +509,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
             (rooms.get(chatId) ?? entries) === entries &&
             packOf() === pack &&
             connections.get(pack.id) === credential &&
-            (focus === null ||
-              focus === chatId ||
-              !rooms.get(focus)?.some((entry) => !known.has(entry.revision)));
+            !yields();
           // The revisions that say the same text, by its digest: they share one vector.
           const texts = new Map<string, { text: string; revs: Array<number> }>();
           for (const entry of left) {
@@ -643,7 +646,10 @@ export function createSemantic(deps: SemanticDeps): Semantic {
             indexed.forEach((listener) => listener(chatId));
           }
         } catch (error) {
-          failed.add(pack.id);
+          // The room the player opened meanwhile gets a try of its own, as when it is opened after the failure.
+          if (!yields()) {
+            failed.add(pack.id);
+          }
           deps.warn(`Cannot encode memories with ${pack.id}: ${errorMessage(error)}`);
           patch(pack.id, { error: errorMessage(error).split('\n')[0] });
           deps.alert(`${pack.title} — ${errorMessage(error).split('\n')[0]}`);

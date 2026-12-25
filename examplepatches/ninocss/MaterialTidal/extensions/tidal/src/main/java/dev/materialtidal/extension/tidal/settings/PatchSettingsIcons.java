@@ -58,6 +58,7 @@ public final class PatchSettingsIcons {
     public static final int ICON_NETWORK = 38;
     public static final int ICON_POWER = 39;
     public static final int ICON_BOLT = 40;
+    public static final int ICON_STAR = 41;
 
     private PatchSettingsIcons() {
     }
@@ -509,6 +510,25 @@ public final class PatchSettingsIcons {
                     path.lineTo(12.4f, 10.8f);
                     path.close();
                     c.drawPath(path, strokePaint);
+                    break;
+
+                case ICON_STAR:
+                    for (int i = 0; i < 10; i++) {
+                        double angle = Math.toRadians(-90.0 + i * 36.0);
+                        float r = (i % 2 == 0) ? 8.3f : 3.7f;
+                        float x = 12f + (float) Math.cos(angle) * r;
+                        float y = 12.2f + (float) Math.sin(angle) * r;
+                        if (i == 0) {
+                            path.moveTo(x, y);
+                        } else {
+                            path.lineTo(x, y);
+                        }
+                    }
+                    path.close();
+                    c.drawPath(path, fillPaint);
+                    strokePaint.setStrokeWidth(1.4f);
+                    c.drawPath(path, strokePaint);
+                    strokePaint.setStrokeWidth(2.0f);
                     break;
 
                 default:

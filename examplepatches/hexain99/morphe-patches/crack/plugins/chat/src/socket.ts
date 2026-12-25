@@ -80,6 +80,8 @@ export interface SocketHooks {
   received: (this: unknown, args: Array<unknown>) => void;
   /** Calls back with what happens in the chats on the socket. Returns the undo. */
   onEvent: (listener: (event: ChatEvent) => void) => () => void;
+  /** Keeps what writes on in the room from going out until the promise settles. */
+  hold: (room: Room, until: Promise<unknown>) => void;
   /**
    * Sends the held messages as typed and holds no more. Calls `done` once `received` has nothing
    * left to match: at once, when every message that went out with blocks is stored, or after
@@ -92,12 +94,21 @@ const MESSAGE_STORED = 'userMessageCreated';
 const REPLY_PIECE = 'characterMessageGenerating';
 const REPLY_FINISHED = 'characterMessageGenerated';
 const EVENT_ENTERED = 'storyEventEntered';
+/** The events of Crack's that ask its server to write on in a chat, each with the chat's ID. */
+const WRITES_ON: ReadonlySet<unknown> = new Set([
+  'send',
+  'reroll',
+  'autoPlay',
+  'continue',
+  'generateEpilogue',
+  'enterStoryEvent',
+]);
 /** How many messages of one chat wait for their stored message at most. One Crack never answered gets none. */
 const AWAITED = 4;
 /** How long a stopped plugin still waits for the stored messages of what went out with blocks. */
 export const RECEIPT_MS = 30_000;
 
-/** The blocks a message went out with, when one of them wants to know that it is stored. */
+/** The blocks a message went out with. */
 interface Attempt {
   composition: NonNullable<Plan['composition']>;
   cleanup: Plan['cleanup'];
@@ -153,6 +164,8 @@ const kindOf = (socket: unknown): Room['kind'] =>
 export function createSocketHooks(deps: SocketDeps): SocketHooks {
   /** For each chat with held messages, what resolves when the last of them has gone out. */
   const leaving = new Map<string, Promise<void>>();
+  /** For each chat a plugin holds, what resolves once it no longer does. */
+  const holds = new Map<string, Promise<unknown>>();
   /** The held messages, in the order typed. */
   const held = new Set<Send>();
   /** For each chat, its messages that are out, in the order they left. */
@@ -199,16 +212,14 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       at: 'out',
       text: composition?.text ?? send.original,
       attempt:
-        plan && composition?.blocks.some((placed) => placed.block.stored)
-          ? { composition, cleanup: plan.cleanup }
-          : undefined,
+        plan && composition?.blocks.length ? { composition, cleanup: plan.cleanup } : undefined,
       exchange: guarded('a message going out', () => deps.messages.sending(send.room)),
     };
     const { chatId } = send.room;
     const waiting = out.get(chatId) ?? [];
     out.set(chatId, waiting);
     waiting.push(Object.assign(send, { phase }));
-    while (waiting.length > AWAITED) {
+    if (waiting.length > AWAITED) {
       over(waiting[0], 'unanswered');
     }
     return send.go(phase.text);
@@ -325,6 +336,27 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
   }
 
   function emit(this: unknown, args: Array<unknown>, emit: Emit): unknown {
+    const [event, payload] = args;
+    if (life.at === 'running' && WRITES_ON.has(event) && isRecord(payload)) {
+      const { chatId } = payload;
+      if (typeof chatId === 'string' && chatId) {
+        publish({ kind: 'leaving', room: { chatId, kind: kindOf(this) } });
+        const holding = holds.get(chatId);
+        if (holding) {
+          void holding
+            .then(() => goOut.call(this, args, emit))
+            .catch((error: unknown) =>
+              deps.warn(`Sending a held ${String(event)} failed: ${errorMessage(error)}`),
+            );
+          // emit returns the socket.
+          return this;
+        }
+      }
+    }
+    return goOut.call(this, args, emit);
+  }
+
+  function goOut(this: unknown, args: Array<unknown>, emit: Emit): unknown {
     if (life.at !== 'running') {
       return emit(...args);
     }
@@ -424,6 +456,16 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     onEvent(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    hold({ chatId }, until) {
+      const release = () => {
+        if (holds.get(chatId) === held) {
+          holds.delete(chatId);
+        }
+      };
+      const earlier = holds.get(chatId) ?? Promise.resolve();
+      const held: Promise<unknown> = earlier.then(() => until).then(release, release);
+      holds.set(chatId, held);
     },
     stop(done) {
       if (life.at !== 'running') {

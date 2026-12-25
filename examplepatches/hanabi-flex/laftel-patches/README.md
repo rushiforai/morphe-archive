@@ -32,11 +32,11 @@
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.4.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**15 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.5.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 15 | `3.126.0`, `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
+| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 17 | `3.126.0`, `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
 <!-- PATCHES_END -->
 
 ### 패치 소개
@@ -56,6 +56,7 @@
 | **Opening and ending skip button** | 플레이어 오른쪽 아래에 나타나는 '오프닝 스킵', '엔딩 스킵' 버튼을 작게 만들거나 숨깁니다. 패치 설정에서 작게, 더 작게, 원래 크기, 숨기기 중에 고릅니다. |
 | **Moment trim buttons** | 모먼트 만들기 화면에 구간의 시작과 끝을 1초씩 옮기는 버튼과 가장자리 자동 스크롤을 잠시 끄는 스위치를 추가합니다. 끝을 옮기면 미리보기를 끝 1~5초 전부터 재생합니다. 실험적 기능입니다. 라프텔 3.126.0에서 모먼트 기능이 없어져 3.124.0에만 적용됩니다. |
 | **Playback bookmarks** | 플레이어에 끌어서 옮길 수 있는 북마크 버튼을 띄워 지금 재생 위치를 에피소드별로 저장합니다. 세로 플레이어 에피소드 목록 아래의 북마크를 누르면 그 위치로 이동하고, 3.124.0에서는 길게 누르면 그 위치에서 모먼트 만들기를 엽니다. 패치 설정에서 JSON으로 가져오고 내보낼 수 있습니다. |
+| **Comment timestamps** | 플레이어 화면에서 댓글이나 답글을 입력하는 동안 끌어서 옮길 수 있는 작은 도구 창을 띄웁니다. 누르면 현재 재생 시점이나 북마크 시간이 `12:34`처럼 댓글에 들어가고, 1초·1프레임 이동 버튼으로 장면을 맞출 수 있습니다. 북마크는 Playback bookmarks가 함께 적용된 경우에 보입니다. |
 | **Copy text** | 작품명, 에피소드 제목·줄거리, 작품 정보의 줄거리·성우 정보·제작 정보, 댓글, 신작톡 글과 댓글을 길게 누르면 잘린 부분까지 전체 내용을 창에 보여 줍니다. 일부를 골라 복사하거나 한 번에 전체를 복사할 수 있습니다. 패치 설정에서 화면별 항목을 체크박스로 고르거나 대상을 '모든 텍스트'로 넓힐 수 있습니다. |
 | **Clone app** | 패키지명을 바꿔 원본 라프텔 앱과 함께 설치할 수 있는 클론 앱을 만듭니다. 앱 이름, 아이콘, 패키지명을 정할 수 있습니다. 클론 앱에서는 Google Play 인앱 결제를 할 수 없고, Google·카카오·Facebook 로그인과 푸시 알림이 동작하지 않을 수 있습니다. |
 

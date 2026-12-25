@@ -117,7 +117,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "./gradlew generatePatchesList && jq --arg version \"${nextRelease.version}\" '.version = $version' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && node scripts/validate-release-notes.mjs patches-bundle.json"
+        "prepareCmd": "python3 scripts/generate_release_from_changelog.py --version \"${nextRelease.version}\" --patches-bundle patches-bundle.json --changelog-md CHANGELOG.md --github-notes build/github-release-notes.md && printf '%s' \"${nextRelease.version}\" > build/release-version.txt && ./gradlew generatePatchesList && jq --arg version \"${nextRelease.version}\" '.version = $version' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && node scripts/validate-release-notes.mjs patches-bundle.json"
       }
     ],
     [

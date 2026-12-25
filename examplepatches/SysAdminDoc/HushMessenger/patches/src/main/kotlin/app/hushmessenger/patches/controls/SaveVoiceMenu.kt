@@ -44,8 +44,12 @@ internal const val SAVE_VOICE_MENU_HELD = "$SAVE_VOICE_MENU_HOST->held(Ljava/lan
 internal const val SAVE_VOICE_MENU_SHEET_SESSION = "$SAVE_VOICE_MENU_HOST->sheetSession(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val SAVE_VOICE_MENU_VOICE_URI = "$SAVE_VOICE_MENU_HOST->voiceUri(Ljava/lang/Object;)Landroid/net/Uri;"
 internal const val SAVE_VOICE_MENU_FETCH_URI = "$SAVE_VOICE_MENU_HOST->fetchUri(Ljava/lang/Object;Landroid/net/Uri;)Landroid/net/Uri;"
+internal const val SAVE_VOICE_MENU_TRANSCRIPT = "$SAVE_VOICE_MENU_HOST->transcript(Ljava/lang/Object;)Ljava/lang/String;"
 internal val SAVE_VOICE_MENU_STUBS = listOf(SAVE_VOICE_MENU_ROW, SAVE_VOICE_MENU_ROW_ID, SAVE_VOICE_MENU_IS_VOICE, SAVE_VOICE_MENU_SESSION, SAVE_VOICE_MENU_FETCH,
-    SAVE_VOICE_MENU_ADD_ROW, SAVE_VOICE_MENU_HELD, SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI, SAVE_VOICE_MENU_FETCH_URI)
+    SAVE_VOICE_MENU_ADD_ROW, SAVE_VOICE_MENU_HELD, SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI, SAVE_VOICE_MENU_FETCH_URI, SAVE_VOICE_MENU_TRANSCRIPT)
+/** The names Messenger's transcript state takes, read off its enum's constants. Only a finished one shows its words. */
+private val TRANSCRIPT_STATES = setOf("READY", "IN_PROGRESS", "ERROR", "SUCCESS", "UNSUPPORTED_LANGUAGE")
+internal const val TRANSCRIPT_SHOWN = "SUCCESS"
 
 internal const val MENU_PARAMS = "Lcom/facebook/messaging/dialog/MenuDialogParams;"
 internal const val MENU_ITEM = "Lcom/facebook/messaging/dialog/MenuDialogItem;"
@@ -106,7 +110,15 @@ internal class SaveVoiceMenuRecipe(
     val rowModel: String,
     val audioMessage: String,
     val audioMessageUri: String,
+    /** Where the voice message's transcript sits, or null on a build that doesn't read it that way. */
+    val transcript: VoiceTranscript? = null,
 )
+
+/**
+ * A voice message's transcript, as its bubble reads it: the row model's plugin data under [key], through [getter], is a
+ * [data] holding the transcript's [state] (an enum named like [TRANSCRIPT_STATES]) and its words, [text]. Smali, ready to use.
+ */
+internal class VoiceTranscript(val key: String, val getter: String, val data: String, val state: String, val text: String)
 
 internal var saveVoiceMenuRecipe: SaveVoiceMenuRecipe? = null
 
@@ -422,7 +434,52 @@ internal fun resolveSaveVoiceMenu(classes: Iterable<ClassDef>): SaveVoiceMenuRec
         sheetField = sheetField.toString(), heldField = heldField.toString(), sheetClass = sheetClass.type,
         sheetSession = "${sheetClass.type}->${sheetSession.name}:$FB_USER_SESSION", holdClass = rowModel.definingClass, rowModel = rowModel.toString(),
         audioMessage = audioMessage, audioMessageUri = "$audioMessage->${audioMessageUri.name}:$MENU_URI",
+        transcript = voiceTranscript(classes, byType, audioMessage),
     )
+}
+
+/**
+ * #399: where this build keeps a voice message's transcript, or null. The state is the one enum whose constants carry the
+ * names in [TRANSCRIPT_STATES], the data the one class holding just that state and a String, and the key and getter the
+ * one pair the voice bubble reads the data with: a static key handed straight to a getter of the audio message's class or
+ * a class it extends, the answer cast to the data. Each piece the stub names has to be public.
+ */
+private fun voiceTranscript(classes: Iterable<ClassDef>, byType: Map<String, ClassDef>, audioMessage: String): VoiceTranscript? {
+    fun isPublic(flags: Int) = AccessFlags.PUBLIC.isSet(flags)
+    fun instanceFields(cls: ClassDef) = cls.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val state = classes.filter { cls ->
+        cls.superclass == "Ljava/lang/Enum;" &&
+            cls.methods.any { m -> m.name == "<clinit>" && m.menuCode().mapNotNull { it.menuString() }.containsAll(TRANSCRIPT_STATES) }
+    }.singleOrNull() ?: return null
+    val data = classes.filter { cls ->
+        instanceFields(cls).let { fields -> fields.size == 2 && fields.count { it.type == state.type } == 1 && fields.count { it.type == "Ljava/lang/String;" } == 1 }
+    }.singleOrNull() ?: return null
+    val stateField = instanceFields(data).single { it.type == state.type }
+    val textField = instanceFields(data).single { it.type == "Ljava/lang/String;" }
+    if (!isPublic(state.accessFlags) || !isPublic(data.accessFlags) || !isPublic(stateField.accessFlags) || !isPublic(textField.accessFlags)) return null
+
+    val reads = codeReferrers(classes, types = listOf(data.type)).flatMap { (_, method) ->
+        val code = method.menuCode()
+        (0 until code.size - 3).mapNotNull { at ->
+            val key = code[at].takeIf { it.opcode == Opcode.SGET_OBJECT }?.menuField() ?: return@mapNotNull null
+            val get = code[at + 1].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.menuCall() ?: return@mapNotNull null
+            val keyRegister = (code[at] as OneRegisterInstruction).registerA
+            if (get.menuParams().size != 1 || code[at + 1].menuArgs().getOrNull(1) != keyRegister || code[at + 2].opcode != Opcode.MOVE_RESULT_OBJECT ||
+                code[at + 3].opcode != Opcode.CHECK_CAST || code[at + 3].menuRef()?.toString() != data.type) return@mapNotNull null
+            key to get
+        }
+    }.distinctBy { (key, get) -> "$key $get" }
+    val (key, get) = reads.singleOrNull() ?: return null
+    val lineage = generateSequence(byType[audioMessage]) { byType[it.superclass] }.map { it.type }.toList()
+    if (get.definingClass !in lineage) return null
+    val owner = byType[get.definingClass] ?: return null
+    val getter = owner.methods.singleOrNull { it.name == get.name && it.menuParams() == get.menuParams() && it.returnType == get.returnType } ?: return null
+    val keyOwner = byType[key.definingClass] ?: return null
+    val keyField = keyOwner.fields.singleOrNull { it.name == key.name && it.type == key.type } ?: return null
+    if (!isPublic(owner.accessFlags) || !isPublic(getter.accessFlags) || AccessFlags.STATIC.isSet(getter.accessFlags) ||
+        !isPublic(keyOwner.accessFlags) || !isPublic(keyField.accessFlags) || !AccessFlags.STATIC.isSet(keyField.accessFlags)) return null
+    return VoiceTranscript(key = key.toString(), getter = get.toString(), data = data.type,
+        state = "${data.type}->${stateField.name}:${state.type}", text = "${data.type}->${textField.name}:Ljava/lang/String;")
 }
 
 /**
@@ -501,6 +558,13 @@ private fun audioCaster(classes: Iterable<ClassDef>): Method? {
     return asks.takeIf { casters.all { it === asks || it.isMergedAudioTake(model) } }
 }
 
+/** The class [audioCaster] casts the held message to: the first check-cast within four instructions after the cast's text. */
+internal fun audioMessageType(classes: Iterable<ClassDef>): String? {
+    val caster = audioCaster(classes)?.menuCode() ?: return null
+    val named = caster.stringLoads(AUDIO_MESSAGE_CAST).firstOrNull() ?: return null
+    return caster.drop(named.end + 1).take(4).firstOrNull { it.opcode == Opcode.CHECK_CAST }?.menuRef()?.toString()
+}
+
 /** The older menu's constructor and tap, then the More sheet and its tap, or none when any piece of the recipe doesn't resolve. */
 internal fun findSaveVoiceMenu(classes: Iterable<ClassDef>): List<Method> {
     saveVoiceMenuRecipe = resolveSaveVoiceMenu(classes)
@@ -508,9 +572,18 @@ internal fun findSaveVoiceMenu(classes: Iterable<ClassDef>): List<Method> {
 }
 
 internal fun MutableMethod.validateSaveVoiceMenu() {
+    if (saveVoiceMenuHooked()) return
     if (menuRowsSite() == null && menuTapSite() == null && moreSheetSite() == null && sheetTapFirstParameter() == null)
         throw PatchException("Messenger controls: ${hookId()} isn't the chat menu's constructor or tap, or the More sheet or its tap")
 }
+
+private val SAVE_VOICE_MENU_CALLS = setOf(SAVE_VOICE_MENU_SHEET_ROW, SAVE_VOICE_MENU_ROWS, SAVE_VOICE_MENU_SHEET_CLICKED, SAVE_VOICE_MENU_CLICKED)
+
+/** Save button for voice messages and Copy voice message transcripts share these hooks, and the first one there makes them. */
+internal fun Method.saveVoiceMenuHooked() = menuCode().any { it.menuCall()?.toString() in SAVE_VOICE_MENU_CALLS }
+
+/** The other of the two controls already wrote the stubs from the recipe, so they're not stubs anymore. */
+internal fun Iterable<Method>.saveVoiceMenuStubsWritten() = singleOrNull { it.hookId() == SAVE_VOICE_MENU_ROW }?.menuCode()?.size?.let { it > 2 } == true
 
 /**
  * Hands each new menu's rows to the extension on their way into the menu, tells it about each new More sheet while it's
@@ -518,6 +591,7 @@ internal fun MutableMethod.validateSaveVoiceMenu() {
  */
 internal fun MutableMethod.injectSaveVoiceMenu() {
     validateSaveVoiceMenu()
+    if (saveVoiceMenuHooked()) return
     val sheet = moreSheetSite()
     if (sheet != null) {
         addInstructions(sheet.at, "invoke-static {v${sheet.builder}, v${sheet.hold}}, $SAVE_VOICE_MENU_SHEET_ROW")
@@ -683,6 +757,40 @@ internal fun saveVoiceMenuBuilder(stub: MutableMethod, recipe: SaveVoiceMenuReci
             move-result-object v0
             return-object v0
         """
+        // #399: the words only once the transcript is finished, which is when the bubble shows them. A build whose
+        // transcript can't be read answers null, so Copy transcript never shows there.
+        SAVE_VOICE_MENU_TRANSCRIPT -> recipe.transcript?.let { transcript -> 4 to """
+            instance-of v0, p0, ${recipe.holdClass}
+            if-eqz v0, :none
+            check-cast p0, ${recipe.holdClass}
+            invoke-interface {p0}, ${recipe.rowModel}
+            move-result-object v0
+            instance-of v1, v0, ${recipe.audioMessage}
+            if-eqz v1, :none
+            check-cast v0, ${recipe.audioMessage}
+            sget-object v1, ${transcript.key}
+            invoke-virtual {v0, v1}, ${transcript.getter}
+            move-result-object v0
+            instance-of v1, v0, ${transcript.data}
+            if-eqz v1, :none
+            check-cast v0, ${transcript.data}
+            iget-object v1, v0, ${transcript.state}
+            if-eqz v1, :none
+            invoke-virtual {v1}, Ljava/lang/Enum;->name()Ljava/lang/String;
+            move-result-object v1
+            const-string v2, "$TRANSCRIPT_SHOWN"
+            invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-eqz v1, :none
+            iget-object v0, v0, ${transcript.text}
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """ } ?: (1 to """
+            const/4 v0, 0x0
+            return-object v0
+        """)
         else -> throw PatchException("Messenger controls: the voice message Save row has no stub $id")
     }
     val built = stub.emptyCopy(registers)

@@ -1,0 +1,3 @@
+# Zalo 26.12.01 dev.25 verification
+
+Source c8f0504c, release c99d2582, feed 2e645d46. CI 51349887581, CodeQL 51349887799 and Release 51349887457 PASS. SHA-256 11532706a8129634792a73d121d250704a860e459fec48f810e4a591ad4b186f matched the release digest and verified GitHub attestation. Archive and DEX checks found the preview view, palette additions and motion and surface policy methods. Checklist validated 37 source commits and 79 selections including 72 recommended, seven optional and 14 research entries. See comet motion checkpoint for tests and rollback to dev.24. No device changes or thermal measurements.

@@ -28,7 +28,7 @@ plus `0x4000`. No ARMv7 instruction encoding is reused.
 | Hide seconds wrapper | `0x28ec630` | `0x28f0630` | `cset w1,gt` → `mov w1,wzr` |
 | Show close button | `0x28ec64c` | `0x28f064c` | `cset w1,eq` → `mov w1,1` |
 | Initialize counter | `0x28ece4c` | `0x28f0e4c` | `ldr w8,[x0,0x10]` → `mov w8,wzr` |
-| Store-click handler | `0x28ecd60` | `0x28f0d60` | entry → `ret` |
+| Store-click handler | `0x28ecd60` | `0x28f0d60` | entry → `b 0x28f0d18` |
 | Firebase startup wait | `0x257631c` | `0x257a31c` | `b.ge` → `b 0x257a33c` |
 | Country lookup wait | `0x2576c48` | `0x257ac48` | `tbz` → `b 0x257afa0` |
 | Parallel ad initialization | `0x2577360` | `0x257b360` | `tbz w21,0,...` → `nop` |
@@ -66,7 +66,7 @@ These are rebuilt-APK and isolated-instruction tests, not an Android device run.
 The prior on-device ad failure remains unconfirmed; retain the startup status
 message and process-map diagnostic when testing this version.
 
-## Reproduction results
+## Historical reproduction results for v1.6.0
 
 Using the CI-built `v1.6.0-dev.1` bundle with Morphe Desktop 1.17.0 / Patcher
 1.14.1, the supplied APKS was merged and patched without forced compatibility.

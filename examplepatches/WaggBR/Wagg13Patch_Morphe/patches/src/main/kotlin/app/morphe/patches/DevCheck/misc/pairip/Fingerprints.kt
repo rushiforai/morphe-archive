@@ -64,6 +64,16 @@ internal object PathExistsFingerprint : Fingerprint(
     strings = listOf("prefRoot", "[ -e ", " ] && echo 1"),
 )
 
+// 6.77: o exists(String):Z virou T(String[]):int (índice do primeiro caminho legível,
+// com fallback 0) em defpackage/rg2. Assinatura incompatível com o corpo restaurado,
+// então no 6.77 o binding cai para o helper local deviceFileExists (File.canRead).
+internal object PathExists677Fingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "I",
+    parameters = listOf("[$STRING"),
+    strings = listOf("prefRoot", "[ -e ", " ] && echo 1"),
+)
+
 internal object FrequencyLabelFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = STRING,
@@ -378,6 +388,25 @@ internal fun nearbyScanFingerprint(fragmentClass: String) = Fingerprint(
     ),
 )
 
+// 6.77: o início do scan virou A0(int) — limpa a lista, adiciona a row de
+// "scanning" via (I, String, String) e agenda o início com postDelayed.
+// Sem registro de receiver aqui (foi para o Runnable agendado).
+internal fun nearbyScan677Fingerprint(fragmentClass: String) = Fingerprint(
+    definingClass = fragmentClass,
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Ljava/util/ArrayList;"),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "clear", location = MatchAfterImmediately()),
+        methodCall(returnType = STRING, parameters = listOf("I")),
+        methodCall(
+            name = "<init>",
+            parameters = listOf("I", STRING, STRING),
+            location = MatchAfterWithin(4),
+        ),
+    ),
+)
+
 internal fun bluetoothPermissionRequestFingerprint(fragmentClass: String) = Fingerprint(
     definingClass = fragmentClass,
     filters = listOf(
@@ -422,6 +451,24 @@ internal fun signalRowConstructorFingerprint(rowClass: String) = Fingerprint(
         fieldAccess(opcode = Opcode.IPUT_OBJECT),
         signalRowAddressStore,
         fieldAccess(opcode = Opcode.IPUT_OBJECT),
+        fieldAccess(opcode = Opcode.IPUT),
+        signalRowTypeStore,
+    ),
+)
+
+// 6.77: o construtor de signal row ganhou uma String e um int a mais
+// (String x5, I x3); address continua o 3.º store de String e type o último int.
+internal fun signalRowConstructor677Fingerprint(rowClass: String) = Fingerprint(
+    definingClass = rowClass,
+    name = "<init>",
+    parameters = listOf(STRING, STRING, STRING, STRING, STRING, "I", "I", "I"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT),
+        signalRowAddressStore,
+        fieldAccess(opcode = Opcode.IPUT_OBJECT),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT),
+        fieldAccess(opcode = Opcode.IPUT),
         fieldAccess(opcode = Opcode.IPUT),
         signalRowTypeStore,
     ),

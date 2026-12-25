@@ -473,7 +473,7 @@ module.exports = [
         const r = await p.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           const sws = () => [...document.querySelectorAll("#list .sw")];
-          const off = sws().find(x => x.getAttribute("aria-checked") === "false");
+          const off = sws().find(x => x.getAttribute("aria-checked") === "false" && x.getBoundingClientRect().top > $("scroller").getBoundingClientRect().top); // (one in view: those off the screen do not glide, Dec 24)
           // round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb travels as a lens
           // that swells past the track and settles back
           let swell = 1, moved = 0; const x0 = off && parseFloat(getComputedStyle(off, "::after").left);

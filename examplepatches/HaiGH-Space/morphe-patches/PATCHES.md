@@ -1,10 +1,15 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.16.1** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.17.0** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
 Patches that apply to any package.
+
+### Bypass PairIP Integrity
+*Redirects PairIP VM raw APK file opens at the native layer using PLT/GOT hooking, disables telemetry collection, and neutralizes PairIP license checks to bypass Play Integrity verification.*
+
+- **Default**: `False`
 
 ### MicroG Auth &amp; Play Services Bypass
 *Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In.*
@@ -97,6 +102,17 @@ Patches that apply to any package.
 
 - **Default**: `True`
 
+## Fabulous: Daily Habit Tracker (`co.thefabulous.app`) <img src="https://play-lh.googleusercontent.com/P2RTfxoz2j2QxjhclQNlwyF3faIpSZnaXW9l16sTzr17rdf2n6PtnzRBYbwQJpPy9_JTTS_nX0LtmG4Z3bDJ=s96-rw" width="28" height="28" alt="co.thefabulous.app" style="vertical-align: middle;">
+
+**Supported Versions**: `25.1`
+
+### Patches
+
+#### Unlock Premium &amp; Journeys
+*Unlocks Fabulous premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.*
+
+- **Default**: `True`
+
 ## Foxit PDF Editor (`com.foxit.mobile.pdf.lite`) <img src="https://play-lh.googleusercontent.com/FlxJ1nPxOLWPqiNAVh54NWHT0J7lxizvtYgtNyHQOjjV15rIcxm53eAfE6kOQMAcvfI76l0BFcPwEdXkbkT1qA=s96-rw" width="28" height="28" alt="com.foxit.mobile.pdf.lite" style="vertical-align: middle;">
 
 **Supported Versions**: `2026.6.0.1026.0325`
@@ -141,6 +157,28 @@ Patches that apply to any package.
 
 #### Unlock Pro &amp; Bypass Login
 *Unlocks active points/trial windows, bypasses login checks, and enables offline translation unlimited.*
+
+- **Default**: `True`
+
+## KLWP Live Wallpaper Maker (`org.kustom.wallpaper`) <img src="https://play-lh.googleusercontent.com/Pll4Y9Ox-dbIm5WU3o_2IIoatZNEj1ypJcmgblLVor9wilgUothakESjSxopgX7cITaRCGrqX7jou4fEn69Wfts=s96-rw" width="28" height="28" alt="org.kustom.wallpaper" style="vertical-align: middle;">
+
+**Supported Versions**: `3.83b635712`
+
+### Patches
+
+#### Unlock Pro
+*Unlocks KLWP Pro features and bypasses license checks. Automatically downloads the original APK from GitHub Releases during patching.*
+
+- **Default**: `True`
+
+## KWGT Kustom Widget Maker (`org.kustom.widget`) <img src="https://play-lh.googleusercontent.com/Sv2JZZ87kHDHr_NOTK-5vY9b9U4BClbqat0Gf3tEPewOAyeskcMOTCIUK7rkUa0o6FJzQh6ST3vwvojrgwX1-Q=s96-rw" width="28" height="28" alt="org.kustom.widget" style="vertical-align: middle;">
+
+**Supported Versions**: `3.82b621115`
+
+### Patches
+
+#### Unlock Pro
+*Unlocks KWGT Pro features and bypasses license checks. Automatically downloads the original APK from GitHub Releases during patching.*
 
 - **Default**: `True`
 

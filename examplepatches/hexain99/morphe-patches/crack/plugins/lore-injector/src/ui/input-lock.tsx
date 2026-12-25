@@ -2,17 +2,18 @@
 // then, and its send button with nothing typed starts auto-play, which would go out before the
 // held message. Both chat products draw their input with ChatInput, whose prohibited state, for a
 // chat the user may not write in, already hides the field and its buttons, blurs the field, and
-// shows one line of text in its place (module 7185).
+// shows one line of text in its place (module 7182).
 //
 // Pulling the chat list down to generate ("당겨서 자동 진행") starts auto-play the same way, and
 // neither chat list looks at the input's state, so the lock also turns that setting off while it
-// holds. Both lists read it from useGetChatGlobalSetting (module 7083).
+// holds. Both lists read it from useGetChatGlobalSetting (module 7074).
 //
 // The input is also the one component of ours that renders wherever a chat is open, so the
 // refiner's question about a reply (proposal.tsx) is mounted next to it, and so is what opens
 // 로어 추출 when a link asks for it (entry.tsx), and what the injector is doing: the step of an
 // injection in the locked input's line, and extraction's and the refiner's in a badge above the
 // input, where upstream shows its status badge.
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { App, Status } from '../app.ts';
 import { findDesignSystem } from '../../../lib/crack.ts';
 import {
@@ -23,7 +24,6 @@ import {
   useState,
   useSyncExternalStore,
 } from '../../../lib/react.ts';
-import { isRecord } from '../../../lib/util.ts';
 import { ExtractLinkOpener } from './entry.tsx';
 import { ProposalHost } from './proposal.tsx';
 
@@ -37,6 +37,15 @@ interface ChatInputProps {
   prohibitedMessage?: string;
   ProhibitedArea?: unknown;
 }
+
+/** The chat settings Crack reads from its server, as far as the lock uses them. */
+interface ChatGlobalSetting {
+  isPullToGenerateEnabled?: boolean;
+}
+
+/** Object.create, whose result TypeScript otherwise takes for `any`. */
+const derive: <T extends object>(prototype: T, properties: PropertyDescriptorMap) => T =
+  Object.create;
 
 /** Wraps Crack's ChatInput and turns off pull-to-generate while the input is locked. Returns the undo. */
 export function installInputLock(app: App): () => void {
@@ -57,12 +66,12 @@ function installPullLock(app: App): () => void {
   const injecting = () => app.injecting();
   // Crack's screens memoize on the setting and run effects when it changes, so each setting
   // read from the server gets one locked copy.
-  const locked = new WeakMap<object, object>();
+  const locked = new WeakMap<ChatGlobalSetting, ChatGlobalSetting>();
   let unhook: (() => void) | null = null;
   const stopWaiting = palace.modules.getModules(
-    palace.modules.withProps<{ useGetChatGlobalSetting: () => object | undefined }>(
-      'useGetChatGlobalSetting',
-    ),
+    palace.modules.withProps<{
+      useGetChatGlobalSetting: () => UseQueryResult<ChatGlobalSetting>;
+    }>('useGetChatGlobalSetting'),
     (exports) => {
       if (unhook) {
         return;
@@ -72,11 +81,8 @@ function installPullLock(app: App): () => void {
         if (!useSyncExternalStore(subscribe, injecting)) {
           return undefined;
         }
-        if (!isRecord(result)) {
-          return undefined;
-        }
-        const data = result.data;
-        if (!isRecord(data) || !data.isPullToGenerateEnabled) {
+        const { data } = result;
+        if (!data?.isPullToGenerateEnabled) {
           return undefined;
         }
         let copy = locked.get(data);
@@ -86,10 +92,7 @@ function installPullLock(app: App): () => void {
         }
         // react-query's result tracks which fields a screen reads through getters, so the result is
         // kept as the prototype and only `data` is replaced.
-        const locking: unknown = Object.create(result, {
-          data: { value: copy, enumerable: true },
-        });
-        return isRecord(locking) ? locking : undefined;
+        return derive(result, { data: { value: copy, enumerable: true } });
       });
     },
   );
@@ -174,7 +177,7 @@ function StatusBadge(props: { status: Status }) {
       style={{ paddingTop: 12, paddingBottom: 8, paddingRight: 16 }}
     >
       <View style={{ maxWidth: '80%' }}>
-        <Badge type="outline" size="large" label={props.status.text} leftElement={dot} />
+        <Badge type="outline" size="large" label={props.status.text} LeftElement={dot} />
       </View>
     </View>
   );

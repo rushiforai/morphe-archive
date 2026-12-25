@@ -120,7 +120,6 @@ public class ShareStoryTest {
         OpenSections.only("photos_videos");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_controls").performClick();
             Switch story = root.findViewWithTag("share_story");
             story.setChecked(true);
             assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(target));

@@ -4,10 +4,10 @@
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "catalogVersion": "1.161.0",
   "summary": {
-    "totalApps": 4,
-    "totalPatches": 211,
+    "totalApps": 5,
+    "totalPatches": 225,
     "singleTargetPerAppEnforced": false,
-    "reaVerifiedApps": 4,
+    "reaVerifiedApps": 5,
     "deviceVerifiedApps": 0,
     "deviceTestedApps": 0,
     "deviceLaunchPassedApps": 0
@@ -56,16 +56,16 @@
         "versionName": "2.6.2",
         "versionCode": 688,
         "minSdk": 32,
-        "targetSdk": null,
+        "targetSdk": 36,
         "baseApkSha256": "1b7b2868c935472312e6373013adf2e58762a803b83b8cb4d7a33c2793972c47",
         "splitCount": 3,
-        "totalDexCount": null,
+        "totalDexCount": 3,
         "abis": [
           "arm64-v8a"
         ]
       },
       "patchRegistry": {
-        "patchCount": 47,
+        "patchCount": 59,
         "declaredStableVersions": [
           "2.6.2",
           "2.6.0"
@@ -133,7 +133,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 79,
+        "patchCount": 85,
         "declaredStableVersions": [
           "26.12.01"
         ],
@@ -146,6 +146,49 @@
       },
       "historicalVersions": [],
       "researchPath": "research/apps/zalo"
+    },
+    {
+      "id": 5,
+      "slug": "capcut",
+      "appName": "CapCut",
+      "packageName": "com.lemon.lvoverseas",
+      "activeBaseline": {
+        "versionName": "20.8.0",
+        "versionCode": 20800100,
+        "minSdk": 23,
+        "targetSdk": 36,
+        "baseApkSha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
+        "splitCount": 5,
+        "splitSha256": {
+          "split_config.arm64_v8a.apk": "4cf11ebb7b3fff770a6661d13a1ad89264d7e9d7815b5c06f3341bde29ee9058",
+          "split_config.vi.apk": "fa61b89e5babd3f2ffc4ad83f7d14facdfee9d988ca3cf1551397658c36f0c80",
+          "split_config.xxhdpi.apk": "fb6484fbf58bd39fe6b6423dcfd95f89348da95b3ee595e8662406bed8a57355",
+          "split_df_lyra_cli.apk": "b6b95cdb4438567d1846bea5a8aab6c115e3a7e4c56202f54092121f65b6a676",
+          "split_df_lyra_cli.config.arm64_v8a.apk": "7ecca47261c64f7b08086d2115bfc577639217398bc2bfb1857f23d2645ee88b"
+        },
+        "totalDexCount": 30,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 2,
+        "declaredStableVersions": [
+          "20.8.0"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/capcut/CapCutPatches.kt"
+      },
+      "verification": {
+        "status": "REAL_DEVICE_TEST_REQUIRED",
+        "deviceTested": false,
+        "note": "Morphe validation passed locally for standard, combined and isolated-only selections."
+      },
+      "historicalVersions": [
+        "20.5.0",
+        "20.6.0",
+        "20.7.0"
+      ],
+      "researchPath": "engineering/capcut-208"
     }
   ]
 }

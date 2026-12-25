@@ -144,6 +144,7 @@ public final class CustomizationActivity extends Activity {
                 Shapes.hideTabsPatched(), "Bottom tabs",
                 Shapes.hideDirectoryPatched(), "Suggestions",
                 Shapes.hideAiPatched(), "AI",
+                Shapes.hideReviewsPatched(), "Reviews",
                 Shapes.screenshotSharePatched(), "Screenshot sharing"));
         section(body, PAGE_MISC, names(
                 Shapes.navZoomPatched(), "Zoom controls in navigation",
@@ -153,7 +154,8 @@ public final class CustomizationActivity extends Activity {
                 Shapes.proxyPatched(), "Proxy",
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation",
-                Shapes.navVoiceFocusPatched(), "Don't duck media for voice guidance"));
+                Shapes.navVoiceFocusPatched(), "Don't duck media for voice guidance",
+                Shapes.whatsAppButtonPatched(), "WhatsApp button"));
     }
 
     /** A section's row: its title, what it holds, and its page when tapped. Left out when it holds nothing. */
@@ -215,6 +217,14 @@ public final class CustomizationActivity extends Activity {
                 // the window's rate is set when Maps starts
                 restartSoon(b);
             });
+
+            Switch navHz = new Switch(this);
+            navHz.setChecked(Shapes.highRefreshNavEnabled(this));
+            body.addView(toggleRow("60 Hz while navigating", "A lower-battery middle ground than power saving mode", navHz));
+            navHz.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+                Shapes.setHighRefreshNavEnabled(this, on);
+                restartSoon(b);
+            });
         }
     }
 
@@ -266,6 +276,14 @@ public final class CustomizationActivity extends Activity {
             ai.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHideAiEnabled(this, on));
         }
 
+        if (Shapes.hideReviewsPatched()) {
+            Switch reviews = new Switch(this);
+            reviews.setChecked(Shapes.hideReviewsEnabled(this));
+            body.addView(toggleRow("Hide reviews", "Removes the Reviews tab and review quotes from place sheets", reviews));
+            // read each time a place sheet opens, so no restart
+            reviews.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHideReviewsEnabled(this, on));
+        }
+
         if (Shapes.screenshotSharePatched()) {
             Switch shots = new Switch(this);
             shots.setChecked(Shapes.hideScreenshotShareEnabled(this));
@@ -298,7 +316,8 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.locationSourcePatched()) {
             // OsmAnd-style single choice. Every source is always listed; the two Play services ones
             // are greyed out and unselectable while they cannot answer. com.google.android.gms is
-            // Google's or original microG; app.revanced.android.gms is microG-RE (issue #76).
+            // Google's or original microG; microG-RE is app.morphe.android.gms or app.revanced.android.gms,
+            // whichever is installed (issue #76, #324).
             final String[] sources = {Shapes.SOURCE_ANDROID, Shapes.SOURCE_GOOGLE, Shapes.SOURCE_MICROG};
             final String[] options = {"Android location API", "Google Play Services or microG", "microG-RE"};
             final boolean[] usable = new boolean[sources.length];
@@ -400,6 +419,14 @@ public final class CustomizationActivity extends Activity {
             body.addView(toggleRow("Don't duck media for voice guidance", "Music keeps its volume while Maps speaks; off is Maps' own behavior", noDuck));
             // read right before each spoken prompt, so no restart
             noDuck.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setNavVoiceNoDuckEnabled(this, on));
+        }
+
+        if (Shapes.whatsAppButtonPatched()) {
+            Switch whatsapp = new Switch(this);
+            whatsapp.setChecked(Shapes.whatsAppButtonEnabled(this));
+            body.addView(toggleRow("WhatsApp button", "Call button on a business's place sheet gets a WhatsApp sibling, shown only if it is installed", whatsapp));
+            // read each time a place sheet opens, so no restart
+            whatsapp.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setWhatsAppButtonEnabled(this, on));
         }
     }
 

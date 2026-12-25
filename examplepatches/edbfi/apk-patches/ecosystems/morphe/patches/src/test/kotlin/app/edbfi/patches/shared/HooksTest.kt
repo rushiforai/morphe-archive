@@ -37,7 +37,10 @@ class HooksTest {
     private fun MutableMethod.opcodes() = instructions.map { it.opcode }
 
     @Test
-    fun `inserts find their places whichever is applied first`() {
+    fun `inserts put their code before the instruction named`() {
+        val method = method()
+        method.insert(3, "if-nez p0, :original\nreturn-object p0")
+        method.insert(0, "const/4 v0, 0x0", locals = 1)
         val expected = listOf(
             Opcode.CONST_4,
             Opcode.IF_EQZ,
@@ -48,25 +51,7 @@ class HooksTest {
             Opcode.NOP,
             Opcode.RETURN_OBJECT,
         )
-        for (reversed in listOf(false, true)) {
-            val method = method()
-            val edits = listOf(
-                method.insert(0, "const/4 v0, 0x0", locals = 1),
-                method.insert(3, "if-nez p0, :original\nreturn-object p0"),
-            )
-            (if (reversed) edits.reversed() else edits).forEach { it.apply() }
-            assertEquals(expected, method.opcodes())
-        }
-    }
-
-    @Test
-    fun `a removal finds its instruction after an insert`() {
-        val method = method()
-        val removal = method.remove(3)
-        method.insert(0, "const/4 v0, 0x0", locals = 1).apply()
-        removal.apply()
-        val left = listOf(Opcode.CONST_4, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
-        assertEquals(left, method.opcodes())
+        assertEquals(expected, method.opcodes())
     }
 
     @Test
@@ -79,9 +64,20 @@ class HooksTest {
     }
 
     @Test
+    fun `a rewrite counts the literals it takes, unchanged ones too, before it changes any`() {
+        val method = newMethod("LApp;", "url", emptyList(), "V", AccessFlags.STATIC.value, locals = 1, "const-string v0, \"a\"\nconst-string v0, \"b\"\nreturn-void")
+        fun literals() = method.instructions.mapNotNull { it.string }
+        assertFailsWith<PatchException> { method.rewriteStrings(1, "letters") { "c" } }
+        assertEquals(listOf("a", "b"), literals())
+        assertEquals(1, method.rewriteStrings { if (it == "a") "a" else null })
+        method.rewriteStrings(2, "letters") { "c" }
+        assertEquals(listOf("c", "c"), literals())
+    }
+
+    @Test
     fun `an insert on every path runs for branches too`() {
         val method = method()
-        method.insertOnEveryPath(4, "const/4 p0, 0x0").apply()
+        method.insertOnEveryPath(4, "const/4 p0, 0x0")
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), method.opcodes().takeLast(2))
         assertFailsWith<PatchException> { method.checkNoBranchTo(4) }
         method.checkNoBranchTo(5)
@@ -107,17 +103,11 @@ class HooksTest {
     }
 
     @Test
-    fun `a second edit of one instruction is refused when it would be lost`() {
-        val skipped = method()
-        val first = skipped.insert(0, "if-nez p0, :original\nreturn-object p0")
-        val second = skipped.insert(0, "nop")
-        first.apply()
-        assertFailsWith<PatchException> { second.apply() }
-
-        val moved = method()
-        val edits = listOf("const/4 p0, 0x0", "nop").map { moved.insertOnEveryPath(4, it) }
-        edits[0].apply()
-        assertFailsWith<PatchException> { edits[1].apply() }
+    fun `a second patch's insert at one place runs first`() {
+        val method = method()
+        method.insert(0, "if-nez p0, :original\nreturn-object p0")
+        method.insert(0, "const/4 v0, 0x0", locals = 1)
+        assertEquals(listOf(Opcode.CONST_4, Opcode.IF_NEZ, Opcode.RETURN_OBJECT, Opcode.IF_EQZ), method.opcodes().take(4))
     }
 
     @Test

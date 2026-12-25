@@ -146,3 +146,38 @@ internal object LuraAnalyticsDiagnosticsEnabledFingerprint : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
 )
+
+internal object ComscoreConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/ComscoreConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object NielsenConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/NielsenConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object MoatConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/MoatConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object AdobeMediaAnalyticsConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/AdobeMediaAnalyticsConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object PalConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/PalConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)

@@ -8,6 +8,7 @@ import { crackChat } from './platform/crack.ts';
 import { nativeEncoder } from './platform/encoder.ts';
 import { cloudEncoder, PLUGIN } from './embed/cloud.ts';
 import { crackHistory } from './platform/history.ts';
+import { crackMessageLists } from './platform/messages.ts';
 import { nativeCrackRequest } from '../../lib/crack-chat.ts';
 import { createWikiReader } from '../../lib/story-wiki.ts';
 import { keepRunning } from '../../lib/background.ts';
@@ -53,6 +54,7 @@ palace.plugin({
       ai,
       agent: ai?.agent,
       history: crackHistory(),
+      lists: crackMessageLists(),
       wiki: createWikiReader(nativeCrackRequest()),
       notice: { keepRunning, title: chat.title, link: chat.link },
       encoder: nativeEncoder(),
@@ -114,6 +116,7 @@ palace.plugin({
         const { chatId } = event.room;
         switch (event.kind) {
           case 'entered':
+          case 'leaving':
             return;
           case 'refused':
             return app.delivery.refused(chatId);

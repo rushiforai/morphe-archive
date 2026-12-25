@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.FLOW_EMPTY
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
 import dev.hyzor.patches.imdb.shared.removeNamed
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarlyVoid
 
 /** Google Mobile Ads starts itself at every app start through this content provider. */
@@ -32,6 +33,7 @@ val hideAdsPatch = patch(
     default = true,
 ) {
     compatibleWith(IMDB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // Google Mobile Ads' manifest provider would otherwise start on every process launch.

@@ -148,6 +148,11 @@ interface Palace {
       ids: Array<number>,
       filter: PalaceFilter<Exports>,
     ) => [Exports, number] | [];
+    /** Runs the one uninitialized module whose dependencies `test` accepts, and returns it if the filter matches it. */
+    loadByDependencies: <Exports>(
+      test: (dependencies: Array<number>) => boolean,
+      filter: PalaceFilter<Exports>,
+    ) => [Exports, number] | [];
     /** Matches a module that has all of `props`, its own or re-exported. */
     withProps: <Exports>(...props: Array<string>) => PalaceFilter<Exports>;
     withName: <Exports>(name: string) => PalaceFilter<Exports>;

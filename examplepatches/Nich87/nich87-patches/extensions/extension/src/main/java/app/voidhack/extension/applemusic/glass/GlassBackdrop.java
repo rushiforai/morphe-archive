@@ -83,6 +83,12 @@ final class GlassBackdrop implements LiquidGlass.Backdrop {
         indicatorPortal.setProjectionReceiver(true);
     }
 
+    @Override public void refreshIfDirty() {
+        if (target.isDirty() && navigation.getAlpha() > 0f && navigation.isShown()) {
+            pyramid.refreshCapture();
+        }
+    }
+
     @Override public void setCompactRow(CompactBarLayout frame) {
         compact = frame;
         navigation.invalidate();
@@ -145,9 +151,11 @@ final class GlassBackdrop implements LiquidGlass.Backdrop {
         float scaleX = compact == null ? 1f : navigation.getScaleX();
         float scaleY = compact == null ? 1f : navigation.getScaleY();
         float opticsWidth = animating ? captureWidth : width;
+        // Sample the part of the unscaled page directly behind the fitted tab row.
+        float sourceScale = 1f / GlassTopNav.rowScale(navigation);
         boolean resized = pyramid.record(surface, captureWidth + padding * 2, (int) Math.ceil(height) + padding * 2,
-                originX - bounds.left - navigationLocation[0] + targetLocation[0],
-                padding - bounds.top - navigationLocation[1] + targetLocation[1],
+                originX - bounds.left + (targetLocation[0] - navigationLocation[0]) * sourceScale,
+                padding - bounds.top + (targetLocation[1] - navigationLocation[1]) * sourceScale, sourceScale,
                 dark ? Color.BLACK : Color.WHITE, maxRadius,
                 target.getWindowToken() != navigation.getWindowToken(), compact);
         if (!resized && surfaceAppearance == appearance && surfaceWidth == opticsWidth && surfaceHeight == height
@@ -226,6 +234,8 @@ final class GlassBackdrop implements LiquidGlass.Backdrop {
         recording.drawColor(dark ? Color.BLACK : Color.WHITE);
         recording.translate(padding - bounds.left, padding - bounds.top);
         int background = recording.save();
+        float sourceScale = 1f / GlassTopNav.rowScale(navigation);
+        recording.scale(sourceScale, sourceScale);
         recording.translate(targetLocation[0] - navigationLocation[0], targetLocation[1] - navigationLocation[1]);
         recording.drawRenderNode(source);
         recording.restoreToCount(background);

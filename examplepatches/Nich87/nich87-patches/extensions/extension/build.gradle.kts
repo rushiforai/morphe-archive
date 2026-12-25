@@ -9,5 +9,6 @@ android {
 
 dependencies {
     compileOnly(libs.androidx.recyclerview)
+    compileOnly(libs.androidx.constraintlayout)
     implementation(libs.kuromoji.ipadic)
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,15 @@ package me.toidicakhia.patches.locket.history
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Offers every external share destination (WhatsApp, Telegram,
+ * Messenger, Line, KakaoTalk, Zalo, Instagram and more) in History
+ * share sheets and the prominent find-friends links, by publishing
+ * `android_history_share_config` and
+ * `prominent_find_friends_link_types`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketAllShareDestinationsPatch = locketConfigTogglePatch(
     name = "All History share destinations",

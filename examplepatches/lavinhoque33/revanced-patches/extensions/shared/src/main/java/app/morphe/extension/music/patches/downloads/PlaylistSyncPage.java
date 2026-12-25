@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-17.
@@ -60,6 +61,11 @@ final class PlaylistSyncPage {
     private static final String BROWSE_ID_PARAM = "browse_id";
     private static final int MUSIC_DETAIL_HEADER = 173_602_558;
     private static final int WATCH = 48_687_757;
+    private static final int[] ALBUM_TRACK = {
+        153_515_154, 172_660_663, 1, 168_777_401, 5, 410_090_561
+    };
+    private static final int COMMAND = 169_495_254;
+
     private static final int SEARCH = 48_687_709;
     private static final int UPDATES = 777;
     private static final int MAX_PAGES = 64;
@@ -361,6 +367,123 @@ final class PlaylistSyncPage {
         }
     }
 
+    /**
+     * Offline, Elements disables an entire album cell before its Watch command reaches the dispatcher.
+     * Use the same native track renderer as downloaded playlists for the saved songs. Keep the original
+     * header, menu commands and neighbouring sections, including tracks with no playable copy.
+     */
+    static byte[] enableSavedAlbumTracks(byte[] response, String album, Predicate<String> ready) throws IOException {
+        Field root = Field.root(response);
+        Field contents = required(root, BROWSE_CONTENTS);
+        Field column = contents.child(SINGLE_COLUMN_BROWSE);
+        Field wrapper = column == null ? null : required(column, 1);
+        Field tab = wrapper == null ? null : required(wrapper, 58_174_010);
+        Field body = tab == null ? contents : required(tab, 4);
+        Field section = required(body, SECTION_LIST);
+        Message edited = new Message();
+        Message shelf = null;
+        int count = 0;
+        int start = section.body;
+        for (Field child : section.fields()) {
+            Message row = child.number == 1 ? savedAlbumRow(child, album, ready) : null;
+            if (row == null) {
+                if (shelf != null) {
+                    edited.add(albumShelf(shelf, count));
+                    shelf = null;
+                }
+                continue;
+            }
+            if (shelf == null) {
+                if (child.start > start) edited.add(new Bytes(response, start, child.start));
+                shelf = new Message();
+                byte[] owner = new ProtoWriter().string(1, album).toByteArray();
+                shelf.add(new Bytes(owner, 0, owner.length));
+                count = 0;
+            }
+            shelf.add(row.field(SHELF_ROWS));
+            count++;
+            start = child.end;
+        }
+        if (start == section.body) return response;
+        if (shelf != null) edited.add(albumShelf(shelf, count));
+        if (start < section.end) edited.add(new Bytes(response, start, section.end));
+        Message updated = replaceSection(contents, column, wrapper, tab, body, edited);
+        return bytesOf(replace(root, BROWSE_CONTENTS, updated));
+    }
+
+    private static Part albumShelf(Message shelf, int count) {
+        byte[] size = new ProtoWriter().int32(4, count).toByteArray();
+        shelf.add(new Bytes(size, 0, size.length));
+        Message child = new Message();
+        child.add(shelf.field(PLAYLIST_SHELF));
+        return child.field(1);
+    }
+
+    @Nullable
+    private static Message savedAlbumRow(Field child, String album, Predicate<String> ready) throws IOException {
+        Field item = child.child(ITEM_SECTION);
+        if (item == null) return null;
+        Field content = null;
+        for (Field field : item.fields()) {
+            if (field.number != 1) continue;
+            if (content != null) return null; // Never replace a section containing other items.
+            content = field;
+        }
+        Field model = content == null ? null : content.descendant(ALBUM_TRACK);
+        Field track = model == null ? null : model.child(1);
+        if (track == null) return null;
+        Field tap = track.descendant(4, COMMAND);
+        Field watch = tap == null ? null : tap.child(WATCH);
+        Field owner = watch == null ? null : watch.child(2);
+        if (owner == null || !album.equals(owner.text())) return null;
+        Field title = track.child(2);
+        Field video = watch.child(1);
+        if (title == null || video == null) return null;
+        String id = video.text();
+        if (!VIDEO_ID.matcher(id).matches()) return null;
+        if (!ready.test(id)) {
+            // The Watch can name a video while the copy belongs to the audio track in its queue action.
+            Field song = model.descendant(13, 1, 3, 1, 3, COMMAND, 163_162_354, 1, 1);
+            if (song == null) return null;
+            String audio = song.text();
+            if (!VIDEO_ID.matcher(audio).matches() || !ready.test(audio)) return null;
+            Field index = watch.child(3);
+            tap = Field.root(OnlineWatchCommand.build(audio, album, index == null ? 0 : index.int32()));
+        }
+        Field number = track.child(7);
+        String prefix = number == null ? "" : number.text() + "  ";
+        ProtoWriter labels = new ProtoWriter().message(3, OfflineBrowsePagesLogic.text(prefix + title.text()));
+        Field subtitle = track.child(3);
+        String byline = subtitle == null ? "" : subtitle.text();
+        // The classic row has no Elements icon strip. Keep the localized content warning in its byline.
+        for (Field badge : track.fields()) {
+            if (badge.number != 19) continue;
+            Field icon = badge.child(1);
+            if (icon == null || !icon.text().contains("_explicit_")) continue;
+            Field warning = badge.descendant(2, 2);
+            if (warning != null) byline = warning.text() + (byline.isEmpty() ? "" : " • " + byline);
+            break;
+        }
+        if (!byline.isEmpty()) labels.message(4, OfflineBrowsePagesLogic.text(byline));
+        Field menu = track.descendant(5, COMMAND, 98_150_882, 1);
+        // Without the playlist's overflow style Music only offers the menu on long press.
+        if (menu != null) labels.int32(13, 2);
+        byte[] text = labels.toByteArray();
+        Message row = new Message();
+        row.add(new Bytes(text, 0, text.length));
+        row.add(wrapPayload(5, tap));
+        if (menu != null) row.add(wrapPayload(9, menu));
+        Message result = new Message();
+        result.add(row.field(SHELF_ROW));
+        return result;
+    }
+
+    private static Part wrapPayload(int number, Field field) throws IOException {
+        Message message = new Message();
+        message.add(field.payload());
+        return message.field(number);
+    }
+
     /** Suppress only the Watch tap and show the native disabled state; positions and header remain intact. */
     static byte[] maskUnavailable(byte[] response, Predicate<String> ready) throws IOException {
         Parsed page = first(response);
@@ -503,12 +626,16 @@ final class PlaylistSyncPage {
     }
 
     private static Message replaceSection(Parsed page, Message section) throws IOException {
-        if (page.column == null) return replace(page.contents, SECTION_LIST, section);
-        Message tabContents = replace(page.tabContents, SECTION_LIST, section);
-        Message tab = replace(page.tab, 4, tabContents);
-        Message wrapper = replace(page.tabWrapper, 58_174_010, tab);
-        Message column = replaceExact(page.column, page.tabWrapper, wrapper, false);
-        return replace(page.contents, SINGLE_COLUMN_BROWSE, column);
+        return replaceSection(page.contents, page.column, page.tabWrapper, page.tab, page.tabContents, section);
+    }
+
+    private static Message replaceSection(Field contents, Field column, Field wrapper, Field tab, Field body,
+                                          Message section) throws IOException {
+        if (column == null) return replace(contents, SECTION_LIST, section);
+        Message tabContents = replace(body, SECTION_LIST, section);
+        Message newTab = replace(tab, 4, tabContents);
+        Message newWrapper = replace(wrapper, 58_174_010, newTab);
+        return replace(contents, SINGLE_COLUMN_BROWSE, replaceExact(column, wrapper, newWrapper, false));
     }
 
     private static Message replaceExact(Field parent, Field old, Message replacement, boolean stripContinuation)

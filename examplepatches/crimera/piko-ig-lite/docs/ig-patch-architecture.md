@@ -114,7 +114,7 @@ the APK at patch time — class presence plus shape — not from the version str
 - `piko-patches-library` provides `requireExactlyOne` / `requireAtMostOne`,
   `scopedMatchAll`, instruction data-flow, semantic emitters, the resolver linter and the
   extension-descriptor gate.
-- `piko-ig-lite` wires the animalsniffer API floor, `lintResolvers` and
+- `ig-minimal-patches` wires the animalsniffer API floor, `lintResolvers` and
   `checkExtensionDescriptors` as verification tasks.
 - The Downloads patch and its decoder closure are fail-closed: binder/selector lookups
   assert exactly one match, the image-variant accessor asserts at most one after `distinct()`,

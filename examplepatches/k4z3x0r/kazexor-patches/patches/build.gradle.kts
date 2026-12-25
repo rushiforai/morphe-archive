@@ -33,6 +33,8 @@ dependencies {
     patchListGeneratorClasspath(libs.gson)
 
     testImplementation(kotlin("test"))
+    // Patcher exposes Flow to this fixture, but declares coroutines only at runtime.
+    testImplementation(libs.kotlinx.coroutines.core)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
 

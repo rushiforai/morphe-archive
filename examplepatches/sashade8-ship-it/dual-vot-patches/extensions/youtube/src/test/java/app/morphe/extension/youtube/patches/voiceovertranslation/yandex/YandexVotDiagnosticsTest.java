@@ -49,7 +49,7 @@ public class YandexVotDiagnosticsTest {
         assertTrue(markers.contains("phase=audio-request event=exit"));
         assertTrue(markers.contains("phase=source event=selected selectedItag=251 snapshots=4"));
         assertTrue(markers.contains("phase=source event=environment spoofIncluded=true"
-                + " spoofSetting=false spoofEffective=false externalPoTokenSetting=true"
+                + " spoofSetting=false spoofEffective=false spoofAvailable=true"
                 + " snapshots=4"));
         assertTrue(markers.contains("phase=transport event=summary engineHooks=1"
                 + " engineReady=true requestHooks=9"));
@@ -86,7 +86,7 @@ public class YandexVotDiagnosticsTest {
                 "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/"
                         + "voiceovertranslation/yandex/YandexVoiceOverTranslationPatch.java"));
         String russianStrings = readUtf8(root.resolve(
-                "patches/src/main/resources/addresources/values-ru-rRU/youtube/strings.xml"));
+                "patches/src/main/resources/addresources/values-ru-rRU/dualvot-youtube/strings.xml"));
 
         assertTrue(transportPatch.contains(
                 "internal val yandexVotPlayerMediaTransportPatch = bytecodePatch {"));

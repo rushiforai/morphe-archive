@@ -6,7 +6,7 @@ import java.io.InputStream;
 
 /**
  * rif's album task, which Fix Imgur makes implement this with a public call of its own protected parser.
- * Reseam's patch repeats the method's name and signature, which its build doesn't check: change both.
+ * Reseam's patch repeats the method's name and signature, and checks them against this.
  */
 @Export
 public interface AlbumParser {

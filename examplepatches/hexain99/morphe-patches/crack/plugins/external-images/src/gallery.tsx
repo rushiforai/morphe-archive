@@ -9,10 +9,16 @@
 // opened from its own page, those none of its chats has (seen.ts). Crack's image component ignores
 // `blurRadius` on the phone, so a blurred image is React Native's own Image, as Crack's locked
 // ending cards are, which loads it apart from Crack's cache.
-import { findCopy } from '../../usernote-ai/src/crack.ts';
 import type { RefObject } from 'react';
 import type { FlatList as NativeFlatList } from 'react-native';
-import { crack, crackIcon, keyboardScreenLayout, showToast, useInsets } from '../../lib/crack.ts';
+import {
+  crack,
+  crackIcon,
+  findCopy,
+  keyboardScreenLayout,
+  showToast,
+  useInsets,
+} from '../../lib/crack.ts';
 import { ButtonRow, Note } from '../../lib/kit.tsx';
 import { h, native, useEffect, useMemo, useRef, useState } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
@@ -53,34 +59,8 @@ const BLUR = 20;
 const THUMB = { width: 40, height: 56 };
 const THUMB_STEP = THUMB.width + 4;
 
-/** Crack's SettingStroke icon. */
-const SettingIcon = crackIcon([
-  '0 0 24 24',
-  [
-    [
-      'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6M9.8 12a2.2 2.2 0 1 1 4.4 0 2.2 2.2 0 0 1-4.4 0',
-      true,
-    ],
-    [
-      'M10.4 1.21c-.606 0-1.111.417-1.262.97l-.002.008-.566 2.27q-.735.333-1.386.803l-2.245-.64-.008-.003a1.3 1.3 0 0 0-1.477.608L1.853 8.008l-.004.006a1.3 1.3 0 0 0 .238 1.574l1.68 1.62A7 7 0 0 0 3.72 12c0 .272.019.54.046.793L2.08 14.419l-.005.005a1.32 1.32 0 0 0-.225 1.562l.004.006 1.6 2.782a1.3 1.3 0 0 0 1.478.608l2.257-.644c.432.307.895.574 1.381.799l.567 2.275.002.008c.151.553.656.97 1.262.97h3.22c.607 0 1.111-.417 1.262-.97l.002-.008.566-2.27q.735-.333 1.386-.803l2.245.64.009.003a1.3 1.3 0 0 0 1.476-.608l1.601-2.782.004-.006a1.3 1.3 0 0 0-.238-1.575l-1.68-1.619A7 7 0 0 0 20.3 12c0-.272-.019-.54-.046-.793l1.687-1.626.005-.005c.403-.404.512-1.04.225-1.562l-.004-.006-1.6-2.782a1.3 1.3 0 0 0-1.477-.608l-2.258.644a8.6 8.6 0 0 0-1.381-.799l-.567-2.275-.002-.008a1.31 1.31 0 0 0-1.262-.97zm-.474 4.424.704-2.824h2.76l.702 2.818.377.153a7 7 0 0 1 1.705.987l.322.254 2.798-.798 1.365 2.37-2.099 2.024.058.405c.048.334.082.662.082.977s-.034.632-.082.98l-.056.403 2.097 2.023-1.365 2.37-2.803-.8-.323.262a6.4 6.4 0 0 1-1.69.977l-.384.15-.704 2.825h-2.76l-.702-2.818-.377-.153a7 7 0 0 1-1.705-.987l-.322-.254-2.798.798-1.365-2.37 2.099-2.024-.058-.405A7 7 0 0 1 5.32 12c0-.315.034-.632.082-.98l.056-.403-2.097-2.023 1.365-2.37 2.804.8.322-.261a6.4 6.4 0 0 1 1.69-.978z',
-      true,
-    ],
-  ],
-]);
-
-/** Crack's CopyStroke icon. */
-const CopyIcon = crackIcon([
-  '0 0 24 24',
-  [
-    [
-      'M7.97 4.3v-.77h11.82V16.6h-.78v1.6h1.08c.701 0 1.3-.568 1.3-1.3V3.23c0-.702-.568-1.3-1.3-1.3H7.67c-.701 0-1.3.567-1.3 1.3V4.3z',
-    ],
-    [
-      'M3.9 5.7A1.3 1.3 0 0 0 2.6 7v13.68a1.3 1.3 0 0 0 1.3 1.3h12.43a1.3 1.3 0 0 0 1.3-1.3V7a1.3 1.3 0 0 0-1.3-1.3zm.3 14.68V7.3h11.83v13.08z',
-      true,
-    ],
-  ],
-]);
+const SettingIcon = crackIcon('settingStroke');
+const CopyIcon = crackIcon('copyStroke');
 
 /** The gallery of the room's saved setup, or null when it has none that expands. */
 export function galleryOf(store: Store, room: Room): Gallery | null {
@@ -102,7 +82,7 @@ function Page(props: { title: string; navigation: Navigation; right?: Node; chil
         title={props.title}
         divider
         onBackPress={() => props.navigation.goBack()}
-        rightSlot={props.right}
+        RightSlot={props.right}
       />
       {props.children}
     </Layout>
@@ -571,7 +551,7 @@ export function GalleryScreen(props: {
   openImage(group: number, index: number): void;
   openSettings(): void;
 }) {
-  const { Button, IconButton } = crack();
+  const { Button, IconButton, ThemedIcon } = crack();
   // Draws again when the editor above it closes, to show the setup and the switch it saved.
   useVisits(props.navigation);
   const gallery = galleryOf(props.store, props.room);
@@ -581,16 +561,22 @@ export function GalleryScreen(props: {
     .map((group, at) => ({ group, at, images: group.images.filter(isPresent) }))
     .filter(({ images }) => images.length);
   const count = covered.reduce((sum, { images }) => sum + images.length, 0);
-  const settings = IconButton ? (
-    <IconButton
-      icon={SettingIcon}
-      variant="plain"
-      accessibilityLabel={SETTINGS}
-      onPress={() => props.openSettings()}
-    />
-  ) : (
-    <Button label={SETTINGS} variant="outline" size="small" onPress={() => props.openSettings()} />
-  );
+  const settings =
+    IconButton && ThemedIcon ? (
+      <IconButton
+        Icon={<ThemedIcon icon={SettingIcon} />}
+        variant="plain"
+        accessibilityLabel={SETTINGS}
+        onPress={() => props.openSettings()}
+      />
+    ) : (
+      <Button
+        label={SETTINGS}
+        variant="outline"
+        size="small"
+        onPress={() => props.openSettings()}
+      />
+    );
   return (
     <Page title={props.title} navigation={props.navigation} right={settings}>
       {!gallery ? (
@@ -853,7 +839,7 @@ export function ViewerScreen(props: {
   title: string;
   navigation: Navigation;
 }) {
-  const { Button, IconButton, Typo, View } = crack();
+  const { Button, IconButton, ThemedIcon, Typo, View } = crack();
   const Image = useCrackImage();
   const pager = useRef<NativeFlatList<GalleryImage> | null>(null);
   /** The image chosen, among all the group's, so that it stays when one before it turns out missing. */
@@ -941,9 +927,9 @@ export function ViewerScreen(props: {
         <Typo size="xs" fontColor="lineGray4" flex={1} numberOfLines={2}>
           {spoilers.hides(image.url) ? '채팅에 아직 나오지 않은 이미지입니다.' : image.url}
         </Typo>
-        {IconButton ? (
+        {IconButton && ThemedIcon ? (
           <IconButton
-            icon={CopyIcon}
+            Icon={<ThemedIcon icon={CopyIcon} />}
             iconColor="whiteAllMode"
             variant="plain"
             size="medium"

@@ -29,18 +29,19 @@ internal data class GrokMethodShape(
     }
 }
 
-private fun grokFingerprint(old: GrokMethodShape, new: GrokMethodShape): Fingerprint =
-    if (old == new) {
+private fun grokFingerprint(vararg shapes: GrokMethodShape): Fingerprint =
+    if (shapes.size == 1) {
+        val shape = shapes[0]
         Fingerprint(
-            definingClass = new.owner,
-            name = new.name,
-            returnType = new.returnType,
-            parameters = new.parameters,
+            definingClass = shape.owner,
+            name = shape.name,
+            returnType = shape.returnType,
+            parameters = shape.parameters,
         )
     } else {
         Fingerprint(
             custom = { method, classDef ->
-                old.matches(classDef, method) || new.matches(classDef, method)
+                shapes.any { it.matches(classDef, method) }
             },
         )
     }
@@ -56,10 +57,12 @@ internal val grokAnalyticsEvent = grokFingerprint(
         "Lo/c1;", "c", "V",
         "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;",
     ),
+    GrokMethodShape.of("Lo/k1;", "c", "V", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;"),
 )
 internal val grokAnalyticsUserProperties = grokFingerprint(
     GrokMethodShape.of("Lm/d1;", "c", "V", "Z"),
     GrokMethodShape.of("Lo/c1;", "f", "V", "Z"),
+    GrokMethodShape.of("Lo/k1;", "e", "V", "Z"),
 )
 internal val grokAnalyticsTrackEvent = grokFingerprint(
     GrokMethodShape.of(
@@ -70,6 +73,7 @@ internal val grokAnalyticsTrackEvent = grokFingerprint(
         "Lo/c1;", "n", "V",
         "Lo/i0;", "Ljava/util/Map;", "Ljava/lang/Double;",
     ),
+    GrokMethodShape.of("Lo/k1;", "n", "V", "Lo/o0;", "Ljava/util/Map;", "Ljava/lang/Double;"),
 )
 internal val grokAnalyticsTrackEventWithName = grokFingerprint(
     GrokMethodShape.of(
@@ -80,10 +84,12 @@ internal val grokAnalyticsTrackEventWithName = grokFingerprint(
         "Lo/c1;", "i", "V",
         "Ljava/lang/Double;", "Ljava/lang/String;", "Ljava/util/Map;",
     ),
+    GrokMethodShape.of("Lo/k1;", "h", "V", "Ljava/lang/Double;", "Ljava/lang/String;", "Ljava/util/Map;"),
 )
 internal val grokAnalyticsTrack = grokFingerprint(
     GrokMethodShape.of("Lm/d1;", "i", "V", "Lm/h0;", "Ljava/util/Map;"),
     GrokMethodShape.of("Lo/c1;", "h", "V", "Lo/i0;", "Ljava/util/Map;"),
+    GrokMethodShape.of("Lo/k1;", "g", "V", "Lo/o0;", "Ljava/util/Map;"),
 )
 internal val grokAnalyticsTrackList = grokFingerprint(
     GrokMethodShape.of(
@@ -94,6 +100,7 @@ internal val grokAnalyticsTrackList = grokFingerprint(
         "Lo/c1;", "l", "V",
         "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;",
     ),
+    GrokMethodShape.of("Lo/k1;", "k", "V", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;"),
 )
 internal val grokAnalyticsAsyncEvent = grokFingerprint(
     GrokMethodShape.of(
@@ -104,14 +111,17 @@ internal val grokAnalyticsAsyncEvent = grokFingerprint(
         "Lo/c1;", "j", "Ljava/lang/Object;",
         "Ljava/lang/String;", "Ljava/lang/String;", "Loq0/a;",
     ),
+    GrokMethodShape.of("Lo/k1;", "i", "Ljava/lang/Object;", "Ljava/lang/String;", "Ljava/lang/String;", "Lqr0/a;"),
 )
 internal val grokAnalyticsEnabled = grokFingerprint(
     GrokMethodShape.of("Lm/d1;", "m", "V", "Z"),
     GrokMethodShape.of("Lo/c1;", "m", "V", "Z"),
+    GrokMethodShape.of("Lo/k1;", "l", "V", "Z"),
 )
 internal val grokAnalyticsFlush = grokFingerprint(
     GrokMethodShape.of("Lm/d1;", "e", "Ljava/lang/Object;", "Lop0/a;"),
     GrokMethodShape.of("Lo/c1;", "e", "Ljava/lang/Object;", "Loq0/a;"),
+    GrokMethodShape.of("Lo/k1;", "m", "Ljava/lang/Object;", "Lqr0/a;"),
 )
 internal val grokAnalyticsIdentify = grokFingerprint(
     GrokMethodShape.of(
@@ -120,10 +130,12 @@ internal val grokAnalyticsIdentify = grokFingerprint(
     GrokMethodShape.of(
         "Lo/c1;", "p", "Ljava/lang/Object;", "Ljf0/x;", "Loq0/a;",
     ),
+    GrokMethodShape.of("Lo/k1;", "p", "Ljava/lang/Object;", "Ljg0/v;", "Lsr0/c;"),
 )
 internal val grokAnalyticsRegister = grokFingerprint(
     GrokMethodShape.of("Lm/d1;", "r", "V", "Lve0/v;"),
     GrokMethodShape.of("Lo/c1;", "r", "V", "Ljf0/x;"),
+    GrokMethodShape.of("Lo/k1;", "r", "V", "Ljg0/v;"),
 )
 internal val grokAnalyticsInit = grokFingerprint(
     GrokMethodShape.of(
@@ -134,6 +146,7 @@ internal val grokAnalyticsInit = grokFingerprint(
         "Lo/c1;", "w", "Ljava/lang/Object;",
         "Ljf0/x;", "Le7/r;", "Lqq0/c;",
     ),
+    GrokMethodShape.of("Lo/k1;", "w", "Ljava/lang/Object;", "Ljg0/v;", "Le8/r;", "Lsr0/c;"),
 )
 internal val grokAnalyticsEventDouble = grokFingerprint(
     GrokMethodShape.of(
@@ -144,6 +157,7 @@ internal val grokAnalyticsEventDouble = grokFingerprint(
         "Lo/c1;", "x", "V",
         "Ljava/lang/Double;", "Ljava/lang/String;", "Ljava/util/Map;",
     ),
+    GrokMethodShape.of("Lo/k1;", "x", "V", "Ljava/lang/Double;", "Ljava/lang/String;", "Ljava/util/Map;"),
 )
 internal val grokAnalyticsEventVoice = grokFingerprint(
     GrokMethodShape.of(
@@ -154,6 +168,7 @@ internal val grokAnalyticsEventVoice = grokFingerprint(
         "Lo/c1;", "y", "V",
         "Ljf0/x;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/Double;",
     ),
+    GrokMethodShape.of("Lo/k1;", "y", "V", "Ljg0/v;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/Double;"),
 )
 
 // Mixpanel API: old Lve0/v; -> new Ljf0/x; (same method names/descriptors).
@@ -166,6 +181,7 @@ internal val mixpanelTrack = grokFingerprint(
         "Ljf0/x;", "m", "V",
         "Ljava/lang/String;", "Lorg/json/JSONObject;",
     ),
+    GrokMethodShape.of("Ljg0/v;", "m", "V", "Ljava/lang/String;", "Lorg/json/JSONObject;"),
 )
 internal val mixpanelTrackAutomatic = grokFingerprint(
     GrokMethodShape.of(
@@ -176,18 +192,22 @@ internal val mixpanelTrackAutomatic = grokFingerprint(
         "Ljf0/x;", "n", "V",
         "Ljava/lang/String;", "Lorg/json/JSONObject;", "Z",
     ),
+    GrokMethodShape.of("Ljg0/v;", "n", "V", "Ljava/lang/String;", "Lorg/json/JSONObject;", "Z"),
 )
 internal val mixpanelFlush = grokFingerprint(
     GrokMethodShape.of("Lve0/v;", "c", "V"),
     GrokMethodShape.of("Ljf0/x;", "c", "V"),
+    GrokMethodShape.of("Ljg0/v;", "c", "V"),
 )
 internal val mixpanelSuperProperties = grokFingerprint(
     GrokMethodShape.of("Lve0/v;", "i", "V", "Lorg/json/JSONObject;"),
     GrokMethodShape.of("Ljf0/x;", "i", "V", "Lorg/json/JSONObject;"),
+    GrokMethodShape.of("Ljg0/v;", "i", "V", "Lorg/json/JSONObject;"),
 )
 internal val mixpanelSuperPropertiesUpdate = grokFingerprint(
     GrokMethodShape.of("Lve0/v;", "k", "V", "Lorg/json/JSONObject;"),
     GrokMethodShape.of("Ljf0/x;", "k", "V", "Lorg/json/JSONObject;"),
+    GrokMethodShape.of("Ljg0/v;", "k", "V", "Lorg/json/JSONObject;"),
 )
 
 // Session replay lifecycle: old Lwe0/c; -> new Lkf0/c; with the AndroidX
@@ -199,6 +219,7 @@ internal val sessionReplayStart = grokFingerprint(
     GrokMethodShape.of(
         "Lkf0/c;", "onStart", "V", "Landroidx/lifecycle/c0;",
     ),
+    GrokMethodShape.of("Lkg0/c;", "onStart", "V", "Landroidx/lifecycle/d0;"),
 )
 
 /**
@@ -213,6 +234,7 @@ internal val sessionReplayEvent = grokFingerprint(
         "Lwe0/i;", "emit", "Ljava/lang/Object;", "Ljava/lang/Object;", "Lop0/a;",
     ),
     GrokMethodShape.of("Lkf0/g;", "e", "V", "D"),
+    GrokMethodShape.of("Lkg0/g;", "e", "V", "D"),
 )
 
 // Castle event queue writer: old Lqf0/c; a(Event)V -> new Lfg0/c; l(Event)V.
@@ -223,6 +245,7 @@ internal val castleEventQueue = grokFingerprint(
     GrokMethodShape.of(
         "Lfg0/c;", "l", "V", "Lio/castle/events/Event;",
     ),
+    GrokMethodShape.of("Lfh0/c;", "l", "V", "Lio/castle/events/Event;"),
 )
 
 // Google Sign-In login component: old Lc0/t; k1()V / Y(vr/t)V ->
@@ -231,10 +254,12 @@ internal val castleEventQueue = grokFingerprint(
 internal val grokGoogleSignInButton = grokFingerprint(
     GrokMethodShape.of("Lc0/t;", "k1", "V"),
     GrokMethodShape.of("Le0/y;", "o1", "V"),
+    GrokMethodShape.of("Le0/y;", "A", "V"),
 )
 internal val grokGoogleSignInStart = grokFingerprint(
     GrokMethodShape.of("Lc0/t;", "Y", "V", "Lvr/t;"),
     GrokMethodShape.of("Le0/y;", "l0", "V", "Lks/t;"),
+    GrokMethodShape.of("Le0/y;", "q", "V", "Llt/s;"),
 )
 internal val grokMainActivityOnCreate = grokFingerprint(
     GrokMethodShape.of(
@@ -277,6 +302,7 @@ internal val grokAppOpenPaywall = grokFingerprint(
         "Lci0/k;", "u", "Ljava/lang/Object;",
         "Z", "Lkotlin/text/l;", "Lqq0/c;",
     ),
+    GrokMethodShape.of("Lcom/google/firebase/messaging/u;", "u", "Ljava/lang/Object;", "Z", "Lkotlin/text/l;", "Lsr0/c;"),
 )
 
 /**
@@ -295,4 +321,5 @@ internal val grokShortcutPublisher = grokFingerprint(
         "Lnr/c;", "n", "V",
         "Landroid/content/Context;", "Ljava/util/List;",
     ),
+    GrokMethodShape.of("Lns/c;", "n", "V", "Landroid/content/Context;", "Ljava/util/List;"),
 )

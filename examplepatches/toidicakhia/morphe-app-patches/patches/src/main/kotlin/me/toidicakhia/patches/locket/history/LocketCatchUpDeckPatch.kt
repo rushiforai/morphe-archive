@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,12 @@ package me.toidicakhia.patches.locket.history
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Shows the hidden Catch Up swipe deck in native 2.4.1 by publishing
+ * `android_catch_up_enabled`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketCatchUpDeckPatch = locketConfigTogglePatch(
     name = "Unlock Catch Up deck",

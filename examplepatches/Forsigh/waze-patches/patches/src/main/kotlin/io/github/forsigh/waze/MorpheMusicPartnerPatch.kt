@@ -152,12 +152,12 @@ val morpheMusicSupportPatch = resourcePatch(
             }
             for (pkg in PARTNER_ENTRIES.map { it.first }) {
                 if (pkg in declared) {
-                    println("morpheMusicSupportPatch: $pkg already declared in <queries>")
+                    patchLog("morpheMusicSupportPatch: $pkg already declared in <queries>")
                 } else {
                     val element = dom.createElement("package")
                     element.setAttribute("android:name", pkg)
                     queries.appendChild(element)
-                    println("morpheMusicSupportPatch: declared $pkg in <queries>")
+                    patchLog("morpheMusicSupportPatch: declared $pkg in <queries>")
                 }
             }
         }
@@ -192,7 +192,7 @@ private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
         // the app dies on the car surface. Standing down until the 5.29 shape is rewritten (issue #44);
         // do not name a version in this line - the promise has been missed twice already.
         if (hasPartnerModel529()) {
-            println(
+            patchLog(
                 "morpheMusicPartnerPatch: 5.29 partner model present - row stood down " +
                     "(not implemented for this model yet; see issue #44)",
             )
@@ -206,12 +206,12 @@ private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
                     "morpheMusicPartnerPatch: this row is pinned to 5.29, but the build has no 5.29 partner model (aw.h) - refusing to write 5.28 appends into it",
                 )
             }
-            println("morpheMusicPartnerPatch: ${PARTNER_ENTRIES.size} partners registered on the 5.29 model")
+            patchLog("morpheMusicPartnerPatch: ${PARTNER_ENTRIES.size} partners registered on the 5.29 model")
             return
         } else if (registerPartners529(PARTNER_ENTRIES, PARTNER_SCOPE)) {
             // The plain row is declared for 5.28, but a stale selection or a Manager that ignores
             // per-row targets must not turn into a dead build: if this APK has the 5.29 model, use it.
-            println("morpheMusicPartnerPatch: 5.29 model found, registering there")
+            patchLog("morpheMusicPartnerPatch: 5.29 model found, registering there")
             return
         }
 
@@ -318,7 +318,7 @@ private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
                 append(intArray("Scopes", packages.map { PARTNER_SCOPE }))
             }.trimIndent(),
         )
-        println(
+        patchLog(
             "morpheMusicPartnerPatch: appended ${packages.size} partner entries to Waze's own " +
                 "arrays inside ${host.name} (scope 0x${PARTNER_SCOPE.toString(16)})"
         )
@@ -345,7 +345,7 @@ private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
                     array-length v$sizeRegister, v$sizeRegister
                 """.trimIndent(),
             )
-            println("morpheMusicPartnerPatch: roster size reloaded into v$sizeRegister before new-array")
+            patchLog("morpheMusicPartnerPatch: roster size reloaded into v$sizeRegister before new-array")
         }
 
 
@@ -368,7 +368,7 @@ private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
                 nop
             """.trimIndent() + "\n",
         )
-        println("morpheMusicPartnerPatch: partner icon url mapped $MORPHE_MUSIC_PACKAGE -> $YOUTUBE_MUSIC_PACKAGE")
+        patchLog("morpheMusicPartnerPatch: partner icon url mapped $MORPHE_MUSIC_PACKAGE -> $YOUTUBE_MUSIC_PACKAGE")
 
 
         // The partner list the injected entry feeds is gated at its source: getPartnerAudioApps

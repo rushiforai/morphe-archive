@@ -1,5 +1,5 @@
 /*
- * Time-aligned Dual-Engine Bilingual Fusion (Zipformer Bangla + Parakeet English).
+ * Time-aligned Dual-Engine Bilingual Fusion v2 (Zipformer Bangla + Parakeet English).
  *
  * Copyright (C) 2026 muhib-karim & Rambler Bangla contributors
  * Licensed under the GNU General Public License v3.0. See LICENSE and ATTRIBUTION.md.
@@ -7,6 +7,7 @@
 package dev.abotmaker.ramblerenhancements;
 
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import dev.abotmaker.ramblerenhancements.RamblerSherpaAsrEngine.TimedTranscript;
 import dev.abotmaker.ramblerenhancements.RamblerSherpaAsrEngine.TimedWord;
@@ -15,12 +16,15 @@ import java.util.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Fuses timed Zipformer Bangla and Parakeet English transcripts with lexicon and phonetic verification. */
+/** Fuses timed Zipformer Bangla and Parakeet English transcripts with clock-skew estimation and phonetic verification. */
 public final class RamblerBilingualFusionEngine {
     public static final String DUAL_PAYLOAD_PREFIX = "\u0001RAMBLER_DUAL\n";
     public static final String IPC_LANG_BN_MIX = "bn-mix", IPC_LANG_BN_DUAL = "bn-dual";
 
     private static final float SPAN_LEAD_PAD_SEC = 0.08f, SPAN_TRAIL_PAD_SEC = 0.12f;
+    private static final float MIN_EFFECTIVE_WIDTH_SEC = 0.06f, DEFAULT_SINGLE_WIDTH_SEC = 0.16f, MAX_SINGLE_WIDTH_SEC = 0.28f;
+    private static final float MAX_ANCHOR_SKEW_SEC = 0.45f, MAX_CLOCK_OFFSET_SEC = 0.35f;
+    private static final float WHOLE_EN_MATCH_WINDOW_SEC = 0.35f, ADJACENT_ECHO_GAP_SEC = 0.25f;
 
     /** Short/ambiguous English words that frequently misfire on Bengali acoustics. */
     private static final Set<String> NOISE_STOPWORDS = Set.of(
@@ -30,6 +34,12 @@ public final class RamblerBilingualFusionEngine {
             "give", "gave", "good", "well", "high", "back", "over", "down", "upon", "part", "port", "bold", "bolt",
             "near", "shop", "keep", "cord", "core", "coat", "coda");
 
+    private static final Set<String> SHORT_EN_CONTENT_WORDS = Set.of(
+            "app", "mix", "mic", "bug", "fix", "api", "key", "run", "set", "tab", "log", "dev", "bar", "pdf",
+            "url", "zip", "off", "new", "add", "use", "try", "yes", "ram", "cpu", "gpu", "llm", "nmt", "vad",
+            "asr", "otp", "vpn", "sim", "sms", "tag", "web", "git", "box", "day", "way", "end", "top", "max",
+            "min", "raw", "wav", "pro", "low", "red", "big");
+
     private static final Set<String> EDGE_TRIM_STOPWORDS = Set.of(
             "at", "the", "in", "to", "on", "of", "a", "an", "is", "are", "or", "as", "by", "for", "it", "and");
 
@@ -37,6 +47,60 @@ public final class RamblerBilingualFusionEngine {
             "আজকে", "এ", "টা", "টি", "কে", "তে", "এর", "ও", "ই", "তো", "না", "আর", "কিন্তু", "নিয়ে", "আছে",
             "করে", "দিও", "থেকে", "যদি", "তাহলে", "সব", "কিছু", "আমি", "তুমি", "সে", "তার", "ভালো", "হবে", "হয়",
             "বলতে", "বলছি", "করছি", "করতে", "নাও", "এখন", "তাই", "যাই", "হোক", "কেন", "নাকি", "নতুন", "দেখি");
+
+    private static final Set<String> SHORT_BN_PARTICLES_ALIGNABLE_TO_EN = Set.of("এ", "ও", "ই");
+
+    private static final Set<String> PROTECTED_BN_ANCHORS = Set.of(
+            "বাংলা", "বাংলায়", "বাংলাতে", "বাংলাদেশ", "বাংলিশ", "রাম্বলার");
+
+    private static final Map<String, Set<String>> PROTECTED_BN_ALLOWED_EN = Map.of(
+            "বাংলা", Set.of("bangla", "bengali"),
+            "বাংলায়", Set.of("bangla", "bengali"),
+            "বাংলাতে", Set.of("bangla", "bengali"),
+            "বাংলাদেশ", Set.of("bangladesh"),
+            "বাংলিশ", Set.of("banglish"),
+            "রাম্বলার", Set.of("rambler"));
+
+    private static final String[] BN_ENCLITIC_SUFFIXES = {
+            "গুলোতে", "গুলোকে", "গুলোর", "গুলো", "গুলা", "টাকে", "টাতে", "টার", "টায়", "টাই", "টাও",
+            "দের", "য়ের", "য়ে", "টা", "টি", "তে", "কে", "ের", "েই", "ে", "য়", "ই", "ও"
+    };
+
+    private static final Set<String> PRESERVED_CLITICS = Set.of(
+            "টা", "টি", "গুলো", "গুলা", "টাকে", "টার", "টায়", "গুলোতে", "গুলোকে", "গুলোর",
+            "ে", "েই", "ের", "য়ে", "য়ের");
+
+    private static final Map<String, Set<String>> SHORT_EN_BN_ECHOES = Map.ofEntries(
+            Map.entry("the", Set.of("দ্য", "দি", "দ")),
+            Map.entry("of", Set.of("অফ")),
+            Map.entry("in", Set.of("ইন")),
+            Map.entry("on", Set.of("অন")),
+            Map.entry("to", Set.of("টু")),
+            Map.entry("so", Set.of("সো")),
+            Map.entry("if", Set.of("ইফ")),
+            Map.entry("or", Set.of("অর")),
+            Map.entry("and", Set.of("অ্যান্ড", "এন্ড")),
+            Map.entry("but", Set.of("বাট")),
+            Map.entry("not", Set.of("নট")),
+            Map.entry("for", Set.of("ফর")),
+            Map.entry("mix", Set.of("মিক্স")),
+            Map.entry("off", Set.of("অফ")),
+            Map.entry("is", Set.of("ইজ")),
+            Map.entry("it", Set.of("ইট")),
+            Map.entry("are", Set.of("আর")),
+            Map.entry("my", Set.of("মাই")),
+            Map.entry("we", Set.of("উই")),
+            Map.entry("do", Set.of("ডু")),
+            Map.entry("now", Set.of("নাও")),
+            Map.entry("how", Set.of("হাউ")),
+            Map.entry("out", Set.of("আউট")),
+            Map.entry("you", Set.of("ইউ")),
+            Map.entry("all", Set.of("অল")),
+            Map.entry("can", Set.of("ক্যান")),
+            Map.entry("was", Set.of("ওয়াজ")),
+            Map.entry("has", Set.of("হ্যাজ")),
+            Map.entry("one", Set.of("ওয়ান")),
+            Map.entry("two", Set.of("টু")));
 
     private static final Set<String> VALID_SINGLE_EN = Set.of("a", "i");
 
@@ -63,10 +127,11 @@ public final class RamblerBilingualFusionEngine {
     private static final class EnSpan {
         final int startIdx, endIdx;
         final float startSec, endSec;
-        final String text;
+        final String text, firstEnClean, lastEnClean;
         final int wordCount, contentCount;
-        EnSpan(int si, int ei, float s0, float s1, String txt, int wc, int cc) {
-            startIdx = si; endIdx = ei; startSec = s0; endSec = s1; text = txt; wordCount = wc; contentCount = cc;
+        EnSpan(int si, int ei, float s0, float s1, String txt, int wc, int cc, String firstEn, String lastEn) {
+            startIdx = si; endIdx = ei; startSec = s0; endSec = s1; text = txt;
+            wordCount = wc; contentCount = cc; firstEnClean = firstEn; lastEnClean = lastEn;
         }
     }
 
@@ -136,22 +201,84 @@ public final class RamblerBilingualFusionEngine {
         if (enWords.isEmpty()) return bnText;
         if (bnWords.isEmpty()) return enText;
 
-        int nEn = enWords.size();
+        int nEn = enWords.size(), nBn = bnWords.size();
         String[] enClean = new String[nEn];
         boolean[] validEn = new boolean[nEn], contentEn = new boolean[nEn];
-        int validTotal = 0;
         for (int i = 0; i < nEn; i++) {
             String lo = cleanAsciiWord(enWords.get(i).text);
             enClean[i] = lo;
-            boolean ok = !lo.isEmpty() && (lo.length() >= 2 || VALID_SINGLE_EN.contains(lo)) && safeLex.isEnglishWord(lo);
-            validEn[i] = ok;
-            if (ok) {
+            validEn[i] = (lo.length() >= 2 || VALID_SINGLE_EN.contains(lo)) && safeLex.isEnglishWord(lo);
+        }
+
+        float[][] bnIv = effectiveIntervals(bnWords);
+        float[][] rawEnIv = effectiveIntervals(enWords);
+        float clockOffset = estimateClockOffsetSec(bnWords, bnIv, enWords, rawEnIv, enClean, safeLex);
+        float[][] enIv = shiftIntervals(rawEnIv, clockOffset);
+
+        // Recover a dictionary miss only with an exact, time-aligned pronunciation and a
+        // dictionary-backed neighbor. A recovered word cannot vouch for the next one.
+        int validTotal = 0;
+        boolean previousKnown = false;
+        for (int i = 0; i < nEn; i++) {
+            String lo = enClean[i];
+            boolean known = validEn[i];
+            if (!known && lo.length() >= 4 && (previousKnown || (i + 1 < nEn && validEn[i + 1]))) {
+                for (int bi = 0; bi < nBn; bi++) {
+                    if (!bnMidInRange(bnIv, bi, enIv[i][0], enIv[i][1])) continue;
+                    String bnWord = cleanBnWord(bnWords.get(bi).text);
+                    if (!isValidBanglaWord(bnWord, safeLex) && !isProtectedAnchorViolation(bnWord, lo)
+                            && isExactEchoMatch(bnWord, lo, safeLex)) {
+                        validEn[i] = true;
+                        break;
+                    }
+                }
+            }
+            previousKnown = known;
+            if (validEn[i]) {
                 validTotal++;
-                contentEn[i] = lo.length() >= 4 && !NOISE_STOPWORDS.contains(lo);
+                contentEn[i] = (lo.length() >= 4 && !NOISE_STOPWORDS.contains(lo)) || SHORT_EN_CONTENT_WORDS.contains(lo);
             }
         }
+
+        // Adjacent Parakeet indices aren't necessarily adjacent speech. Keep Zipformer
+        // words in gaps and split at native words misheard as English, before padding.
+        boolean[] keepBn = new boolean[nBn], splitBefore = new boolean[nEn];
+        boolean allowWhole = true;
+        int next = 0;
+        for (int bi = 0; bi < nBn; bi++) {
+            float mid = (bnIv[bi][0] + bnIv[bi][1]) * .5f;
+            while (next < nEn && enIv[next][1] < mid) next++;
+            String word = cleanBnWord(bnWords.get(bi).text);
+            if (word.isEmpty()) continue;
+            String[] stem = stripBnEnclitic(word);
+            boolean clitic = stem != null && PRESERVED_CLITICS.contains(stem[1]);
+            boolean particle = NATIVE_BN_PARTICLES.contains(word) || PRESERVED_CLITICS.contains(word);
+            boolean gap = next == nEn || mid < enIv[next][0];
+            if (gap) {
+                if (!particle && !clitic && ((next > 0 && mid <= enIv[next - 1][1] + SPAN_TRAIL_PAD_SEC)
+                        || (next < nEn && mid >= enIv[next][0] - SPAN_LEAD_PAD_SEC))) continue;
+            } else if (particle) {
+                if (matchesShortArticle(word, enClean[next]) || matchesEchoOrLoanword(word, enClean[next], safeLex)) continue;
+            } else {
+                if (!clitic) continue;
+                // Some English entries are themselves inflected (fileta). Only replace
+                // a loan with its English stem, never with a romanized Bangla ending.
+                if (isExactEchoMatch(word, enClean[next], safeLex) && !isKnownLoanOutputSafe(stem[0])) continue;
+                if (mixMode && matchesEchoOrLoanword(stem[0], enClean[next], safeLex)) {
+                    allowWhole = false; // emit the suffix alongside its aligned English stem
+                    continue;
+                }
+            }
+            keepBn[bi] = true;
+            allowWhole = false;
+            if (next < nEn) {
+                splitBefore[next] = true;
+                if (!gap) validEn[next] = false;
+            }
+        }
+
         float validRatio = validTotal / (float) nEn;
-        if (nEn >= 2 && validRatio >= 0.80f && !hasOovGibberishRunOverBangla(enWords, validEn, bnWords, safeLex)) {
+        if (allowWhole && shouldTakeWholeEnglish(enWords, enClean, enIv, validEn, validRatio, bnWords, bnIv, safeLex)) {
             return enText;
         }
 
@@ -162,14 +289,14 @@ public final class RamblerBilingualFusionEngine {
             if (!validEn[i]) { i++; continue; }
             int j = i;
             while (j < nEn) {
+                if (j > i && splitBefore[j]) break;
                 if (validEn[j]) { j++; continue; }
                 boolean bridgeable = j > i && j + 1 < nEn && validEn[j + 1] && enClean[j].length() <= 3;
                 if (bridgeable) { j++; continue; }
                 break;
             }
-            // Split/trim stopword edges and interior particles that align to valid native Bangla words.
-            for (EnSpan sub : splitAndTrimSpan(i, j - 1, enWords, enClean, contentEn, bnWords, safeLex)) {
-                if (shouldAcceptSpan(sub, enWords, enClean, bnWords, mixMode, safeLex)) {
+            for (EnSpan sub : splitAndTrimSpan(i, j - 1, enWords, enIv, enClean, contentEn, bnWords, bnIv, safeLex)) {
+                if (shouldAcceptSpan(sub, enWords, enClean, bnWords, bnIv, mixMode, safeLex)) {
                     accepted.add(sub);
                 }
             }
@@ -177,56 +304,261 @@ public final class RamblerBilingualFusionEngine {
         }
         if (accepted.isEmpty()) return bnText;
 
-        // Build chronological merged output replacing only Bangla words covered by accepted EN spans.
-        ArrayList<String> out = new ArrayList<>(bnWords.size() + accepted.size());
-        boolean[] usedSpan = new boolean[accepted.size()];
-        for (TimedWord bw : bnWords) {
-            float mid = (bw.startSec + bw.endSec) * 0.5f;
-            int hit = -1;
+        // Precompute how many Bangla words overlap each accepted span & which Bangla words get absorbed as adjacent echoes.
+        int[] bnOwner = new int[nBn];
+        Arrays.fill(bnOwner, -1);
+        boolean[] spanMatched = new boolean[accepted.size()];
+        for (int bi = 0; bi < nBn; bi++) {
+            if (keepBn[bi]) continue;
             for (int si = 0; si < accepted.size(); si++) {
                 EnSpan sp = accepted.get(si);
-                if (mid >= sp.startSec && mid <= sp.endSec) { hit = si; break; }
-            }
-            if (hit >= 0) {
-                if (!usedSpan[hit]) {
-                    usedSpan[hit] = true;
-                    out.add(accepted.get(hit).text);
+                if (bnMidInRange(bnIv, bi, sp.startSec, sp.endSec)) {
+                    bnOwner[bi] = si;
+                    spanMatched[si] = true;
+                    break;
                 }
-            } else {
-                String cleanBn = bw.text.trim();
+            }
+        }
+        // Absorb immediately adjacent uncovered Bangla words that phonetically echo the span boundary.
+        // When a span already matched an overlapping Bangla word, only absorb exact echo duplicates
+        // (and never swallow a distinct word carrying an overt Bangla clitic like ফাইলটা).
+        for (int bi = 0; bi < nBn; bi++) {
+            if (keepBn[bi] || bnOwner[bi] >= 0) continue;
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
+            if (cleanBn.isEmpty()) continue;
+            String[] stemSuf = stripBnEnclitic(cleanBn);
+            boolean hasPreservedClitic = stemSuf != null && PRESERVED_CLITICS.contains(stemSuf[1]);
+            float b0 = bnIv[bi][0], b1 = bnIv[bi][1];
+            for (int si = 0; si < accepted.size(); si++) {
+                EnSpan sp = accepted.get(si);
+                boolean matchedAlready = spanMatched[si];
+                if (matchedAlready && hasPreservedClitic) continue;
+                boolean beforeNear = b0 < sp.startSec && (sp.startSec - b1) <= ADJACENT_ECHO_GAP_SEC
+                        && !isProtectedAnchorViolation(cleanBn, sp.firstEnClean)
+                        && (matchedAlready ? isExactEchoMatch(cleanBn, sp.firstEnClean, safeLex)
+                                : matchesEchoOrLoanword(cleanBn, sp.firstEnClean, safeLex));
+                boolean afterNear = b1 > sp.endSec && (b0 - sp.endSec) <= ADJACENT_ECHO_GAP_SEC
+                        && !isProtectedAnchorViolation(cleanBn, sp.lastEnClean)
+                        && (matchedAlready ? isExactEchoMatch(cleanBn, sp.lastEnClean, safeLex)
+                                : matchesEchoOrLoanword(cleanBn, sp.lastEnClean, safeLex));
+                if (beforeNear || afterNear) {
+                    bnOwner[bi] = si;
+                    spanMatched[si] = true;
+                    break;
+                }
+            }
+        }
+
+        // Merge in time order. Echoes have already been resolved with timestamps;
+        // a second text-only dedup pass can delete distinct words and their clitics.
+        ArrayList<String> out = new ArrayList<>(nBn + accepted.size());
+        int si = 0;
+        for (int bi = 0; bi < nBn; bi++) {
+            int hit = bnOwner[bi];
+            while (si < accepted.size()) {
+                EnSpan sp = accepted.get(si);
+                if (si > hit && (spanMatched[si] || sp.startSec + sp.endSec > bnIv[bi][0] + bnIv[bi][1])) break;
+                out.add(mixMode && spanMatched[si]
+                        ? buildEmittedSpanText(sp, enWords, enClean, enIv, bnWords, bnIv, bnOwner, si, safeLex)
+                        : sp.text);
+                si++;
+            }
+            if (hit < 0) {
+                String cleanBn = bnWords.get(bi).text.trim();
                 if (!cleanBn.isEmpty()) out.add(cleanBn);
             }
         }
-        for (int si = 0; si < accepted.size(); si++) {
-            if (!usedSpan[si]) insertByTime(out, accepted.get(si), bnWords, accepted, usedSpan);
-        }
+        while (si < accepted.size()) out.add(accepted.get(si++).text);
         return normalizeSpaces(String.join(" ", out));
     }
 
-    private static void insertByTime(List<String> out, EnSpan missing, List<TimedWord> bnWords, List<EnSpan> all, boolean[] used) {
-        if (missing == null || missing.text.isEmpty()) return;
-        float mid = (missing.startSec + missing.endSec) * 0.5f;
-        int pos = out.size(), seen = 0;
-        for (TimedWord bw : bnWords) {
-            if ((bw.startSec + bw.endSec) * 0.5f > mid) { pos = Math.min(out.size(), seen); break; }
-            seen++;
+    static float[][] effectiveIntervals(List<TimedWord> words) {
+        int n = words.size();
+        float[][] iv = new float[n][2];
+        for (int i = 0; i < n; i++) {
+            TimedWord w = words.get(i);
+            float s = Math.max(0f, w.startSec);
+            float e = Math.max(s, w.endSec);
+            if (e - s < MIN_EFFECTIVE_WIDTH_SEC) {
+                float nextStart = (i + 1 < n) ? Math.max(0f, words.get(i + 1).startSec) : -1f;
+                float est = nextStart > s + 0.04f ? (nextStart - 0.01f) : (s + DEFAULT_SINGLE_WIDTH_SEC);
+                e = Math.max(e, Math.min(s + MAX_SINGLE_WIDTH_SEC, est));
+            }
+            iv[i][0] = s;
+            iv[i][1] = e;
         }
-        out.add(pos, missing.text);
+        return iv;
     }
 
-    private static boolean hasOovGibberishRunOverBangla(List<TimedWord> enWords, boolean[] validEn, List<TimedWord> bnWords, Lexicon lex) {
+    private static float[][] shiftIntervals(float[][] iv, float offset) {
+        if (offset == 0f) return iv;
+        float[][] out = new float[iv.length][2];
+        for (int i = 0; i < iv.length; i++) {
+            float s = Math.max(0f, iv[i][0] + offset);
+            float e = Math.max(s, iv[i][1] + offset);
+            out[i][0] = s;
+            out[i][1] = e;
+        }
+        return out;
+    }
+
+    static float estimateClockOffsetSec(List<TimedWord> bnWords, float[][] bnIv,
+            List<TimedWord> enWords, float[][] enIv, String[] enClean, Lexicon lex) {
+        ArrayList<Float> deltas = new ArrayList<>();
+        for (int j = 0; j < enWords.size(); j++) {
+            String lo = enClean[j];
+            if (lo.length() < 4) continue;
+            float enMid = (enIv[j][0] + enIv[j][1]) * 0.5f;
+            float bestAbs = Float.MAX_VALUE;
+            float bestDelta = 0f;
+            boolean found = false;
+            for (int i = 0; i < bnWords.size(); i++) {
+                float bnMid = (bnIv[i][0] + bnIv[i][1]) * 0.5f;
+                float diff = bnMid - enMid;
+                float absDiff = Math.abs(diff);
+                if (absDiff > MAX_ANCHOR_SKEW_SEC || absDiff >= bestAbs) continue;
+                String cleanBn = cleanBnWord(bnWords.get(i).text);
+                if (!cleanBn.isEmpty() && matchesEnglishLoanword(cleanBn, lo, lex)) {
+                    bestAbs = absDiff;
+                    bestDelta = diff;
+                    found = true;
+                }
+            }
+            if (found) deltas.add(bestDelta);
+        }
+        if (deltas.isEmpty()) return 0f;
+        Collections.sort(deltas);
+        float median = deltas.get(deltas.size() / 2);
+        return Math.max(-MAX_CLOCK_OFFSET_SEC, Math.min(MAX_CLOCK_OFFSET_SEC, median));
+    }
+
+    private static boolean shouldTakeWholeEnglish(List<TimedWord> enWords, String[] enClean, float[][] enIv,
+            boolean[] validEn, float validRatio, List<TimedWord> bnWords, float[][] bnIv, Lexicon lex) {
+        if (enWords.size() < 2 || validRatio < 0.80f) return false;
+        if (hasOovGibberishRunOverBangla(enWords, enIv, validEn, bnWords, bnIv, lex)) return false;
+
+        int nativeBnNonLoanCount = 0;
+        boolean strongNativeParticleHit = false;
+        for (int bi = 0; bi < bnWords.size(); bi++) {
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
+            if (cleanBn.isEmpty()) continue;
+            float w0 = bnIv[bi][0] - WHOLE_EN_MATCH_WINDOW_SEC;
+            float w1 = bnIv[bi][1] + WHOLE_EN_MATCH_WINDOW_SEC;
+
+            String anchor = resolveProtectedAnchor(cleanBn);
+            if (anchor != null) {
+                Set<String> allowed = PROTECTED_BN_ALLOWED_EN.get(anchor);
+                boolean matchedAnchor = false;
+                for (int j = 0; j < enWords.size(); j++) {
+                    if (enIv[j][1] < w0 || enIv[j][0] > w1) continue;
+                    if (allowed != null && allowed.contains(enClean[j])) { matchedAnchor = true; break; }
+                }
+                if (!matchedAnchor) return false;
+            }
+
+            if (!isValidBanglaWord(cleanBn, lex)) continue;
+            boolean matchesAlignedEn = false;
+            boolean alignsShortEnArticle = false;
+            for (int j = 0; j < enWords.size(); j++) {
+                if (!validEn[j] || enIv[j][1] < w0 || enIv[j][0] > w1) continue;
+                if (matchesEchoOrLoanword(cleanBn, enClean[j], lex)) { matchesAlignedEn = true; break; }
+                if (matchesShortArticle(cleanBn, enClean[j])) {
+                    alignsShortEnArticle = true;
+                }
+            }
+            if (matchesAlignedEn || alignsShortEnArticle || isKnownLoanOutputSafe(cleanBn)) continue;
+            nativeBnNonLoanCount++;
+            if (NATIVE_BN_PARTICLES.contains(cleanBn) && !SHORT_BN_PARTICLES_ALIGNABLE_TO_EN.contains(cleanBn)) {
+                strongNativeParticleHit = true;
+            }
+        }
+        if (strongNativeParticleHit) return false;
+        if (nativeBnNonLoanCount == 0) return true;
+        if (bnWords.size() <= 4) return false;
+        if (validRatio >= 0.90f && enWords.size() >= 4) {
+            // Tolerate stray Zipformer hallucinations (e.g. "বাফ" for "of") on a clearly valid English sentence.
+            return nativeBnNonLoanCount < 3 && nativeBnNonLoanCount * 3 <= bnWords.size();
+        }
+        return nativeBnNonLoanCount < 2;
+    }
+
+    private static String resolveProtectedAnchor(String cleanBn) {
+        if (PROTECTED_BN_ANCHORS.contains(cleanBn)) return cleanBn;
+        String[] stemSuf = stripBnEnclitic(cleanBn);
+        return (stemSuf != null && PROTECTED_BN_ANCHORS.contains(stemSuf[0])) ? stemSuf[0] : null;
+    }
+
+    private static boolean isProtectedAnchorViolation(String cleanBn, String enLower) {
+        String anchor = resolveProtectedAnchor(cleanBn);
+        if (anchor == null) return false;
+        Set<String> allowed = PROTECTED_BN_ALLOWED_EN.get(anchor);
+        return allowed == null || !allowed.contains(enLower);
+    }
+
+    private static boolean isKnownLoanOutputSafe(String cleanBn) {
+        try { return GboardRamblerLoanSpell.isKnownLoanOutput(cleanBn); }
+        catch (Throwable ignored) { return false; }
+    }
+
+    private static boolean matchesShortArticle(String bn, String en) {
+        return SHORT_BN_PARTICLES_ALIGNABLE_TO_EN.contains(bn)
+                && ("a".equals(en) || "i".equals(en) || "of".equals(en) || "or".equals(en));
+    }
+
+    private static boolean bnMidInRange(float[][] bnIv, int bi, float s0, float s1) {
+        float mid = (bnIv[bi][0] + bnIv[bi][1]) * 0.5f;
+        return mid >= s0 && mid <= s1;
+    }
+
+    private static String buildEmittedSpanText(EnSpan sp, List<TimedWord> enWords, String[] enClean, float[][] enIv,
+            List<TimedWord> bnWords, float[][] bnIv, int[] bnOwner, int spanIdx, Lexicon lex) {
+        StringBuilder sb = new StringBuilder();
+        boolean[] cliticUsed = new boolean[bnWords.size()];
+        for (int k = sp.startIdx; k <= sp.endIdx; k++) {
+            String raw = enWords.get(k).text.trim();
+            if (raw.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(stripTrailingClausePunct(raw));
+            String enLo = enClean[k];
+            if (enLo.isEmpty()) continue;
+            float w0 = Math.max(0f, enIv[k][0] - SPAN_LEAD_PAD_SEC);
+            float w1 = enIv[k][1] + SPAN_TRAIL_PAD_SEC;
+            for (int bi = 0; bi < bnWords.size(); bi++) {
+                if (cliticUsed[bi] || bnOwner[bi] != spanIdx || !bnMidInRange(bnIv, bi, w0, w1)) continue;
+                String[] stemSuf = stripBnEnclitic(cleanBnWord(bnWords.get(bi).text));
+                if (stemSuf != null && PRESERVED_CLITICS.contains(stemSuf[1])
+                        && matchesEchoOrLoanword(stemSuf[0], enLo, lex)
+                        && !nextUncoveredMatches(bnWords, bnOwner, bi, stemSuf[1])) {
+                    sb.append(' ').append(GboardRamblerLoanSpell.mixedSuffix(stemSuf[1]));
+                    cliticUsed[bi] = true;
+                    break;
+                }
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : sp.text;
+    }
+
+    private static boolean nextUncoveredMatches(List<TimedWord> bnWords, int[] bnOwner, int bi, String suf) {
+        for (int j = bi + 1; j < bnWords.size(); j++) {
+            if (bnOwner[j] >= 0) continue;
+            return suf.equals(cleanBnWord(bnWords.get(j).text));
+        }
+        return false;
+    }
+
+    private static boolean hasOovGibberishRunOverBangla(List<TimedWord> enWords, float[][] enIv,
+            boolean[] validEn, List<TimedWord> bnWords, float[][] bnIv, Lexicon lex) {
         int i = 0;
         while (i < enWords.size()) {
             if (validEn[i]) { i++; continue; }
             int j = i;
             while (j < enWords.size() && !validEn[j]) j++;
             if (j - i >= 2) {
-                float s0 = enWords.get(i).startSec - SPAN_LEAD_PAD_SEC;
-                float s1 = enWords.get(j - 1).endSec + SPAN_TRAIL_PAD_SEC;
+                float s0 = Math.max(0f, enIv[i][0] - SPAN_LEAD_PAD_SEC);
+                float s1 = enIv[j - 1][1] + SPAN_TRAIL_PAD_SEC;
                 int bnValid = 0;
-                for (TimedWord bw : bnWords) {
-                    float mid = (bw.startSec + bw.endSec) * 0.5f;
-                    if (mid >= s0 && mid <= s1 && isValidBanglaWord(bw.text, lex)) bnValid++;
+                for (int bi = 0; bi < bnWords.size(); bi++) {
+                    if (bnMidInRange(bnIv, bi, s0, s1) && isValidBanglaWord(bnWords.get(bi).text, lex)) bnValid++;
                 }
                 if (bnValid >= 2) return true;
             }
@@ -235,55 +567,61 @@ public final class RamblerBilingualFusionEngine {
         return false;
     }
 
-    private static List<EnSpan> splitAndTrimSpan(int from, int to, List<TimedWord> enWords, String[] enClean,
-            boolean[] contentEn, List<TimedWord> bnWords, Lexicon lex) {
+    private static List<EnSpan> splitAndTrimSpan(int from, int to, List<TimedWord> enWords, float[][] enIv,
+            String[] enClean, boolean[] contentEn, List<TimedWord> bnWords, float[][] bnIv, Lexicon lex) {
         int start = from, end = to;
-        while (start <= end && (isEdgeStopwordOverNativeBn(start, enWords, enClean, bnWords, lex)
-                || isUnmatchedEdgeOverNativeBn(start, enWords, enClean, bnWords, lex))) start++;
-        while (end >= start && (isEdgeStopwordOverNativeBn(end, enWords, enClean, bnWords, lex)
-                || isUnmatchedEdgeOverNativeBn(end, enWords, enClean, bnWords, lex))) end--;
+        while (start <= end && (isEdgeStopwordOverNativeBn(start, enIv, enClean, bnWords, bnIv, lex)
+                || isProtectedAnchorConflict(start, enIv, enClean, bnWords, bnIv)
+                || isUnmatchedEdgeOverNativeBn(start, enIv, enClean, bnWords, bnIv, lex))) start++;
+        while (end >= start && (isEdgeStopwordOverNativeBn(end, enIv, enClean, bnWords, bnIv, lex)
+                || isProtectedAnchorConflict(end, enIv, enClean, bnWords, bnIv)
+                || isUnmatchedEdgeOverNativeBn(end, enIv, enClean, bnWords, bnIv, lex))) end--;
         if (start > end) return Collections.emptyList();
 
         ArrayList<EnSpan> subs = new ArrayList<>();
         int segStart = start;
         for (int k = start + 1; k < end; k++) {
-            if (isEdgeStopwordOverNativeBn(k, enWords, enClean, bnWords, lex)) {
-                addSubSpan(subs, segStart, k - 1, enWords, enClean, contentEn);
+            if (isProtectedAnchorConflict(k, enIv, enClean, bnWords, bnIv)) {
+                addSubSpan(subs, segStart, k - 1, enWords, enIv, enClean, contentEn);
                 segStart = k + 1;
             }
         }
-        addSubSpan(subs, segStart, end, enWords, enClean, contentEn);
+        addSubSpan(subs, segStart, end, enWords, enIv, enClean, contentEn);
         return subs;
     }
 
-    private static void addSubSpan(List<EnSpan> out, int si, int ei, List<TimedWord> enWords, String[] enClean, boolean[] contentEn) {
+    private static void addSubSpan(List<EnSpan> out, int si, int ei, List<TimedWord> enWords,
+            float[][] enIv, String[] enClean, boolean[] contentEn) {
         if (si > ei) return;
         StringBuilder sb = new StringBuilder();
         int wc = 0, cc = 0;
+        String firstEn = "", lastEn = "";
         for (int k = si; k <= ei; k++) {
             String raw = enWords.get(k).text.trim();
             if (raw.isEmpty()) continue;
             if (sb.length() > 0) sb.append(' ');
             sb.append(stripTrailingClausePunct(raw));
+            if (wc == 0) firstEn = enClean[k];
+            lastEn = enClean[k];
             wc++;
             if (contentEn[k]) cc++;
         }
         if (wc == 0) return;
-        float s0 = Math.max(0f, enWords.get(si).startSec - SPAN_LEAD_PAD_SEC);
-        float s1 = enWords.get(ei).endSec + SPAN_TRAIL_PAD_SEC;
-        out.add(new EnSpan(si, ei, s0, s1, sb.toString(), wc, cc));
+        float s0 = Math.max(0f, enIv[si][0] - SPAN_LEAD_PAD_SEC);
+        float s1 = enIv[ei][1] + SPAN_TRAIL_PAD_SEC;
+        out.add(new EnSpan(si, ei, s0, s1, sb.toString(), wc, cc, firstEn, lastEn));
     }
 
-    private static boolean isEdgeStopwordOverNativeBn(int idx, List<TimedWord> enWords, String[] enClean, List<TimedWord> bnWords, Lexicon lex) {
+    private static boolean isEdgeStopwordOverNativeBn(int idx, float[][] enIv, String[] enClean,
+            List<TimedWord> bnWords, float[][] bnIv, Lexicon lex) {
         String lo = enClean[idx];
         if (!EDGE_TRIM_STOPWORDS.contains(lo)) return false;
-        float s0 = enWords.get(idx).startSec - SPAN_LEAD_PAD_SEC;
-        float s1 = enWords.get(idx).endSec + SPAN_TRAIL_PAD_SEC;
-        for (TimedWord bw : bnWords) {
-            float mid = (bw.startSec + bw.endSec) * 0.5f;
-            if (mid < s0 || mid > s1) continue;
-            String cleanBn = cleanBnWord(bw.text);
-            if (!cleanBn.isEmpty() && !matchesEnglishLoanword(cleanBn, lo, lex)
+        float s0 = Math.max(0f, enIv[idx][0] - SPAN_LEAD_PAD_SEC);
+        float s1 = enIv[idx][1] + SPAN_TRAIL_PAD_SEC;
+        for (int bi = 0; bi < bnWords.size(); bi++) {
+            if (!bnMidInRange(bnIv, bi, s0, s1)) continue;
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
+            if (!cleanBn.isEmpty() && !matchesEchoOrLoanword(cleanBn, lo, lex)
                     && (NATIVE_BN_PARTICLES.contains(cleanBn) || lex.isBanglaWord(cleanBn))) {
                 return true;
             }
@@ -291,35 +629,48 @@ public final class RamblerBilingualFusionEngine {
         return false;
     }
 
-    private static boolean isUnmatchedEdgeOverNativeBn(int idx, List<TimedWord> enWords, String[] enClean, List<TimedWord> bnWords, Lexicon lex) {
+    private static boolean isProtectedAnchorConflict(int idx, float[][] enIv, String[] enClean,
+            List<TimedWord> bnWords, float[][] bnIv) {
         String lo = enClean[idx];
-        float s0 = enWords.get(idx).startSec - SPAN_LEAD_PAD_SEC;
-        float s1 = enWords.get(idx).endSec + SPAN_TRAIL_PAD_SEC;
+        float s0 = Math.max(0f, enIv[idx][0] - SPAN_LEAD_PAD_SEC);
+        float s1 = enIv[idx][1] + SPAN_TRAIL_PAD_SEC;
+        for (int bi = 0; bi < bnWords.size(); bi++) {
+            if (!bnMidInRange(bnIv, bi, s0, s1)) continue;
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
+            if (!cleanBn.isEmpty() && isProtectedAnchorViolation(cleanBn, lo)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isUnmatchedEdgeOverNativeBn(int idx, float[][] enIv, String[] enClean,
+            List<TimedWord> bnWords, float[][] bnIv, Lexicon lex) {
+        if (isProtectedAnchorConflict(idx, enIv, enClean, bnWords, bnIv)) return true;
+        String lo = enClean[idx];
+        float s0 = Math.max(0f, enIv[idx][0] - SPAN_LEAD_PAD_SEC);
+        float s1 = enIv[idx][1] + SPAN_TRAIL_PAD_SEC;
         int ov = 0;
-        for (TimedWord bw : bnWords) {
-            float mid = (bw.startSec + bw.endSec) * 0.5f;
-            if (mid < s0 || mid > s1) continue;
-            String cleanBn = cleanBnWord(bw.text);
+        for (int bi = 0; bi < bnWords.size(); bi++) {
+            if (!bnMidInRange(bnIv, bi, s0, s1)) continue;
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
             if (cleanBn.isEmpty()) continue;
             ov++;
-            if (!isValidBanglaWord(cleanBn, lex) || matchesEnglishLoanword(cleanBn, lo, lex)) return false;
+            if (!isValidBanglaWord(cleanBn, lex) || matchesEchoOrLoanword(cleanBn, lo, lex)) return false;
         }
         return ov > 0;
     }
 
     private static boolean shouldAcceptSpan(EnSpan sp, List<TimedWord> enWords, String[] enClean,
-            List<TimedWord> bnWords, boolean mixMode, Lexicon lex) {
+            List<TimedWord> bnWords, float[][] bnIv, boolean mixMode, Lexicon lex) {
         ArrayList<String> ovBn = new ArrayList<>();
         int bnOov = 0, bnNativeValid = 0, loanMatches = 0;
-        for (TimedWord bw : bnWords) {
-            float mid = (bw.startSec + bw.endSec) * 0.5f;
-            if (mid < sp.startSec || mid > sp.endSec) continue;
-            String cleanBn = cleanBnWord(bw.text);
+        for (int bi = 0; bi < bnWords.size(); bi++) {
+            if (!bnMidInRange(bnIv, bi, sp.startSec, sp.endSec)) continue;
+            String cleanBn = cleanBnWord(bnWords.get(bi).text);
             if (cleanBn.isEmpty()) continue;
             ovBn.add(cleanBn);
             boolean matched = false;
             for (int k = sp.startIdx; k <= sp.endIdx; k++) {
-                if (enClean[k].length() >= 3 && matchesEnglishLoanword(cleanBn, enClean[k], lex)) {
+                if (enClean[k].length() >= 2 && matchesEchoOrLoanword(cleanBn, enClean[k], lex)) {
                     matched = true;
                     break;
                 }
@@ -341,37 +692,97 @@ public final class RamblerBilingualFusionEngine {
                 }
             }
         }
+        for (String cleanBn : ovBn) {
+            String anchor = resolveProtectedAnchor(cleanBn);
+            if (anchor == null) continue;
+            Set<String> allowed = PROTECTED_BN_ALLOWED_EN.get(anchor);
+            boolean matchedAnchor = false;
+            for (int k = sp.startIdx; k <= sp.endIdx; k++) {
+                if (allowed != null && allowed.contains(enClean[k])) { matchedAnchor = true; break; }
+            }
+            if (!matchedAnchor) return false;
+        }
         if (sp.wordCount >= 3) {
             boolean majorityEn = bnNativeValid == 0 || (bnOov + loanMatches) * 2 >= sp.wordCount || bnNativeValid * 2 < sp.wordCount;
-            return mixMode ? majorityEn : (majorityEn && (bnOov >= 1 || bnNativeValid == 0));
+            return mixMode ? majorityEn : (majorityEn && (bnOov >= 1 || bnNativeValid == 0 || loanMatches >= 2));
         }
         if (sp.wordCount == 2) {
             if (sp.contentCount < 1) return false;
-            return mixMode ? (loanMatches >= 1 || bnOov >= 1 || bnNativeValid == 0) : (bnOov >= 1);
+            return mixMode
+                    ? (loanMatches >= 1 || bnOov >= 1 || bnNativeValid == 0)
+                    : (bnOov >= 1 || (loanMatches >= 2 && bnNativeValid == 0));
         }
         if (sp.contentCount < 1) return false;
+        if (ovBn.size() == 1 && isProtectedAnchorViolation(ovBn.get(0), sp.firstEnClean)) return false;
         return mixMode ? (loanMatches >= 1) : (bnOov >= 1 && loanMatches >= 1);
     }
 
     private static boolean isLoanwordSpelling(String cleanBn, EnSpan sp, String[] enClean, Lexicon lex) {
         for (int k = sp.startIdx; k <= sp.endIdx; k++) {
-            if (matchesEnglishLoanword(cleanBn, enClean[k], lex)) return true;
+            if (matchesEchoOrLoanword(cleanBn, enClean[k], lex)) return true;
         }
         return false;
+    }
+
+    static String[] stripBnEnclitic(String cleanBn) {
+        if (cleanBn == null || cleanBn.isEmpty()) return null;
+        for (String suf : BN_ENCLITIC_SUFFIXES) {
+            if (cleanBn.length() >= suf.length() + 2 && cleanBn.endsWith(suf)) {
+                return new String[] {cleanBn.substring(0, cleanBn.length() - suf.length()), suf};
+            }
+        }
+        return null;
+    }
+
+    static boolean matchesEchoOrLoanword(String bnWord, String enLower, Lexicon lex) {
+        if (bnWord == null || bnWord.isEmpty() || enLower == null || enLower.isEmpty()) return false;
+        Set<String> echoes = SHORT_EN_BN_ECHOES.get(enLower);
+        if (echoes != null) {
+            if (echoes.contains(bnWord)) return true;
+            String skBn = normalizeBnSkeleton(bnWord);
+            for (String e : echoes) {
+                if (skBn.equals(normalizeBnSkeleton(e))) return true;
+            }
+            String[] stemSuf = stripBnEnclitic(bnWord);
+            if (stemSuf != null && echoes.contains(stemSuf[0])) return true;
+        }
+        return enLower.length() >= 3 && matchesEnglishLoanword(bnWord, enLower, lex);
     }
 
     static boolean matchesEnglishLoanword(String bnWord, String enLower, Lexicon lex) {
         if (bnWord == null || enLower == null || enLower.length() < 3) return false;
         String g2p = lex.englishToPhoneticBangla(enLower);
         if (g2p == null || g2p.isEmpty()) return false;
+        if (matchesPhoneticTarget(bnWord, g2p)) return true;
+        String[] stemSuf = stripBnEnclitic(bnWord);
+        return stemSuf != null && matchesPhoneticTarget(stemSuf[0], g2p);
+    }
+
+    private static boolean isExactEchoMatch(String bnWord, String enLower, Lexicon lex) {
+        if (bnWord == null || bnWord.isEmpty() || enLower == null || enLower.isEmpty()) return false;
+        Set<String> echoes = SHORT_EN_BN_ECHOES.get(enLower);
+        if (echoes != null) {
+            if (echoes.contains(bnWord)) return true;
+            String skBn = normalizeBnSkeleton(bnWord);
+            for (String e : echoes) if (skBn.equals(normalizeBnSkeleton(e))) return true;
+        }
+        if (enLower.length() < 3) return false;
+        String g2p = lex.englishToPhoneticBangla(enLower);
+        if (g2p == null || g2p.isEmpty()) return false;
+        String skBn = normalizeBnSkeleton(bnWord), skG2p = normalizeBnSkeleton(g2p);
+        return !skBn.isEmpty() && skBn.equals(skG2p);
+    }
+
+    private static boolean matchesPhoneticTarget(String bnWord, String g2p) {
         String skBn = normalizeBnSkeleton(bnWord), skG2p = normalizeBnSkeleton(g2p);
         if (skBn.isEmpty() || skG2p.isEmpty()) return false;
         if (skBn.equals(skG2p)) return true;
         int minLen = Math.min(skBn.length(), skG2p.length());
-        if (minLen >= 2 && levenshtein(skBn, skG2p) <= Math.max(1, minLen / 3)) return true;
-        String cBn = stripMatras(skBn), cG2p = stripMatras(skG2p);
+        if (minLen >= 3 && levenshtein(skBn, skG2p) <= Math.max(1, minLen / 3)) return true;
+        String cBn = foldConsonants(stripMatras(skBn)), cG2p = foldConsonants(stripMatras(skG2p));
         int cMin = Math.min(cBn.length(), cG2p.length());
-        return cMin >= 2 && (cBn.equals(cG2p) || levenshtein(cBn, cG2p) <= Math.max(1, cMin / 3));
+        if (cMin >= 3 && cBn.equals(cG2p)) return true;
+        return cMin >= 5 && levenshtein(cBn, cG2p) <= Math.max(1, cMin / 4);
     }
 
     static String normalizeBnSkeleton(String s) {
@@ -405,6 +816,27 @@ public final class RamblerBilingualFusionEngine {
             char c = s.charAt(i);
             if (c == 'া' || c == 'ি' || c == 'ী' || c == 'ু' || c == 'ূ' || c == 'ৃ' || c == 'ে' || c == 'ৈ' || c == 'ো' || c == 'ৌ') continue;
             sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    private static String foldConsonants(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case 'ফ' -> sb.append('প');
+                case 'ভ' -> sb.append('ব');
+                case 'খ' -> sb.append('ক');
+                case 'ঘ' -> sb.append('গ');
+                case 'থ' -> sb.append('ত');
+                case 'ধ' -> sb.append('দ');
+                case 'ঠ' -> sb.append('ট');
+                case 'ঢ' -> sb.append('ড');
+                case 'ছ' -> sb.append('চ');
+                case 'ঝ' -> sb.append('জ');
+                default -> sb.append(c);
+            }
         }
         return sb.toString();
     }

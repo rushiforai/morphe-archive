@@ -8,6 +8,7 @@ val google178416Sa = google178219Ve.copy(
     inputSha256 = mapOf("google-base.apk" to "862765e867a0cafc8ef6ef8b26b3f712bab2f7e1d2bcc909492a13a78c35027d"),
     validation = listOf("Standalone arm64-v8a APK, API 30. DEX compared with 17.82.19.ve.arm64."),
     hooks = google178219Ve.hooks + mapOf(
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laqmq;"),
         HookId.GEMINI_DRIVE_SELECTION to google178219Ve.hooks.getValue(HookId.GEMINI_DRIVE_SELECTION).copy(
             className = "Leqax;",
         ),

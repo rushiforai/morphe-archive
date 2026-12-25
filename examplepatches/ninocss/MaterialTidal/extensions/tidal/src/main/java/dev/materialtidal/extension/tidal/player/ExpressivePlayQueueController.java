@@ -9,16 +9,10 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Animatable;
@@ -28,6 +22,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -45,8 +40,8 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -70,10 +65,23 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.AddToQueueDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.ClearQueueDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.DragIndicatorDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.MoreToCloseDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.MoreVertDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.PlayingEqualizerDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.PlaylistAddDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.RefreshIconDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.RepeatDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.ShuffleDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.SleepTimerDrawable;
+import dev.materialtidal.extension.tidal.player.ExpressivePlayQueueIcons.SourceQueueDrawable;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.PaletteTransitionController;
 import dev.materialtidal.extension.tidal.theme.ExpressiveBlurKit;
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -82,31 +90,43 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
  * ({@code com.aspiro.wamp.nowplaying.view.playqueue.c}) and Suggested Tracks tab
  * ({@code com.aspiro.wamp.nowplaying.view.suggestions.a}):
  * <ul>
- *     <li>Floating rounded bottom sheet (86% viewport height) with cross-window backdrop blur,
- *         drag handle, velocity-tracked swipe-to-dismiss, and real M3 spatial spring physics.</li>
- *     <li>Expressive "Next up" display header with live track count and top-right source pill
- *         (e.g. "Your Mix").</li>
- *     <li>Spotlight Currently Playing pill card with live animated playing dots, elevated Up Next
- *         cards with tonal drag handle pills, and soft history rows.</li>
- *     <li>Connected asymmetrical M3 Expressive bottom floating toolbar (Shuffle / Repeat / Sleep
- *         Timer + attached tertiary overflow button) expanding into a centered staggered spring
- *         menu (Clear queue / Save as playlist).</li>
+ *     <li>Floating 32dp top-rounded bottom sheet with cross-window backdrop blur, drag handle,
+ *         velocity-tracked swipe-to-dismiss, and reduced-motion-safe M3 spring physics.</li>
+ *     <li>Context-aware display header switching smoothly between Queue ("Up next" + live count +
+ *         source pill) and Suggested Tracks ("Suggested" + non-overlapping Refresh pill).</li>
+ *     <li>Segmented grouped list containers (22dp outer / 6dp inner corners, clean tonal surface,
+ *         zero border noise) paired with a distinct 26dp spotlight Currently Playing card with
+ *         animated vertical equalizer bars.</li>
+ *     <li>Expressive Suggested Tracks rows with 38dp tonal primaryContainer "+" add-to-queue
+ *         buttons that confirm taps with a brief checkmark morph.</li>
+ *     <li>Connected M3 Expressive floating split toolbar (Shuffle / Repeat / Sleep Timer morphing
+ *         color + corner shape, plus detached tertiary overflow morphing "•••" <-> "×") with
+ *         semantic stacked actions (destructive errorContainer Clear queue + primaryAccent Save
+ *         as playlist).</li>
  * </ul>
  */
 final class ExpressivePlayQueueController {
 
-    private static final int TAG_PLAYING_DOTS = 0x7A4D5471;
+    private static final int GROUP_SINGLE = 0;
+    private static final int GROUP_FIRST = 1;
+    private static final int GROUP_MIDDLE = 2;
+    private static final int GROUP_LAST = 3;
+
+    private static final int TAG_PLAYING_EQ = 0x7A4D5471;
     private static final int TAG_BTN_BG_COLOR = 0x7A4D5473;
     private static final int TAG_BTN_FG_COLOR = 0x7A4D5474;
+    private static final int TAG_BTN_CORNER = 0x7A4D547A;
     private static final int TAG_BTN_ANIM = 0x7A4D5475;
     private static final int TAG_ROW_STYLE_SIG = 0x7A4D5476;
     private static final int TAG_ROW_CONSTRAINTS_APPLIED = 0x7A4D5477;
     private static final int TAG_ROW_OPTIONS_BTN = 0x7A4D5478;
-    private static final int TAG_DOTS_LAYOUT_HOOKED = 0x7A4D5479;
+    private static final int TAG_EQ_LAYOUT_HOOKED = 0x7A4D5479;
+    private static final int TAG_ADD_HOOKED = 0x7A4D547B;
+    private static final int TAG_SUGG_DRAG_SAVED_BG = 0x7A4D547C;
     private static final int ID_ROW_OPTIONS_BTN = View.generateViewId();
 
     private static final Interpolator SPRING_SPATIAL = new ExpressiveSpringInterpolator(0.78f, 8.6f);
-    private static final Interpolator SPRING_BOUNCY = new ExpressiveSpringInterpolator(0.66f, 10.2f);
+    private static final Interpolator SPRING_BOUNCY = new ExpressiveSpringInterpolator(0.68f, 10.0f);
     private static final Interpolator EFFECTS_SMOOTH = new PathInterpolator(0.20f, 0.0f, 0.0f, 1.0f);
     private static final Interpolator DISMISS_ACCEL = new PathInterpolator(0.32f, 0.0f, 0.80f, 0.16f);
 
@@ -141,6 +161,7 @@ final class ExpressivePlayQueueController {
     private static Field clpTopToTopField;
     private static Field clpBottomToBottomField;
     private static Field clpGoneStartMarginField;
+    private static Field clpGuideBeginField;
     private static boolean clpFieldsResolved;
 
     private static Field listAdapterDifferField;
@@ -148,6 +169,11 @@ final class ExpressivePlayQueueController {
     private static Field differListField;
     private static Field differReadOnlyListField;
     private static boolean differFieldsResolved;
+
+    private static Field itemSectionFieldCached;
+    private static int cachedHistorySection = Integer.MIN_VALUE;
+    private static int cachedCurrentSection = Integer.MIN_VALUE;
+    private static boolean sectionMetaResolved;
 
     private final Context context;
     private final float density;
@@ -164,16 +190,26 @@ final class ExpressivePlayQueueController {
     private final int idVideoIcon;
     private final int idAiIcon;
     private final int idPayToStreamIcon;
+    private final int idAdd;
+    private final int idQualityBadge;
+    private final int idLeftGuide;
+    private final int idPlaceholder;
 
     private ImageView nowPlayingBg;
     private PlayQueueBackdropScrimView backdropScrimView;
     private ViewGroup toolbar;
-    private ImageButton navPillButton;
     private ViewGroup tabLayout;
+    private Object tabSelectionListener;
+    private Class<?> tabSelectionListenerType;
     private RecyclerView playQueueRv;
     private RecyclerView suggestionsRv;
+    private View suggestionsContainer;
     private TextView suggestionsRefreshBtn;
     private ProgressBar suggestionsProgressBar;
+    private View suggestionsPlaceholder;
+    private RecyclerView.Adapter<?> observedSuggestionsAdapter;
+    private RecyclerView.AdapterDataObserver suggestionsObserver;
+    private View.OnLayoutChangeListener refreshLayoutListener;
 
     private GradientDrawable tabContainerBg;
     private GradientDrawable tabIndicatorPill;
@@ -187,6 +223,7 @@ final class ExpressivePlayQueueController {
     private boolean entranceAnimated;
     private boolean isPlayingNow;
     private boolean isDraggingItem;
+    private boolean isOnSuggestionsTab;
     private WeakReference<View> draggedRowRef = new WeakReference<>(null);
     private RecyclerView.ItemAnimator savedItemAnimator;
     private boolean itemAnimatorSuspended;
@@ -205,13 +242,18 @@ final class ExpressivePlayQueueController {
     private String appliedToolbarSubtitle = "";
     private String lastSourceLabel = "";
 
-    // Top-right source chip ("Your Mix")
+    // Top-right context pills (Source pill on Queue tab, Refresh pill on Suggestions tab)
     private LinearLayout sourceChip;
     private ImageView sourceChipIcon;
     private TextView sourceChipText;
     private SourceQueueDrawable sourceQueueDrawable;
 
-    // Floating dock & expressive stacked menu
+    private LinearLayout refreshChip;
+    private ImageView refreshChipIcon;
+    private TextView refreshChipText;
+    private RefreshIconDrawable refreshIconDrawable;
+
+    // Floating dock & semantic stacked menu
     private FrameLayout actionOverlay;
     private View menuScrim;
     private LinearLayout menuColumn;
@@ -226,9 +268,10 @@ final class ExpressivePlayQueueController {
     private RepeatDrawable repeatOneDrawable;
     private SleepTimerDrawable sleepTimerOffDrawable;
     private SleepTimerDrawable sleepTimerOnDrawable;
-    private MoreDotsDrawable moreDotsDrawable;
+    private MoreToCloseDrawable moreToCloseDrawable;
     private ClearQueueDrawable clearQueueDrawable;
     private PlaylistAddDrawable playlistAddDrawable;
+    private ValueAnimator moreMorphAnimator;
     private final LinearLayout[] menuItems = new LinearLayout[2];
     private boolean menuOpen;
     private boolean dockShownForTab = true;
@@ -238,8 +281,12 @@ final class ExpressivePlayQueueController {
     private boolean lastSleepActive;
     private boolean actionStateInitialized;
 
-    private final Set<PlayingDotsDrawable> activeDotsDrawables =
+    private final Set<PlayingEqualizerDrawable> activeEqDrawables =
             Collections.newSetFromMap(new WeakHashMap<>());
+
+    // ---------------------------------------------------------------------------------------
+    // Public / Package-Private Static Hook Entrypoints (called by ExpressivePlayerBridge)
+    // ---------------------------------------------------------------------------------------
 
     static void onPlayQueueViewCreated(Object dialogFragment, View rootView) {
         if (dialogFragment == null || rootView == null || !MaterialYouConfig.isExpressivePlayQueueEnabled()) {
@@ -280,7 +327,7 @@ final class ExpressivePlayQueueController {
                 return;
             }
             ctrl.isPlayingNow = playing;
-            ctrl.updatePlayingDotsState();
+            ctrl.updatePlayingEqState();
             ctrl.applyActionState(shuffleOn, repeatMode, ExpressivePlayerBridge.isSleepTimerActiveNow(), true);
             if (sourceName != null && !sourceName.trim().isEmpty()) {
                 ctrl.updateSourceChipText(sourceName.trim());
@@ -360,22 +407,46 @@ final class ExpressivePlayQueueController {
         }
     }
 
-    @SuppressWarnings("unchecked")
     static void onPlayQueueSyncMove(
             ListAdapter<?, ?> adapter,
             List<?> newList,
             RecyclerView.ViewHolder source,
             RecyclerView.ViewHolder target
     ) {
-        if (adapter == null || newList == null || source == null || target == null) {
+        onPlayQueueSyncMove(adapter, newList, source, target, null);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void onPlayQueueSyncMove(
+            ListAdapter<?, ?> adapter,
+            List<?> newList,
+            RecyclerView.ViewHolder source,
+            RecyclerView.ViewHolder target,
+            Runnable commitCallback
+    ) {
+        if (adapter == null || newList == null) {
+            return;
+        }
+        if (source == null || target == null) {
+            submitQueueListFallback(adapter, newList, commitCallback);
             return;
         }
         ExpressivePlayQueueController active = activeControllerRef.get();
         if (active != null && !active.destroyed) {
             active.isDraggingItem = true;
         }
-        int fromPos = source.getAbsoluteAdapterPosition();
-        int toPos = target.getAbsoluteAdapterPosition();
+
+        final int fromPos;
+        final int toPos;
+        try {
+            fromPos = source.getAbsoluteAdapterPosition();
+            toPos = target.getAbsoluteAdapterPosition();
+        } catch (Throwable ignored) {
+            submitQueueListFallback(adapter, newList, commitCallback);
+            return;
+        }
+
+        boolean differUpdated = false;
         try {
             if (!differFieldsResolved) {
                 differFieldsResolved = true;
@@ -394,63 +465,149 @@ final class ExpressivePlayQueueController {
                 differMaxGenField.setInt(differ, gen + 1);
                 differListField.set(differ, newList);
                 differReadOnlyListField.set(differ, Collections.unmodifiableList(newList));
+                differUpdated = true;
                 if (fromPos != RecyclerView.NO_POSITION
                         && toPos != RecyclerView.NO_POSITION
                         && fromPos != toPos) {
                     adapter.notifyItemMoved(fromPos, toPos);
                 }
+                runQueueCommitCallback(commitCallback);
                 return;
             }
         } catch (Throwable ignored) {
+            if (differUpdated) {
+                // The list is already updated; do not submit it a second time.
+                runQueueCommitCallback(commitCallback);
+                return;
+            }
         }
-        ((ListAdapter<Object, RecyclerView.ViewHolder>) adapter).submitList((List<Object>) newList);
+        submitQueueListFallback(adapter, newList, commitCallback);
+    }
+
+    private static void runQueueCommitCallback(Runnable commitCallback) {
+        if (commitCallback == null) {
+            return;
+        }
+        try {
+            commitCallback.run();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void submitQueueListFallback(
+            ListAdapter<?, ?> adapter,
+            List<?> newList,
+            Runnable commitCallback
+    ) {
+        if (commitCallback != null) {
+            ((ListAdapter) adapter).submitList(newList, commitCallback);
+        } else {
+            ((ListAdapter) adapter).submitList(newList);
+        }
     }
 
     static void onPlayQueueSelectedChanged(RecyclerView.ViewHolder vh, int actionState) {
         ExpressivePlayQueueController ctrl = activeControllerRef.get();
         if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && vh != null && vh.itemView != null) {
-            if (ctrl != null && !ctrl.destroyed) {
-                ctrl.isDraggingItem = true;
-                ctrl.draggedRowRef = new WeakReference<>(vh.itemView);
-                ctrl.suspendItemAnimatorForDrag();
-            }
             View row = vh.itemView;
             float d = row.getContext().getResources().getDisplayMetrics().density;
+            boolean reduced = isReducedMotion(row.getContext());
+            ExpressivePalette pal = (ctrl != null && !ctrl.destroyed)
+                    ? ctrl.activePalette
+                    : ExpressiveMediaStyleKit.buildMonetPalette();
+
+            if (ctrl != null && !ctrl.destroyed) {
+                ctrl.isDraggingItem = true;
+                ctrl.draggedRowRef = new WeakReference<>(row);
+                ctrl.suspendItemAnimatorForDrag();
+            }
+
+            // Lift into a distinct full-pill card with subtle primaryAccent outline while dragging
+            row.setTag(TAG_SUGG_DRAG_SAVED_BG, row.getBackground());
+            GradientDrawable dragCard = new GradientDrawable();
+            dragCard.setShape(GradientDrawable.RECTANGLE);
+            dragCard.setCornerRadius(24f * d);
+            dragCard.setColor(MaterialYouColorEngine.blendRgb(
+                    pal.surfaceContainerHigh, pal.primaryAccent, 0.14f));
+            dragCard.setStroke(Math.max(1, Math.round(1.5f * d)),
+                    MaterialYouColorEngine.withAlpha(pal.primaryAccent, 0xCC));
+            int insetH = Math.round(14f * d);
+            int insetV = Math.round(2f * d);
+            row.setBackground(new InsetDrawable(dragCard, insetH, insetV, insetH, insetV));
+
             row.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             row.animate().cancel();
-            row.animate()
-                    .scaleX(1.022f)
-                    .scaleY(1.022f)
-                    .translationZ(8f * d)
-                    .setDuration(130L)
-                    .setInterpolator(EFFECTS_SMOOTH)
-                    .start();
+            if (reduced) {
+                row.setTranslationZ(8f * d);
+            } else {
+                row.animate()
+                        .scaleX(1.024f)
+                        .scaleY(1.024f)
+                        .translationZ(10f * d)
+                        .setDuration(130L)
+                        .setInterpolator(EFFECTS_SMOOTH)
+                        .start();
+            }
         }
     }
 
     static void onPlayQueueDragClearView(RecyclerView rv, RecyclerView.ViewHolder vh) {
-        if (vh != null && vh.itemView != null) {
-            View row = vh.itemView;
-            ItemTouchHelper.Callback.getDefaultUIUtil().clearView(row);
-            row.animate().cancel();
-            row.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .translationZ(0f)
-                    .setDuration(180L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
-        }
         ExpressivePlayQueueController ctrl = (rv != null) ? BY_RV.get(rv) : null;
         if (ctrl == null) {
             ctrl = activeControllerRef.get();
+        }
+        if (vh != null && vh.itemView != null) {
+            View row = vh.itemView;
+            ItemTouchHelper.Callback.getDefaultUIUtil().clearView(row);
+            Object savedBg = row.getTag(TAG_SUGG_DRAG_SAVED_BG);
+            if (savedBg instanceof Drawable) {
+                row.setBackground((Drawable) savedBg);
+            }
+            row.setTag(TAG_SUGG_DRAG_SAVED_BG, null);
+            row.setTag(TAG_ROW_STYLE_SIG, null);
+
+            row.animate().cancel();
+            if (isReducedMotion(row.getContext())) {
+                row.setScaleX(1f);
+                row.setScaleY(1f);
+                row.setTranslationZ(0f);
+            } else {
+                row.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .translationZ(0f)
+                        .setDuration(190L)
+                        .setInterpolator(SPRING_SPATIAL)
+                        .start();
+            }
         }
         if (ctrl != null && !ctrl.destroyed) {
             ctrl.isDraggingItem = false;
             ctrl.draggedRowRef = new WeakReference<>(null);
             ctrl.restoreItemAnimatorAfterDrag();
+            ctrl.refreshVisibleQueueRows();
             ctrl.postHeaderUpdate();
         }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------------------------
+
+    private static boolean isReducedMotion(Context ctx) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
+            return true;
+        }
+        if (ctx != null) {
+            try {
+                float scale = Settings.Global.getFloat(
+                        ctx.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+                return scale <= 0.01f;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
     }
 
     private boolean isDraggedRow(View row) {
@@ -462,28 +619,13 @@ final class ExpressivePlayQueueController {
             return;
         }
         row.animate().cancel();
-        if (row.getTranslationX() != 0f) {
-            row.setTranslationX(0f);
-        }
-        if (row.getTranslationY() != 0f) {
-            row.setTranslationY(0f);
-        }
-        if (row.getTranslationZ() != 0f) {
-            row.setTranslationZ(0f);
-        }
-        if (row.getScaleX() != 1f) {
-            row.setScaleX(1f);
-        }
-        if (row.getScaleY() != 1f) {
-            row.setScaleY(1f);
-        }
+        if (row.getTranslationX() != 0f) row.setTranslationX(0f);
+        if (row.getTranslationY() != 0f) row.setTranslationY(0f);
+        if (row.getTranslationZ() != 0f) row.setTranslationZ(0f);
+        if (row.getScaleX() != 1f) row.setScaleX(1f);
+        if (row.getScaleY() != 1f) row.setScaleY(1f);
     }
 
-    /**
-     * While a row is being dragged, RecyclerView's default move animations fight the
-     * touch-driven translation and stack up, which reads as lag. Disable them for the
-     * drag session and restore the original animator on drop.
-     */
     private void suspendItemAnimatorForDrag() {
         if (playQueueRv == null || itemAnimatorSuspended) {
             return;
@@ -521,6 +663,10 @@ final class ExpressivePlayQueueController {
         return (active != null && !active.destroyed) ? active : null;
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Construction & View Setup
+    // ---------------------------------------------------------------------------------------
+
     private ExpressivePlayQueueController(Object dialogFragment, View rootView) {
         this.dialogFragment = dialogFragment;
         this.rootView = rootView;
@@ -538,18 +684,22 @@ final class ExpressivePlayQueueController {
         idVideoIcon = ExpressiveMediaStyleKit.getId(context, "videoIcon");
         idAiIcon = ExpressiveMediaStyleKit.getId(context, "aiIcon");
         idPayToStreamIcon = ExpressiveMediaStyleKit.getId(context, "payToStreamIcon");
+        idAdd = ExpressiveMediaStyleKit.getId(context, "add");
+        idQualityBadge = ExpressiveMediaStyleKit.getId(context, "qualityBadge");
+        idLeftGuide = ExpressiveMediaStyleKit.getId(context, "leftGuide");
+        idPlaceholder = ExpressiveMediaStyleKit.getId(context, "placeholderContainer");
 
         bindViews();
         styleDialogWindow();
         setupBackdropScrim();
         styleToolbar();
-        setupSourceChip();
+        setupHeaderActionChips();
         setupSegmentedTabs();
         setupQueueRecyclerView();
         syncAllColors();
         applySheetShape();
         setupHandle();
-        updateHeader();
+        updateHeader(false);
         observeAdapter();
         attachChromeListeners();
         prepareEntranceState();
@@ -557,8 +707,14 @@ final class ExpressivePlayQueueController {
             if (destroyed) {
                 return;
             }
-            enforceDialogWindowLayout();
+            if (dialogWindow == null) {
+                styleDialogWindow();
+            } else {
+                enforceDialogWindowLayout();
+            }
+            applySheetShape();
             setupActionBar();
+            syncTabStateFromLayout();
             playEntranceAnimation();
         });
     }
@@ -585,6 +741,8 @@ final class ExpressivePlayQueueController {
             playQueueRv = (RecyclerView) pq;
             BY_RV.put(playQueueRv, this);
         }
+        suggestionsContainer = ExpressiveMediaStyleKit.findView(
+                rootView, ExpressiveMediaStyleKit.getId(context, "suggestionsContainer"));
     }
 
     private void styleDialogWindow() {
@@ -640,7 +798,12 @@ final class ExpressivePlayQueueController {
             return;
         }
         try {
+            dialogWindow.setWindowAnimations(0);
             dialogWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            View decor = dialogWindow.getDecorView();
+            if (decor != null) {
+                decor.setBackgroundColor(Color.TRANSPARENT);
+            }
             android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int screenW = dm.widthPixels;
             int screenH = dm.heightPixels;
@@ -658,7 +821,7 @@ final class ExpressivePlayQueueController {
                     dialogWindow.setAttributes(lp);
                 }
             } else {
-                dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(screenH * 0.87f));
+                dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(screenH * 0.88f));
                 dialogWindow.setGravity(Gravity.BOTTOM);
             }
             dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -679,8 +842,10 @@ final class ExpressivePlayQueueController {
     }
 
     private void prepareEntranceState() {
-        rootView.setAlpha(0f);
-        rootView.setTranslationY(dpf(108f));
+        // Keep the sheet surface opaque from the first frame. Animating the root alpha
+        // makes the window, backdrop and content flash through during dialog show.
+        rootView.setAlpha(1f);
+        rootView.setTranslationY(isReducedMotion(context) ? 0f : dpf(96f));
     }
 
     private void playEntranceAnimation() {
@@ -688,29 +853,45 @@ final class ExpressivePlayQueueController {
             return;
         }
         entranceAnimated = true;
+        boolean reduced = isReducedMotion(context);
         rootView.animate().cancel();
-        rootView.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(400L)
-                .setInterpolator(SPRING_SPATIAL)
-                .start();
+        if (reduced) {
+            rootView.setTranslationY(0f);
+        } else {
+            rootView.animate()
+                    .translationY(0f)
+                    .setDuration(380L)
+                    .setInterpolator(SPRING_SPATIAL)
+                    .start();
+        }
 
+        // The dock is attached to the window rather than rootView. Keep its container
+        // hidden until this callback, then let only the dock itself fade in.
+        if (actionOverlay != null) {
+            actionOverlay.setAlpha(1f);
+        }
         if (barRow != null && dockShownForTab) {
             barRow.animate().cancel();
-            barRow.setAlpha(0f);
-            barRow.setTranslationY(dpf(36f));
-            barRow.setScaleX(0.88f);
-            barRow.setScaleY(0.88f);
-            barRow.animate()
-                    .alpha(1f)
-                    .translationY(0f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setStartDelay(75L)
-                    .setDuration(380L)
-                    .setInterpolator(SPRING_BOUNCY)
-                    .start();
+            if (reduced) {
+                barRow.setAlpha(1f);
+                barRow.setTranslationY(0f);
+                barRow.setScaleX(1f);
+                barRow.setScaleY(1f);
+            } else {
+                barRow.setAlpha(0f);
+                barRow.setTranslationY(dpf(32f));
+                barRow.setScaleX(0.90f);
+                barRow.setScaleY(0.90f);
+                barRow.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setStartDelay(65L)
+                        .setDuration(360L)
+                        .setInterpolator(SPRING_BOUNCY)
+                        .start();
+            }
         }
     }
 
@@ -722,9 +903,9 @@ final class ExpressivePlayQueueController {
         ViewGroup rootGroup = (ViewGroup) rootView;
         if (nowPlayingBg != null) {
             nowPlayingBg.setForeground(null);
-            if (MaterialYouColorEngine.isEffectiveAmoledBlack()) {
-                nowPlayingBg.setVisibility(View.GONE);
-            }
+            // Keep the artwork observable for palette extraction, but do not let TIDAL's
+            // original image/background flash through the sheet while it is being styled.
+            nowPlayingBg.setVisibility(View.GONE);
         }
         backdropScrimView = new PlayQueueBackdropScrimView(context);
         int bgIdx = nowPlayingBg != null ? rootGroup.indexOfChild(nowPlayingBg) : -1;
@@ -759,7 +940,6 @@ final class ExpressivePlayQueueController {
         toolbar.setBackground(null);
         ExpressiveMediaStyleKit.tintToolbarMenuAndNav(toolbar, activePalette.onSurface);
 
-        // Bottom sheet header: clean display title + subtitle + top-right source pill (no back arrow).
         invokeReflect(toolbar, "setNavigationIcon", new Class<?>[]{Drawable.class}, new Object[]{null});
         invokeReflect(toolbar, "setContentInsetsRelative", new Class<?>[]{int.class, int.class},
                 new Object[]{0, 0});
@@ -770,48 +950,102 @@ final class ExpressivePlayQueueController {
             tlp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             toolbar.setLayoutParams(tlp);
         }
-        toolbar.setMinimumHeight(dp(88f));
+        toolbar.setMinimumHeight(dp(84f));
         toolbar.setOnApplyWindowInsetsListener((v, insets) -> insets);
-        toolbar.setPaddingRelative(dp(22f), dp(22f), dp(18f), dp(6f));
+        toolbar.setPaddingRelative(dp(20f), dp(22f), dp(16f), dp(8f));
     }
 
-    private void setupSourceChip() {
-        if (toolbar == null || sourceChip != null) {
+    private void setupHeaderActionChips() {
+        if (toolbar == null) {
             return;
         }
-        sourceChip = new LinearLayout(context);
-        sourceChip.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        sourceChip.setOrientation(LinearLayout.HORIZONTAL);
-        sourceChip.setGravity(Gravity.CENTER_VERTICAL);
-        sourceChip.setPaddingRelative(dp(12f), dp(7f), dp(14f), dp(7f));
-        sourceChip.setClickable(true);
-        sourceChip.setVisibility(View.GONE);
-        sourceChip.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            locateCurrent();
-        });
-        ExpressiveMediaStyleKit.attachSpringPressEffect(sourceChip);
+        boolean de = isGerman();
 
-        sourceQueueDrawable = new SourceQueueDrawable(density);
-        sourceChipIcon = new ImageView(context);
-        sourceChipIcon.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        sourceChipIcon.setImageDrawable(sourceQueueDrawable);
-        sourceChip.addView(sourceChipIcon, new LinearLayout.LayoutParams(dp(17f), dp(17f)));
+        if (sourceChip == null) {
+            sourceChip = new LinearLayout(context);
+            sourceChip.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            sourceChip.setOrientation(LinearLayout.HORIZONTAL);
+            sourceChip.setGravity(Gravity.CENTER_VERTICAL);
+            sourceChip.setPaddingRelative(dp(12f), dp(8f), dp(14f), dp(8f));
+            sourceChip.setMinimumHeight(dp(36f));
+            sourceChip.setClickable(true);
+            sourceChip.setFocusable(true);
+            sourceChip.setVisibility(View.GONE);
+            sourceChip.setContentDescription(de ? "Zum aktuellen Titel springen" : "Scroll to current track");
+            sourceChip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                locateCurrent();
+            });
+            ExpressiveMediaStyleKit.attachSpringPressEffect(sourceChip);
 
-        sourceChipText = new TextView(context);
-        sourceChipText.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        sourceChipText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        sourceChipText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        sourceChipText.setSingleLine(true);
-        sourceChipText.setEllipsize(TextUtils.TruncateAt.END);
-        sourceChipText.setMaxWidth(dp(146f));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMarginStart(dp(7f));
-        sourceChip.addView(sourceChipText, tlp);
+            sourceQueueDrawable = new SourceQueueDrawable(density);
+            sourceChipIcon = new ImageView(context);
+            sourceChipIcon.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            sourceChipIcon.setImageDrawable(sourceQueueDrawable);
+            sourceChip.addView(sourceChipIcon, new LinearLayout.LayoutParams(dp(16f), dp(16f)));
 
-        ViewGroup.LayoutParams chipLp = createToolbarEndLayoutParams(toolbar);
-        toolbar.addView(sourceChip, chipLp);
+            sourceChipText = new TextView(context);
+            sourceChipText.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            sourceChipText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            sourceChipText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            sourceChipText.setSingleLine(true);
+            sourceChipText.setEllipsize(TextUtils.TruncateAt.END);
+            sourceChipText.setMaxWidth(dp(140f));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.setMarginStart(dp(6f));
+            sourceChip.addView(sourceChipText, tlp);
+
+            toolbar.addView(sourceChip, createToolbarEndLayoutParams(toolbar));
+        }
+
+        if (refreshChip == null) {
+            refreshChip = new LinearLayout(context);
+            refreshChip.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            refreshChip.setOrientation(LinearLayout.HORIZONTAL);
+            refreshChip.setGravity(Gravity.CENTER_VERTICAL);
+            refreshChip.setPaddingRelative(dp(12f), dp(8f), dp(14f), dp(8f));
+            refreshChip.setMinimumHeight(dp(36f));
+            refreshChip.setClickable(true);
+            refreshChip.setFocusable(true);
+            refreshChip.setVisibility(View.GONE);
+            refreshChip.setContentDescription(de ? "Vorschläge aktualisieren" : "Refresh suggestions");
+            refreshChip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (refreshChipIcon != null && !isReducedMotion(context)) {
+                    refreshChipIcon.animate().cancel();
+                    refreshChipIcon.setRotation(0f);
+                    refreshChipIcon.animate()
+                            .rotation(360f)
+                            .setDuration(420L)
+                            .setInterpolator(EFFECTS_SMOOTH)
+                            .start();
+                }
+                if (suggestionsRefreshBtn != null) {
+                    suggestionsRefreshBtn.performClick();
+                }
+            });
+            ExpressiveMediaStyleKit.attachSpringPressEffect(refreshChip);
+
+            refreshIconDrawable = new RefreshIconDrawable(density);
+            refreshChipIcon = new ImageView(context);
+            refreshChipIcon.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            refreshChipIcon.setImageDrawable(refreshIconDrawable);
+            refreshChip.addView(refreshChipIcon, new LinearLayout.LayoutParams(dp(16f), dp(16f)));
+
+            refreshChipText = new TextView(context);
+            refreshChipText.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            refreshChipText.setText(de ? "Neu laden" : "Refresh");
+            refreshChipText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            refreshChipText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            refreshChipText.setSingleLine(true);
+            LinearLayout.LayoutParams rtlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rtlp.setMarginStart(dp(6f));
+            refreshChip.addView(refreshChipText, rtlp);
+
+            toolbar.addView(refreshChip, createToolbarEndLayoutParams(toolbar));
+        }
     }
 
     private ViewGroup.LayoutParams createToolbarEndLayoutParams(ViewGroup tb) {
@@ -840,90 +1074,107 @@ final class ExpressivePlayQueueController {
             return;
         }
         String clean = label != null ? label.trim() : "";
-        if (clean.isEmpty()) {
-            if (sourceChip.getVisibility() == View.VISIBLE) {
-                sourceChip.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f)
-                        .setDuration(160L)
-                        .setInterpolator(EFFECTS_SMOOTH)
-                        .withEndAction(() -> {
-                            if (sourceChip != null && lastSourceLabel.isEmpty()) {
-                                sourceChip.setVisibility(View.GONE);
-                            }
-                        }).start();
-            }
-            lastSourceLabel = "";
-            return;
-        }
-        if (clean.equals(lastSourceLabel) && sourceChip.getVisibility() == View.VISIBLE) {
-            return;
-        }
-        boolean wasHidden = sourceChip.getVisibility() != View.VISIBLE;
         lastSourceLabel = clean;
-        sourceChipText.setText(clean);
-        if (wasHidden) {
-            sourceChip.setVisibility(View.VISIBLE);
-            sourceChip.setAlpha(0f);
-            sourceChip.setScaleX(0.90f);
-            sourceChip.setScaleY(0.90f);
-            sourceChip.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(260L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
+        if (!clean.isEmpty()) {
+            sourceChipText.setText(clean);
+        }
+        syncHeaderActionPillVisibility();
+    }
+
+    private void syncHeaderActionPillVisibility() {
+        if (destroyed) {
+            return;
+        }
+        boolean showSource = !isOnSuggestionsTab && !lastSourceLabel.isEmpty();
+        boolean showRefresh = isOnSuggestionsTab
+                && suggestionsRefreshBtn != null
+                && suggestionsRefreshBtn.getVisibility() == View.VISIBLE;
+
+        setChipVisibleAnimated(sourceChip, showSource);
+        setChipVisibleAnimated(refreshChip, showRefresh);
+    }
+
+    private void setChipVisibleAnimated(View chip, boolean show) {
+        if (chip == null) {
+            return;
+        }
+        boolean reduced = isReducedMotion(context);
+        if (show) {
+            if (chip.getVisibility() != View.VISIBLE) {
+                chip.setVisibility(View.VISIBLE);
+                if (reduced) {
+                    chip.setAlpha(1f);
+                    chip.setScaleX(1f);
+                    chip.setScaleY(1f);
+                } else {
+                    chip.setAlpha(0f);
+                    chip.setScaleX(0.90f);
+                    chip.setScaleY(0.90f);
+                    chip.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(240L)
+                            .setInterpolator(SPRING_SPATIAL)
+                            .start();
+                }
+            }
+        } else {
+            if (chip.getVisibility() == View.VISIBLE) {
+                chip.animate().cancel();
+                if (reduced) {
+                    chip.setVisibility(View.GONE);
+                } else {
+                    chip.animate()
+                            .alpha(0f)
+                            .scaleX(0.92f)
+                            .scaleY(0.92f)
+                            .setDuration(140L)
+                            .setInterpolator(EFFECTS_SMOOTH)
+                            .withEndAction(() -> {
+                                if (!destroyed && chip.getAlpha() <= 0.05f) {
+                                    chip.setVisibility(View.GONE);
+                                }
+                            })
+                            .start();
+                }
+            }
         }
     }
 
-    private void styleSourceChipColors() {
-        if (sourceChip == null) {
-            return;
-        }
+    private void styleHeaderChipColors() {
         boolean light = MaterialYouColorEngine.isLightMode(context);
         int fill = light
-                ? MaterialYouColorEngine.withAlpha(
-                        MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.16f),
-                        0xE8)
+                ? MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.14f)
                 : MaterialYouColorEngine.withAlpha(
-                        MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.22f),
-                        0xDC);
+                        MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.18f),
+                        0xEC);
         int fg = light
                 ? MaterialYouColorEngine.blendRgb(activePalette.onSurface, activePalette.primaryAccent, 0.18f)
                 : activePalette.onSurface;
-        float r = dpf(18f);
+        int ripple = MaterialYouColorEngine.withAlpha(activePalette.primaryAccent, 0x2A);
 
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(r);
-        bg.setColor(fill);
-
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(r);
-        mask.setColor(0xFFFFFFFF);
-
-        sourceChip.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(activePalette.primaryAccent, 0x2A)),
-                bg,
-                mask
-        ));
-        if (sourceQueueDrawable != null) {
-            sourceQueueDrawable.setColor(fg);
+        if (sourceChip != null) {
+            sourceChip.setBackground(createRoundedRipple(fill, dpf(18f), 0, 0, ripple));
+            if (sourceQueueDrawable != null) {
+                sourceQueueDrawable.setColor(fg);
+            }
+            if (sourceChipText != null) {
+                sourceChipText.setTextColor(fg);
+            }
         }
-        if (sourceChipText != null) {
-            sourceChipText.setTextColor(fg);
-        }
-    }
-
-    private static Object invokeReflect(Object target, String name, Class<?>[] types, Object[] args) {
-        if (target == null) {
-            return null;
-        }
-        try {
-            Method m = target.getClass().getMethod(name, types);
-            return m.invoke(target, args);
-        } catch (Throwable ignored) {
-            return null;
+        if (refreshChip != null) {
+            int refFill = light
+                    ? MaterialYouColorEngine.blendRgb(MaterialYouColorEngine.getPrimaryContainer(), activePalette.surfaceContainerHigh, 0.18f)
+                    : MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getPrimaryContainer(), 0xE6);
+            int refFg = MaterialYouColorEngine.getOnPrimaryContainer();
+            refreshChip.setBackground(createRoundedRipple(refFill, dpf(18f), 0, 0, ripple));
+            if (refreshIconDrawable != null) {
+                refreshIconDrawable.setColor(refFg);
+            }
+            if (refreshChipText != null) {
+                refreshChipText.setTextColor(refFg);
+            }
         }
     }
 
@@ -937,25 +1188,25 @@ final class ExpressivePlayQueueController {
         ViewGroup.LayoutParams lp = tabLayout.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            mlp.height = dp(42f);
-            mlp.width = Math.min(dp(276f),
-                    context.getResources().getDisplayMetrics().widthPixels - dp(40f));
-            mlp.setMarginStart(dp(12f));
-            mlp.setMarginEnd(dp(12f));
+            int screenW = context.getResources().getDisplayMetrics().widthPixels;
+            mlp.height = dp(46f);
+            mlp.width = Math.min(dp(360f), Math.max(dp(220f), screenW - dp(32f)));
+            mlp.setMarginStart(dp(16f));
+            mlp.setMarginEnd(dp(16f));
             mlp.topMargin = dp(2f);
-            mlp.bottomMargin = dp(8f);
+            mlp.bottomMargin = dp(10f);
             tabLayout.setLayoutParams(mlp);
         }
         tabLayout.setPadding(0, 0, 0, 0);
 
         tabContainerBg = new GradientDrawable();
         tabContainerBg.setShape(GradientDrawable.RECTANGLE);
-        tabContainerBg.setCornerRadius(dpf(21f));
+        tabContainerBg.setCornerRadius(dpf(23f));
         tabLayout.setBackground(tabContainerBg);
 
         tabIndicatorPill = new GradientDrawable();
         tabIndicatorPill.setShape(GradientDrawable.RECTANGLE);
-        tabIndicatorPill.setCornerRadius(dpf(18f));
+        tabIndicatorPill.setCornerRadius(dpf(19f));
         int inset = dp(4f);
         tabIndicatorDrawable = new InsetDrawable(tabIndicatorPill, inset, inset, inset, inset);
 
@@ -965,6 +1216,9 @@ final class ExpressivePlayQueueController {
         invokeTabMethod(tabSetIndicatorFullWidthMethod, tabLayout, true);
         invokeTabMethod(tabSetIndicatorGravityMethod, tabLayout, 3); // INDICATOR_GRAVITY_STRETCH
         invokeTabMethod(tabSetIndicatorAnimModeMethod, tabLayout, 1); // INDICATOR_ANIMATION_MODE_ELASTIC
+        // TabLayout tints a custom indicator with the current color whenever the
+        // drawable is installed. Set our color first so no white default sliver remains.
+        invokeTabMethod(tabSetSelectedIndicatorColorMethod, tabLayout, activePalette.primaryAccent);
         invokeTabMethod(tabSetSelectedIndicatorDrawableMethod, tabLayout, tabIndicatorDrawable);
 
         tabLayout.post(() -> {
@@ -972,6 +1226,127 @@ final class ExpressivePlayQueueController {
                 styleTabTextViews(tabLayout);
             }
         });
+        installTabSelectionListener();
+        syncTabStateFromLayout();
+    }
+
+    /**
+     * TIDAL switches between the queue RecyclerView and a separate suggestions fragment.
+     * Listen to the selected tab instead of inferring state from a transient visibility flag.
+     * Reflection keeps this extension independent of TIDAL's Material Components version.
+     */
+    private void installTabSelectionListener() {
+        if (tabLayout == null || tabSelectionListener != null) {
+            return;
+        }
+        try {
+            Class<?> listenerType = Class.forName(
+                    "com.google.android.material.tabs.TabLayout$OnTabSelectedListener",
+                    false,
+                    tabLayout.getClass().getClassLoader());
+            Method addListener = findMethod(tabLayout.getClass(), "addOnTabSelectedListener", listenerType);
+            if (addListener == null) {
+                return;
+            }
+            tabSelectionListenerType = listenerType;
+            tabSelectionListener = java.lang.reflect.Proxy.newProxyInstance(
+                    listenerType.getClassLoader(),
+                    new Class<?>[]{listenerType},
+                    (proxy, method, args) -> {
+                        if ("onTabSelected".equals(method.getName())
+                                || "onTabReselected".equals(method.getName())) {
+                            boolean handled = false;
+                            if (args != null && args.length > 0 && args[0] != null) {
+                                Object position = invokeReflect(
+                                        args[0], "getPosition", new Class<?>[0], new Object[0]);
+                                if (position instanceof Integer) {
+                                    updateTabState(((Integer) position) == 1);
+                                    handled = true;
+                                }
+                            }
+                            if (!handled) {
+                                syncTabStateFromLayout();
+                            }
+                        }
+                        if ("toString".equals(method.getName())) {
+                            return "ExpressivePlayQueueTabListener";
+                        }
+                        if ("hashCode".equals(method.getName())) {
+                            return System.identityHashCode(proxy);
+                        }
+                        if ("equals".equals(method.getName())) {
+                            return proxy == args[0];
+                        }
+                        return null;
+                    });
+            addListener.invoke(tabLayout, tabSelectionListener);
+        } catch (Throwable ignored) {
+            tabSelectionListener = null;
+            tabSelectionListenerType = null;
+        }
+    }
+
+    private void removeTabSelectionListener() {
+        if (tabLayout == null || tabSelectionListener == null) {
+            return;
+        }
+        try {
+            Method removeListener = findMethod(
+                    tabLayout.getClass(), "removeOnTabSelectedListener", tabSelectionListenerType);
+            if (removeListener != null) {
+                removeListener.invoke(tabLayout, tabSelectionListener);
+            }
+        } catch (Throwable ignored) {
+        }
+        tabSelectionListener = null;
+        tabSelectionListenerType = null;
+    }
+
+    private void syncTabStateFromLayout() {
+        if (destroyed) {
+            return;
+        }
+        int selectedTab = -1;
+        if (tabLayout != null) {
+            Object value = invokeReflect(
+                    tabLayout, "getSelectedTabPosition", new Class<?>[0], new Object[0]);
+            if (value instanceof Integer) {
+                selectedTab = (Integer) value;
+            }
+        }
+        if (selectedTab >= 0) {
+            updateTabState(selectedTab == 1);
+            return;
+        }
+
+        // Fallback for a TabLayout without getSelectedTabPosition(). TIDAL uses
+        // suggestionsContainer for the second page and playQueue for the first one.
+        if (playQueueRv == null && suggestionsContainer == null) {
+            return;
+        }
+        boolean queueVisible = playQueueRv != null && playQueueRv.getVisibility() == View.VISIBLE;
+        boolean suggestionsVisible = suggestionsContainer != null
+                && suggestionsContainer.getVisibility() == View.VISIBLE;
+        updateTabState(suggestionsContainer != null
+                ? suggestionsVisible && !queueVisible
+                : playQueueRv != null && !queueVisible);
+    }
+
+    private void updateTabState(boolean onSuggestions) {
+        if (destroyed) {
+            return;
+        }
+        boolean changed = isOnSuggestionsTab != onSuggestions;
+        isOnSuggestionsTab = onSuggestions;
+        if (changed) {
+            updateHeader(true);
+            syncHeaderActionPillVisibility();
+        }
+        boolean showDock = !onSuggestions;
+        if (actionOverlay != null && showDock != dockShownForTab) {
+            dockShownForTab = showDock;
+            animateDockForTab(showDock);
+        }
     }
 
     private void styleTabTextViews(View v) {
@@ -995,8 +1370,10 @@ final class ExpressivePlayQueueController {
     private static void configureScrollRecyclerView(RecyclerView rv, float density) {
         rv.setBackgroundColor(Color.TRANSPARENT);
         rv.setClipToPadding(false);
-        rv.setVerticalFadingEdgeEnabled(true);
-        rv.setFadingEdgeLength(ExpressiveMediaStyleKit.dp(density, 20f));
+        // The sheet already has a continuous tonal background. A fading edge here
+        // makes rows and the background appear to dissolve while scrolling.
+        rv.setVerticalFadingEdgeEnabled(false);
+        rv.setHorizontalFadingEdgeEnabled(false);
         ViewGroup.LayoutParams rlp = rv.getLayoutParams();
         if (rlp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rlp;
@@ -1006,21 +1383,16 @@ final class ExpressivePlayQueueController {
                 rv.setLayoutParams(mlp);
             }
         }
-        final int padL = rv.getPaddingLeft();
-        final int padR = rv.getPaddingRight();
-        rv.setPadding(
-                padL,
-                ExpressiveMediaStyleKit.dp(density, 2f),
-                padR,
-                ExpressiveMediaStyleKit.dp(density, 118f));
+        final int padL = 0;
+        final int padR = 0;
+        // The floating dock can remain visible during tab transitions. Reserve its
+        // clearance on both pages so no suggestion or queue row is covered.
+        final int baseBot = ExpressiveMediaStyleKit.dp(density, 114f);
+        rv.setPadding(padL, ExpressiveMediaStyleKit.dp(density, 2f), padR, baseBot);
 
         rv.setOnApplyWindowInsetsListener((v, insets) -> {
             int navBot = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-            v.setPadding(
-                    padL,
-                    ExpressiveMediaStyleKit.dp(density, 2f),
-                    padR,
-                    navBot + ExpressiveMediaStyleKit.dp(density, 112f));
+            v.setPadding(padL, ExpressiveMediaStyleKit.dp(density, 2f), padR, navBot + baseBot);
             return insets;
         });
         rv.requestApplyInsets();
@@ -1048,7 +1420,7 @@ final class ExpressivePlayQueueController {
             @Override
             public void onChildViewDetachedFromWindow(View child) {
                 if (child != null) {
-                    pauseDotsOnRow(child);
+                    pauseEqOnRow(child);
                     if (!isDraggedRow(child)) {
                         resetRowTransforms(child);
                     }
@@ -1056,12 +1428,34 @@ final class ExpressivePlayQueueController {
             }
         });
 
+        refreshVisibleQueueRows();
+    }
+
+    private void refreshVisibleQueueRows() {
+        if (destroyed || playQueueRv == null) {
+            return;
+        }
         for (int i = 0; i < playQueueRv.getChildCount(); i++) {
             View child = playQueueRv.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
             if (ExpressiveMediaStyleKit.findView(child, idMoveButton) != null) {
                 styleQueueItemRow(child, false);
             } else if (ExpressiveMediaStyleKit.findView(child, idTitle) != null) {
                 styleHeaderRow(child);
+            }
+        }
+    }
+
+    private void refreshVisibleSuggestionRows() {
+        if (destroyed || suggestionsRv == null) {
+            return;
+        }
+        for (int i = 0; i < suggestionsRv.getChildCount(); i++) {
+            View child = suggestionsRv.getChildAt(i);
+            if (child != null) {
+                styleQueueItemRow(child, true);
             }
         }
     }
@@ -1078,13 +1472,33 @@ final class ExpressivePlayQueueController {
             suggestionsProgressBar = (ProgressBar) pb;
             suggestionsProgressBar.setIndeterminateTintList(
                     ColorStateList.valueOf(activePalette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install(suggestionsProgressBar, activePalette.primaryAccent);
+        }
+
+        View ph = ExpressiveMediaStyleKit.findView(suggRoot, idPlaceholder);
+        if (ph != null) {
+            suggestionsPlaceholder = ph;
+            stylePlaceholderSubtree(suggestionsPlaceholder, activePalette, density);
         }
 
         View ref = ExpressiveMediaStyleKit.findView(
                 suggRoot, ExpressiveMediaStyleKit.getId(context, "refresh"));
         if (ref instanceof TextView) {
             suggestionsRefreshBtn = (TextView) ref;
-            styleSuggestionsRefreshPill(suggestionsRefreshBtn, activePalette, density);
+            // Hide TIDAL's overlapping raw Refresh button; trigger it from our clean header pill instead.
+            suggestionsRefreshBtn.setAlpha(0f);
+            suggestionsRefreshBtn.setClickable(false);
+            suggestionsRefreshBtn.setFocusable(false);
+            if (refreshLayoutListener != null) {
+                suggestionsRefreshBtn.removeOnLayoutChangeListener(refreshLayoutListener);
+            }
+            refreshLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+                if (!destroyed) {
+                    syncHeaderActionPillVisibility();
+                }
+            };
+            suggestionsRefreshBtn.addOnLayoutChangeListener(refreshLayoutListener);
+            syncHeaderActionPillVisibility();
         }
 
         View rv = ExpressiveMediaStyleKit.findView(
@@ -1110,8 +1524,115 @@ final class ExpressivePlayQueueController {
                 }
             });
 
-            for (int i = 0; i < suggestionsRv.getChildCount(); i++) {
-                styleQueueItemRow(suggestionsRv.getChildAt(i), true);
+            observeSuggestionsAdapter();
+            refreshVisibleSuggestionRows();
+        }
+    }
+
+    private void observeSuggestionsAdapter() {
+        if (suggestionsRv == null || destroyed) {
+            return;
+        }
+        RecyclerView.Adapter<?> a = suggestionsRv.getAdapter();
+        if (a == null) {
+            suggestionsRv.post(() -> {
+                if (!destroyed) {
+                    observeSuggestionsAdapter();
+                }
+            });
+            return;
+        }
+        if (observedSuggestionsAdapter == a) {
+            return;
+        }
+        if (observedSuggestionsAdapter != null && suggestionsObserver != null) {
+            try {
+                observedSuggestionsAdapter.unregisterAdapterDataObserver(suggestionsObserver);
+            } catch (Throwable ignored) {
+            }
+        }
+        suggestionsObserver = new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                postRefreshSuggestions();
+            }
+
+            @Override
+            public void onItemRangeChanged(int positionStart, int itemCount) {
+                postRefreshSuggestions();
+            }
+
+            @Override
+            public void onItemRangeInserted(int positionStart, int itemCount) {
+                postRefreshSuggestions();
+            }
+
+            @Override
+            public void onItemRangeRemoved(int positionStart, int itemCount) {
+                postRefreshSuggestions();
+            }
+
+            @Override
+            public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
+                postRefreshSuggestions();
+            }
+        };
+        observedSuggestionsAdapter = a;
+        a.registerAdapterDataObserver(suggestionsObserver);
+    }
+
+    private void postRefreshSuggestions() {
+        if (suggestionsRv != null && !destroyed) {
+            observeSuggestionsAdapter();
+            suggestionsRv.post(() -> {
+                if (!destroyed) {
+                    refreshVisibleSuggestionRows();
+                    syncHeaderActionPillVisibility();
+                }
+            });
+        }
+    }
+
+    private static void stylePlaceholderSubtree(View view, ExpressivePalette palette, float density) {
+        if (view == null || palette == null) {
+            return;
+        }
+        view.setBackgroundColor(Color.TRANSPARENT);
+        stylePlaceholderChildren(view, palette, density);
+    }
+
+    private static void stylePlaceholderChildren(View v, ExpressivePalette palette, float density) {
+        if (v instanceof Button) {
+            Button btn = (Button) v;
+            btn.setAllCaps(false);
+            btn.setTextColor(palette.onPrimary);
+            btn.setBackground(createRoundedRipple(
+                    palette.primaryAccent,
+                    ExpressiveMediaStyleKit.dpf(density, 24f),
+                    0, 0,
+                    MaterialYouColorEngine.withAlpha(palette.onPrimary, 0x26)));
+            btn.setPaddingRelative(
+                    ExpressiveMediaStyleKit.dp(density, 22f),
+                    ExpressiveMediaStyleKit.dp(density, 10f),
+                    ExpressiveMediaStyleKit.dp(density, 22f),
+                    ExpressiveMediaStyleKit.dp(density, 10f));
+            return;
+        }
+        if (v instanceof TextView) {
+            TextView tv = (TextView) v;
+            tv.setTextColor(tv.getTextSize() >= 16f * density
+                    ? palette.onSurface
+                    : palette.onSurfaceVariant);
+            return;
+        }
+        if (v instanceof ImageView) {
+            ((ImageView) v).setImageTintList(ColorStateList.valueOf(palette.onSurfaceVariant));
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                stylePlaceholderChildren(vg.getChildAt(i), palette, density);
             }
         }
     }
@@ -1126,12 +1647,19 @@ final class ExpressivePlayQueueController {
         if (pb instanceof ProgressBar) {
             ((ProgressBar) pb).setIndeterminateTintList(
                     ColorStateList.valueOf(palette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install((ProgressBar) pb, palette.primaryAccent);
+        }
+
+        View ph = ExpressiveMediaStyleKit.findView(
+                suggRoot, ExpressiveMediaStyleKit.getId(ctx, "placeholderContainer"));
+        if (ph != null) {
+            stylePlaceholderSubtree(ph, palette, density);
         }
 
         View ref = ExpressiveMediaStyleKit.findView(
                 suggRoot, ExpressiveMediaStyleKit.getId(ctx, "refresh"));
         if (ref instanceof TextView) {
-            styleSuggestionsRefreshPill((TextView) ref, palette, density);
+            styleSuggestionsRefreshPillStandalone((TextView) ref, palette, density);
         }
 
         View rvView = ExpressiveMediaStyleKit.findView(
@@ -1157,6 +1685,29 @@ final class ExpressivePlayQueueController {
         }
     }
 
+    private static void styleSuggestionsRefreshPillStandalone(TextView btn, ExpressivePalette palette, float density) {
+        btn.setMinimumHeight(ExpressiveMediaStyleKit.dp(density, 36f));
+        btn.setPaddingRelative(
+                ExpressiveMediaStyleKit.dp(density, 16f),
+                ExpressiveMediaStyleKit.dp(density, 6f),
+                ExpressiveMediaStyleKit.dp(density, 16f),
+                ExpressiveMediaStyleKit.dp(density, 6f));
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        btn.setTextColor(MaterialYouColorEngine.getOnPrimaryContainer());
+        btn.setBackground(createRoundedRipple(
+                MaterialYouColorEngine.getPrimaryContainer(),
+                ExpressiveMediaStyleKit.dpf(density, 18f),
+                0, 0,
+                MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x2E)));
+        ExpressiveMediaStyleKit.attachSpringPressEffect(btn);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Palette Synchronization
+    // ---------------------------------------------------------------------------------------
+
     private void syncAllColors() {
         if (destroyed) {
             return;
@@ -1172,50 +1723,46 @@ final class ExpressivePlayQueueController {
             handleDrawable.setColor(MaterialYouColorEngine.withAlpha(activePalette.onSurfaceVariant, 0x7A));
         }
         styleHeaderTexts();
-        styleSourceChipColors();
+        styleHeaderChipColors();
         applyActionBarColors();
+
         if (tabLayout != null) {
+            boolean light = MaterialYouColorEngine.isLightMode(context);
             if (tabContainerBg != null) {
                 tabContainerBg.setColor(MaterialYouColorEngine.withAlpha(
-                        activePalette.surfaceContainer, 0xD6));
-                tabContainerBg.setStroke(Math.max(1, dp(1f)),
-                        MaterialYouColorEngine.withAlpha(activePalette.outlineVariant, 0x5A));
+                        activePalette.surfaceContainerHigh, light ? 0xF0 : 0xD8));
+                tabContainerBg.setStroke(Math.max(1, dp(0.9f)),
+                        MaterialYouColorEngine.withAlpha(activePalette.outlineVariant, light ? 0x38 : 0x4E));
             }
             if (tabIndicatorPill != null) {
                 tabIndicatorPill.setColor(activePalette.primaryAccent);
+                invokeTabMethod(tabSetSelectedIndicatorColorMethod, tabLayout, activePalette.primaryAccent);
                 invokeTabMethod(tabSetSelectedIndicatorDrawableMethod, tabLayout,
                         tabIndicatorDrawable != null ? tabIndicatorDrawable : tabIndicatorPill);
             }
-            invokeTabMethod(tabSetSelectedIndicatorColorMethod, tabLayout, activePalette.primaryAccent);
             invokeTabMethod(tabSetTextColorsMethod, tabLayout,
                     activePalette.onSurfaceVariant, activePalette.onPrimary);
             invokeTabMethod(tabSetRippleColorMethod, tabLayout,
                     ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(activePalette.primaryAccent, 0x24)));
             styleTabTextViews(tabLayout);
         }
-        if (playQueueRv != null) {
-            for (int i = 0; i < playQueueRv.getChildCount(); i++) {
-                View child = playQueueRv.getChildAt(i);
-                if (ExpressiveMediaStyleKit.findView(child, idMoveButton) != null) {
-                    styleQueueItemRow(child, false);
-                } else if (ExpressiveMediaStyleKit.findView(child, idTitle) != null) {
-                    styleHeaderRow(child);
-                }
-            }
-        }
+
+        refreshVisibleQueueRows();
+
         if (suggestionsProgressBar != null) {
             suggestionsProgressBar.setIndeterminateTintList(
                     ColorStateList.valueOf(activePalette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install(suggestionsProgressBar, activePalette.primaryAccent);
         }
-        if (suggestionsRefreshBtn != null) {
-            styleSuggestionsRefreshPill(suggestionsRefreshBtn, activePalette, density);
+        if (suggestionsPlaceholder != null) {
+            stylePlaceholderSubtree(suggestionsPlaceholder, activePalette, density);
         }
-        if (suggestionsRv != null) {
-            for (int i = 0; i < suggestionsRv.getChildCount(); i++) {
-                styleQueueItemRow(suggestionsRv.getChildAt(i), true);
-            }
-        }
+        refreshVisibleSuggestionRows();
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Section Headers & Segmented Grouped Item Rows
+    // ---------------------------------------------------------------------------------------
 
     private void styleHeaderRow(View itemView) {
         boolean isFirstHeader = false;
@@ -1236,7 +1783,7 @@ final class ExpressivePlayQueueController {
         itemView.setBackground(null);
         itemView.setPaddingRelative(
                 ExpressiveMediaStyleKit.dp(density, 22f),
-                ExpressiveMediaStyleKit.dp(density, isFirstHeader ? 6f : 12f),
+                ExpressiveMediaStyleKit.dp(density, isFirstHeader ? 6f : 14f),
                 ExpressiveMediaStyleKit.dp(density, 16f),
                 ExpressiveMediaStyleKit.dp(density, 4f));
 
@@ -1248,11 +1795,11 @@ final class ExpressivePlayQueueController {
                 tlp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 tv.setLayoutParams(tlp);
             }
-            tv.setMinimumHeight(ExpressiveMediaStyleKit.dp(density, 32f));
+            tv.setMinimumHeight(ExpressiveMediaStyleKit.dp(density, 28f));
             tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            tv.setLetterSpacing(0.05f);
+            tv.setLetterSpacing(0.025f);
             tv.setTextColor(isFirstHeader ? palette.primaryAccent : palette.onSurfaceVariant);
         }
 
@@ -1277,50 +1824,113 @@ final class ExpressivePlayQueueController {
             iv.setImageDrawable(mvDrawable);
             iv.setImageTintList(null);
             iv.setBackground(createCircularPillDrawable(
-                    MaterialYouColorEngine.withAlpha(palette.surfaceContainerHigh, 0xD2),
-                    Math.max(1, ExpressiveMediaStyleKit.dp(density, 1f)),
-                    MaterialYouColorEngine.withAlpha(palette.outlineVariant, 0x55),
+                    MaterialYouColorEngine.withAlpha(palette.surfaceContainerHigh, 0xE0),
+                    0, 0,
                     MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x33)
             ));
             ExpressiveMediaStyleKit.attachSpringPressEffect(iv);
         }
     }
 
-    private static void resolveConstraintFields(Class<?> cls) {
-        if (clpFieldsResolved) {
+    private static void ensureSectionMeta(Object itemObj) {
+        if (sectionMetaResolved || itemObj == null) {
             return;
         }
-        clpFieldsResolved = true;
         try {
-            clpStartToStartField = cls.getField("startToStart");
-            clpStartToEndField = cls.getField("startToEnd");
-            clpEndToStartField = cls.getField("endToStart");
-            clpEndToEndField = cls.getField("endToEnd");
-            clpTopToTopField = cls.getField("topToTop");
-            clpBottomToBottomField = cls.getField("bottomToBottom");
-            clpGoneStartMarginField = cls.getField("goneStartMargin");
+            Class<?> headerCls = Class.forName(itemObj.getClass().getSuperclass().getName() + "$a",
+                    false, itemObj.getClass().getClassLoader());
+            Field historyField = headerCls.getDeclaredField("e");
+            historyField.setAccessible(true);
+            cachedHistorySection = historyField.getInt(null);
+            Field currentField = headerCls.getDeclaredField("f");
+            currentField.setAccessible(true);
+            cachedCurrentSection = currentField.getInt(null);
+            itemSectionFieldCached = itemObj.getClass().getDeclaredField("b");
+            itemSectionFieldCached.setAccessible(true);
+            sectionMetaResolved = true;
         } catch (Throwable ignored) {
+            // A transient/obfuscation mismatch must not permanently disable section
+            // metadata for every later queue update.
+            sectionMetaResolved = false;
+            itemSectionFieldCached = null;
+            cachedHistorySection = -1;
+            cachedCurrentSection = -1;
         }
     }
 
-    private static void centerConstraintVertically(ViewGroup.LayoutParams lp) {
-        if (lp == null) {
-            return;
+    private int computeGroupPosition(View itemView, boolean isSuggestions) {
+        if (isSuggestions) {
+            if (suggestionsRv == null || itemView.getParent() != suggestionsRv) {
+                return GROUP_SINGLE;
+            }
+            RecyclerView.Adapter<?> a = suggestionsRv.getAdapter();
+            int pos = suggestionsRv.getChildAdapterPosition(itemView);
+            int count = a != null ? a.getItemCount() : 0;
+            if (pos == RecyclerView.NO_POSITION || count <= 1) {
+                return GROUP_SINGLE;
+            }
+            if (pos == 0) {
+                return GROUP_FIRST;
+            }
+            if (pos == count - 1) {
+                return GROUP_LAST;
+            }
+            return GROUP_MIDDLE;
         }
-        Class<?> cls = lp.getClass();
-        if (!cls.getName().endsWith("ConstraintLayout$LayoutParams")) {
-            return;
+
+        if (playQueueRv == null || itemView.getParent() != playQueueRv) {
+            return GROUP_SINGLE;
+        }
+        RecyclerView.Adapter<?> a = playQueueRv.getAdapter();
+        if (!(a instanceof ListAdapter)) {
+            return GROUP_SINGLE;
+        }
+        int pos = playQueueRv.getChildAdapterPosition(itemView);
+        List<?> list = ((ListAdapter<?, ?>) a).getCurrentList();
+        if (pos < 0 || pos >= list.size()) {
+            return GROUP_SINGLE;
+        }
+        Object cur = list.get(pos);
+        if (cur == null || !cur.getClass().getName().endsWith("$b")) {
+            return GROUP_SINGLE;
+        }
+        ensureSectionMeta(cur);
+        if (itemSectionFieldCached == null) {
+            return GROUP_SINGLE;
         }
         try {
-            resolveConstraintFields(cls);
-            if (clpBottomToBottomField != null) {
-                clpBottomToBottomField.setInt(lp, 0);
+            int sec = itemSectionFieldCached.getInt(cur);
+            if (sec == cachedHistorySection || sec == cachedCurrentSection) {
+                return GROUP_SINGLE;
             }
+            boolean samePrev = isSameQueueSectionItem(list, pos - 1, sec);
+            boolean sameNext = isSameQueueSectionItem(list, pos + 1, sec);
+            if (samePrev && sameNext) return GROUP_MIDDLE;
+            if (sameNext) return GROUP_FIRST;
+            if (samePrev) return GROUP_LAST;
+            return GROUP_SINGLE;
         } catch (Throwable ignored) {
+            return GROUP_SINGLE;
+        }
+    }
+
+    private static boolean isSameQueueSectionItem(List<?> list, int idx, int targetSec) {
+        if (idx < 0 || idx >= list.size() || itemSectionFieldCached == null) {
+            return false;
+        }
+        Object obj = list.get(idx);
+        if (obj == null || !obj.getClass().getName().endsWith("$b")) {
+            return false;
+        }
+        try {
+            return itemSectionFieldCached.getInt(obj) == targetSec;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
     private void styleQueueItemRow(View itemView, boolean isSuggestions) {
+        int groupPos = computeGroupPosition(itemView, isSuggestions);
         boolean isCurrentlyPlaying = styleQueueItemRowInternal(
                 itemView,
                 activePalette,
@@ -1334,55 +1944,64 @@ final class ExpressivePlayQueueController {
                 idVideoIcon,
                 idAiIcon,
                 idPayToStreamIcon,
+                idAdd,
+                idQualityBadge,
+                idLeftGuide,
                 isSuggestions,
-                isPlayingNow && !destroyed
+                isPlayingNow && !destroyed,
+                groupPos
         );
-        syncPlayingDotsOnRow(itemView, isCurrentlyPlaying);
+        if (!isSuggestions) {
+            syncPlayingEqOnRow(itemView, isCurrentlyPlaying);
+        }
     }
 
-    private void syncPlayingDotsOnRow(View itemView, boolean isCurrentlyPlaying) {
-        Object existing = itemView.getTag(TAG_PLAYING_DOTS);
-        PlayingDotsDrawable dots = existing instanceof PlayingDotsDrawable
-                ? (PlayingDotsDrawable) existing
+    private void syncPlayingEqOnRow(View itemView, boolean isCurrentlyPlaying) {
+        Object existing = itemView.getTag(TAG_PLAYING_EQ);
+        PlayingEqualizerDrawable eq = existing instanceof PlayingEqualizerDrawable
+                ? (PlayingEqualizerDrawable) existing
                 : null;
         if (isCurrentlyPlaying) {
-            if (dots == null) {
-                dots = new PlayingDotsDrawable(density);
-                itemView.setTag(TAG_PLAYING_DOTS, dots);
-                itemView.getOverlay().add(dots);
-                if (!Boolean.TRUE.equals(itemView.getTag(TAG_DOTS_LAYOUT_HOOKED))) {
-                    itemView.setTag(TAG_DOTS_LAYOUT_HOOKED, Boolean.TRUE);
+            if (eq == null) {
+                eq = new PlayingEqualizerDrawable(density);
+                itemView.setTag(TAG_PLAYING_EQ, eq);
+                itemView.getOverlay().add(eq);
+                if (!Boolean.TRUE.equals(itemView.getTag(TAG_EQ_LAYOUT_HOOKED))) {
+                    itemView.setTag(TAG_EQ_LAYOUT_HOOKED, Boolean.TRUE);
                     itemView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                        Object dObj = v.getTag(TAG_PLAYING_DOTS);
-                        if (dObj instanceof PlayingDotsDrawable) {
-                            layoutPlayingDots(v, (PlayingDotsDrawable) dObj);
+                        Object dObj = v.getTag(TAG_PLAYING_EQ);
+                        if (dObj instanceof PlayingEqualizerDrawable) {
+                            layoutPlayingEq(v, (PlayingEqualizerDrawable) dObj);
                         }
                     });
                 }
             }
-            activeDotsDrawables.add(dots);
-            dots.setColor(activePalette.primaryAccent);
-            dots.setPlaying(isPlayingNow && !destroyed);
-            layoutPlayingDots(itemView, dots);
-        } else if (dots != null) {
-            dots.setPlaying(false);
-            itemView.getOverlay().remove(dots);
-            itemView.setTag(TAG_PLAYING_DOTS, null);
-            activeDotsDrawables.remove(dots);
+            activeEqDrawables.add(eq);
+            eq.setColor(activePalette.primaryAccent);
+            eq.setReducedMotion(isReducedMotion(context));
+            eq.setPlaying(isPlayingNow && !destroyed);
+            layoutPlayingEq(itemView, eq);
+        } else if (eq != null) {
+            eq.setPlaying(false);
+            itemView.getOverlay().remove(eq);
+            itemView.setTag(TAG_PLAYING_EQ, null);
+            activeEqDrawables.remove(eq);
         }
     }
 
-    private void pauseDotsOnRow(View itemView) {
-        Object existing = itemView.getTag(TAG_PLAYING_DOTS);
-        if (existing instanceof PlayingDotsDrawable) {
-            ((PlayingDotsDrawable) existing).setPlaying(false);
+    private void pauseEqOnRow(View itemView) {
+        Object existing = itemView.getTag(TAG_PLAYING_EQ);
+        if (existing instanceof PlayingEqualizerDrawable) {
+            ((PlayingEqualizerDrawable) existing).setPlaying(false);
         }
     }
 
-    private void updatePlayingDotsState() {
+    private void updatePlayingEqState() {
         boolean playing = isPlayingNow && !destroyed;
-        for (PlayingDotsDrawable d : activeDotsDrawables) {
+        boolean reduced = isReducedMotion(context);
+        for (PlayingEqualizerDrawable d : activeEqDrawables) {
             if (d != null) {
+                d.setReducedMotion(reduced);
                 d.setPlaying(playing);
             }
         }
@@ -1401,14 +2020,14 @@ final class ExpressivePlayQueueController {
             }
             View art = ExpressiveMediaStyleKit.findView(child, idArtwork);
             if (art != null) {
-                boolean isCur = child.getTag(TAG_PLAYING_DOTS) != null;
+                boolean isCur = child.getTag(TAG_PLAYING_EQ) != null;
                 ExpressiveCoverShapeViews.updateExplicitPlayingState(art, isCur, playing);
             }
         }
     }
 
-    private void layoutPlayingDots(View row, PlayingDotsDrawable dots) {
-        if (row == null || dots == null) {
+    private void layoutPlayingEq(View row, PlayingEqualizerDrawable eq) {
+        if (row == null || eq == null) {
             return;
         }
         int w = row.getWidth();
@@ -1416,12 +2035,11 @@ final class ExpressivePlayQueueController {
         if (w <= 0 || h <= 0) {
             return;
         }
-        int dw = dp(22f);
-        int dh = dp(18f);
-        // Sit neatly to the left of the right-edge options pill (14dp inset + 12dp pad + 30dp pill + 8dp gap)
-        int right = w - dp(64f);
+        int dw = dp(20f);
+        int dh = dp(20f);
+        int right = w - dp(66f);
         int top = (h - dh) / 2;
-        dots.setBounds(right - dw, top, right, top + dh);
+        eq.setBounds(right - dw, top, right, top + dh);
     }
 
     private static void styleQueueItemRowFallback(View itemView, ExpressivePalette palette, boolean isSuggestions) {
@@ -1440,8 +2058,12 @@ final class ExpressivePlayQueueController {
                 ExpressiveMediaStyleKit.getId(ctx, "videoIcon"),
                 ExpressiveMediaStyleKit.getId(ctx, "aiIcon"),
                 ExpressiveMediaStyleKit.getId(ctx, "payToStreamIcon"),
+                ExpressiveMediaStyleKit.getId(ctx, "add"),
+                ExpressiveMediaStyleKit.getId(ctx, "qualityBadge"),
+                ExpressiveMediaStyleKit.getId(ctx, "leftGuide"),
                 isSuggestions,
-                false
+                false,
+                GROUP_SINGLE
         );
     }
 
@@ -1458,22 +2080,42 @@ final class ExpressivePlayQueueController {
             int idVideoIcon,
             int idAiIcon,
             int idPayToStreamIcon,
+            int idAdd,
+            int idQualityBadge,
+            int idLeftGuide,
             boolean isSuggestions,
-            boolean isPlayingNow
+            boolean isPlayingNow,
+            int groupPos
     ) {
-        boolean lightMode = MaterialYouColorEngine.isLightMode(itemView.getContext());
+        Context ctx = itemView.getContext();
+        boolean lightMode = MaterialYouColorEngine.isLightMode(ctx);
+        boolean amoled = MaterialYouColorEngine.isEffectiveAmoledBlack();
+        boolean de = "de".equals(Locale.getDefault().getLanguage());
 
         View artView = ExpressiveMediaStyleKit.findView(itemView, idArtwork);
         View moveBtn = ExpressiveMediaStyleKit.findView(itemView, idMoveButton);
         View tView = ExpressiveMediaStyleKit.findView(itemView, idTitle);
         View aView = ExpressiveMediaStyleKit.findView(itemView, idArtistName);
         View payView = ExpressiveMediaStyleKit.findView(itemView, idPayToStreamIcon);
+        View addBtn = isSuggestions ? ExpressiveMediaStyleKit.findView(itemView, idAdd) : null;
+        View qualityBadge = isSuggestions ? ExpressiveMediaStyleKit.findView(itemView, idQualityBadge) : null;
 
         boolean isCurrentlyPlaying = !isSuggestions
                 && moveBtn != null
                 && moveBtn.getVisibility() != View.VISIBLE;
+        boolean isHistory = !isSuggestions
+                && !isCurrentlyPlaying
+                && tView != null
+                && tView.getAlpha() < 0.75f;
 
         if (artView != null) {
+            int artSize = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 54f : 48f);
+            ViewGroup.LayoutParams alp = artView.getLayoutParams();
+            if (alp != null && (alp.width != artSize || alp.height != artSize)) {
+                alp.width = artSize;
+                alp.height = artSize;
+                artView.setLayoutParams(alp);
+            }
             if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
                 CharSequence tCs = (tView instanceof TextView) ? ((TextView) tView).getText() : null;
                 CharSequence aCs = (aView instanceof TextView) ? ((TextView) aView).getText() : null;
@@ -1482,19 +2124,41 @@ final class ExpressivePlayQueueController {
                         artView, seed, isCurrentlyPlaying, isPlayingNow, density);
             } else {
                 ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(
-                        artView, ExpressiveMediaStyleKit.dpf(density, 14f), density);
+                        artView, ExpressiveMediaStyleKit.dpf(density, isCurrentlyPlaying ? 14f : 12f), density);
             }
         }
-        boolean isHistory = !isSuggestions
-                && tView != null
-                && tView.getAlpha() < 0.75f;
 
-        if (!isSuggestions && itemView instanceof ViewGroup) {
+        if (isSuggestions) {
+            // TIDAL reuses now_playing_cell_item here; leftGuide is a Space in that
+            // layout, not a Guideline. Keep its original constraints untouched.
+            if (addBtn instanceof ImageView) {
+                styleSuggestedAddButton((ImageView) addBtn, palette, density, de);
+            }
+        } else if (itemView instanceof ViewGroup) {
             ensureQueueRowLayout((ViewGroup) itemView, artView, moveBtn, aView, payView,
-                    idArtwork, idMoveButton, density, isCurrentlyPlaying);
+                    idArtwork, idMoveButton, density, isCurrentlyPlaying, de);
         }
 
-        int targetH = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 80f : 74f);
+        // Compute segmented grouped card insets & corner radii
+        int insetH = ExpressiveMediaStyleKit.dp(density, 14f);
+        int insetTop;
+        int insetBot;
+        if (isCurrentlyPlaying) {
+            insetTop = ExpressiveMediaStyleKit.dp(density, 6f);
+            insetBot = ExpressiveMediaStyleKit.dp(density, 6f);
+        } else if (isHistory) {
+            insetTop = ExpressiveMediaStyleKit.dp(density, 2f);
+            insetBot = ExpressiveMediaStyleKit.dp(density, 2f);
+        } else {
+            insetTop = ExpressiveMediaStyleKit.dp(density,
+                    (groupPos == GROUP_FIRST || groupPos == GROUP_SINGLE) ? 4f : 1.25f);
+            insetBot = ExpressiveMediaStyleKit.dp(density,
+                    (groupPos == GROUP_LAST || groupPos == GROUP_SINGLE) ? 4f : 1.25f);
+        }
+
+        int bodyH = ExpressiveMediaStyleKit.dp(density,
+                isCurrentlyPlaying ? 76f : (isHistory ? 62f : 68f));
+        int targetH = bodyH + insetTop + insetBot;
         if (itemView.getMinimumHeight() != targetH) {
             itemView.setMinimumHeight(targetH);
         }
@@ -1508,48 +2172,50 @@ final class ExpressivePlayQueueController {
                 | (((long) (isHistory ? 1 : 0)) << 61)
                 | (((long) (isSuggestions ? 1 : 0)) << 60)
                 | (((long) (lightMode ? 1 : 0)) << 59)
-                | (((long) palette.surfaceBase & 0xFFFFFFFFL) << 28)
+                | (((long) (amoled ? 1 : 0)) << 58)
+                | (((long) (groupPos & 0x3)) << 56)
+                | (((long) palette.surfaceContainer & 0x00FFFFFFL) << 28)
                 | ((long) palette.primaryAccent & 0x0FFFFFFFL);
         Object prevSig = itemView.getTag(TAG_ROW_STYLE_SIG);
         boolean styleChanged = !(prevSig instanceof Long) || ((Long) prevSig).longValue() != styleSig;
 
-        int insetH = ExpressiveMediaStyleKit.dp(density, 14f);
-        int insetV = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 4.5f : 3.5f);
-
         if (styleChanged) {
             itemView.setTag(TAG_ROW_STYLE_SIG, styleSig);
-            float radius = ExpressiveMediaStyleKit.dpf(density, isCurrentlyPlaying ? 32f : 22f);
+            float[] radii = resolveRowCornerRadii(density, isCurrentlyPlaying, isHistory, groupPos);
 
             GradientDrawable cardFill = null;
             if (isCurrentlyPlaying) {
                 cardFill = new GradientDrawable();
                 cardFill.setShape(GradientDrawable.RECTANGLE);
-                cardFill.setCornerRadius(radius);
+                cardFill.setCornerRadii(radii);
                 int bgColor = lightMode
                         ? MaterialYouColorEngine.withAlpha(
-                                MaterialYouColorEngine.blendRgb(0xFFFFFFFF, palette.surfaceBase, 0.14f), 0xF5)
+                                MaterialYouColorEngine.blendRgb(
+                                        MaterialYouColorEngine.getPrimaryContainer(), 0xFFFFFFFF, 0.22f),
+                                0xF5)
                         : MaterialYouColorEngine.withAlpha(
-                                MaterialYouColorEngine.blendRgb(palette.surfaceContainerHigh, palette.primaryAccent, 0.24f),
-                                0xE6);
+                                MaterialYouColorEngine.blendRgb(
+                                        palette.surfaceContainerHigh, palette.primaryAccent, 0.22f),
+                                0xF2);
                 cardFill.setColor(bgColor);
                 cardFill.setStroke(Math.max(1, ExpressiveMediaStyleKit.dp(density, 1.25f)),
-                        MaterialYouColorEngine.withAlpha(palette.primaryAccent, lightMode ? 0x5A : 0x8E));
+                        MaterialYouColorEngine.withAlpha(palette.primaryAccent, lightMode ? 0x6E : 0xA6));
             } else if (!isHistory) {
                 cardFill = new GradientDrawable();
                 cardFill.setShape(GradientDrawable.RECTANGLE);
-                cardFill.setCornerRadius(radius);
+                cardFill.setCornerRadii(radii);
                 int bgColor = lightMode
                         ? MaterialYouColorEngine.withAlpha(
-                                MaterialYouColorEngine.blendRgb(0xFFFFFFFF, palette.surfaceBase, 0.22f), 0xEC)
-                        : MaterialYouColorEngine.withAlpha(palette.surfaceContainer, 0x9C);
+                                MaterialYouColorEngine.blendRgb(0xFFFFFFFF, palette.surfaceBase, 0.24f), 0xF2)
+                        : (amoled
+                                ? palette.surfaceContainer
+                                : MaterialYouColorEngine.withAlpha(palette.surfaceContainer, 0xE8));
                 cardFill.setColor(bgColor);
-                cardFill.setStroke(Math.max(1, ExpressiveMediaStyleKit.dp(density, 0.75f)),
-                        MaterialYouColorEngine.withAlpha(palette.outlineVariant, lightMode ? 0x26 : 0x38));
             }
 
             GradientDrawable mask = new GradientDrawable();
             mask.setShape(GradientDrawable.RECTANGLE);
-            mask.setCornerRadius(radius);
+            mask.setCornerRadii(radii);
             mask.setColor(0xFFFFFFFF);
 
             RippleDrawable ripple = new RippleDrawable(
@@ -1557,13 +2223,15 @@ final class ExpressivePlayQueueController {
                     cardFill,
                     mask
             );
-            // Apply InsetDrawable background BEFORE setting padding so setBackground doesn't wipe inner card padding
-            itemView.setBackground(new InsetDrawable(ripple, insetH, insetV, insetH, insetV));
+            itemView.setBackground(new InsetDrawable(ripple, insetH, insetTop, insetH, insetBot));
+
+            int padStartInner = isSuggestions ? 12 : (isCurrentlyPlaying ? 14 : (isHistory ? 8 : 6));
+            int padEndInner = isSuggestions ? 10 : 12;
             itemView.setPaddingRelative(
-                    insetH + ExpressiveMediaStyleKit.dp(density, !isSuggestions && !isCurrentlyPlaying ? 8f : 14f),
-                    insetV + ExpressiveMediaStyleKit.dp(density, 6f),
-                    insetH + ExpressiveMediaStyleKit.dp(density, 12f),
-                    insetV + ExpressiveMediaStyleKit.dp(density, 6f)
+                    insetH + ExpressiveMediaStyleKit.dp(density, padStartInner),
+                    insetTop + ExpressiveMediaStyleKit.dp(density, 4f),
+                    insetH + ExpressiveMediaStyleKit.dp(density, padEndInner),
+                    insetBot + ExpressiveMediaStyleKit.dp(density, 4f)
             );
         }
 
@@ -1572,47 +2240,37 @@ final class ExpressivePlayQueueController {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, isCurrentlyPlaying ? 15.5f : 15f);
             tv.setTypeface(Typeface.create("sans-serif-medium",
                     isCurrentlyPlaying ? Typeface.BOLD : Typeface.NORMAL));
-            tv.setTextColor(isCurrentlyPlaying ? palette.primaryAccent : palette.onSurface);
+            tv.setTextColor(isCurrentlyPlaying
+                    ? (lightMode
+                            ? MaterialYouColorEngine.getOnPrimaryContainer()
+                            : palette.primaryAccent)
+                    : palette.onSurface);
         }
         if (aView instanceof TextView) {
             TextView av = (TextView) aView;
             av.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             av.setTextColor(isCurrentlyPlaying
-                    ? MaterialYouColorEngine.blendRgb(palette.onSurfaceVariant, palette.primaryAccent, 0.35f)
+                    ? MaterialYouColorEngine.blendRgb(palette.onSurfaceVariant, palette.primaryAccent, 0.30f)
                     : palette.onSurfaceVariant);
         }
 
-        if (moveBtn instanceof ImageView) {
+        if (moveBtn instanceof ImageView && !isSuggestions) {
             ImageView mv = (ImageView) moveBtn;
-            if (isSuggestions) {
-                mv.setImageTintMode(PorterDuff.Mode.SRC_IN);
-                mv.setImageTintList(ColorStateList.valueOf(palette.primaryAccent));
-                if (styleChanged) {
-                    GradientDrawable handlePill = new GradientDrawable();
-                    handlePill.setShape(GradientDrawable.RECTANGLE);
-                    handlePill.setCornerRadius(ExpressiveMediaStyleKit.dpf(density, 14f));
-                    handlePill.setColor(MaterialYouColorEngine.withAlpha(
-                            palette.surfaceContainerHigh, lightMode ? 0xB8 : 0x78));
-                    int hInset = ExpressiveMediaStyleKit.dp(density, 8f);
-                    int vInset = ExpressiveMediaStyleKit.dp(density, 5f);
-                    mv.setBackground(new InsetDrawable(handlePill, hInset, vInset, hInset, vInset));
-                }
-            } else {
-                DragIndicatorDrawable dragIcon = mv.getDrawable() instanceof DragIndicatorDrawable
-                        ? (DragIndicatorDrawable) mv.getDrawable()
-                        : new DragIndicatorDrawable(density);
-                dragIcon.setColor(MaterialYouColorEngine.withAlpha(palette.onSurfaceVariant, 0xC8));
-                mv.setImageDrawable(dragIcon);
-                mv.setImageTintList(null);
-                mv.setBackground(null);
-            }
+            DragIndicatorDrawable dragIcon = mv.getDrawable() instanceof DragIndicatorDrawable
+                    ? (DragIndicatorDrawable) mv.getDrawable()
+                    : new DragIndicatorDrawable(density);
+            dragIcon.setColor(MaterialYouColorEngine.withAlpha(palette.onSurfaceVariant, 0xC4));
+            mv.setImageDrawable(dragIcon);
+            mv.setImageTintList(null);
+            mv.setBackground(null);
+            mv.setContentDescription(de ? "Reihenfolge ändern" : "Reorder track");
         }
 
         if (!isSuggestions) {
             Object optObj = itemView.getTag(TAG_ROW_OPTIONS_BTN);
             if (optObj instanceof ImageView) {
-                ImageView optBtn = (ImageView) optObj;
-                styleRowOptionsPill(optBtn, palette, density, lightMode, isCurrentlyPlaying, isHistory, styleChanged);
+                styleRowOptionsPill((ImageView) optObj, palette, density, lightMode,
+                        isCurrentlyPlaying, isHistory, styleChanged, de);
             }
         }
 
@@ -1623,6 +2281,7 @@ final class ExpressivePlayQueueController {
             ev.setImageTintMode(PorterDuff.Mode.MULTIPLY);
             ev.setImageTintList(ColorStateList.valueOf(palette.onSurfaceVariant));
         }
+        tintIconView(qualityBadge, badgeTint);
         tintIconView(ExpressiveMediaStyleKit.findView(itemView, idVideoIcon), palette.onSurfaceVariant);
         tintIconView(ExpressiveMediaStyleKit.findView(itemView, idExtraIcon), badgeTint);
         tintIconView(ExpressiveMediaStyleKit.findView(itemView, idAiIcon), palette.onSurfaceVariant);
@@ -1630,6 +2289,106 @@ final class ExpressivePlayQueueController {
             ((ImageView) payView).setImageTintList(null);
         }
         return isCurrentlyPlaying;
+    }
+
+    private static float[] resolveRowCornerRadii(
+            float density,
+            boolean isCurrentlyPlaying,
+            boolean isHistory,
+            int groupPos
+    ) {
+        if (isCurrentlyPlaying) {
+            float r = ExpressiveMediaStyleKit.dpf(density, 26f);
+            return new float[]{r, r, r, r, r, r, r, r};
+        }
+        if (isHistory) {
+            float r = ExpressiveMediaStyleKit.dpf(density, 16f);
+            return new float[]{r, r, r, r, r, r, r, r};
+        }
+        float outer = ExpressiveMediaStyleKit.dpf(density, 22f);
+        float inner = ExpressiveMediaStyleKit.dpf(density, 6f);
+        switch (groupPos) {
+            case GROUP_FIRST:
+                return new float[]{outer, outer, outer, outer, inner, inner, inner, inner};
+            case GROUP_MIDDLE:
+                return new float[]{inner, inner, inner, inner, inner, inner, inner, inner};
+            case GROUP_LAST:
+                return new float[]{inner, inner, inner, inner, outer, outer, outer, outer};
+            case GROUP_SINGLE:
+            default:
+                return new float[]{outer, outer, outer, outer, outer, outer, outer, outer};
+        }
+    }
+
+    private static void styleSuggestedAddButton(
+            ImageView addBtn,
+            ExpressivePalette palette,
+            float density,
+            boolean de
+    ) {
+        int btnSize = ExpressiveMediaStyleKit.dp(density, 38f);
+        ViewGroup.LayoutParams lp = addBtn.getLayoutParams();
+        if (lp != null && (lp.width != btnSize || lp.height != btnSize)) {
+            lp.width = btnSize;
+            lp.height = btnSize;
+            addBtn.setLayoutParams(lp);
+        }
+        int pad = ExpressiveMediaStyleKit.dp(density, 9f);
+        addBtn.setPadding(pad, pad, pad, pad);
+        addBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        addBtn.setContentDescription(de ? "Zur Warteschlange hinzufügen" : "Add to queue");
+
+        AddToQueueDrawable icon = addBtn.getDrawable() instanceof AddToQueueDrawable
+                ? (AddToQueueDrawable) addBtn.getDrawable()
+                : new AddToQueueDrawable(density);
+        int bg = MaterialYouColorEngine.getPrimaryContainer();
+        int fg = MaterialYouColorEngine.getOnPrimaryContainer();
+        icon.setColor(fg);
+        addBtn.setImageDrawable(icon);
+        addBtn.setImageTintList(null);
+        addBtn.setBackground(createCircularPillDrawable(
+                bg, 0, 0,
+                MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x36)
+        ));
+
+        // Do NOT overwrite TIDAL's OnClickListener — trigger haptic + brief checkmark confirmation via OnTouchListener.
+        if (!Boolean.TRUE.equals(addBtn.getTag(TAG_ADD_HOOKED))) {
+            addBtn.setTag(TAG_ADD_HOOKED, Boolean.TRUE);
+            addBtn.setOnTouchListener((v, ev) -> {
+                if (!v.isEnabled()) {
+                    return false;
+                }
+                boolean reduced = isReducedMotion(v.getContext());
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    if (!reduced) {
+                        v.animate().cancel();
+                        v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(85L)
+                                .setInterpolator(EFFECTS_SMOOTH).start();
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    if (!reduced) {
+                        v.animate().cancel();
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(240L)
+                                .setInterpolator(SPRING_BOUNCY).start();
+                    }
+                    if (action == MotionEvent.ACTION_UP
+                            && ev.getX() >= 0f && ev.getX() <= v.getWidth()
+                            && ev.getY() >= 0f && ev.getY() <= v.getHeight()) {
+                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        if (v instanceof ImageView) {
+                            Drawable d = ((ImageView) v).getDrawable();
+                            if (d instanceof AddToQueueDrawable) {
+                                final AddToQueueDrawable ad = (AddToQueueDrawable) d;
+                                ad.setChecked(true);
+                                v.postDelayed(() -> ad.setChecked(false), 480L);
+                            }
+                        }
+                    }
+                }
+                return false;
+            });
+        }
     }
 
     private static void ensureQueueRowLayout(
@@ -1641,7 +2400,8 @@ final class ExpressivePlayQueueController {
             int idArtwork,
             int idMoveButton,
             float density,
-            boolean isCurrentlyPlaying
+            boolean isCurrentlyPlaying,
+            boolean de
     ) {
         if (moveBtn == null || artView == null) {
             return;
@@ -1660,6 +2420,7 @@ final class ExpressivePlayQueueController {
             optBtn.setPadding(pH, pV, pH, pV);
             optBtn.setClickable(true);
             optBtn.setFocusable(true);
+            optBtn.setContentDescription(de ? "Titeloptionen" : "Track options");
             optBtn.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 row.performLongClick();
@@ -1667,20 +2428,28 @@ final class ExpressivePlayQueueController {
             ExpressiveMediaStyleKit.attachSpringPressEffect(optBtn);
 
             ViewGroup.LayoutParams lp = createConstraintParamsLike(moveBtn.getLayoutParams(),
-                    ExpressiveMediaStyleKit.dp(density, 28f),
-                    ExpressiveMediaStyleKit.dp(density, 38f));
+                    ExpressiveMediaStyleKit.dp(density, 30f),
+                    ExpressiveMediaStyleKit.dp(density, 36f));
             setConstraintFields(lp, -1, -1, -1, 0, 0, 0, 0);
             row.addView(optBtn, lp);
             row.setTag(TAG_ROW_OPTIONS_BTN, optBtn);
         }
 
+        int optW = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 32f : 30f);
+        int optH = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 38f : 36f);
+        ViewGroup.LayoutParams optLp = optBtn.getLayoutParams();
+        if (optLp != null && (optLp.width != optW || optLp.height != optH)) {
+            optLp.width = optW;
+            optLp.height = optH;
+            optBtn.setLayoutParams(optLp);
+        }
+
         if (!Boolean.TRUE.equals(row.getTag(TAG_ROW_CONSTRAINTS_APPLIED))) {
             row.setTag(TAG_ROW_CONSTRAINTS_APPLIED, Boolean.TRUE);
 
-            // Move drag handle to the LEFT of artwork
             ViewGroup.LayoutParams mlp = moveBtn.getLayoutParams();
             if (mlp != null) {
-                mlp.width = ExpressiveMediaStyleKit.dp(density, 30f);
+                mlp.width = ExpressiveMediaStyleKit.dp(density, 36f);
                 mlp.height = ExpressiveMediaStyleKit.dp(density, 48f);
                 if (mlp instanceof ViewGroup.MarginLayoutParams) {
                     ((ViewGroup.MarginLayoutParams) mlp).setMarginStart(0);
@@ -1688,7 +2457,7 @@ final class ExpressivePlayQueueController {
                 }
                 setConstraintFields(mlp, 0, -1, idArtwork, -1, 0, 0, -1);
                 moveBtn.setLayoutParams(mlp);
-                int mpH = ExpressiveMediaStyleKit.dp(density, 5f);
+                int mpH = ExpressiveMediaStyleKit.dp(density, 8f);
                 int mpV = ExpressiveMediaStyleKit.dp(density, 12f);
                 moveBtn.setPadding(mpH, mpV, mpH, mpV);
                 if (moveBtn instanceof ImageView) {
@@ -1696,14 +2465,12 @@ final class ExpressivePlayQueueController {
                 }
             }
 
-            // Artwork follows moveButton (and collapses to start when moveButton is GONE)
             ViewGroup.LayoutParams alp = artView.getLayoutParams();
             if (alp != null) {
                 setConstraintFields(alp, -1, idMoveButton, -2, -2, -2, -2, 0);
                 artView.setLayoutParams(alp);
             }
 
-            // Artist & payToStreamIcon end before rowOptionsBtn
             if (artistView != null && artistView.getLayoutParams() != null) {
                 setConstraintFields(artistView.getLayoutParams(), -2, -2, ID_ROW_OPTIONS_BTN, -2, -2, -2, -2);
             }
@@ -1712,7 +2479,7 @@ final class ExpressivePlayQueueController {
             }
         }
 
-        int textEndMargin = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 34f : 8f);
+        int textEndMargin = ExpressiveMediaStyleKit.dp(density, isCurrentlyPlaying ? 32f : 8f);
         if (artistView != null && artistView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams aMlp = (ViewGroup.MarginLayoutParams) artistView.getLayoutParams();
             if (aMlp.getMarginEnd() != textEndMargin) {
@@ -1736,26 +2503,23 @@ final class ExpressivePlayQueueController {
             boolean lightMode,
             boolean isCurrentlyPlaying,
             boolean isHistory,
-            boolean styleChanged
+            boolean styleChanged,
+            boolean de
     ) {
-        optBtn.setAlpha(isHistory ? 0.55f : 1.0f);
+        optBtn.setAlpha(isHistory ? 0.58f : 1.0f);
+        optBtn.setContentDescription(de ? "Titeloptionen" : "Track options");
         if (!styleChanged && optBtn.getDrawable() instanceof MoreVertDrawable) {
             return;
         }
         int pillBg;
         int iconFg;
         if (isCurrentlyPlaying) {
-            int tertiary = MaterialYouColorEngine.getTertiaryContainer();
-            pillBg = lightMode
-                    ? MaterialYouColorEngine.blendRgb(tertiary, palette.primaryAccent, 0.14f)
-                    : MaterialYouColorEngine.blendRgb(tertiary, palette.primaryAccent, 0.24f);
+            pillBg = MaterialYouColorEngine.getTertiaryContainer();
             iconFg = MaterialYouColorEngine.getOnTertiaryContainer();
         } else if (!isHistory) {
             pillBg = lightMode
-                    ? MaterialYouColorEngine.withAlpha(
-                            MaterialYouColorEngine.blendRgb(palette.surfaceContainerHigh, palette.primaryAccent, 0.18f),
-                            0xDE)
-                    : MaterialYouColorEngine.withAlpha(palette.surfaceContainerHigh, 0xCC);
+                    ? MaterialYouColorEngine.blendRgb(palette.surfaceContainerHigh, palette.primaryAccent, 0.14f)
+                    : MaterialYouColorEngine.withAlpha(palette.surfaceContainerHigh, 0xD0);
             iconFg = palette.onSurfaceVariant;
         } else {
             pillBg = Color.TRANSPARENT;
@@ -1769,22 +2533,66 @@ final class ExpressivePlayQueueController {
         optBtn.setImageDrawable(dots);
         optBtn.setImageTintList(null);
 
-        float r = ExpressiveMediaStyleKit.dpf(density, 14f);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(r);
-        bg.setColor(pillBg);
-
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(r);
-        mask.setColor(0xFFFFFFFF);
-
-        optBtn.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x2E)),
-                bg,
-                mask
+        optBtn.setBackground(createRoundedRipple(
+                pillBg,
+                ExpressiveMediaStyleKit.dpf(density, 15f),
+                0, 0,
+                MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x2E)
         ));
+    }
+
+    private static void resolveConstraintFields(Class<?> cls) {
+        if (clpFieldsResolved) {
+            return;
+        }
+        clpFieldsResolved = true;
+        try {
+            clpStartToStartField = cls.getField("startToStart");
+            clpStartToEndField = cls.getField("startToEnd");
+            clpEndToStartField = cls.getField("endToStart");
+            clpEndToEndField = cls.getField("endToEnd");
+            clpTopToTopField = cls.getField("topToTop");
+            clpBottomToBottomField = cls.getField("bottomToBottom");
+            clpGoneStartMarginField = cls.getField("goneStartMargin");
+            clpGuideBeginField = cls.getField("guideBegin");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void setConstraintGuideBegin(View guideline, int px) {
+        if (guideline == null || guideline.getLayoutParams() == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = guideline.getLayoutParams();
+        Class<?> cls = lp.getClass();
+        if (!cls.getName().endsWith("ConstraintLayout$LayoutParams")) {
+            return;
+        }
+        try {
+            resolveConstraintFields(cls);
+            if (clpGuideBeginField != null && clpGuideBeginField.getInt(lp) != px) {
+                clpGuideBeginField.setInt(lp, px);
+                guideline.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void centerConstraintVertically(ViewGroup.LayoutParams lp) {
+        if (lp == null) {
+            return;
+        }
+        Class<?> cls = lp.getClass();
+        if (!cls.getName().endsWith("ConstraintLayout$LayoutParams")) {
+            return;
+        }
+        try {
+            resolveConstraintFields(cls);
+            if (clpBottomToBottomField != null) {
+                clpBottomToBottomField.setInt(lp, 0);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static ViewGroup.LayoutParams createConstraintParamsLike(
@@ -1841,38 +2649,25 @@ final class ExpressivePlayQueueController {
         }
     }
 
-    private static void styleSuggestionsRefreshPill(TextView btn, ExpressivePalette palette, float density) {
-        btn.setMinimumHeight(ExpressiveMediaStyleKit.dp(density, 36f));
-        btn.setPaddingRelative(
-                ExpressiveMediaStyleKit.dp(density, 16f),
-                ExpressiveMediaStyleKit.dp(density, 6f),
-                ExpressiveMediaStyleKit.dp(density, 16f),
-                ExpressiveMediaStyleKit.dp(density, 6f));
-        btn.setGravity(Gravity.CENTER);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        btn.setTextColor(palette.onSurface);
-
-        float r = ExpressiveMediaStyleKit.dpf(density, 18f);
+    private static Drawable createRoundedRipple(
+            int fillColor,
+            float cornerRadiusPx,
+            int strokePx,
+            int strokeColor,
+            int rippleColor
+    ) {
         GradientDrawable fill = new GradientDrawable();
         fill.setShape(GradientDrawable.RECTANGLE);
-        fill.setCornerRadius(r);
-        fill.setColor(MaterialYouColorEngine.blendRgb(
-                palette.surfaceContainerHigh, palette.primaryAccent, 0.24f));
-        fill.setStroke(Math.max(1, ExpressiveMediaStyleKit.dp(density, 1f)),
-                MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x55));
-
+        fill.setCornerRadius(cornerRadiusPx);
+        fill.setColor(fillColor);
+        if (strokePx > 0) {
+            fill.setStroke(strokePx, strokeColor);
+        }
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(r);
+        mask.setCornerRadius(cornerRadiusPx);
         mask.setColor(0xFFFFFFFF);
-
-        btn.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x33)),
-                fill,
-                mask
-        ));
-        ExpressiveMediaStyleKit.attachSpringPressEffect(btn);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), fill, mask);
     }
 
     private static Drawable createCircularPillDrawable(int fillColor, int strokePx, int strokeColor, int rippleColor) {
@@ -1882,11 +2677,9 @@ final class ExpressivePlayQueueController {
         if (strokePx > 0) {
             fill.setStroke(strokePx, strokeColor);
         }
-
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(0xFFFFFFFF);
-
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), fill, mask);
     }
 
@@ -1924,6 +2717,18 @@ final class ExpressivePlayQueueController {
         }
     }
 
+    private static Object invokeReflect(Object target, String name, Class<?>[] types, Object[] args) {
+        if (target == null) {
+            return null;
+        }
+        try {
+            Method m = target.getClass().getMethod(name, types);
+            return m.invoke(target, args);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     // ---------------------------------------------------------------------------------------
     // Bottom-sheet chrome: rounded shape, drag handle, header, floating action bar & menu
     // ---------------------------------------------------------------------------------------
@@ -1933,7 +2738,7 @@ final class ExpressivePlayQueueController {
     }
 
     private void applySheetShape() {
-        final float r = dpf(30f);
+        final float r = dpf(32f);
         rootView.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline outline) {
@@ -1945,12 +2750,13 @@ final class ExpressivePlayQueueController {
             }
         });
         rootView.setClipToOutline(true);
+        rootView.invalidateOutline();
     }
 
     private void setupHandle() {
         handleDrawable = new GradientDrawable();
         handleDrawable.setShape(GradientDrawable.RECTANGLE);
-        handleDrawable.setCornerRadius(dpf(2.5f));
+        handleDrawable.setCornerRadius(dpf(2f));
         handleDrawable.setColor(MaterialYouColorEngine.withAlpha(activePalette.onSurfaceVariant, 0x7A));
         rootView.getOverlay().add(handleDrawable);
         handleLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> layoutHandle(r - l, 0f);
@@ -1965,8 +2771,8 @@ final class ExpressivePlayQueueController {
             return;
         }
         float clamped = Math.max(0f, Math.min(1f, dragProgress));
-        int hw = dp(38f + 14f * clamped);
-        int hh = Math.max(2, dp(4.2f));
+        int hw = dp(36f + 16f * clamped);
+        int hh = Math.max(2, dp(4f));
         int x = (width - hw) / 2;
         int y = dp(10f);
         handleDrawable.setBounds(x, y, x + hw, y + hh);
@@ -2015,7 +2821,6 @@ final class ExpressivePlayQueueController {
                                     setSheetTranslation(lastDy);
                                     layoutHandle(rootView.getWidth(), lastDy / dpf(140f));
                                 } else {
-                                    // Gentle rubber-band upward resistance
                                     float resist = rawDy * 0.14f;
                                     lastDy = 0f;
                                     setSheetTranslation(resist);
@@ -2049,14 +2854,9 @@ final class ExpressivePlayQueueController {
             });
         }
         globalListener = () -> {
-            if (destroyed || actionOverlay == null || playQueueRv == null) {
-                return;
-            }
-            boolean queueVisible = playQueueRv.getVisibility() == View.VISIBLE;
-            if (queueVisible != dockShownForTab) {
-                dockShownForTab = queueVisible;
-                animateDockForTab(queueVisible);
-            }
+            observeAdapter();
+            observeSuggestionsAdapter();
+            syncTabStateFromLayout();
         };
         rootView.getViewTreeObserver().addOnGlobalLayoutListener(globalListener);
     }
@@ -2065,39 +2865,52 @@ final class ExpressivePlayQueueController {
         if (actionOverlay == null || barRow == null) {
             return;
         }
+        boolean reduced = isReducedMotion(context);
         if (!show) {
             if (menuOpen) {
                 setMenuOpen(false);
             }
             barRow.animate().cancel();
-            barRow.animate()
-                    .translationY(dpf(68f))
-                    .alpha(0f)
-                    .scaleX(0.90f)
-                    .scaleY(0.90f)
-                    .setDuration(200L)
-                    .setInterpolator(DISMISS_ACCEL)
-                    .withEndAction(() -> {
-                        if (!dockShownForTab && actionOverlay != null) {
-                            actionOverlay.setVisibility(View.GONE);
-                        }
-                    })
-                    .start();
+            if (reduced) {
+                barRow.setAlpha(0f);
+                actionOverlay.setVisibility(View.GONE);
+            } else {
+                barRow.animate()
+                        .translationY(dpf(64f))
+                        .alpha(0f)
+                        .scaleX(0.90f)
+                        .scaleY(0.90f)
+                        .setDuration(190L)
+                        .setInterpolator(DISMISS_ACCEL)
+                        .withEndAction(() -> {
+                            if (!dockShownForTab && actionOverlay != null) {
+                                actionOverlay.setVisibility(View.GONE);
+                            }
+                        })
+                        .start();
+            }
         } else {
             actionOverlay.setVisibility(View.VISIBLE);
             barRow.animate().cancel();
-            barRow.setTranslationY(dpf(60f));
-            barRow.setAlpha(0f);
-            barRow.setScaleX(0.90f);
-            barRow.setScaleY(0.90f);
-            barRow.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(340L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
+            if (reduced) {
+                barRow.setTranslationY(0f);
+                barRow.setAlpha(1f);
+                barRow.setScaleX(1f);
+                barRow.setScaleY(1f);
+            } else {
+                barRow.setTranslationY(dpf(56f));
+                barRow.setAlpha(0f);
+                barRow.setScaleX(0.90f);
+                barRow.setScaleY(0.90f);
+                barRow.animate()
+                        .translationY(0f)
+                        .alpha(1f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(330L)
+                        .setInterpolator(SPRING_SPATIAL)
+                        .start();
+            }
         }
     }
 
@@ -2109,17 +2922,23 @@ final class ExpressivePlayQueueController {
     }
 
     private void animateSheetBack() {
+        boolean reduced = isReducedMotion(context);
         rootView.animate().cancel();
+        if (reduced) {
+            rootView.setTranslationY(0f);
+            if (actionOverlay != null) actionOverlay.setTranslationY(0f);
+            return;
+        }
         rootView.animate()
                 .translationY(0f)
-                .setDuration(340L)
+                .setDuration(330L)
                 .setInterpolator(SPRING_SPATIAL)
                 .start();
         if (actionOverlay != null) {
             actionOverlay.animate().cancel();
             actionOverlay.animate()
                     .translationY(0f)
-                    .setDuration(340L)
+                    .setDuration(330L)
                     .setInterpolator(SPRING_SPATIAL)
                     .start();
         }
@@ -2132,6 +2951,15 @@ final class ExpressivePlayQueueController {
         dismissing = true;
         if (menuOpen) {
             setMenuOpen(false);
+        }
+        if (isReducedMotion(context)) {
+            rootView.animate().cancel();
+            rootView.animate().alpha(0f).setDuration(120L).withEndAction(this::dismissSheetNow).start();
+            if (actionOverlay != null) {
+                actionOverlay.animate().cancel();
+                actionOverlay.animate().alpha(0f).setDuration(100L).start();
+            }
+            return;
         }
         float targetY = rootView.getHeight() > 0 ? rootView.getHeight() * 0.92f : dpf(520f);
         rootView.animate().cancel();
@@ -2162,6 +2990,10 @@ final class ExpressivePlayQueueController {
     }
 
     private int countQueueTracks() {
+        int nativeCount = ExpressivePlayerBridge.upcomingQueueCountNow();
+        if (nativeCount >= 0) {
+            return nativeCount;
+        }
         if (playQueueRv == null) {
             return 0;
         }
@@ -2174,29 +3006,15 @@ final class ExpressivePlayQueueController {
         }
         List<?> list = ((ListAdapter<?, ?>) a).getCurrentList();
         int n = 0;
-        int historySection = Integer.MIN_VALUE;
-        Field itemSectionField = null;
         for (Object o : list) {
             if (o == null || !o.getClass().getName().endsWith("$b")) {
                 continue;
             }
-            if (historySection == Integer.MIN_VALUE) {
+            ensureSectionMeta(o);
+            if (itemSectionFieldCached != null && cachedHistorySection != -1) {
                 try {
-                    Class<?> headerCls = Class.forName(o.getClass().getSuperclass().getName() + "$a",
-                            false, o.getClass().getClassLoader());
-                    Field historyField = headerCls.getDeclaredField("e");
-                    historyField.setAccessible(true);
-                    historySection = historyField.getInt(null);
-                    itemSectionField = o.getClass().getDeclaredField("b");
-                    itemSectionField.setAccessible(true);
-                } catch (Throwable ignored) {
-                    historySection = -1;
-                }
-            }
-            if (itemSectionField != null && historySection != -1) {
-                try {
-                    if (itemSectionField.getInt(o) == historySection) {
-                        continue; // exclude already-played history rows
+                    if (itemSectionFieldCached.getInt(o) == cachedHistorySection) {
+                        continue;
                     }
                 } catch (Throwable ignored) {
                 }
@@ -2236,53 +3054,70 @@ final class ExpressivePlayQueueController {
         return "";
     }
 
-    private void updateHeader() {
+    private void updateHeader(boolean animateTransition) {
         if (destroyed || toolbar == null) {
             return;
         }
         boolean de = isGerman();
-        int n = countQueueTracks();
-        lastTitle = de ? "Als Nächstes" : "Next up";
-        String sub = de
-                ? n + (n == 1 ? " Titel in der Warteschlange." : " Titel in der Warteschlange.")
-                : n + (n == 1 ? " track lined up." : " tracks lined up.");
-        boolean titleChanged = !lastTitle.equals(appliedToolbarTitle);
+        String title;
+        String sub;
+        if (isOnSuggestionsTab) {
+            title = de ? "Vorgeschlagen" : "Suggested";
+            sub = de ? "Passend zu deiner Wiedergabe" : "Matched to what's playing";
+        } else {
+            int n = countQueueTracks();
+            title = de ? "Warteschlange" : "Up next";
+            if (n <= 0) {
+                sub = de ? "Warteschlange ist leer" : "Queue is empty";
+            } else {
+                sub = de
+                        ? n + (n == 1 ? " Titel in der Warteschlange" : " Titel in der Warteschlange")
+                        : n + (n == 1 ? " track up next" : " tracks up next");
+            }
+        }
+
+        boolean titleChanged = !title.equals(appliedToolbarTitle);
         boolean subtitleChanged = !sub.equals(appliedToolbarSubtitle);
+        lastTitle = title;
         lastSubtitle = sub;
 
         if (titleChanged) {
-            appliedToolbarTitle = lastTitle;
-            invokeReflect(toolbar, "setTitle", new Class<?>[]{CharSequence.class}, new Object[]{lastTitle});
+            appliedToolbarTitle = title;
+            invokeReflect(toolbar, "setTitle", new Class<?>[]{CharSequence.class}, new Object[]{title});
         }
         if (subtitleChanged) {
             appliedToolbarSubtitle = sub;
             invokeReflect(toolbar, "setSubtitle", new Class<?>[]{CharSequence.class}, new Object[]{sub});
         }
         if (titleChanged || subtitleChanged) {
-            final boolean pulseSub = subtitleChanged;
+            final boolean animate = animateTransition && !isReducedMotion(context);
+            final boolean pulseTitle = titleChanged && animate;
+            final boolean pulseSub = subtitleChanged && animate;
             toolbar.post(() -> {
                 styleHeaderTexts();
-                if (pulseSub) {
-                    pulseHeaderSubtitle();
+                if (pulseTitle || pulseSub) {
+                    pulseHeaderTexts(pulseTitle, pulseSub);
                 }
             });
         }
         updateSourceChipText(resolveSourceLabelFromQueue());
     }
 
-    private void pulseHeaderSubtitle() {
+    private void pulseHeaderTexts(boolean animateTitle, boolean animateSub) {
         if (destroyed || toolbar == null) {
             return;
         }
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View child = toolbar.getChildAt(i);
-            if (child instanceof TextView && child != sourceChipText) {
-                TextView tv = (TextView) child;
-                if (!lastTitle.contentEquals(tv.getText())) {
-                    tv.setAlpha(0.45f);
-                    tv.animate().alpha(1f).setDuration(220L).setInterpolator(EFFECTS_SMOOTH).start();
-                    break;
-                }
+            if (!(child instanceof TextView) || child == sourceChipText || child == refreshChipText) {
+                continue;
+            }
+            TextView tv = (TextView) child;
+            boolean isTitle = lastTitle.contentEquals(tv.getText());
+            if ((isTitle && animateTitle) || (!isTitle && animateSub)) {
+                tv.animate().cancel();
+                tv.setAlpha(0.35f);
+                tv.animate().alpha(1f).setDuration(220L).setInterpolator(EFFECTS_SMOOTH).start();
             }
         }
     }
@@ -2293,18 +3128,18 @@ final class ExpressivePlayQueueController {
         }
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View child = toolbar.getChildAt(i);
-            if (!(child instanceof TextView)) {
+            if (!(child instanceof TextView) || child == sourceChipText || child == refreshChipText) {
                 continue;
             }
             TextView tv = (TextView) child;
             boolean isTitle = lastTitle.contentEquals(tv.getText());
             if (isTitle) {
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f);
                 tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
                 tv.setLetterSpacing(-0.02f);
                 tv.setTextColor(activePalette.onSurface);
             } else {
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 tv.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
                 tv.setTextColor(activePalette.onSurfaceVariant);
             }
@@ -2312,16 +3147,26 @@ final class ExpressivePlayQueueController {
     }
 
     private void observeAdapter() {
-        if (playQueueRv == null) {
+        if (playQueueRv == null || destroyed) {
             return;
         }
         RecyclerView.Adapter<?> a = playQueueRv.getAdapter();
         if (a == null) {
-            playQueueRv.post(this::observeAdapter);
+            playQueueRv.post(() -> {
+                if (!destroyed) {
+                    observeAdapter();
+                }
+            });
             return;
         }
-        if (observedAdapter != null) {
+        if (observedAdapter == a) {
             return;
+        }
+        if (observedAdapter != null && adapterObserver != null) {
+            try {
+                observedAdapter.unregisterAdapterDataObserver(adapterObserver);
+            } catch (Throwable ignored) {
+            }
         }
         adapterObserver = new RecyclerView.AdapterDataObserver() {
             @Override
@@ -2346,28 +3191,34 @@ final class ExpressivePlayQueueController {
 
             @Override
             public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
-                // Reordering items in the queue does not alter track count or header metadata.
+                postHeaderUpdate();
             }
         };
         observedAdapter = a;
         a.registerAdapterDataObserver(adapterObserver);
-        updateHeader();
+        updateHeader(false);
     }
 
     private void postHeaderUpdate() {
         if (isDraggingItem) {
             return;
         }
+        observeAdapter();
         if (toolbar != null) {
             toolbar.post(() -> {
                 if (destroyed || isDraggingItem) {
                     return;
                 }
-                updateHeader();
+                updateHeader(true);
+                refreshVisibleQueueRows();
                 refreshActionState(true);
             });
         }
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Floating M3 Expressive Split Toolbar & Semantic Overflow Menu
+    // ---------------------------------------------------------------------------------------
 
     private Drawable themedIcon(String name) {
         try {
@@ -2381,11 +3232,18 @@ final class ExpressivePlayQueueController {
         return null;
     }
 
-    private ImageView makeBarButton(Drawable iconDrawable, String fallbackIconName, View.OnClickListener click) {
+    private ImageView makeBarButton(
+            Drawable iconDrawable,
+            String fallbackIconName,
+            String contentDesc,
+            View.OnClickListener click
+    ) {
         ImageView iv = new ImageView(context);
         iv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        iv.setPadding(dp(12f), dp(12f), dp(12f), dp(12f));
+        iv.setPadding(dp(11f), dp(11f), dp(11f), dp(11f));
+        iv.setContentDescription(contentDesc);
+        iv.setFocusable(true);
         iv.setImageDrawable(iconDrawable != null ? iconDrawable : themedIcon(fallbackIconName));
         iv.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -2395,7 +3253,12 @@ final class ExpressivePlayQueueController {
         return iv;
     }
 
-    private LinearLayout makeMenuItem(Drawable customIcon, String fallbackIconName, String label, View.OnClickListener click) {
+    private LinearLayout makeMenuItem(
+            Drawable customIcon,
+            String fallbackIconName,
+            String label,
+            View.OnClickListener click
+    ) {
         LinearLayout item = new LinearLayout(context);
         item.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         item.setOrientation(LinearLayout.HORIZONTAL);
@@ -2404,6 +3267,8 @@ final class ExpressivePlayQueueController {
         item.setMinimumHeight(dp(54f));
         item.setElevation(dpf(8f));
         item.setClickable(true);
+        item.setFocusable(true);
+        item.setContentDescription(label);
         item.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             click.onClick(v);
@@ -2438,6 +3303,7 @@ final class ExpressivePlayQueueController {
         final int barBottomBase = dp(18f);
 
         actionOverlay = new FrameLayout(context);
+        actionOverlay.setAlpha(0f);
         actionOverlay.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         actionOverlay.setClipChildren(false);
         actionOverlay.setClipToPadding(false);
@@ -2446,11 +3312,12 @@ final class ExpressivePlayQueueController {
         menuScrim.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         menuScrim.setVisibility(View.GONE);
         menuScrim.setAlpha(0f);
+        menuScrim.setContentDescription(de ? "Menü schließen" : "Close menu");
         menuScrim.setOnClickListener(v -> setMenuOpen(false));
         actionOverlay.addView(menuScrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Floating connected split dock (matches Image 1)
+        // Connected M3 Expressive split dock: [Shuffle | Repeat | Sleep] + [•••/×]
         barRow = new LinearLayout(context);
         barRow.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         barRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2463,7 +3330,7 @@ final class ExpressivePlayQueueController {
         pillGroup.setOrientation(LinearLayout.HORIZONTAL);
         pillGroup.setGravity(Gravity.CENTER);
         pillGroup.setPadding(dp(8f), dp(7f), dp(8f), dp(7f));
-        pillGroup.setElevation(dpf(6f));
+        pillGroup.setElevation(dpf(8f));
 
         shuffleDrawable = new ShuffleDrawable(density);
         repeatDrawable = new RepeatDrawable(density, false);
@@ -2471,38 +3338,42 @@ final class ExpressivePlayQueueController {
         sleepTimerOffDrawable = new SleepTimerDrawable(density, false);
         sleepTimerOnDrawable = new SleepTimerDrawable(density, true);
 
-        btnShuffle = makeBarButton(shuffleDrawable, "ic_shuffle", v -> {
-            ExpressivePlayerBridge.toggleShuffleFromQueue();
-            applyActionState(!lastShuffleActive,
-                    lastRepeatOne ? "SINGLE" : (lastRepeatActive ? "ALL" : "OFF"),
-                    lastSleepActive, true);
-            scheduleStateRefresh();
-        });
-        btnRepeat = makeBarButton(repeatDrawable, "ic_repeat", v -> {
-            ExpressivePlayerBridge.cycleRepeatFromQueue();
-            scheduleStateRefresh();
-        });
-        btnSleep = makeBarButton(sleepTimerOffDrawable, "ic_sleep_timer", v -> {
-            if (menuOpen) {
-                setMenuOpen(false);
-            }
-            ExpressivePlayerBridge.showSleepTimer(hostActivity());
-            scheduleStateRefresh();
-        });
+        btnShuffle = makeBarButton(shuffleDrawable, "ic_shuffle",
+                de ? "Zufallswiedergabe" : "Shuffle", v -> {
+                    ExpressivePlayerBridge.toggleShuffleFromQueue();
+                    applyActionState(!lastShuffleActive,
+                            lastRepeatOne ? "SINGLE" : (lastRepeatActive ? "ALL" : "OFF"),
+                            lastSleepActive, true);
+                    scheduleStateRefresh();
+                });
+        btnRepeat = makeBarButton(repeatDrawable, "ic_repeat",
+                de ? "Wiederholen" : "Repeat", v -> {
+                    ExpressivePlayerBridge.cycleRepeatFromQueue();
+                    scheduleStateRefresh();
+                });
+        btnSleep = makeBarButton(sleepTimerOffDrawable, "ic_sleep_timer",
+                de ? "Sleep-Timer" : "Sleep timer", v -> {
+                    if (menuOpen) {
+                        setMenuOpen(false);
+                    }
+                    ExpressivePlayerBridge.showSleepTimer(hostActivity());
+                    scheduleStateRefresh();
+                });
         ImageView[] pills = {btnShuffle, btnRepeat, btnSleep};
         for (ImageView p : pills) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48f), dp(48f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(46f), dp(46f));
             lp.setMargins(dp(3.5f), 0, dp(3.5f), 0);
             pillGroup.addView(p, lp);
         }
         barRow.addView(pillGroup, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(62f)));
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(60f)));
 
-        moreDotsDrawable = new MoreDotsDrawable(density);
-        btnMore = makeBarButton(moreDotsDrawable, "ic_more", v -> setMenuOpen(!menuOpen));
-        btnMore.setPadding(dp(18f), dp(16f), dp(18f), dp(16f));
-        btnMore.setElevation(dpf(6f));
-        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(68f), dp(62f));
+        moreToCloseDrawable = new MoreToCloseDrawable(density);
+        btnMore = makeBarButton(moreToCloseDrawable, "ic_more",
+                de ? "Weitere Optionen" : "More options", v -> setMenuOpen(!menuOpen));
+        btnMore.setPadding(dp(16f), dp(16f), dp(16f), dp(16f));
+        btnMore.setElevation(dpf(8f));
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(64f), dp(60f));
         moreLp.setMarginStart(dp(6f));
         barRow.addView(btnMore, moreLp);
 
@@ -2512,7 +3383,7 @@ final class ExpressivePlayQueueController {
         blp.bottomMargin = barBottomBase;
         actionOverlay.addView(barRow, blp);
 
-        // Centered expressive stacked pill menu (matches Image 2)
+        // Semantic stacked pill menu anchored cleanly ABOVE the floating dock
         menuColumn = new LinearLayout(context);
         menuColumn.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         menuColumn.setOrientation(LinearLayout.VERTICAL);
@@ -2543,7 +3414,7 @@ final class ExpressivePlayQueueController {
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        mlp.bottomMargin = barBottomBase + dp(6f);
+        mlp.bottomMargin = barBottomBase + dp(72f);
         actionOverlay.addView(menuColumn, mlp);
 
         actionOverlay.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -2555,7 +3426,7 @@ final class ExpressivePlayQueueController {
             }
             ViewGroup.LayoutParams m = menuColumn.getLayoutParams();
             if (m instanceof FrameLayout.LayoutParams) {
-                ((FrameLayout.LayoutParams) m).bottomMargin = barBottomBase + nb + dp(6f);
+                ((FrameLayout.LayoutParams) m).bottomMargin = barBottomBase + nb + dp(72f);
                 menuColumn.setLayoutParams(m);
             }
             return insets;
@@ -2577,45 +3448,53 @@ final class ExpressivePlayQueueController {
         if (b == null) {
             return;
         }
+        b.setSelected(active);
         boolean light = MaterialYouColorEngine.isLightMode(context);
         int targetBg = active
                 ? activePalette.primaryAccent
                 : (light
                         ? MaterialYouColorEngine.withAlpha(
-                                MaterialYouColorEngine.blendRgb(0xFFFFFFFF, activePalette.surfaceBase, 0.28f), 0xE6)
-                        : MaterialYouColorEngine.withAlpha(activePalette.surfaceContainerHigh, 0xD4));
+                                MaterialYouColorEngine.blendRgb(0xFFFFFFFF, activePalette.surfaceBase, 0.24f), 0xE8)
+                        : MaterialYouColorEngine.withAlpha(activePalette.surfaceContainer, 0xD8));
         int targetFg = active ? activePalette.onPrimary : activePalette.onSurface;
+        float targetCorner = dpf(active ? 15f : 23f);
         int ripple = MaterialYouColorEngine.withAlpha(
                 active ? activePalette.onPrimary : activePalette.primaryAccent, 0x2E);
 
         Integer prevBg = (Integer) b.getTag(TAG_BTN_BG_COLOR);
         Integer prevFg = (Integer) b.getTag(TAG_BTN_FG_COLOR);
+        Float prevCorner = (Float) b.getTag(TAG_BTN_CORNER);
         Object oldAnim = b.getTag(TAG_BTN_ANIM);
         if (oldAnim instanceof ValueAnimator) {
             ((ValueAnimator) oldAnim).cancel();
         }
 
-        if (!animate || prevBg == null || prevFg == null || (prevBg == targetBg && prevFg == targetFg)) {
-            applyBarButtonColorsDirect(b, targetBg, targetFg, ripple);
+        boolean shouldAnimate = animate && !isReducedMotion(context)
+                && prevBg != null && prevFg != null && prevCorner != null
+                && (prevBg != targetBg || prevFg != targetFg || Math.abs(prevCorner - targetCorner) > 0.5f);
+
+        if (!shouldAnimate) {
+            applyBarButtonVisualsDirect(b, targetBg, targetFg, targetCorner, ripple);
             return;
         }
 
         final int startBg = prevBg;
         final int startFg = prevFg;
+        final float startCorner = prevCorner;
         final ArgbEvaluator eval = new ArgbEvaluator();
         ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-        va.setDuration(240L);
+        va.setDuration(250L);
         va.setInterpolator(EFFECTS_SMOOTH);
         va.addUpdateListener(anim -> {
             float f = (float) anim.getAnimatedValue();
             int curBg = (int) eval.evaluate(f, startBg, targetBg);
             int curFg = (int) eval.evaluate(f, startFg, targetFg);
-            applyBarButtonColorsDirect(b, curBg, curFg, ripple);
+            float curCorner = startCorner + (targetCorner - startCorner) * f;
+            applyBarButtonVisualsDirect(b, curBg, curFg, curCorner, ripple);
         });
         b.setTag(TAG_BTN_ANIM, va);
         va.start();
 
-        // Expressive tactile pop on toggle
         b.animate().cancel();
         b.setScaleX(0.86f);
         b.setScaleY(0.86f);
@@ -2627,18 +3506,20 @@ final class ExpressivePlayQueueController {
                 .start();
     }
 
-    private void applyBarButtonColorsDirect(ImageView b, int bgColor, int fgColor, int rippleColor) {
+    private void applyBarButtonVisualsDirect(
+            ImageView b,
+            int bgColor,
+            int fgColor,
+            float cornerPx,
+            int rippleColor
+    ) {
         b.setTag(TAG_BTN_BG_COLOR, bgColor);
         b.setTag(TAG_BTN_FG_COLOR, fgColor);
-        b.setBackground(createCircularPillDrawable(bgColor, 0, 0, rippleColor));
+        b.setTag(TAG_BTN_CORNER, cornerPx);
+        b.setBackground(createRoundedRipple(bgColor, cornerPx, 0, 0, rippleColor));
         applyBarButtonIconColor(b, fgColor);
     }
 
-    /**
-     * Custom-drawn toolbar icons paint themselves and ignore {@code setImageTintList},
-     * so push the resolved foreground color into the drawable itself. This is what
-     * keeps the dock readable in light mode (dark icons on a light pill).
-     */
     private static void applyBarButtonIconColor(ImageView b, int fgColor) {
         if (b == null) {
             return;
@@ -2664,36 +3545,33 @@ final class ExpressivePlayQueueController {
         }
         boolean light = MaterialYouColorEngine.isLightMode(context);
 
-        // Soft bottom-weighted backdrop scrim behind stacked menu (matches Image 2)
-        if (menuScrim != null) {
-            int scrimTop = MaterialYouColorEngine.withAlpha(activePalette.surfaceBase, light ? 0x26 : 0x52);
-            int scrimMid = MaterialYouColorEngine.withAlpha(activePalette.surfaceBase, light ? 0x62 : 0x8A);
-            int scrimBot = MaterialYouColorEngine.withAlpha(activePalette.surfaceBase, light ? 0xCE : 0xDA);
-            GradientDrawable scrimGrad = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{scrimTop, scrimMid, scrimBot});
-            menuScrim.setBackground(scrimGrad);
+        if (menuScrim != null && !menuOpen) {
+            // A single tonal scrim avoids the nearly transparent top edge and the
+            // visible transparency jump when the overflow menu opens.
+            int scrimColor = MaterialYouColorEngine.withAlpha(
+                    activePalette.surfaceBase, light ? 0xD8 : 0xE8);
+            menuScrim.setBackground(new ColorDrawable(scrimColor));
         }
 
-        // Connected left pill group: 32dp left, 12dp right facing btnMore
-        float big = dpf(31f);
+        // Connected left pill group: 30dp outer left, 12dp inner right
+        float big = dpf(30f);
         float small = dpf(12f);
         GradientDrawable groupBg = new GradientDrawable();
         groupBg.setShape(GradientDrawable.RECTANGLE);
         groupBg.setCornerRadii(new float[]{big, big, small, small, small, small, big, big});
         int dockFill = light
                 ? MaterialYouColorEngine.withAlpha(
-                        MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.14f),
-                        0xEE)
-                : MaterialYouColorEngine.withAlpha(activePalette.surfaceContainer, 0xF2);
+                        MaterialYouColorEngine.blendRgb(activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.10f),
+                        0xF4)
+                : MaterialYouColorEngine.withAlpha(activePalette.surfaceContainerHigh, 0xF5);
         groupBg.setColor(dockFill);
         groupBg.setStroke(Math.max(1, dp(0.9f)),
-                MaterialYouColorEngine.withAlpha(activePalette.outlineVariant, light ? 0x3A : 0x52));
+                MaterialYouColorEngine.withAlpha(activePalette.outlineVariant, light ? 0x36 : 0x4E));
         pillGroup.setBackground(groupBg);
 
-        // Attached right tertiary overflow button: 12dp left, 32dp right (matches Image 1)
-        int tertiaryBg = resolveTertiaryContainerTone(light);
-        int tertiaryFg = resolveOnTertiaryTone(light);
+        // Detached right tertiary overflow button: 12dp inner left, 30dp outer right
+        int tertiaryBg = MaterialYouColorEngine.getTertiaryContainer();
+        int tertiaryFg = MaterialYouColorEngine.getOnTertiaryContainer();
 
         GradientDrawable moreBg = new GradientDrawable();
         moreBg.setShape(GradientDrawable.RECTANGLE);
@@ -2709,52 +3587,24 @@ final class ExpressivePlayQueueController {
                 ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(tertiaryFg, 0x26)),
                 moreBg,
                 moreMask));
-        if (moreDotsDrawable != null) {
-            moreDotsDrawable.setColor(tertiaryFg);
+        if (moreToCloseDrawable != null) {
+            moreToCloseDrawable.setColor(tertiaryFg);
         }
         btnMore.setImageTintList(null);
 
-        // 2 Expressive stacked menu pills (matches Image 2!)
-        int warmSecondaryBg = light
-                ? MaterialYouColorEngine.blendRgb(
-                        MaterialYouColorEngine.getSecondaryContainer(), activePalette.surfaceContainerHigh, 0.25f)
-                : MaterialYouColorEngine.blendRgb(
-                        activePalette.surfaceContainerHigh, MaterialYouColorEngine.getErrorContainer(), 0.28f);
-        int warmSecondaryFg = light
-                ? MaterialYouColorEngine.getOnSecondaryContainer()
-                : activePalette.onSurface;
+        // Semantic stacked menu pills: Clear queue = errorContainer, Save as playlist = primaryAccent
+        int destructiveBg = MaterialYouColorEngine.getErrorContainer();
+        int destructiveFg = MaterialYouColorEngine.getOnErrorContainer();
 
         for (int i = 0; i < menuItems.length; i++) {
             LinearLayout item = menuItems[i];
             if (item == null) {
                 continue;
             }
-            int fill;
-            int fg;
-            if (i == 0) {
-                // Clear queue -> Soft warm secondary/peach container
-                fill = warmSecondaryBg;
-                fg = warmSecondaryFg;
-            } else {
-                // Save as playlist -> Vibrant primary accent
-                fill = activePalette.primaryAccent;
-                fg = activePalette.onPrimary;
-            }
-            float pillR = dpf(27f);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(pillR);
-            bg.setColor(fill);
-
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.RECTANGLE);
-            mask.setCornerRadius(pillR);
-            mask.setColor(0xFFFFFFFF);
-
-            item.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(fg, 0x22)),
-                    bg,
-                    mask));
+            int fill = (i == 0) ? destructiveBg : activePalette.primaryAccent;
+            int fg = (i == 0) ? destructiveFg : activePalette.onPrimary;
+            item.setBackground(createRoundedRipple(
+                    fill, dpf(27f), 0, 0, MaterialYouColorEngine.withAlpha(fg, 0x22)));
 
             ImageView icon = (ImageView) item.getChildAt(0);
             if (i == 0 && clearQueueDrawable != null) {
@@ -2771,20 +3621,6 @@ final class ExpressivePlayQueueController {
         refreshActionState(false);
     }
 
-    private int resolveTertiaryContainerTone(boolean light) {
-        int sysTertiary = MaterialYouColorEngine.getTertiaryContainer();
-        if (light) {
-            return MaterialYouColorEngine.blendRgb(sysTertiary, activePalette.surfaceContainerHigh, 0.10f);
-        }
-        return MaterialYouColorEngine.blendRgb(sysTertiary, activePalette.primaryAccent, 0.16f);
-    }
-
-    private int resolveOnTertiaryTone(boolean light) {
-        return light
-                ? MaterialYouColorEngine.getOnTertiaryContainer()
-                : MaterialYouColorEngine.getOnTertiaryContainer();
-    }
-
     private void refreshActionState(boolean animate) {
         if (actionOverlay == null || destroyed) {
             return;
@@ -2799,6 +3635,7 @@ final class ExpressivePlayQueueController {
         if (actionOverlay == null || destroyed) {
             return;
         }
+        boolean de = isGerman();
         boolean repeatOn = repeat != null && !"OFF".equalsIgnoreCase(repeat);
         boolean repeatOne = repeat != null
                 && (repeat.toUpperCase(Locale.ROOT).contains("ONE")
@@ -2828,6 +3665,16 @@ final class ExpressivePlayQueueController {
         lastSleepActive = sleepActive;
         actionStateInitialized = true;
 
+        btnShuffle.setContentDescription(shuffle
+                ? (de ? "Zufallswiedergabe ein" : "Shuffle on")
+                : (de ? "Zufallswiedergabe aus" : "Shuffle off"));
+        btnRepeat.setContentDescription(repeatOne
+                ? (de ? "Titel wiederholen" : "Repeat one")
+                : (repeatOn ? (de ? "Alle wiederholen" : "Repeat all") : (de ? "Wiederholen aus" : "Repeat off")));
+        btnSleep.setContentDescription(sleepActive
+                ? (de ? "Sleep-Timer aktiv" : "Sleep timer active")
+                : (de ? "Sleep-Timer" : "Sleep timer"));
+
         styleBarButton(btnShuffle, shuffle, animShuffle);
         styleBarButton(btnRepeat, repeatOn, animRepeat);
         styleBarButton(btnSleep, sleepActive, animSleep);
@@ -2841,44 +3688,65 @@ final class ExpressivePlayQueueController {
         actionOverlay.postDelayed(() -> refreshActionState(true), 520L);
     }
 
+    private void animateMoreIcon(boolean open) {
+        if (moreToCloseDrawable == null) {
+            return;
+        }
+        if (moreMorphAnimator != null) {
+            moreMorphAnimator.cancel();
+        }
+        float target = open ? 1f : 0f;
+        if (isReducedMotion(context)) {
+            moreToCloseDrawable.setProgress(target);
+            return;
+        }
+        float start = moreToCloseDrawable.getProgress();
+        moreMorphAnimator = ValueAnimator.ofFloat(start, target);
+        moreMorphAnimator.setDuration(260L);
+        moreMorphAnimator.setInterpolator(EFFECTS_SMOOTH);
+        moreMorphAnimator.addUpdateListener(a -> {
+            if (moreToCloseDrawable != null) {
+                moreToCloseDrawable.setProgress((float) a.getAnimatedValue());
+            }
+        });
+        moreMorphAnimator.start();
+    }
+
     private void setMenuOpen(boolean open) {
         if (actionOverlay == null || menuColumn == null || menuOpen == open) {
             return;
         }
         menuOpen = open;
+        boolean reduced = isReducedMotion(context);
+        boolean de = isGerman();
+
+        if (btnMore != null) {
+            btnMore.setContentDescription(open
+                    ? (de ? "Menü schließen" : "Close menu")
+                    : (de ? "Weitere Optionen" : "More options"));
+        }
+        animateMoreIcon(open);
 
         if (open) {
-            // Soft scrim fade in
             menuScrim.animate().cancel();
+            menuScrim.setAlpha(1f);
             menuScrim.setVisibility(View.VISIBLE);
-            menuScrim.setAlpha(0f);
-            menuScrim.animate()
-                    .alpha(1f)
-                    .setDuration(240L)
-                    .setInterpolator(EFFECTS_SMOOTH)
-                    .start();
 
-            // Gently dim & recede the bottom dock right behind the menu (matches Image 2!)
-            barRow.animate().cancel();
-            barRow.setEnabled(false);
-            setChildrenClickable(barRow, false);
-            barRow.animate()
-                    .alpha(0.14f)
-                    .scaleX(0.90f)
-                    .scaleY(0.90f)
-                    .translationY(dpf(6f))
-                    .setDuration(230L)
-                    .setInterpolator(EFFECTS_SMOOTH)
-                    .start();
+            // Gently recede the left toggle pill group while keeping btnMore (now "×") fully active.
+            pillGroup.animate().cancel();
+            setChildrenClickable(pillGroup, false);
+            if (reduced) {
+                pillGroup.setAlpha(0.16f);
+            } else {
+                pillGroup.animate()
+                        .alpha(0.16f)
+                        .scaleX(0.94f)
+                        .scaleY(0.94f)
+                        .setDuration(210L)
+                        .setInterpolator(EFFECTS_SMOOTH)
+                        .start();
+            }
 
-            btnMore.animate().cancel();
-            btnMore.animate()
-                    .rotation(90f)
-                    .setDuration(260L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
-
-            // Expressive bottom-to-top staggered spring pop-in of the 3 stacked pills
             menuColumn.animate().cancel();
             menuColumn.setAlpha(1f);
             menuColumn.setVisibility(View.VISIBLE);
@@ -2886,79 +3754,76 @@ final class ExpressivePlayQueueController {
             for (int i = 0; i < count; i++) {
                 View c = menuColumn.getChildAt(i);
                 c.animate().cancel();
-                c.setAlpha(0f);
-                c.setTranslationY(dpf(34f));
-                c.setScaleX(0.78f);
-                c.setScaleY(0.78f);
-                long delay = (count - 1 - i) * 44L;
-                c.animate()
-                        .alpha(1f)
-                        .translationY(0f)
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setStartDelay(delay)
-                        .setDuration(350L)
-                        .setInterpolator(SPRING_BOUNCY)
-                        .start();
+                if (reduced) {
+                    c.setAlpha(1f);
+                    c.setTranslationY(0f);
+                    c.setScaleX(1f);
+                    c.setScaleY(1f);
+                } else {
+                    c.setAlpha(0f);
+                    c.setTranslationY(dpf(28f));
+                    c.setScaleX(0.84f);
+                    c.setScaleY(0.84f);
+                    long delay = (count - 1 - i) * 42L;
+                    c.animate()
+                            .alpha(1f)
+                            .translationY(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setStartDelay(delay)
+                            .setDuration(330L)
+                            .setInterpolator(SPRING_BOUNCY)
+                            .start();
+                }
             }
         } else {
-            // Fade scrim out
             menuScrim.animate().cancel();
-            menuScrim.animate()
-                    .alpha(0f)
-                    .setDuration(180L)
-                    .setInterpolator(EFFECTS_SMOOTH)
-                    .withEndAction(() -> {
-                        if (!menuOpen && menuScrim != null) {
-                            menuScrim.setVisibility(View.GONE);
-                        }
-                    })
-                    .start();
+            menuScrim.setAlpha(0f);
+            menuScrim.setVisibility(View.GONE);
 
-            // Spring bottom dock back cleanly
-            barRow.animate().cancel();
-            barRow.setEnabled(true);
-            setChildrenClickable(barRow, true);
-            barRow.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .translationY(0f)
-                    .setDuration(320L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
-
-            btnMore.animate().cancel();
-            btnMore.animate()
-                    .rotation(0f)
-                    .setDuration(300L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
-
-            // Reverse top-to-bottom staggered collapse
-            int count = menuColumn.getChildCount();
-            for (int i = 0; i < count; i++) {
-                final View c = menuColumn.getChildAt(i);
-                final boolean isLast = (i == count - 1);
-                c.animate().cancel();
-                c.animate()
-                        .alpha(0f)
-                        .translationY(dpf(22f))
-                        .scaleX(0.84f)
-                        .scaleY(0.84f)
-                        .setStartDelay(i * 26L)
-                        .setDuration(175L)
-                        .setInterpolator(DISMISS_ACCEL)
-                        .setListener(isLast ? new AnimatorListenerAdapter() {
-                            @Override
-                            public void onAnimationEnd(Animator animation) {
-                                c.animate().setListener(null);
-                                if (!menuOpen && menuColumn != null) {
-                                    menuColumn.setVisibility(View.GONE);
-                                }
-                            }
-                        } : null)
+            pillGroup.animate().cancel();
+            setChildrenClickable(pillGroup, true);
+            if (reduced) {
+                pillGroup.setAlpha(1f);
+                pillGroup.setScaleX(1f);
+                pillGroup.setScaleY(1f);
+            } else {
+                pillGroup.animate()
+                        .alpha(1f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(300L)
+                        .setInterpolator(SPRING_SPATIAL)
                         .start();
+            }
+
+            int count = menuColumn.getChildCount();
+            if (reduced) {
+                menuColumn.setVisibility(View.GONE);
+            } else {
+                for (int i = 0; i < count; i++) {
+                    final View c = menuColumn.getChildAt(i);
+                    final boolean isLast = (i == count - 1);
+                    c.animate().cancel();
+                    c.animate()
+                            .alpha(0f)
+                            .translationY(dpf(18f))
+                            .scaleX(0.86f)
+                            .scaleY(0.86f)
+                            .setStartDelay(i * 24L)
+                            .setDuration(165L)
+                            .setInterpolator(DISMISS_ACCEL)
+                            .setListener(isLast ? new AnimatorListenerAdapter() {
+                                @Override
+                                public void onAnimationEnd(Animator animation) {
+                                    c.animate().setListener(null);
+                                    if (!menuOpen && menuColumn != null) {
+                                        menuColumn.setVisibility(View.GONE);
+                                    }
+                                }
+                            } : null)
+                            .start();
+                }
             }
         }
     }
@@ -2986,24 +3851,22 @@ final class ExpressivePlayQueueController {
         }
         List<?> list = ((ListAdapter<?, ?>) a).getCurrentList();
         int pos = -1;
-        try {
-            for (int i = 0; i < list.size(); i++) {
-                Object o = list.get(i);
-                if (o == null || !o.getClass().getName().endsWith("$b")) {
-                    continue;
-                }
-                Class<?> headerCls = Class.forName(o.getClass().getSuperclass().getName() + "$a",
-                        false, o.getClass().getClassLoader());
-                Field currentSection = headerCls.getDeclaredField("f");
-                currentSection.setAccessible(true);
-                Field itemSection = o.getClass().getDeclaredField("b");
-                itemSection.setAccessible(true);
-                if (itemSection.getInt(o) == currentSection.getInt(null)) {
+        for (int i = 0; i < list.size(); i++) {
+            Object o = list.get(i);
+            if (o == null || !o.getClass().getName().endsWith("$b")) {
+                continue;
+            }
+            ensureSectionMeta(o);
+            if (itemSectionFieldCached == null || cachedCurrentSection == -1) {
+                break;
+            }
+            try {
+                if (itemSectionFieldCached.getInt(o) == cachedCurrentSection) {
                     pos = i;
                     break;
                 }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         if (pos < 0) {
             return;
@@ -3011,6 +3874,10 @@ final class ExpressivePlayQueueController {
         final int targetPos = pos;
         final int scrollPos = Math.max(0, targetPos - 1);
         RecyclerView.LayoutManager lm = playQueueRv.getLayoutManager();
+        if (isReducedMotion(context)) {
+            playQueueRv.scrollToPosition(scrollPos);
+            return;
+        }
         if (lm instanceof LinearLayoutManager) {
             LinearSmoothScroller scroller = new LinearSmoothScroller(context) {
                 @Override
@@ -3024,12 +3891,11 @@ final class ExpressivePlayQueueController {
             playQueueRv.smoothScrollToPosition(scrollPos);
         }
 
-        // Expressive spotlight bounce on the Currently Playing card once scrolled into view
         playQueueRv.postDelayed(() -> pulseLocatedRow(targetPos), 260L);
     }
 
     private void pulseLocatedRow(int adapterPos) {
-        if (destroyed || playQueueRv == null) {
+        if (destroyed || playQueueRv == null || isReducedMotion(context)) {
             return;
         }
         RecyclerView.ViewHolder vh = playQueueRv.findViewHolderForAdapterPosition(adapterPos);
@@ -3039,16 +3905,16 @@ final class ExpressivePlayQueueController {
         View row = vh.itemView;
         row.animate().cancel();
         row.animate()
-                .scaleX(1.032f)
-                .scaleY(1.032f)
-                .setDuration(150L)
+                .scaleX(1.03f)
+                .scaleY(1.03f)
+                .setDuration(140L)
                 .setInterpolator(EFFECTS_SMOOTH)
                 .withEndAction(() -> {
                     if (!destroyed) {
                         row.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
-                                .setDuration(320L)
+                                .setDuration(300L)
                                 .setInterpolator(SPRING_BOUNCY)
                                 .start();
                     }
@@ -3060,21 +3926,32 @@ final class ExpressivePlayQueueController {
         destroyed = true;
         draggedRowRef = new WeakReference<>(null);
         restoreItemAnimatorAfterDrag();
+        if (moreMorphAnimator != null) {
+            moreMorphAnimator.cancel();
+            moreMorphAnimator = null;
+        }
         if (activeControllerRef.get() == this) {
             activeControllerRef = new WeakReference<>(null);
         }
-        for (PlayingDotsDrawable d : activeDotsDrawables) {
+        for (PlayingEqualizerDrawable d : activeEqDrawables) {
             if (d != null) {
                 d.setPlaying(false);
             }
         }
-        activeDotsDrawables.clear();
+        activeEqDrawables.clear();
+        removeTabSelectionListener();
         try {
             if (hostDialog != null) {
                 hostDialog.setOnKeyListener(null);
             }
             if (observedAdapter != null && adapterObserver != null) {
                 observedAdapter.unregisterAdapterDataObserver(adapterObserver);
+            }
+            if (observedSuggestionsAdapter != null && suggestionsObserver != null) {
+                observedSuggestionsAdapter.unregisterAdapterDataObserver(suggestionsObserver);
+            }
+            if (suggestionsRefreshBtn != null && refreshLayoutListener != null) {
+                suggestionsRefreshBtn.removeOnLayoutChangeListener(refreshLayoutListener);
             }
             if (globalListener != null && rootView.getViewTreeObserver().isAlive()) {
                 rootView.getViewTreeObserver().removeOnGlobalLayoutListener(globalListener);
@@ -3091,16 +3968,25 @@ final class ExpressivePlayQueueController {
             if (sourceChip != null && sourceChip.getParent() instanceof ViewGroup) {
                 ((ViewGroup) sourceChip.getParent()).removeView(sourceChip);
             }
+            if (refreshChip != null && refreshChip.getParent() instanceof ViewGroup) {
+                ((ViewGroup) refreshChip.getParent()).removeView(refreshChip);
+            }
         } catch (Throwable ignored) {
         }
         observedAdapter = null;
         adapterObserver = null;
+        observedSuggestionsAdapter = null;
+        suggestionsObserver = null;
+        refreshLayoutListener = null;
         actionOverlay = null;
         dialogWindow = null;
         hostDialog = null;
         sourceChip = null;
         sourceChipIcon = null;
         sourceChipText = null;
+        refreshChip = null;
+        refreshChipIcon = null;
+        refreshChipText = null;
         paletteCtrl.destroy();
         if (backdropScrimView != null) {
             backdropScrimView.attachArtworkObserver(null, null);
@@ -3114,12 +4000,13 @@ final class ExpressivePlayQueueController {
         nowPlayingBg = null;
         backdropScrimView = null;
         toolbar = null;
-        navPillButton = null;
         tabLayout = null;
         playQueueRv = null;
         suggestionsRv = null;
+        suggestionsContainer = null;
         suggestionsRefreshBtn = null;
         suggestionsProgressBar = null;
+        suggestionsPlaceholder = null;
     }
 
     private int dp(float val) {
@@ -3131,7 +4018,7 @@ final class ExpressivePlayQueueController {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Analytic M3 Expressive Spring Interpolator & Crisp Vector Drawables
+    // Analytic M3 Expressive Spring Interpolator & Backdrop Scrim
     // ---------------------------------------------------------------------------------------
 
     private static final class ExpressiveSpringInterpolator implements Interpolator {
@@ -3166,732 +4053,9 @@ final class ExpressivePlayQueueController {
         }
     }
 
-    /** Crisp 6-dot drag handle indicator ("⋮⋮") matching Material 3 Expressive queue rows. */
-    private static final class DragIndicatorDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        DragIndicatorDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.FILL);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float r = Math.max(1.45f, 1.70f * density);
-            float colOffset = 2.65f * density;
-            float rowStep = 4.9f * density;
-            for (int row = -1; row <= 1; row++) {
-                float y = cy + row * rowStep;
-                canvas.drawCircle(cx - colOffset, y, r, paint);
-                canvas.drawCircle(cx + colOffset, y, r, paint);
-            }
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp 3-dot vertical overflow icon ("⋮") for queue track pills and section headers. */
-    private static final class MoreVertDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        MoreVertDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.FILL);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float r = Math.max(1.5f, 1.8f * density);
-            float spacing = 4.8f * density;
-            canvas.drawCircle(cx, cy - spacing, r, paint);
-            canvas.drawCircle(cx, cy, r, paint);
-            canvas.drawCircle(cx, cy + spacing, r, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp Material 3 rounded Shuffle icon for the queue bottom toolbar. */
-    private static final class ShuffleDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final float density;
-
-        ShuffleDrawable(float density) {
-            this.density = density;
-            paint.setColor(0xFFFFFFFF);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float s = Math.min(b.width(), b.height());
-            float u = s / 24f;
-            float ox = b.exactCenterX() - s * 0.5f;
-            float oy = b.exactCenterY() - s * 0.5f;
-            paint.setStrokeWidth(Math.max(1.6f, 2.05f * density));
-
-            // Crossing track 1: bottom-left -> top-right
-            path.reset();
-            path.moveTo(ox + 3.5f * u, oy + 17.5f * u);
-            path.lineTo(ox + 7.2f * u, oy + 17.5f * u);
-            path.cubicTo(ox + 10.6f * u, oy + 17.5f * u, ox + 13.4f * u, oy + 6.5f * u, ox + 16.8f * u, oy + 6.5f * u);
-            path.lineTo(ox + 20.2f * u, oy + 6.5f * u);
-            canvas.drawPath(path, paint);
-
-            // Crossing track 2: top-left -> bottom-right (split at center for clean overlap)
-            path.reset();
-            path.moveTo(ox + 3.5f * u, oy + 6.5f * u);
-            path.lineTo(ox + 7.2f * u, oy + 6.5f * u);
-            path.lineTo(ox + 9.6f * u, oy + 9.4f * u);
-            canvas.drawPath(path, paint);
-
-            path.reset();
-            path.moveTo(ox + 14.4f * u, oy + 14.6f * u);
-            path.lineTo(ox + 16.8f * u, oy + 17.5f * u);
-            path.lineTo(ox + 20.2f * u, oy + 17.5f * u);
-            canvas.drawPath(path, paint);
-
-            // Top arrowhead
-            path.reset();
-            path.moveTo(ox + 17.4f * u, oy + 3.6f * u);
-            path.lineTo(ox + 20.5f * u, oy + 6.5f * u);
-            path.lineTo(ox + 17.4f * u, oy + 9.4f * u);
-            canvas.drawPath(path, paint);
-
-            // Bottom arrowhead
-            path.reset();
-            path.moveTo(ox + 17.4f * u, oy + 14.6f * u);
-            path.lineTo(ox + 20.5f * u, oy + 17.5f * u);
-            path.lineTo(ox + 17.4f * u, oy + 20.4f * u);
-            canvas.drawPath(path, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp Material 3 rounded Repeat / Repeat-One icon for the queue bottom toolbar. */
-    private static final class RepeatDrawable extends Drawable {
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final float density;
-        private final boolean single;
-
-        RepeatDrawable(float density, boolean single) {
-            this.density = density;
-            this.single = single;
-            strokePaint.setColor(0xFFFFFFFF);
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            strokePaint.setStrokeJoin(Paint.Join.ROUND);
-
-            textPaint.setColor(0xFFFFFFFF);
-            textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        }
-
-        void setColor(int color) {
-            if (strokePaint.getColor() != color) {
-                strokePaint.setColor(color);
-                textPaint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float s = Math.min(b.width(), b.height());
-            float u = s / 24f;
-            float ox = b.exactCenterX() - s * 0.5f;
-            float oy = b.exactCenterY() - s * 0.5f;
-            strokePaint.setStrokeWidth(Math.max(1.6f, 2.0f * density));
-
-            // Top loop right
-            path.reset();
-            path.moveTo(ox + 5.0f * u, oy + 10.6f * u);
-            path.lineTo(ox + 5.0f * u, oy + 8.4f * u);
-            path.quadTo(ox + 5.0f * u, oy + 6.4f * u, ox + 7.2f * u, oy + 6.4f * u);
-            path.lineTo(ox + 19.0f * u, oy + 6.4f * u);
-            canvas.drawPath(path, strokePaint);
-
-            // Top arrowhead
-            path.reset();
-            path.moveTo(ox + 16.2f * u, oy + 3.6f * u);
-            path.lineTo(ox + 19.3f * u, oy + 6.4f * u);
-            path.lineTo(ox + 16.2f * u, oy + 9.2f * u);
-            canvas.drawPath(path, strokePaint);
-
-            // Bottom loop left
-            path.reset();
-            path.moveTo(ox + 19.0f * u, oy + 13.4f * u);
-            path.lineTo(ox + 19.0f * u, oy + 15.6f * u);
-            path.quadTo(ox + 19.0f * u, oy + 17.6f * u, ox + 16.8f * u, oy + 17.6f * u);
-            path.lineTo(ox + 5.0f * u, oy + 17.6f * u);
-            canvas.drawPath(path, strokePaint);
-
-            // Bottom arrowhead
-            path.reset();
-            path.moveTo(ox + 7.8f * u, oy + 14.8f * u);
-            path.lineTo(ox + 4.7f * u, oy + 17.6f * u);
-            path.lineTo(ox + 7.8f * u, oy + 20.4f * u);
-            canvas.drawPath(path, strokePaint);
-
-            if (single) {
-                textPaint.setTextSize(8.2f * u);
-                Paint.FontMetrics fm = textPaint.getFontMetrics();
-                float base = b.exactCenterY() - (fm.ascent + fm.descent) * 0.5f;
-                canvas.drawText("1", b.exactCenterX(), base, textPaint);
-            }
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            strokePaint.setAlpha(alpha);
-            textPaint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            strokePaint.setColorFilter(colorFilter);
-            textPaint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp Material 3 stopwatch / timer icon for Sleep Timer in the queue bottom toolbar. */
-    private static final class SleepTimerDrawable extends Drawable {
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path bodyPath = new Path();
-        private final Path cutPath = new Path();
-        private final Path handStroke = new Path();
-        private final Paint handMeasurePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-        private final boolean filled;
-        private int lastW = -1;
-        private int lastH = -1;
-
-        SleepTimerDrawable(float density, boolean filled) {
-            this.density = density;
-            this.filled = filled;
-            fillPaint.setColor(0xFFFFFFFF);
-            fillPaint.setStyle(Paint.Style.FILL);
-            handMeasurePaint.setStyle(Paint.Style.STROKE);
-            handMeasurePaint.setStrokeCap(Paint.Cap.ROUND);
-            handMeasurePaint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        void setColor(int color) {
-            if (fillPaint.getColor() != color) {
-                fillPaint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        private void rebuildIfNeeded(Rect b) {
-            int w = b.width();
-            int h = b.height();
-            if (w == lastW && h == lastH) {
-                return;
-            }
-            lastW = w;
-            lastH = h;
-            float s = Math.min(w, h);
-            float u = s / 24f;
-            float ox = b.exactCenterX() - s * 0.5f;
-            float oy = b.exactCenterY() - s * 0.5f;
-
-            bodyPath.reset();
-            // Top cap button
-            bodyPath.addRoundRect(
-                    ox + 9.0f * u, oy + 2.0f * u, ox + 15.0f * u, oy + 4.0f * u,
-                    1.0f * u, 1.0f * u, Path.Direction.CW);
-            // Neck connecting top cap to dial
-            bodyPath.addRect(
-                    ox + 11.0f * u, oy + 3.6f * u, ox + 13.0f * u, oy + 5.8f * u,
-                    Path.Direction.CW);
-            // Main circular watch body
-            float cx = ox + 12.0f * u;
-            float cy = oy + 13.4f * u;
-            float r = 7.7f * u;
-            bodyPath.addCircle(cx, cy, r, Path.Direction.CW);
-
-            if (!filled) {
-                // Carve crisp inner dial ring or clean cutout hand matching Image 1
-                cutPath.reset();
-                handStroke.reset();
-                handStroke.moveTo(cx, cy);
-                handStroke.lineTo(cx, cy - 4.3f * u);
-                handMeasurePaint.setStrokeWidth(Math.max(1.6f, 2.0f * u));
-                handMeasurePaint.getFillPath(handStroke, cutPath);
-                bodyPath.op(cutPath, Path.Op.DIFFERENCE);
-            } else {
-                // Active state: bold angled clock hand + minute tick cutout
-                cutPath.reset();
-                handStroke.reset();
-                handStroke.moveTo(cx, cy - 4.4f * u);
-                handStroke.lineTo(cx, cy);
-                handStroke.lineTo(cx + 3.2f * u, cy + 1.8f * u);
-                handMeasurePaint.setStrokeWidth(Math.max(1.7f, 2.1f * u));
-                handMeasurePaint.getFillPath(handStroke, cutPath);
-                bodyPath.op(cutPath, Path.Op.DIFFERENCE);
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            rebuildIfNeeded(b);
-            canvas.drawPath(bodyPath, fillPaint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            fillPaint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            fillPaint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp Material 3 playlist_add icon for "Save as playlist". */
-    private static final class PlaylistAddDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        PlaylistAddDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float s = Math.min(b.width(), b.height());
-            float u = s / 24f;
-            float ox = b.exactCenterX() - s * 0.5f;
-            float oy = b.exactCenterY() - s * 0.5f;
-            paint.setStrokeWidth(Math.max(1.6f, 2.0f * density));
-
-            // 3 playlist bars
-            canvas.drawLine(ox + 3.2f * u, oy + 6.5f * u, ox + 14.5f * u, oy + 6.5f * u, paint);
-            canvas.drawLine(ox + 3.2f * u, oy + 11.5f * u, ox + 14.5f * u, oy + 11.5f * u, paint);
-            canvas.drawLine(ox + 3.2f * u, oy + 16.5f * u, ox + 10.5f * u, oy + 16.5f * u, paint);
-
-            // "+" sign on bottom-right
-            float px = ox + 17.5f * u;
-            float py = oy + 16.5f * u;
-            float arm = 3.2f * u;
-            canvas.drawLine(px - arm, py, px + arm, py, paint);
-            canvas.drawLine(px, py - arm, px, py + arm, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp 3-dot horizontal overflow icon ("...") matching M3 Expressive toolbar design. */
-    private static final class MoreDotsDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        MoreDotsDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.FILL);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float r = Math.max(1.8f, 2.2f * density);
-            float spacing = 6.6f * density;
-            canvas.drawCircle(cx - spacing, cy, r, paint);
-            canvas.drawCircle(cx, cy, r, paint);
-            canvas.drawCircle(cx + spacing, cy, r, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp M3 staggered 3-bar clear-queue icon ("Clear queue"). */
-    private static final class ClearQueueDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        ClearQueueDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-        }
-
-        void setColor(int color) {
-            paint.setColor(color);
-            invalidateSelf();
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float size = Math.min(b.width(), b.height());
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float sw = Math.max(1.6f, 2.0f * density);
-            paint.setStrokeWidth(sw);
-
-            float halfW = size * 0.34f;
-            float dy = size * 0.22f;
-            float shift = size * 0.08f;
-            // Staggered descending bars (Material clear_all)
-            canvas.drawLine(cx - halfW + shift, cy - dy, cx + halfW + shift, cy - dy, paint);
-            canvas.drawLine(cx - halfW, cy, cx + halfW, cy, paint);
-            canvas.drawLine(cx - halfW - shift, cy + dy, cx + halfW - shift, cy + dy, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /** Crisp queue/mix icon for the top-right source pill ("Your Mix"). */
-    private static final class SourceQueueDrawable extends Drawable {
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        SourceQueueDrawable(float density) {
-            this.density = density;
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            fillPaint.setStyle(Paint.Style.FILL);
-        }
-
-        void setColor(int color) {
-            strokePaint.setColor(color);
-            fillPaint.setColor(color);
-            invalidateSelf();
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float s = Math.min(b.width(), b.height());
-            float left = b.exactCenterX() - s * 0.42f;
-            float top = b.exactCenterY() - s * 0.32f;
-            strokePaint.setStrokeWidth(Math.max(1.3f, 1.55f * density));
-
-            // 3 queue lines on the left
-            canvas.drawLine(left, top + s * 0.06f, left + s * 0.56f, top + s * 0.06f, strokePaint);
-            canvas.drawLine(left, top + s * 0.30f, left + s * 0.56f, top + s * 0.30f, strokePaint);
-            canvas.drawLine(left, top + s * 0.54f, left + s * 0.34f, top + s * 0.54f, strokePaint);
-
-            // Tiny music note on bottom-right
-            float noteX = left + s * 0.66f;
-            float noteY = top + s * 0.56f;
-            float nr = s * 0.12f;
-            canvas.drawCircle(noteX, noteY, nr, fillPaint);
-            canvas.drawLine(noteX + nr * 0.85f, noteY, noteX + nr * 0.85f, top + s * 0.14f, strokePaint);
-            canvas.drawLine(noteX + nr * 0.85f, top + s * 0.14f, noteX + s * 0.24f, top + s * 0.14f, strokePaint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            strokePaint.setAlpha(alpha);
-            fillPaint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            strokePaint.setColorFilter(colorFilter);
-            fillPaint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
     /**
-     * Smooth animated 3-dot playing indicator rendered on the Currently Playing card
-     * (gently pulsing while playing, resting calmly when paused).
-     */
-    private static final class PlayingDotsDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-        private ValueAnimator animator;
-        private float phase = 0f;
-        private boolean playing;
-
-        PlayingDotsDrawable(float density) {
-            this.density = density;
-            paint.setStyle(Paint.Style.FILL);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        void setPlaying(boolean isPlaying) {
-            if (this.playing == isPlaying) {
-                return;
-            }
-            this.playing = isPlaying;
-            if (isPlaying) {
-                if (animator == null) {
-                    animator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
-                    animator.setDuration(1150L);
-                    animator.setRepeatCount(ValueAnimator.INFINITE);
-                    animator.setInterpolator(t -> t);
-                    animator.addUpdateListener(a -> {
-                        phase = (float) a.getAnimatedValue();
-                        invalidateSelf();
-                    });
-                }
-                if (!animator.isStarted()) {
-                    animator.start();
-                }
-            } else {
-                if (animator != null) {
-                    animator.cancel();
-                }
-                phase = 0f;
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float baseR = Math.max(1.7f, 2.0f * density);
-            float spacing = 6.2f * density;
-            float ampY = 2.6f * density;
-            int baseColor = paint.getColor();
-            int baseAlpha = Color.alpha(baseColor);
-
-            for (int i = 0; i < 3; i++) {
-                float x = cx + (i - 1) * spacing;
-                float wave = playing ? (float) Math.sin(phase - i * 1.15f) : 0f;
-                float y = cy - wave * ampY;
-                float r = baseR * (1f + (playing ? 0.18f * Math.max(0f, wave) : 0f));
-                int a = playing
-                        ? Math.round(baseAlpha * (0.58f + 0.42f * (0.5f + 0.5f * wave)))
-                        : Math.round(baseAlpha * 0.65f);
-                paint.setColor(MaterialYouColorEngine.withAlpha(baseColor, a));
-                canvas.drawCircle(x, y, r, paint);
-            }
-            paint.setColor(baseColor);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    /**
-     * Atmospheric tonal scrim rendered above TIDAL's blurred album art background and behind
-     * Play Queue content, while observing Coil drawable transitions for live Monet color extraction.
+     * Opaque atmospheric tonal gradient behind Play Queue content. TIDAL's artwork remains
+     * the palette source, but cannot flash through the sheet during styling or transitions.
      */
     private static final class PlayQueueBackdropScrimView extends View {
 
@@ -4059,19 +4223,12 @@ final class ExpressivePlayQueueController {
                 cachedAmoled = amoled;
                 cachedLightMode = lightMode;
                 int topTone = MaterialYouColorEngine.blendRgb(
-                        surfaceBaseColor, atmosphericTintColor, lightMode ? 0.28f : 0.38f);
+                        surfaceBaseColor, atmosphericTintColor, lightMode ? 0.16f : 0.24f);
                 int midTone = MaterialYouColorEngine.blendRgb(
-                        surfaceBaseColor, atmosphericTintColor, lightMode ? 0.16f : 0.22f);
-                int a0 = lightMode ? 0xD8 : 0xC6;
-                int a1 = lightMode ? 0xEA : 0xD8;
-                int a2 = lightMode ? 0xF8 : 0xEE;
+                        surfaceBaseColor, atmosphericTintColor, lightMode ? 0.08f : 0.14f);
                 scrimShader = new LinearGradient(
                         0f, 0f, 0f, h,
-                        new int[]{
-                                MaterialYouColorEngine.withAlpha(topTone, a0),
-                                MaterialYouColorEngine.withAlpha(midTone, a1),
-                                MaterialYouColorEngine.withAlpha(surfaceBaseColor, a2)
-                        },
+                        new int[]{topTone, midTone, surfaceBaseColor},
                         new float[]{0f, 0.45f, 1f},
                         Shader.TileMode.CLAMP
                 );

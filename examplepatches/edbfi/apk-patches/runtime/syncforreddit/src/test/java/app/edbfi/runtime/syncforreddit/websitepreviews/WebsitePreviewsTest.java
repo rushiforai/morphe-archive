@@ -3,18 +3,17 @@ package app.edbfi.runtime.syncforreddit.websitepreviews;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.content.SharedPreferences;
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.behaviour.web.previews.Refused;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import java.io.IOException;
-import java.net.InetAddress;
+import java.lang.reflect.Proxy;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import okhttp3.Interceptor;
@@ -24,6 +23,7 @@ import okhttp3.Protocol;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import org.junit.Before;
 import org.junit.Test;
 
 public final class WebsitePreviewsTest {
@@ -67,12 +67,31 @@ public final class WebsitePreviewsTest {
         }
     }
 
+    /** Sync's settings with the Website previews switch as the user left it: null when untouched. */
+    public static SharedPreferences settings(Boolean previews) {
+        return (SharedPreferences) Proxy.newProxyInstance(WebsitePreviewsTest.class.getClassLoader(), new Class<?>[] {SharedPreferences.class},
+                (self, method, arguments) -> {
+                    assertEquals("getBoolean", method.getName());
+                    return previews == null ? arguments[1] : previews;
+                });
+    }
+
+    @Before
+    public void turnOn() {
+        assertTrue(WebsitePreviews.on(settings(true), "previews"));
+    }
+
     @Test
-    public void setsTlsUpOnce() {
-        OkHttpClient.Builder builder = new OkHttpClient.Builder();
-        WebsitePreviews.addTo(builder);
-        // A builder without a socket factory makes one for each client.
-        assertSame(builder.build().sslSocketFactory(), builder.build().sslSocketFactory());
+    public void asksNoWebsiteWhileOff() throws IOException {
+        Client sync = new Client(site("<meta property=og:image content=/card.png>"));
+        for (Boolean off : new Boolean[] {null, false}) {
+            assertFalse(WebsitePreviews.on(settings(off), "previews"));
+            assertFalse(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
+        }
+        assertTrue(sync.sent.toString(), sync.sent.isEmpty());
+        // Turned on, the same link loads.
+        turnOn();
+        assertEquals(200, sync.get(WebsitePreviews.PREFIX + LINK));
     }
 
     private static Response answer(Request request, int code, String type, String body) {
@@ -97,6 +116,8 @@ public final class WebsitePreviewsTest {
         for (Request request : sync.sent) {
             // The page and its image get the system's User-Agent, never the one Sync sends Reddit.
             assertEquals(Http.systemUserAgent(), request.header("User-Agent"));
+            // And their redirects are checked.
+            assertEquals(WebsitePreviews.Redirects.ON, request.tag(WebsitePreviews.Redirects.class));
         }
         assertEquals("text/html,application/xhtml+xml", sync.sent.get(0).header("Accept"));
     }
@@ -155,26 +176,19 @@ public final class WebsitePreviewsTest {
     }
 
     @Test
-    public void refusesHostsPreviewsMustNotReachWithoutARequest() {
-        Client sync = new Client(site("<meta property=og:image content=https://127.0.0.1/a.png>"));
-        for (String link : new String[] {"https://127.0.0.1/", "https://192.168.1.1/", "https://[::1]/", "https://nas.local/",
-            "https://router/", "https://ap.syncforreddit.com/x"}) {
-            assertTrue(link, WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + link)));
+    public void asksNothingOfSyncsServers() {
+        for (String image : new String[] {ImageServer.PREFIX + "https://example.org/x.png", "https://ap.syncforreddit.com/x.png",
+            "https://AP%2Esyncforreddit.com/x.png", "//syncforreddit.com./x.png"}) {
+            Client sync = new Client(site("<meta property=og:image content=\"" + image + "\">"));
+            assertTrue(image, WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
+            assertEquals(image, 1, sync.sent.size());
+            assertEquals(LINK, sync.sent.get(0).url().toString());
         }
-        assertTrue(sync.sent.isEmpty());
-        // A page that names such an image: the page is asked, the image never.
-        sync.fails(WebsitePreviews.PREFIX + LINK);
-        assertEquals(1, sync.sent.size());
-    }
-
-    @Test
-    public void remembersAPageThatNamesSyncsImageServer() {
-        // Refused as Sync's host before the image reaches the image client's last part: remembered, never sent.
-        Client sync = new Client(site("<meta property=og:image content=\"" + ImageServer.PREFIX + "https://example.org/x.png\">"));
-        assertTrue(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
-        sync.fails(WebsitePreviews.PREFIX + LINK);
-        assertEquals(1, sync.sent.size());
-        assertEquals(LINK, sync.sent.get(0).url().toString());
+        Client sync = new Client(site("<meta property=og:image content=/card.png>"));
+        for (String page : new String[] {"https://syncforreddit.com/", "https://ap%2Esyncforreddit.com/x"}) {
+            assertTrue(page, WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + page)));
+        }
+        assertTrue(sync.sent.toString(), sync.sent.isEmpty());
     }
 
     @Test
@@ -200,63 +214,23 @@ public final class WebsitePreviewsTest {
         assertTrue(sync.sent.toString(), sync.sent.isEmpty());
     }
 
-    @Test
-    public void leavesGfycatToItsOwnPreviews() {
-        assertFalse(WebsitePreviews.isWebsite("https://gfycat.com/SomeName"));
-        assertFalse(WebsitePreviews.isWebsite("https://thumbs.gfycat.com/SomeName.jpg"));
-        assertTrue(WebsitePreviews.isWebsite("https://example.org/gfycat.com"));
+    /** What the interceptor makes of a server's redirect. */
+    private static Response redirected(Request.Builder request, String location) throws IOException {
+        Request sent = request.url(LINK).build();
+        Response answer = answer(sent, 302, null, "").newBuilder().header("Location", location).build();
+        return WebsitePreviews.Redirects.ON.intercept((Interceptor.Chain) Proxy.newProxyInstance(
+                WebsitePreviewsTest.class.getClassLoader(), new Class<?>[] {Interceptor.Chain.class},
+                (chain, method, arguments) -> method.getName().equals("request") ? sent : answer));
     }
 
     @Test
-    public void refusesPrivateAddressesOnlyWhileLoadingAWebsitePreview() throws IOException {
-        List<InetAddress> lan = Collections.singletonList(InetAddress.getByName("192.168.1.50"));
-        WebsitePreviews.PreviewDns dns = new WebsitePreviews.PreviewDns(host -> lan);
-        // Other images, such as a self-hosted Imgur proxy, resolve as before.
-        assertEquals(lan, dns.lookup("nas.example.org"));
-        WebsitePreviews.PREVIEWING.set(Boolean.TRUE);
-        try {
-            dns.lookup("nas.example.org");
-            fail("Expected a private address to be refused");
-        } catch (WebsitePreviews.RefusedHost expected) {
-            assertTrue(WebsitePreviews.worthRemembering(expected));
-        } finally {
-            WebsitePreviews.PREVIEWING.remove();
+    public void followsAPreviewOnlyToHttpsAndNeverToSyncsServers() throws IOException {
+        for (String location : new String[] {"http://example.org/", "https://ap.syncforreddit.com/x"}) {
+            Request.Builder preview = new Request.Builder().tag(WebsitePreviews.Redirects.class, WebsitePreviews.Redirects.ON);
+            assertTrue(WebsitePreviews.worthRemembering(assertThrows(IOException.class, () -> redirected(preview, location))));
+            assertEquals(302, redirected(preview, "/elsewhere").code());
+            // Sync's other images go where they went.
+            assertEquals(302, redirected(new Request.Builder(), location).code());
         }
-    }
-
-    @Test
-    public void refusesNamesPreviewsMustNotReachBeforeLookingThemUp() throws IOException {
-        List<String> asked = new ArrayList<>();
-        WebsitePreviews.PreviewDns dns = new WebsitePreviews.PreviewDns(host -> {
-            asked.add(host);
-            return Collections.singletonList(InetAddress.getByName("8.8.8.8"));
-        });
-        WebsitePreviews.PREVIEWING.set(Boolean.TRUE);
-        try {
-            dns.lookup("nas.local");
-            fail("Expected a .local name to be refused");
-        } catch (WebsitePreviews.RefusedHost expected) {
-            assertTrue(WebsitePreviews.worthRemembering(expected));
-        } finally {
-            WebsitePreviews.PREVIEWING.remove();
-        }
-        assertTrue(asked.isEmpty());
-    }
-
-    @Test
-    public void passesALostLookupOn() {
-        WebsitePreviews.PreviewDns dns = new WebsitePreviews.PreviewDns(host -> {
-            throw new UnknownHostException(host);
-        });
-        WebsitePreviews.PREVIEWING.set(Boolean.TRUE);
-        try {
-            dns.lookup("example.org");
-            fail("Expected the lookup to fail");
-        } catch (UnknownHostException expected) {
-            assertFalse(WebsitePreviews.worthRemembering(expected));
-        } finally {
-            WebsitePreviews.PREVIEWING.remove();
-        }
-        assertTrue(WebsitePreviews.worthRemembering(new Refused("x")));
     }
 }

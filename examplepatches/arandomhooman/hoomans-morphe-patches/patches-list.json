@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.54.0",
+  "version": "1.56.1",
   "patches": [
     {
       "name": "7TV and BTTV emotes",
@@ -270,6 +270,43 @@
           "targets": [
             {
               "version": "45.8.0.110",
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable promo popups",
+      "description": "Stops the promotional popups WEBTOON shows over the app, like the \"Today's Unlock\" one on launch. Coupon and event popups sent the same way are hidden too. Service notices and update prompts still show.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.naver.linewebtoon",
+          "name": "WEBTOON",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00DC64",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.9.5",
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.102.1",
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.121.2",
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -898,6 +935,12 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "3.73.203",
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1122,7 +1165,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Unlocks Mixel's Premium tier without a subscription: the Pro feature gates open and the premium recipe packs show as entitled. Both gates are read client-side from RevenueCat's entitlements, so this lifts them on-device. Anything Mixel actually checks server-side (if a later build moves a gate there) won't be covered.",
+      "description": "Unlocks Mixel's Premium tier without a subscription: paid themes, premium recipe filters, the Mixel Maximizer, and premium recipe packs open. These gates are read client-side from RevenueCat's entitlements, so this lifts them on-device. Anything Mixel actually checks server-side (if a later build moves a gate there) won't be covered.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -1386,7 +1429,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks Hevy's Pro features without a subscription, like unlimited routines and advanced workout analytics. They run on the workout data on your device. Anything Hevy serves only to subscribed accounts can still stay locked.",
+      "description": "Unlocks Hevy's on-device Pro gates, including advanced workout analytics. It does not remove the server-enforced routine limit, and anything Hevy serves only to subscribed accounts can stay locked.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [

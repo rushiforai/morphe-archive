@@ -1,0 +1,5 @@
+# Zalo 261202903: Quiet Reaction Picker preview
+
+Input: base SHA-256 `2e4b831e4dd9f9e05864298e4c719998a1e4d4c40e0fa8e0e11dd98223223444`. Android SDK dexdump locates one `()V` method in the native expanded reaction picker in `classes5.dex` with the three existing hint anchors. The entry gate at code unit `0007` reaches the final return at `011d`; the choose-only branch at `0047` reaches the same ListView's adapter lookup at `009b`, between the first and second hint anchors. Neither branch requires a build-specific name. No exception handlers or observed branches target the entry prefix.
+
+Change the compatibility declaration only. Both guard paths remain unchanged; opt in to the experimental ARM64 build `261202903` or continue to use the previous target. Acceptance: with the patch omitted, preserve the original hints; with it selected, check both option values and verify reaction selection and favorites editing remain functional. Morphe application and device behavior are not established by this disassembly.

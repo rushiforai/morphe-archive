@@ -84,11 +84,11 @@ internal object CommonmarkEntitiesFingerprint : Fingerprint(
 )
 
 /**
- * Ln0a (n0a).r() — сборка строки ссылки канала. Содержит строки «ChannelLink» и
+ * Lv2a (v2a).t() — сборка строки ссылки канала. Содержит строки «ChannelLink» и
  * «https://t.me/plusmsgr», которые нужно очистить.
  */
 internal object Ln0aChannelLinkFingerprint : Fingerprint(
-    name = "r",
+    name = "t",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
     strings = listOf("ChannelLink", "https://t.me/plusmsgr"),
@@ -102,7 +102,7 @@ val removeJunkFilesPatch = patch(
             "DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config " +
             "(res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). " +
             "Также очищает строки брендинга: ссылку поддержки на t.me/DroidModded, " +
-            "строку ссылки канала Ln0a.r() (обе строки — ChannelLink и https://t.me/plusmsgr — " +
+            "строку ссылки канала v2a.t() (обе строки — ChannelLink и https://t.me/plusmsgr — " +
             "очищаются), ссылку на приложение в Play Store, подсказку цвета в редакторе темы " +
             "на синий FF2196F3 и отключает домашнюю рекламу тем Plus. Автор: Айфона нет (4PDA).",
     default = true
@@ -206,7 +206,7 @@ val removeJunkFilesPatch = patch(
             match.method.replaceStringConstant("https://play.google.com/store/apps/details?id=org.telegram.plus", "")
         }
 
-        // Ln0a.r() — строка ссылки на канал Plus: обе строки очищаются до пустых
+        // v2a.t() — строка ссылки на канал Plus: обе строки очищаются до пустых
         // («ChannelLink» и «https://t.me/plusmsgr»).
         Ln0aChannelLinkFingerprint.methodOrNull?.apply {
             replaceStringConstant("https://t.me/plusmsgr", "")

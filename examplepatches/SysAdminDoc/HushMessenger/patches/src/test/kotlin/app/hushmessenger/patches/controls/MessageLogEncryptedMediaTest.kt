@@ -90,7 +90,7 @@ class MessageLogEncryptedMediaTest {
      */
     @Test fun theTranslatorTakesTheNoteTheAnswerAndThePictureAroundItsOwnBlock() {
         val classes = encryptedTranslatorFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(MESSAGE_LOG_MEDIA).toList(), found.getValue(MESSAGE_LOG_MEDIA).map { it.hookId() })
         validateControls(found, setOf(MESSAGE_LOG_MEDIA))
         val translator = translatorOf(classes)
@@ -171,8 +171,7 @@ class MessageLogEncryptedMediaTest {
                 "if-nez v10, :has_file\nthrow v10\n:has_file\nsget-object v8, LX/9Nm;->A06:LX/9Nm;"),
         )
         for ((case, classes) in cases) {
-            // The Java mirror refuses it too: mirroredControls holds the two finders to the same answer.
-            assertEquals(emptyList(), mirroredControls(classes)[MESSAGE_LOG_MEDIA].orEmpty(), case)
+            assertEquals(emptyList(), findControls(classes)[MESSAGE_LOG_MEDIA].orEmpty(), case)
             val method = translatorOf(classes)
             val before = method.code()
             assertFailsWith<PatchException>(case) { injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(method))) }

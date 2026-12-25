@@ -24,7 +24,11 @@
         return Object.assign({ status: status }, extra || {});
     }
 
-    if (location.origin !== 'https://games.shopee.vn' ||
+    var ALLOWED_ORIGINS = [
+        'https://games.shopee.vn',
+        'https://games.shopee.ph'
+    ];
+    if (ALLOWED_ORIGINS.indexOf(location.origin) === -1 ||
         (location.pathname !== '/farm/' && location.pathname !== '/farm')) {
         return result('wrong_origin');
     }
@@ -155,7 +159,7 @@
     }
 
     var CHOOSE_RE = /^(?:choose|chọn|trồng\s+ngay|plant\s+now|đổi\s+cây|change|xác\s+nhận|confirm)$/i;
-    var PAID_RE = /(?:₫|\bvn[dđ](?=$|[\s.,;:!?)/])|\d\s*đ(?=$|[\s.,;:!?)/])|\brm\b|\bmua\b|\bbuy\b|\bpay\b|\bnạp\b)/i;
+    var PAID_RE = /(?:₫|₱|\bvn[dđ](?=$|[\s.,;:!?)/])|\bphp\b|\d\s*đ(?=$|[\s.,;:!?)/])|\brm\b|\bmua\b|\bbuy\b|\bpay\b|\bnạp\b)/i;
     var COIN_AMOUNT_RE = /^(\d+(?:[.,]\d{3})*)\s*(?:shopee\s+)?(?:coins?|xu)(?:\s+(?:or|hoặc)\s+.+)?$/i;
     var HARVEST_RE = /^(?:harvest(?:\s+now)?|thu\s+hoạch(?:\s+ngay)?)$/i;
     var PLANT_RE = /^(?:pick\s+new\s+seed|plant\s+new\s+seed|choose\s+seed|trồng\s+cây\s+mới!?|chọn\s+hạt\s+giống(?:\s+mới)?|trồng\s+ngay)$/i;

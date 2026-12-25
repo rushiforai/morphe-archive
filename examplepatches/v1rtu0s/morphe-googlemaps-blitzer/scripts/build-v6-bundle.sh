@@ -16,6 +16,9 @@ if [[ "$FORCE_REBUILD" != "1" ]] && [[ -f "$DST_MPP" ]] && [[ "$(stat -c%s "$DST
   exit 0
 fi
 
+echo "[0/5] Running static contract & invariant checks..."
+python3 "$ROOT_DIR/scripts/verify-contracts.py"
+
 TC_DIR="/tmp/tc-v7"
 B6_DIR="/tmp/b7-work"
 rm -rf "$TC_DIR" "$B6_DIR"
@@ -23,13 +26,42 @@ mkdir -p "$TC_DIR/jdk21" "$B6_DIR/stub_classes" "$B6_DIR/ext_classes" "$B6_DIR/e
 
 echo "[1/5] Downloading base v2.9.9.mpp & lean toolchain..."
 curl -fsSL "https://github.com/bearinmindcat/morphe-patches/releases/download/v2.9.9/patches-2.9.9.mpp" -o "$TC_DIR/base.mpp"
-curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" \
-  | tar -xz -C "$TC_DIR/jdk21" --strip-components=1 \
+
+detect_jdk() {
+  local cand
+  for cand in "${JAVA_HOME:-}" "${JAVA_HOME_21_X64:-}" "${JAVA_HOME_17_X64:-}"; do
+    if [[ -n "$cand" ]] && [[ -x "$cand/bin/javac" ]] && [[ -x "$cand/bin/java" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  if command -v javac >/dev/null 2>&1 && command -v java >/dev/null 2>&1; then
+    dirname "$(dirname "$(readlink -f "$(command -v javac)")")"
+    return 0
+  fi
+  return 1
+}
+
+if DETECTED_JDK="$(detect_jdk)"; then
+  export JAVA_HOME="$DETECTED_JDK"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  echo "  Reusing installed JDK: $JAVA_HOME"
+else
+  echo "  Downloading JDK 21..."
+  if ! curl -fsSL "https://corretto.aws/downloads/latest/amazon-corretto-21-x64-linux-jdk.tar.gz" -o "$TC_DIR/jdk21.tar.gz"; then
+    echo "  Corretto download failed, falling back to Microsoft Build of OpenJDK 21..."
+    curl -fsSL "https://aka.ms/download-jdk/microsoft-jdk-21-linux-x64.tar.gz" -o "$TC_DIR/jdk21.tar.gz"
+  fi
+  tar -xzf "$TC_DIR/jdk21.tar.gz" -C "$TC_DIR/jdk21" --strip-components=1 \
       --exclude='*/jmods/*' \
       --exclude='*/lib/src.zip' \
       --exclude='*/man/*' \
       --exclude='*/demo/*' \
       --exclude='*/include/*'
+  rm -f "$TC_DIR/jdk21.tar.gz"
+  export JAVA_HOME="$TC_DIR/jdk21"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
 
 curl -fsSL "https://dl.google.com/android/repository/build-tools_r35_linux.zip" -o "$TC_DIR/bt.zip"
 python3 -c "
@@ -71,9 +103,6 @@ with zipfile.ZipFile('$TC_DIR/kc.zip') as z:
             open('$TC_DIR/' + n, 'wb').write(z.read(n))
 " && rm -f "$TC_DIR/kc.zip"
 
-export JAVA_HOME="$TC_DIR/jdk21"
-export PATH="$JAVA_HOME/bin:$PATH"
-
 echo "[2/5] Compiling & dexing extensions/extension.mpe (raw DEX, --min-api 29)..."
 javac -J-Xmx384m --release 11 -classpath "$TC_DIR/android_compile.jar" \
   -d "$B6_DIR/stub_classes" \
@@ -85,6 +114,13 @@ javac -J-Xmx512m --release 11 \
   -classpath "$TC_DIR/android_compile.jar:$B6_DIR/stub_cp.jar" \
   -d "$B6_DIR/ext_classes" \
   extensions/extension/src/main/java/org/ungoogled/ui/*.java
+
+echo "[test] Running JVM unit & integration tests against compiled extension classes..."
+TC_DIR="$TC_DIR" \
+STUB_CP="$B6_DIR/stub_cp.jar" \
+EXT_CLASSES="$B6_DIR/ext_classes" \
+TEST_WORK_DIR="$B6_DIR/java_test_work" \
+  bash "$ROOT_DIR/scripts/run-java-tests.sh"
 
 find "$B6_DIR/ext_classes" -name "*.class" | sort > "$B6_DIR/ext_class_list.txt"
 java -Xmx512m -cp "$TC_DIR/d8.jar" com.android.tools.r8.D8 \

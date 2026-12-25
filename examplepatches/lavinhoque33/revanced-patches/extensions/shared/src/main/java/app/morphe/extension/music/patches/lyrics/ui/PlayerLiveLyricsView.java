@@ -108,12 +108,14 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
         addView(mainView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         addView(secondaryView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        setOnClickListener(view -> {
-            if (isFeatureOn() && !LyricsPanelInstaller.openLyricsTab()) {
-                updateTapTarget(true);
-            }
-        });
-        setClickable(false);
+        if (!artworkOverlay) {
+            setOnClickListener(view -> {
+                if (isFeatureOn() && !LyricsPanelInstaller.openLyricsTab()) {
+                    updateTapTarget(true);
+                }
+            });
+            setClickable(false);
+        }
     }
 
     /** Applies a change of the live lyrics setting or of the lyrics master switch to the views in use. */
@@ -285,6 +287,7 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
 
     /** Only a strip with something to open is clickable, so other taps in the title area are left to the player. */
     private void updateTapTarget(boolean force) {
+        if (artworkOverlay) return;
         final long now = SystemClock.uptimeMillis();
         if (!force && now - lastTapTargetCheckUptimeMs < TAP_TARGET_RECHECK_MS) {
             return;

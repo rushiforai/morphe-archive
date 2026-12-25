@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Studio Share Sheet",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 78,
+      "note": "Reimplements old cross-share request through the system document and share choosers. No social-account integrations or automatic posting."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "New code built on the existing local Studio.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

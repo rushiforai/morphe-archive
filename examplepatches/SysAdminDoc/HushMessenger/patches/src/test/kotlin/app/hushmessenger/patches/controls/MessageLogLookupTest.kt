@@ -81,7 +81,7 @@ class MessageLogLookupTest {
      */
     @Test fun theAddressMethodHandsTheRowAndItsAddressOverBeforeItReturns() {
         val classes = lookupFetcherFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(MESSAGE_LOG_LOOKUP).toList(), found.getValue(MESSAGE_LOG_LOOKUP).map { it.hookId() })
         validateControls(found, setOf(MESSAGE_LOG_LOOKUP))
         val method = addressOf(classes)
@@ -129,8 +129,7 @@ class MessageLogLookupTest {
             })) },
         )
         for ((case, classes) in cases) {
-            // The Java mirror refuses it too: mirroredControls holds the two finders to the same answer.
-            assertEquals(emptyList(), mirroredControls(classes)[MESSAGE_LOG_LOOKUP].orEmpty(), case)
+            assertEquals(emptyList(), findControls(classes)[MESSAGE_LOG_LOOKUP].orEmpty(), case)
             val method = addressOf(classes)
             val before = method.code()
             assertFailsWith<PatchException>(case) { injectControl(MESSAGE_LOG_LOOKUP, mapOf(MESSAGE_LOG_LOOKUP to listOf(method))) }

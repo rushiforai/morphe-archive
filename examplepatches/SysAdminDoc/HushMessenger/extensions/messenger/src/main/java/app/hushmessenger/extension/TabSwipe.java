@@ -41,7 +41,8 @@ public final class TabSwipe {
 
     /**
      * The patched view builder calls this with the view it was about to hand back and the fragment that built it. The
-     * frame goes on only while the switch is on, so with it off Messenger keeps the view hierarchy it always had.
+     * frame goes on only while the switch is on, or Your own Chats background is (#326), whose picture it carries, so
+     * with both off Messenger keeps the view hierarchy it always had.
      */
     public static View wrap(View root, Object home) {
         return wrap(root, home, HostScreens.tabSwipeRoute());
@@ -50,7 +51,8 @@ public final class TabSwipe {
     /** The same work against a route given to it, which is how a test drives it without a patched stub. */
     static View wrap(View root, Object home, String route) {
         try {
-            if (root == null || home == null || root.getParent() != null || !(Settings.tabSwipe() || TabSlide.on())) return root;
+            if (root == null || home == null || root.getParent() != null
+                || !(Settings.tabSwipe() || TabSlide.on() || ChatsBackground.on())) return root;
             // The extension alone, or a patch that didn't prove the route, leaves the home screen stock.
             if (route == null || route.isEmpty()) return root;
             Route target = Route.of(route, home.getClass());
@@ -62,6 +64,7 @@ public final class TabSwipe {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             frame.addView(root);
+            frame.background = ChatsBackground.dress(frame, root, () -> target.current(home));
             return frame;
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't watch the home screen for a swipe", error);
@@ -100,6 +103,8 @@ public final class TabSwipe {
         private boolean sideChecked;
         private final Matrix inverse = new Matrix();
         private final float[] point = new float[2];
+        /** Your own Chats background's keeper, or null when it's off or has no picture. */
+        ChatsBackground.Keeper background;
 
         SwipeFrame(Context context, Route route, Object home) {
             super(context);
@@ -217,6 +222,13 @@ public final class TabSwipe {
             super.dispatchDraw(canvas);
             TabFollow.Drag drag = follow;
             if (drag != null) drag.draw(canvas);
+        }
+
+        /** A tab's page comes or goes with a layout, so Your own Chats background looks again at what covers it. */
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            if (background != null) background.laidOut();
         }
 
         /** Pictures taken at another size don't fit any more. */

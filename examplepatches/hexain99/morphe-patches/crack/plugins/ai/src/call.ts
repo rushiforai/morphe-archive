@@ -5,6 +5,7 @@ import type { AbortSignalLike } from '@azure/abort-controller';
 import { timedOut, timeoutSignal } from '../../lib/timeout.ts';
 import { errorMessage } from '../../lib/util.ts';
 import type { Usage } from './generate.ts';
+import type { Answer } from './protocol.ts';
 import type { AiError, AiResult } from './result.ts';
 
 export const cancelled = (): AiError => ({
@@ -24,6 +25,29 @@ export const unreadable = (status?: number): AiError => ({
   ...(status ? { status } : null),
   retryable: false,
 });
+
+/**
+ * Why an answer that was read is not to be used, whatever text or tool calls it holds: the model
+ * refused, a filter stopped it, or the provider failed partway. Undefined for any other answer.
+ */
+export function unusable(
+  { refusal, ended, finishReason }: Answer,
+  status: number,
+): AiError | undefined {
+  if (!refusal && ended !== 'content-filter' && ended !== 'error') {
+    return undefined;
+  }
+  const message =
+    ended === 'error' ? '제공자 오류로 응답이 중단됨' : 'AI가 응답을 거부했거나 필터가 차단함';
+  // A model that refuses in words of its own may end its answer as any other.
+  const reason = refusal ? '' : reasonWord(finishReason);
+  return {
+    code: 'invalid-response',
+    message: reason ? `${message}: ${reason}` : message,
+    status,
+    retryable: true,
+  };
+}
 
 /** The error of an HTTP status that is no success. It says nothing of what the provider wrote. */
 export function refused(status: number): AiError {

@@ -33,6 +33,8 @@ final class CallRecordings {
     static final String KEEP = "call_recording_keep";
     /** A notification once a recording is saved. Off to start with. */
     static final String NOTIFY = "call_recording_notify";
+    /** Takes Pause and Stop off the call while it records, leaving the recording notification to stop it (#341). Off to start with. */
+    static final String HIDE_BUTTONS = "call_recording_hide_buttons";
     /** The choices the settings row offers, in days. */
     static final List<String> KEEP_CHOICES = Arrays.asList("0", "7", "30", "90");
     /** Every recording's name starts with this, which is how the tidy-up knows its own. */

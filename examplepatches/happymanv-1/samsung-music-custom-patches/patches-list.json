@@ -1,0 +1,87 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Dynamic Library Theme",
+      "description": "Calm artwork-tinted matte Library cards with a Theme picker and live preview inside Happy Man settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.music",
+          "name": "Samsung Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#202020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mini Player Liquid Glass",
+      "description": "Adds a subtle artwork-tinted frosted glass style to the floating Mini Player.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.music",
+          "name": "Samsung Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#202020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Redesigned Full Player",
+      "description": "Modern Full Player with dynamic album-art colors, synced inline lyrics, floating hearts animation, and rounded glass controls.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.music",
+          "name": "Samsung Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#202020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -62,7 +62,7 @@ public final class GboardTopRowPanelAccessPointContribution {
                 return original;
             }
             prepare(context.getClassLoader());
-            Class<?> catalog = Class.forName("wyx", false, original.getClass().getClassLoader());
+            Class<?> catalog = Class.forName("xaf", false, original.getClass().getClassLoader());
             Method copy = catalog.getDeclaredMethod("n", Collection.class);
             copy.setAccessible(true);
             return copy.invoke(null, result);

@@ -1,0 +1,18 @@
+{
+  "patch": "Compact Close-Friend Birthday Cards",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Verified Google Play 26.12.01, code 261201901. The one reader of the close-friend illustration setting has distinct artwork and drawable cleanup paths."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "A static opt-in rewrite of the artwork branch only. It uses the existing cleanup block and checks the original method shape before mutating it. The existing birthday hub option affects the entire surface and is independent of this implementation.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

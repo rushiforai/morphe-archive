@@ -1,3 +1,48 @@
+## [0.1.46](https://github.com/desumax/visual-settings-editor/compare/v0.1.45...v0.1.46) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* a search result slides into view again ([70f8eaa](https://github.com/desumax/visual-settings-editor/commit/70f8eaaaa705fe8c0a891ee4453356d0a413495f))
+* a selected card's blue tint no longer blinks when its own toggle is tapped ([3928ec1](https://github.com/desumax/visual-settings-editor/commit/3928ec125b7ad519281277b1fb7e51e4fcfc1ce1))
+* a tap while a screen slides back keeps the slide's earlier pace ([4dae1b7](https://github.com/desumax/visual-settings-editor/commit/4dae1b7eddc044829e787781bc5c86764c2383a3))
+* a tapped button keeps its faint shade on a touch screen again ([9089e98](https://github.com/desumax/visual-settings-editor/commit/9089e98f20aa954c0b73735debda428718ff2783))
+* an opening card has the small spring at its end again ([d311cdd](https://github.com/desumax/visual-settings-editor/commit/d311cddb74132d7e8855a68c023a40db674f0b34))
+* cards, tabs, dropdowns, toggles and pop-ups no longer stutter on their first opening after a fresh start ([73ea3a9](https://github.com/desumax/visual-settings-editor/commit/73ea3a9214c368370801eed8614e6e47e0fb5c06))
+* Flying comments loads its Japanese, Korean and emoji characters before the first tap ([e9ca3c0](https://github.com/desumax/visual-settings-editor/commit/e9ca3c077a71a5780dd8f55c2d5e234b9f94bd67))
+* Glass toggles, section arrows and dropdown buttons play their full glass again on a quick tap ([b3eea4f](https://github.com/desumax/visual-settings-editor/commit/b3eea4fc1037509ab56dc9c4600fbac368816d48))
+* Niconico comments opens smoothly the first time too ([8a70148](https://github.com/desumax/visual-settings-editor/commit/8a70148d4b2a834c95e389eb7e2910d211ad78d8))
+* the edge of a glass group is even where its sides meet the bottom corners ([b6db0f2](https://github.com/desumax/visual-settings-editor/commit/b6db0f2ba1e3fd89ca79bff40715060e46872d71))
+* the glass on a tapped tab plays to its end where the preview changes its height ([7d1f4df](https://github.com/desumax/visual-settings-editor/commit/7d1f4df105c391f54b47a7dfc75ea205c47d941c))
+
+## [0.1.45](https://github.com/desumax/visual-settings-editor/compare/v0.1.44...v0.1.45) (2026-12-24)
+
+### 🔧 Improvements
+
+* a long screen comes back sooner when search is closed ([9fb191b](https://github.com/desumax/visual-settings-editor/commit/9fb191be83ba29631bb13cee671f12f489aed810))
+* a switch on Feed, Player or Miscellaneous redraws only the setting it changed ([6ad0f4a](https://github.com/desumax/visual-settings-editor/commit/6ad0f4a3d3d7a67fc45f340d5a8439b9e6c532be))
+* dropdowns with many settings open without a stall the first time ([8457207](https://github.com/desumax/visual-settings-editor/commit/8457207b7408d734ca84ee9ff0001be19a2fd370))
+* folds and Original / Morphe answer a tap with less work, and long screens open more evenly ([c803df7](https://github.com/desumax/visual-settings-editor/commit/c803df787be697bfe074bba4bd6f77cc61a18502))
+* settings groups open and close more smoothly at Full glass ([2de99e1](https://github.com/desumax/visual-settings-editor/commit/2de99e1aa258d177e97004370fbb0570fec979d0))
+* tabs are ready sooner after a screen opens ([a68786b](https://github.com/desumax/visual-settings-editor/commit/a68786b56074eece68cbbc74fee4de97869aee1d))
+
+### 🐛 Bug Fixes
+
+* the Change foreground color preview ends on the Home page, where its words turn the theme colour ([0a4c0e9](https://github.com/desumax/visual-settings-editor/commit/0a4c0e959ba288e57941d8391899ffc2fe4347e8))
+* toggles on Fullscreen keep their width when a section is folded ([555e8d9](https://github.com/desumax/visual-settings-editor/commit/555e8d95697effbf244084c584ab1897171fab4e))
+
+## [0.1.44](https://github.com/desumax/visual-settings-editor/compare/v0.1.43...v0.1.44) (2026-12-24)
+
+### 🔧 Improvements
+
+* tabs with number wheels have far less to draw while they open ([78c5e1d](https://github.com/desumax/visual-settings-editor/commit/78c5e1db74a91193f9447bd66f6f042243a448b8))
+* the Ambient mode tab has far less to draw while it opens ([fb9d497](https://github.com/desumax/visual-settings-editor/commit/fb9d4977e72de154918605ad7c0a85af4e1fa46c))
+
+### 🐛 Bug Fixes
+
+* an expanded setting closes smoothly when a toggle on another setting is pressed ([0246bae](https://github.com/desumax/visual-settings-editor/commit/0246baeaefd1ef31893b5521eb2cc9305251a9a2))
+* coming back to YouTube no longer flashes the settings ([f9d17b0](https://github.com/desumax/visual-settings-editor/commit/f9d17b08f48c2e7883dd27a3c4ffd3afab54a381))
+* the coloured background stays in place when the keyboard comes up ([6522aa1](https://github.com/desumax/visual-settings-editor/commit/6522aa1517072191acc266e047500f7ae9a002f1))
+
 ## [0.1.43](https://github.com/desumax/visual-settings-editor/compare/v0.1.42...v0.1.43) (2026-12-23)
 
 ### ✨ New Features

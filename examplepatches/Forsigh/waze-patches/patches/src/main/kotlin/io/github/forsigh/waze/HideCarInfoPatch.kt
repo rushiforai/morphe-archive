@@ -47,6 +47,6 @@ val hideCarInfoPatch = bytecodePatch(
                 return-void
             """.trimIndent(),
         )
-        println("hideCarInfoPatch: car info pill hidden at ${method.definingClass}->${method.name}")
+        patchLog("hideCarInfoPatch: car info pill hidden at ${method.definingClass}->${method.name}")
     }
 }

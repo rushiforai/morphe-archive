@@ -10,7 +10,6 @@ internal object QueueClearing {
             Kind.ORIGINAL_GONE,
             Kind.COPY_DELETED,
             Kind.BOTH_GONE,
-            Kind.NOT_CARRIED,
         )
 
     /**

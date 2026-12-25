@@ -39,6 +39,7 @@ enum class HookId(val displayName: String) {
     CONVERSATION_UPDATE_WARNING("会話の更新要求警告"),
     GEMINI_ACCOUNT_AVATAR("アカウントごとのプロフィール表示"),
     GEMINI_PRIMARY_LOCALE("Gemini のメイン言語を端末に保存"),
+    GEMINI_VOICE_LANGUAGES("Gemini が聞き取る言語"),
     GEMINI_TASK_SWITCH("Chat / Task切り替えの表示"),
     GEMINI_TASK_HISTORY("GeminiのTask会話履歴"),
     GEMINI_MANAGED_PROFILE_GATE("Geminiの管理プロファイル判定"),

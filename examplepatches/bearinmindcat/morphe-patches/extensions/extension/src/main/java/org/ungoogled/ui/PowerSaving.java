@@ -230,6 +230,29 @@ public final class PowerSaving {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * Pins the power saving screen's status and navigation bars to black with light icons
+     * (issue #319): the screen's map is always black by design (minModeStyle, below), but
+     * Maps colours the system bars by the device's day/night theme, leaving white bars above
+     * and below the map whenever that theme is not dark. Reasserted on every resume -- the
+     * colours Maps itself picks are set earlier, in onCreate -- so this is always the last word.
+     */
+    public static void minModeBars(Activity a) {
+        try {
+            android.view.Window w = a.getWindow();
+            w.setStatusBarColor(0xFF000000);
+            w.setNavigationBarColor(0xFF000000);
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    c.setSystemBarsAppearance(0, light);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** The power saving screen's window, which the navigation zoom tiles must not attach to. */
     static boolean isMinModeWindow(View root) {
         return root != null && root == minModeWindow.get();
@@ -418,12 +441,14 @@ public final class PowerSaving {
 
     /**
      * From the navigation tiles' ticker, several times a second while navigating: Lower
-     * frame rate's start and end of navigation, and Auto-switch when idle.
+     * frame rate's and 60 Hz while navigating's (issue #318) start and end of navigation,
+     * and Auto-switch when idle.
      *
      * @param decor the navigation screen's window, null when it is not showing
      */
     static void navTick(android.view.ViewGroup decor, boolean navUp) {
         boolean live = guidance();
+        boolean navCapped = LOW_FPS == LOW_FPS_NAV || (Shapes.HIGH_REFRESH && Shapes.HIGH_REFRESH_NAV);
         if (live != guidanceWas) {
             guidanceWas = live;
             if (live) {
@@ -431,9 +456,9 @@ public final class PowerSaving {
                 Context app = application();
                 if (app != null) trackLifecycle(app);
             }
-            if (LOW_FPS == LOW_FPS_NAV) RefreshRate.navChanged();
+            if (navCapped) RefreshRate.navChanged();
         }
-        if (LOW_FPS == LOW_FPS_NAV) {
+        if (navCapped) {
             // the navigation screen's own window: the Maps screen in front whose window it is
             Activity a = front.get();
             if (!live) RefreshRate.navWindow(null, false);

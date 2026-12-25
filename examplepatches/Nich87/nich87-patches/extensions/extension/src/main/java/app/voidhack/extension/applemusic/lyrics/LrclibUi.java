@@ -371,7 +371,8 @@ final class LrclibUi {
                 page.dismiss();
             });
             utilCard.addView(page.separator(), page.sepParams());
-            String openSettingsKey = LyricsFeatures.frameRateLimit() || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
+            String openSettingsKey = LyricsFeatures.keepControlsVisible() || LyricsFeatures.frameRateLimit()
+                    || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
                     ? "open_settings_lyrics"
                     : (LyricsFeatures.localLyrics() ? "open_settings_local" : "open_settings");
             page.addActionRow(utilCard, LrclibStrings.text(activity, openSettingsKey), page.primary, () -> {
@@ -1114,11 +1115,12 @@ final class LrclibUi {
         final boolean hasPron = LyricsFeatures.pronunciation();
         final boolean hasEditor = LyricsFeatures.editor();
         final boolean hasBlur = LyricsFeatures.blur() && LyricsBlur.isSupported();
+        final boolean hasKeepControlsVisible = LyricsFeatures.keepControlsVisible();
         final boolean hasFrameRateLimit = LyricsFeatures.frameRateLimit();
         final boolean hasSizeSlider = LyricsFeatures.landscapeLyricSize();
         int enabledCount = (hasLrclib ? 1 : 0) + (hasLocal ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
         String titleKey;
-        if (hasBlur || hasFrameRateLimit || hasSizeSlider || enabledCount > 1) {
+        if (hasBlur || hasKeepControlsVisible || hasFrameRateLimit || hasSizeSlider || enabledCount > 1) {
             titleKey = "settings_title_lyrics";
         } else if (hasLrclib) {
             titleKey = "settings_title";
@@ -1153,6 +1155,18 @@ final class LrclibUi {
                         checked -> LyricsBlur.setEnabled(activity, checked)
                 );
                 content.addView(blurCard, page.cardParams());
+            }
+
+            if (hasKeepControlsVisible) {
+                LinearLayout controlsCard = page.card();
+                page.addSwitchRow(
+                        controlsCard,
+                        LrclibStrings.text(activity, "keep_controls_visible"),
+                        LrclibStrings.text(activity, "keep_controls_visible_summary"),
+                        LyricsControls.isEnabled(activity),
+                        checked -> LyricsControls.setEnabled(activity, checked)
+                );
+                content.addView(controlsCard, page.cardParams());
             }
 
             if (hasFrameRateLimit) {

@@ -97,6 +97,10 @@ final class CallScreen {
         return current.get();
     }
 
+    static boolean resumedOwner(Activity screen) {
+        return resumed && current.get() == screen;
+    }
+
     /** True while the call screen is visible full screen. Call on the main thread. */
     static boolean isForeground(Context context) {
         Activity activity = current.get();

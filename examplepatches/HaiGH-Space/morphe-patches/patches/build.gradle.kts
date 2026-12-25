@@ -46,6 +46,71 @@ animalsniffer {
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }
 
+    val buildIdentityCrisisNative = register("buildIdentityCrisisNative") {
+        description = "Builds libIdentityCrisis.so for arm64-v8a and armeabi-v7a into patches/src/main/resources/lib."
+        group = "build"
+
+        val cppDir = rootProject.file("extensions/pairip-vm/src/main/cpp")
+        val libDir = file("src/main/resources/lib")
+        val abis = listOf("arm64-v8a", "armeabi-v7a")
+
+        inputs.dir(fileTree(cppDir) { exclude("build/**") })
+        outputs.files(abis.map { File(libDir, "$it/libIdentityCrisis.so") })
+
+        doLast {
+            val isWindows = System.getProperty("os.name").lowercase().contains("win")
+            val sdkDir = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+            val cmakeBinDir = sdkDir?.let { File(it, "cmake") }
+                ?.takeIf { it.isDirectory }
+                ?.listFiles()
+                ?.filter { it.isDirectory }
+                ?.maxByOrNull { it.name }
+                ?.let { File(it, "bin") }
+                ?.takeIf { it.isDirectory }
+            val cmakeExe = cmakeBinDir?.let {
+                File(it, if (isWindows) "cmake.exe" else "cmake").takeIf { f -> f.isFile }?.absolutePath
+            } ?: "cmake"
+            val ndkHome = System.getenv("ANDROID_NDK_HOME")
+                ?: System.getenv("ANDROID_NDK_ROOT")
+                ?: sdkDir?.let { File(it, "ndk") }
+                    ?.takeIf { it.isDirectory }
+                    ?.listFiles()
+                    ?.filter { it.isDirectory }
+                    ?.maxByOrNull { it.name }
+                    ?.absolutePath
+                ?: error("Android NDK not found. Set ANDROID_NDK_HOME or ANDROID_HOME.")
+
+            for (abi in abis) {
+                listOf(
+                    listOf(cmakeExe, "--preset", abi),
+                    listOf(cmakeExe, "--build", "--preset", abi, "--target", "install"),
+                ).forEach { cmd ->
+                    val pb = ProcessBuilder(cmd)
+                        .directory(cppDir)
+                        .inheritIO()
+                    val env = pb.environment()
+                    env["ANDROID_NDK_HOME"] = ndkHome
+                    if (cmakeBinDir != null) {
+                        val pathKey = env.keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "PATH"
+                        env[pathKey] = "${cmakeBinDir.absolutePath}${File.pathSeparator}${env[pathKey] ?: ""}"
+                    }
+                    val exitCode = pb.start().waitFor()
+                    if (exitCode != 0) {
+                        error("Command failed ($exitCode): ${cmd.joinToString(" ")}")
+                    }
+                }
+            }
+        }
+    }
+
+    processResources {
+        dependsOn(buildIdentityCrisisNative)
+    }
+
+    named("sourcesJar") {
+        dependsOn(buildIdentityCrisisNative)
+    }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 

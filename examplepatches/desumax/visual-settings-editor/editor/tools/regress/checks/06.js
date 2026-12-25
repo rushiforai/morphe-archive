@@ -835,7 +835,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const out = {};
-        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"], ["morphe_theme_color_change_foreground", ".yu7"]]) {
+        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"], ["morphe_theme_color_change_foreground", ".pg7"]]) {
           if (!SCN[K]) { out[K] = "no story"; continue; }
           setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
           const moved = new Set(), t0 = performance.now();
@@ -848,7 +848,8 @@ module.exports = [
         }
         return out;
       });
-      for (const [k, v] of Object.entries(r)) ok(v === 2, `${k}: its comparison does not move on both phones (${v})`);
+      // (Change foreground color, Dec 24: it ends on the Home page, where only the On phone's words change colour)
+      for (const [k, v] of Object.entries(r)) ok(v === (k === "morphe_theme_color_change_foreground" ? 1 : 2), `${k}: its comparison does not move on ${k === "morphe_theme_color_change_foreground" ? "the On phone" : "both phones"} (${v})`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

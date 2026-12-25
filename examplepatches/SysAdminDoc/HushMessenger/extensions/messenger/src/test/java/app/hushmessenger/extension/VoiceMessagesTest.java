@@ -236,12 +236,12 @@ public class VoiceMessagesTest {
         assertFalse(Settings.available(VoiceMessages.KEY));
     }
 
-    @Test public void theSwitchSitsUnderPhotosAndVideosAndStartsOff() {
+    @Test public void theSwitchSitsUnderVoiceMessagesAndStartsOff() {
         String[] spec = null;
         for (String[] control : SettingsActivity.CONTROLS) if (control[0].equals(VoiceMessages.KEY)) spec = control;
         assertNotNull(spec);
         assertEquals("Save voice messages you play", spec[1]);
-        assertEquals("photos_videos", spec[3]);
+        assertEquals("voice_messages", spec[3]);
         assertTrue(SettingsActivity.EXPERIMENTAL.contains(VoiceMessages.KEY));
         assertTrue(Settings.installed.contains(VoiceMessages.KEY));
         assertFalse(Settings.preferences.getBoolean(VoiceMessages.KEY, false));

@@ -48,7 +48,7 @@ public class StoryHoldTest {
         }
     }
 
-    @Test public void theSwitchSitsUnderNavigationStartsOffIsExperimentalAndStaysOutOfTheQuickSetups() {
+    @Test public void theSwitchSitsUnderNavigationStartsOffIsExperimental() {
         assertTrue(Settings.installed.contains("story_hold"));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals("story_hold")).findFirst().orElseThrow();
         assertEquals("Hold stories at the end", row[1]);
@@ -56,8 +56,5 @@ public class StoryHoldTest {
         assertTrue(SettingsActivity.EXPERIMENTAL.contains("story_hold"));
         assertFalse(Settings.preferences.contains("story_hold"));
         assertFalse(Settings.wouldUse("story_hold"));
-        // A matter of taste rather than privacy or quiet, so no one-tap setup turns it on.
-        assertFalse(QuickSetups.PRIVACY.contains("story_hold"));
-        assertFalse(QuickSetups.QUIET.contains("story_hold"));
     }
 }

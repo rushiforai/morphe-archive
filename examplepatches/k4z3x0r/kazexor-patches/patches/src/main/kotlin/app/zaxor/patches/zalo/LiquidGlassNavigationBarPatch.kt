@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
@@ -118,6 +119,11 @@ internal val liquidGlassNavigationBarPatch = patch {
 
     execute {
         registerApplied(PatchId.LIQUID_GLASS_NAVIGATION_BAR)
+        val glassDefault = mutableClassDefBy(LIQUID_GLASS_NAV).methods.single {
+            it.name == "defaultEnabled" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        }
+        check(glassDefault.implementation!!.instructions.first().opcode == Opcode.CONST_4)
+        glassDefault.replaceInstruction(0, "const/4 v0, 0x1")
         check(MainTabFrameLayoutLayoutFingerprint.matchAll(1..1).size == 1)
         check(MainTabFrameLayoutMeasureFingerprint.matchAll(1..1).size == 1)
         check(MainTabInsetsFingerprint.matchAll(1..1).size == 1)

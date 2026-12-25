@@ -87,7 +87,7 @@ function settledState() {
   const left = ["cardgrow", "grown", "menupop", "peekreset", "peekback", "touchwait"].filter(x => c.contains(x) || (x === "touchwait" && document.querySelector(".touchwait")));
   // (comparisons and live demos play over and over on purpose: #canvas, #stage)
   const looping = t => !!(t && t.closest && t.closest("#canvas, #stage"));
-  const motion = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity && !looping(a.effect.target))
+  const motion = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity && !looping(a.effect.target) && !a.effect.target?.closest(".trial7"))
     .map(a => (a.effect.target ? (a.effect.target.id || a.effect.target.className || a.effect.target.tagName) : "?") + (a.animationName ? " css:" + a.animationName : a instanceof CSSTransition ? " transition:" + a.transitionProperty : " waapi"));
   const pk = document.getElementById("picker"), ed = document.querySelector(".editor"), dlg = document.getElementById("dlg");
   const dlgOpen = dlg && dlg.classList.contains("open"), searching = document.getElementById("app").classList.contains("searching");

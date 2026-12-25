@@ -573,6 +573,44 @@ public final class PlayerDesktopLayoutSolver {
         }
     }
 
+    /**
+     * Computes view-local effective system-bar insets from window-level insets and the view's
+     * position inside its root window so insets already consumed by parent offset/height are
+     * never double-counted.
+     *
+     * <p>Writes {@code [left, top, right, bottom]} into {@code outLTRB}.
+     */
+    public static void resolveEffectiveInsets(
+            int relX,
+            int relY,
+            int w,
+            int h,
+            int rootW,
+            int rootH,
+            float density,
+            float windowLeftInset,
+            float windowTopInset,
+            float windowRightInset,
+            float windowBottomInset,
+            float[] outLTRB
+    ) {
+        if (outLTRB == null || outLTRB.length < 4) {
+            return;
+        }
+        float alreadyLeft = Math.max(0f, relX);
+        float alreadyTop = Math.max(0f, relY);
+        float alreadyRight = rootW > 0 && w > 0 ? Math.max(0f, rootW - (relX + w)) : 0f;
+        float alreadyBottom = rootH > 0 && h > 0 ? Math.max(0f, rootH - (relY + h)) : 0f;
+        float targetWinL = Math.max(0f, windowLeftInset);
+        float targetWinT = Math.max(20f * density, windowTopInset);
+        float targetWinR = Math.max(0f, windowRightInset);
+        float targetWinB = Math.max(14f * density, windowBottomInset);
+        outLTRB[0] = Math.max(0f, targetWinL - alreadyLeft);
+        outLTRB[1] = Math.max(0f, targetWinT - alreadyTop);
+        outLTRB[2] = Math.max(0f, targetWinR - alreadyRight);
+        outLTRB[3] = Math.max(0f, targetWinB - alreadyBottom);
+    }
+
     private static float clamp(float val, float min, float max) {
         if (max < min) {
             return min;

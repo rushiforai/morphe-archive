@@ -81,10 +81,10 @@ public class RedgifsTokensTest {
         issuer.tokens.add("second");
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
 
-        assertSame(token, tokens.get(0, now).token);
-        assertSame(token, tokens.get(0, now + 23 * HOUR).token);
+        assertSame(token, tokens.get(null, now).token);
+        assertSame(token, tokens.get(null, now + 23 * HOUR).token);
         assertEquals(1, issuer.issued);
-        assertEquals("second", tokens.get(0, now + 24 * HOUR - RedgifsTokens.EXPIRY_MARGIN_MS).token);
+        assertEquals("second", tokens.get(null, now + 24 * HOUR - RedgifsTokens.EXPIRY_MARGIN_MS).token);
         assertEquals(2, issuer.issued);
     }
 
@@ -95,11 +95,11 @@ public class RedgifsTokensTest {
         issuer.tokens.add("fresh");
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
 
-        assertEquals("bound-to-the-old-address", tokens.get(0, 0).token);
+        assertEquals("bound-to-the-old-address", tokens.get(null, 0).token);
         // Without an expiry, it is kept until Redgifs rejects it.
-        assertEquals("bound-to-the-old-address", tokens.get(0, Long.MAX_VALUE - 1).token);
-        assertEquals("fresh", tokens.get(401, 1).token);
-        assertEquals("fresh", tokens.get(0, 2).token);
+        assertEquals("bound-to-the-old-address", tokens.get(null, Long.MAX_VALUE - 1).token);
+        assertEquals("fresh", tokens.get("bound-to-the-old-address", 1).token);
+        assertEquals("fresh", tokens.get(null, 2).token);
         assertEquals(2, issuer.issued);
     }
 
@@ -111,13 +111,13 @@ public class RedgifsTokensTest {
         issuer.tokens.add("unused");
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
 
-        assertEquals("old", tokens.get(0, 0).token);
+        assertEquals("old", tokens.get(null, 0).token);
         // Two lookups sent "old" and both were rejected: the second takes the first one's renewal.
-        assertEquals("fresh", tokens.get(401, "old", 1).token);
-        assertEquals("fresh", tokens.get(401, "old", 2).token);
+        assertEquals("fresh", tokens.get("old", 1).token);
+        assertEquals("fresh", tokens.get("old", 2).token);
         assertEquals(2, issuer.issued);
         // A rejection of the renewed token renews it again.
-        assertEquals("unused", tokens.get(401, "fresh", 3).token);
+        assertEquals("unused", tokens.get("fresh", 3).token);
         assertEquals(3, issuer.issued);
     }
 
@@ -126,15 +126,15 @@ public class RedgifsTokensTest {
         FakeIssuer issuer = new FakeIssuer();
         issuer.tokens.add("only");
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
-        tokens.get(0, 0);
+        tokens.get(null, 0);
         try {
-            tokens.get(403, 1);
+            tokens.get("only", 1);
             fail("A failed renewal handed out a token");
         } catch (IllegalStateException expected) {
             // The rejected token is gone: the next lookup asks again rather than send it.
         }
         issuer.tokens.add("later");
-        assertEquals("later", tokens.get(0, 2).token);
+        assertEquals("later", tokens.get(null, 2).token);
     }
 
     @Test(timeout = 60_000)
@@ -160,7 +160,7 @@ public class RedgifsTokensTest {
         assertSame(first.get(), second.get());
         // A lookup that comes after the failure asks again.
         issuer.tokens.add("later");
-        assertEquals("later", tokens.get(0, 0).token);
+        assertEquals("later", tokens.get(null, 0).token);
     }
 
     @Test(timeout = 60_000)
@@ -180,7 +180,7 @@ public class RedgifsTokensTest {
         Thread canceled = new Thread(lookup(tokens));
         canceled.start();
         asked.await();
-        FutureTask<String> second = new FutureTask<>(() -> tokens.get(0, 0).token);
+        FutureTask<String> second = new FutureTask<>(() -> tokens.get(null, 0).token);
         Thread waiting = new Thread(second);
         waiting.start();
         while (waiting.getState() != Thread.State.BLOCKED) Thread.yield();
@@ -195,7 +195,7 @@ public class RedgifsTokensTest {
     private static FutureTask<Exception> lookup(RedgifsTokens.Tokens tokens) {
         return new FutureTask<>(() -> {
             try {
-                throw new AssertionError("Got " + tokens.get(0, 0).token);
+                throw new AssertionError("Got " + tokens.get(null, 0).token);
             } catch (IOException error) {
                 return error;
             }
@@ -213,11 +213,11 @@ public class RedgifsTokensTest {
         issuer.tokens.add("fresh");
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
 
-        assertSame(token, tokens.get(0, deviceNow).token);
-        assertSame(token, tokens.get(0, deviceNow + HOUR).token);
-        assertSame(token, tokens.get(0, deviceNow + 48 * HOUR).token);
+        assertSame(token, tokens.get(null, deviceNow).token);
+        assertSame(token, tokens.get(null, deviceNow + HOUR).token);
+        assertSame(token, tokens.get(null, deviceNow + 48 * HOUR).token);
         assertEquals(1, issuer.issued);
-        assertEquals("fresh", tokens.get(401, deviceNow + 48 * HOUR).token);
+        assertEquals("fresh", tokens.get(token, deviceNow + 48 * HOUR).token);
         assertEquals(2, issuer.issued);
     }
 
@@ -229,8 +229,8 @@ public class RedgifsTokensTest {
         issuer.tokens.add(token);
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
 
-        assertSame(token, tokens.get(0, now).token);
-        assertSame(token, tokens.get(0, now + HOUR).token);
+        assertSame(token, tokens.get(null, now).token);
+        assertSame(token, tokens.get(null, now + HOUR).token);
         assertEquals(1, issuer.issued);
     }
 

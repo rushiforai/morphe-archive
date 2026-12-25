@@ -1,0 +1,1 @@
+ALTER TABLE `prompt` ADD `position` text DEFAULT 'after' NOT NULL;

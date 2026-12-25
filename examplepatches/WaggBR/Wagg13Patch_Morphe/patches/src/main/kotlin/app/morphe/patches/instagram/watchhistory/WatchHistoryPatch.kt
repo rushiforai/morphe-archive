@@ -35,7 +35,7 @@ import app.morphe.patches.instagram.common.COMPATIBILITY_INSTAGRAM_452
 import app.morphe.patches.instagram.common.EXTENSION_FILE
 import app.morphe.patches.instagram.restoretrust.restoreTrustPatch
 import app.morphe.patches.instagram.common.hookStoryMenu
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference

@@ -291,6 +291,8 @@
     <string name="voidhack_lrclib_settings_title_lyrics">歌詞設定</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics">フォーカス外の歌詞をぼかす</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics_summary">フォーカスされている行以外の歌詞にブラーをかけます。</string>
+    <string name="voidhack_lrclib_keep_controls_visible">再生コントロールを常に表示</string>
+    <string name="voidhack_lrclib_keep_controls_visible_summary">歌詞の表示中は、再生コントロールが自動で隠れなくなります。</string>
     <string name="voidhack_lrclib_frame_rate_limit">歌詞のフレームレート上限</string>
     <string name="voidhack_lrclib_frame_rate_off">オフ（デフォルト）</string>
     <string name="voidhack_lrclib_frame_rate_fps">%1$d fps</string>

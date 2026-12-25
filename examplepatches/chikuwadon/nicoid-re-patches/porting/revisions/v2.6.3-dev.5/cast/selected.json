@@ -1,0 +1,450 @@
+[
+  {
+    "g": "androidx.concurrent",
+    "a": "concurrent-futures",
+    "old": "1.1.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/maven-metadata.xml",
+    "latest": "1.3.0",
+    "metadata_sha256": "efcb443442ec851f2bb73e04adc8dfe72002c19d799610c069f0a5d92c9b469a",
+    "embedded_baseline": {
+      "group": "androidx.concurrent",
+      "module": "concurrent-futures",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+      "publisher_checksum": "sha256:0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+      "bytes": 25987
+    },
+    "candidate": {
+      "group": "androidx.concurrent",
+      "module": "concurrent-futures",
+      "version": "1.3.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.3.0/concurrent-futures-1.3.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "9111fab38c19cac12f507ce1fed1875c155fd201f5cd5b8c7f3b7e2b18d3fc49",
+      "publisher_checksum": "sha256:9111fab38c19cac12f507ce1fed1875c155fd201f5cd5b8c7f3b7e2b18d3fc49",
+      "bytes": 30937
+    }
+  },
+  {
+    "g": "androidx.documentfile",
+    "a": "documentfile",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/maven-metadata.xml",
+    "latest": "1.1.0",
+    "metadata_sha256": "0dfad6a0ef05d06f0112de9d2098ff576a9daf0ad3c1d03f7948d35c36b3743f",
+    "candidate": {
+      "group": "androidx.documentfile",
+      "module": "documentfile",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.1.0/documentfile-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "684e0ffcb21a660c939d1bb814521f42c4bd74816f4a117291fe6a101cf3a822",
+      "publisher_checksum": "sha256:684e0ffcb21a660c939d1bb814521f42c4bd74816f4a117291fe6a101cf3a822",
+      "bytes": 17070
+    },
+    "embedded_baseline": {
+      "group": "androidx.documentfile",
+      "module": "documentfile",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.0.0/documentfile-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "865a061ef2fad16522f8433536b8d47208c46ff7c7745197dfa1eeb481869487",
+      "publisher_checksum": "sha1:66104345c90cd8c2fd5ad2d3aad692b280e10c32",
+      "bytes": 11221
+    },
+    "supplement": {
+      "group": "androidx.core",
+      "module": "core",
+      "version": "1.17.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.17.0/core-1.17.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "e1bd22bbcf5cee3a992dedb7d2d3c3b31c9f761c01e56d00ea443c8aaa981182",
+      "publisher_checksum": "sha256:e1bd22bbcf5cee3a992dedb7d2d3c3b31c9f761c01e56d00ea443c8aaa981182",
+      "bytes": 1409473
+    }
+  },
+  {
+    "g": "androidx.localbroadcastmanager",
+    "a": "localbroadcastmanager",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/localbroadcastmanager/localbroadcastmanager/maven-metadata.xml",
+    "latest": "1.1.0",
+    "metadata_sha256": "364b5dad9146d365b3967132b09902ce19870473719b09e0768637ac1b1f8235",
+    "candidate": {
+      "group": "androidx.localbroadcastmanager",
+      "module": "localbroadcastmanager",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/localbroadcastmanager/localbroadcastmanager/1.1.0/localbroadcastmanager-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "a22b94a77789f3b34becd24082231300524011ccc83f026142c49ad60131379b",
+      "publisher_checksum": "sha256:a22b94a77789f3b34becd24082231300524011ccc83f026142c49ad60131379b",
+      "bytes": 7607
+    },
+    "embedded_baseline": {
+      "group": "androidx.localbroadcastmanager",
+      "module": "localbroadcastmanager",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/localbroadcastmanager/localbroadcastmanager/1.0.0/localbroadcastmanager-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "e71c328ceef5c4a7d76f2d86df1b65d65fe2acf868b1a4efd84a3f34336186d8",
+      "publisher_checksum": "sha1:2734f31c8321e83ce6b60570d14777fc33cc2ece",
+      "bytes": 6808
+    }
+  },
+  {
+    "g": "androidx.profileinstaller",
+    "a": "profileinstaller",
+    "old": "1.4.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/maven-metadata.xml",
+    "latest": "1.4.1",
+    "metadata_sha256": "55aecbc4ac3d437f70397bb69ce397c781bdcc9fb73027359a05e4cd6d70f4ab",
+    "embedded_baseline": {
+      "group": "androidx.profileinstaller",
+      "module": "profileinstaller",
+      "version": "1.4.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "d502141fcce902430f62b674c32aecd0f75262e7ee2cd15c74adb617cd13130a",
+      "publisher_checksum": "sha256:d502141fcce902430f62b674c32aecd0f75262e7ee2cd15c74adb617cd13130a",
+      "bytes": 53890
+    },
+    "candidate": {
+      "group": "androidx.profileinstaller",
+      "module": "profileinstaller",
+      "version": "1.4.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.1/profileinstaller-1.4.1.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "b519f9317ded1e2c1c2993038c0692e30da326ca99097d9331ff2d3a5861a428",
+      "publisher_checksum": "sha256:b519f9317ded1e2c1c2993038c0692e30da326ca99097d9331ff2d3a5861a428",
+      "bytes": 54044
+    }
+  },
+  {
+    "g": "androidx.annotation",
+    "a": "annotation-experimental",
+    "old": "1.4.1",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/maven-metadata.xml",
+    "latest": "1.6.0",
+    "metadata_sha256": "eb90953c110cd4f18b889d0e0b3e48ebfae27c2ba83ea85654d2679d1a9b04ac",
+    "embedded_baseline": {
+      "group": "androidx.annotation",
+      "module": "annotation-experimental",
+      "version": "1.4.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "6bd4c7c7476f8260cd3bdbb81183583e93fc9f790c27dea7dc314181cbf87aa0",
+      "publisher_checksum": "sha256:6bd4c7c7476f8260cd3bdbb81183583e93fc9f790c27dea7dc314181cbf87aa0",
+      "bytes": 39841
+    },
+    "candidate": {
+      "group": "androidx.annotation",
+      "module": "annotation-experimental",
+      "version": "1.6.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.6.0/annotation-experimental-1.6.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "86ca66e1b758b439918140f87f6513d4d806d3d5637dfdac04495f3b1f5ed102",
+      "publisher_checksum": "sha256:86ca66e1b758b439918140f87f6513d4d806d3d5637dfdac04495f3b1f5ed102",
+      "bytes": 44831
+    }
+  },
+  {
+    "g": "androidx.annotation",
+    "a": "annotation-jvm",
+    "old": "1.9.1",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/maven-metadata.xml",
+    "latest": "1.11.0",
+    "metadata_sha256": "5e20d64b7eb1c9b4f8be6bdc531fcc65e8317c27f7899ea7dae77223b1c4c2a0",
+    "embedded_baseline": {
+      "group": "androidx.annotation",
+      "module": "annotation-jvm",
+      "version": "1.9.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar",
+      "variant": "jvmRuntimeElements-published",
+      "sha256": "1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212d0",
+      "publisher_checksum": "sha256:1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212d0",
+      "bytes": 60577
+    },
+    "candidate": {
+      "group": "androidx.annotation",
+      "module": "annotation-jvm",
+      "version": "1.11.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.11.0/annotation-jvm-1.11.0.jar",
+      "variant": "jvmRuntimeElements-published",
+      "sha256": "a83b827cc17fd6b41c7bf5e7a2a2b40a0895b00b3e30fdfdb820b49dc7b667f3",
+      "publisher_checksum": "sha256:a83b827cc17fd6b41c7bf5e7a2a2b40a0895b00b3e30fdfdb820b49dc7b667f3",
+      "bytes": 62221
+    }
+  },
+  {
+    "g": "androidx.print",
+    "a": "print",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/print/print/maven-metadata.xml",
+    "latest": "1.1.0",
+    "metadata_sha256": "641c05374464dc5bd546e5fbb2a1a542abed0c883866f3d03bb2c9b90141e65d",
+    "candidate": {
+      "group": "androidx.print",
+      "module": "print",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/print/print/1.1.0/print-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "cd7ca6c4e70412aa224b6d3ee2f03aa7db2bcbe02f71f654e9a262ce39d563e6",
+      "publisher_checksum": "sha256:cd7ca6c4e70412aa224b6d3ee2f03aa7db2bcbe02f71f654e9a262ce39d563e6",
+      "bytes": 22788
+    },
+    "embedded_baseline": {
+      "group": "androidx.print",
+      "module": "print",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/print/print/1.0.0/print-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "1d5c7f3135a1bba661fc373fd72e11eb0a4adbb3396787826dd8e4190d5d9edd",
+      "publisher_checksum": "sha1:7722094652c48ebe27acc94d74a55e759e4635ff",
+      "bytes": 15782
+    }
+  },
+  {
+    "g": "com.google.firebase",
+    "a": "firebase-encoders-proto",
+    "old": "16.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/maven-metadata.xml",
+    "latest": "17.0.0",
+    "metadata_sha256": "524d293e02e0021d6fdbcaf4166c93df03e65144315ab25cf75a3c35864f0a99",
+    "candidate": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-proto",
+      "version": "17.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/17.0.0/firebase-encoders-proto-17.0.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "0ca5fbf8ecd57fca9bd31c652e0c308c708bfa7ed5abb5f13ea55f1a23ac426d",
+      "publisher_checksum": "sha256:0ca5fbf8ecd57fca9bd31c652e0c308c708bfa7ed5abb5f13ea55f1a23ac426d",
+      "bytes": 16343
+    },
+    "embedded_baseline": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-proto",
+      "version": "16.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/16.0.0/firebase-encoders-proto-16.0.0.jar",
+      "variant": "maven-pom",
+      "sha256": "293db96a0d1d43f033167881b638d8fde844e4e5495f5101cf52295765295e0e",
+      "publisher_checksum": "sha256:293db96a0d1d43f033167881b638d8fde844e4e5495f5101cf52295765295e0e",
+      "bytes": 38980
+    }
+  },
+  {
+    "g": "com.google.firebase",
+    "a": "firebase-encoders",
+    "old": "17.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/maven-metadata.xml",
+    "latest": "18.0.0",
+    "metadata_sha256": "aecdad261a6b45c65dbcb3ecb98d57e83959e6de162b36009c78857d99c3a9ea",
+    "candidate": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders",
+      "version": "18.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/18.0.0/firebase-encoders-18.0.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "2f2badbf47d46a3812084f535ad6df378392c6320376bcb846b98a8351ec0f48",
+      "publisher_checksum": "sha256:2f2badbf47d46a3812084f535ad6df378392c6320376bcb846b98a8351ec0f48",
+      "bytes": 10235
+    },
+    "embedded_baseline": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders",
+      "version": "17.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/17.0.0/firebase-encoders-17.0.0.jar",
+      "variant": "maven-pom",
+      "sha256": "282a5a703f9b7eb56508dde97ea918e95d73318b157050f457f7a86dca750150",
+      "publisher_checksum": "sha256:282a5a703f9b7eb56508dde97ea918e95d73318b157050f457f7a86dca750150",
+      "bytes": 17847
+    }
+  },
+  {
+    "g": "org.jetbrains",
+    "a": "annotations",
+    "old": "23.0.0",
+    "metadata": "https://repo1.maven.org/maven2/org/jetbrains/annotations/maven-metadata.xml",
+    "latest": "26.1.0",
+    "metadata_sha256": "87f36ac988411a1a364805facaaa8a8825037d30c3fb665fe65ad8e1f50ff776",
+    "candidate": {
+      "group": "org.jetbrains",
+      "module": "annotations",
+      "version": "26.1.0",
+      "artifact": "https://repo1.maven.org/maven2/org/jetbrains/annotations/26.1.0/annotations-26.1.0.jar",
+      "variant": "jvmRuntimeElements",
+      "sha256": "ebc7aec252ed0c7d2d04c039d7f00e69f7b86b1f493c741d67b3ef31b986b054",
+      "publisher_checksum": "sha256:ebc7aec252ed0c7d2d04c039d7f00e69f7b86b1f493c741d67b3ef31b986b054",
+      "bytes": 31094
+    },
+    "embedded_baseline": {
+      "group": "org.jetbrains",
+      "module": "annotations",
+      "version": "23.0.0",
+      "artifact": "https://repo1.maven.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar",
+      "variant": "maven-pom",
+      "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+      "publisher_checksum": "sha1:8cc20c07506ec18e0834947b84a864bfc094484e",
+      "bytes": 29371
+    }
+  },
+  {
+    "g": "org.jspecify",
+    "a": "jspecify",
+    "old": "1.0.0",
+    "metadata": "https://repo1.maven.org/maven2/org/jspecify/jspecify/maven-metadata.xml",
+    "latest": "1.0.1",
+    "metadata_sha256": "00647f1492da0967555c54702591bf49d20f23f3eb738d8285633af9c0e2477a",
+    "embedded_baseline": {
+      "group": "org.jspecify",
+      "module": "jspecify",
+      "version": "1.0.0",
+      "artifact": "https://repo1.maven.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+      "publisher_checksum": "sha256:1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+      "bytes": 3819
+    },
+    "candidate": {
+      "group": "org.jspecify",
+      "module": "jspecify",
+      "version": "1.0.1",
+      "artifact": "https://repo1.maven.org/maven2/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar",
+      "variant": "runtimeElements",
+      "sha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "publisher_checksum": "sha256:070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "bytes": 3064
+    }
+  },
+  {
+    "g": "androidx.customview",
+    "a": "customview",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/maven-metadata.xml",
+    "latest": "1.2.0",
+    "metadata_sha256": "fd6002f915ee39245f4646e36ccb6002de31b59966ad5c2973e4bc9b8bd7826e",
+    "candidate": {
+      "group": "androidx.customview",
+      "module": "customview",
+      "version": "1.2.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.2.0/customview-1.2.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "40e98bb388cdf5c53a52699b1f78a5abdcf22de1e7c1be43b2c12fd6eadc6f9d",
+      "publisher_checksum": "sha256:40e98bb388cdf5c53a52699b1f78a5abdcf22de1e7c1be43b2c12fd6eadc6f9d",
+      "bytes": 40832
+    },
+    "embedded_baseline": {
+      "group": "androidx.customview",
+      "module": "customview",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.0.0/customview-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "20e5b8f6526a34595a604f56718da81167c0b40a7a94a57daa355663f2594df2",
+      "publisher_checksum": "sha1:30f5ff6075d112f8076e733b24410e68159735b6",
+      "bytes": 33238
+    },
+    "permitted_restored_original_types": [
+      "Lapp/nicoid/castvendor/androidx/customview/widget/ExploreByTouchHelper$1;",
+      "Lapp/nicoid/castvendor/androidx/customview/widget/ExploreByTouchHelper$2;",
+      "Lapp/nicoid/castvendor/androidx/customview/widget/ExploreByTouchHelper$MyNodeProvider;",
+      "Lapp/nicoid/castvendor/androidx/customview/widget/ExploreByTouchHelper;"
+    ]
+  },
+  {
+    "g": "androidx.palette",
+    "a": "palette",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/palette/palette/maven-metadata.xml",
+    "latest": "1.1.0",
+    "metadata_sha256": "a47c121ca3292225f971b7f9c1b4cf0df2e4b5e959901c09416f1eeb36545c1c",
+    "candidate": {
+      "group": "androidx.palette",
+      "module": "palette",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/palette/palette/1.1.0/palette-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "32d84b5c82902ce051e14fc2870686548414260a46fab3642bca68a97e8b19ec",
+      "publisher_checksum": "sha256:32d84b5c82902ce051e14fc2870686548414260a46fab3642bca68a97e8b19ec",
+      "bytes": 28578
+    },
+    "embedded_baseline": {
+      "group": "androidx.palette",
+      "module": "palette",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/palette/palette/1.0.0/palette-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "6054ee0184ba0ffd66dc825e060e8c9bf2f6c2ea54336cf3bef15c575037a743",
+      "publisher_checksum": "sha1:4083c20d7fa72a36709422cee33b96b8c6e3a36c",
+      "bytes": 23478
+    },
+    "checked_internal_changes": [
+      "Lapp/nicoid/castvendor/androidx/palette/graphics/ColorCutQuantizer;->mTimingLogger:Landroid/util/TimingLogger;",
+      "Lapp/nicoid/castvendor/androidx/palette/graphics/Palette$Swatch;-><init>(IIII)V",
+      "Lapp/nicoid/castvendor/androidx/palette/graphics/Palette$Swatch;-><init>([FI)V"
+    ]
+  },
+  {
+    "g": "androidx.viewpager",
+    "a": "viewpager",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/maven-metadata.xml",
+    "latest": "1.1.0",
+    "metadata_sha256": "b74cc7360d50890aa585d3ce135ab6928f683246253c26adb7762cfbf6ba748d",
+    "candidate": {
+      "group": "androidx.viewpager",
+      "module": "viewpager",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.1.0/viewpager-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "809f12e2cc3cdd4f9537bcae1824d5617a747b43a73d56f6e8f80a9873520807",
+      "publisher_checksum": "sha256:809f12e2cc3cdd4f9537bcae1824d5617a747b43a73d56f6e8f80a9873520807",
+      "bytes": 61277
+    },
+    "embedded_baseline": {
+      "group": "androidx.viewpager",
+      "module": "viewpager",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "147af4e14a1984010d8f155e5e19d781f03c1d70dfed02a8e0d18428b8fc8682",
+      "publisher_checksum": "sha1:1f90e13820f96c2fb868f9674079a551678d68b2",
+      "bytes": 53513
+    },
+    "checked_internal_changes": [
+      "Lapp/nicoid/castvendor/androidx/viewpager/widget/ViewPager;->initViewPager()V",
+      "Lapp/nicoid/castvendor/androidx/viewpager/widget/ViewPager;->smoothScrollTo(II)V"
+    ]
+  },
+  {
+    "g": "androidx.startup",
+    "a": "startup-runtime",
+    "old": "1.1.1",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/maven-metadata.xml",
+    "latest": "1.2.0",
+    "metadata_sha256": "1931c7dd92ed11586756a1ee8d301c8b2c4a429afe267bf1d2441e71340d760c",
+    "embedded_baseline": {
+      "group": "androidx.startup",
+      "module": "startup-runtime",
+      "version": "1.1.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3",
+      "publisher_checksum": "sha256:e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3",
+      "bytes": 19371
+    },
+    "candidate": {
+      "group": "androidx.startup",
+      "module": "startup-runtime",
+      "version": "1.2.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.2.0/startup-runtime-1.2.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "f51d361d17b30b09cfb9e2aebf301d113f99437cbf462a066092795fb60eddd2",
+      "publisher_checksum": "sha256:f51d361d17b30b09cfb9e2aebf301d113f99437cbf462a066092795fb60eddd2",
+      "bytes": 24073
+    },
+    "checked_internal_changes": [
+      "Lapp/nicoid/castvendor/androidx/startup/AppInitializer;->discoverAndInitialize()V"
+    ]
+  }
+]

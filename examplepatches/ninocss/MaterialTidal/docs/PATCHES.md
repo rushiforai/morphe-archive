@@ -13,7 +13,7 @@ All patch options configured in **Morphe Manager** serve as your initial reset d
 | 3 | [In-app patch settings](#3-in-app-patch-settings) | On | — |
 | 4 | [M3 navbar & mini-player](#4-m3-navbar--mini-player) | On | — |
 | 5 | [M3 full player](#5-m3-full-player) | On | — |
-| 6 | [Song waveform seekbar](#6-song-waveform-seekbar) | Off | M3 full player |
+| 6 | [Song waveform seekbar](#6-song-waveform-seekbar) | On | M3 full player |
 | 7 | [Syllable-synced karaoke lyrics](#7-syllable-synced-karaoke-lyrics) | On | M3 full player |
 | 8 | [Seamless track transitions (Crossfade)](#8-seamless-track-transitions-crossfade) | On | — |
 | 9 | [Track swipe gestures](#9-track-swipe-gestures) | On | — |
@@ -65,7 +65,7 @@ Redesigns the Now Playing screen with a blurred cover-art backdrop, adaptive Mon
 - `tabletDesktopLayout` (*Desktop-style tablet layout*, default: `true`).
 
 ### 6. Song waveform seekbar
-*(Optional — disabled by default · Depends on: **M3 full player**)*
+*(Enabled by default · Depends on: **M3 full player**)*
 
 Replaces the player seekbar (overriding the squiggly line) with an animated audio waveform generated from the playing track, featuring smooth track transitions, scrub zoom, and optional real-time beat pulse.
 
@@ -140,7 +140,7 @@ Redesigns Search & Explore with rounded Monet search bars, frosted sticky header
 ### 14. M3 bottom sheets & menus
 *(Depends on: **Material You dynamic theme**)*
 
-Redesigns Song & Playlist action menus as clean tap-anchored M3 popups with crisp vector icons, alongside rounded bottom sheets, grouped menu cards, overflow menus, and M3 dialogs.
+Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.
 
 - `sheetCornerStyle` (*Sheet & menu corner style*, default: `"expressive"`) — `Expressive (28dp Sheets / 22dp Menus, recommended)` (`expressive`), `Extra Rounded (32dp Sheets / 24dp Menus)` (`extra`), or `Subtle (20dp Sheets / 16dp Menus)` (`rounded`).
 - `groupedContextMenuCards` (*Grouped context menu cards*, default: `true`).

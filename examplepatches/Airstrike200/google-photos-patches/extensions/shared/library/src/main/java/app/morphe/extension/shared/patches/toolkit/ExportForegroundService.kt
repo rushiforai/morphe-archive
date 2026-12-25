@@ -25,6 +25,9 @@ class ExportForegroundService : Service() {
         Thread(task, "MorpheExportServiceCoordinator").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
     private val exportActive = AtomicBoolean()
+
+    // A start that came while an earlier run was still winding down.
+    private val startAgain = AtomicBoolean()
     private var notifications: NotificationManager? = null
 
     override fun onCreate() {
@@ -81,6 +84,7 @@ class ExportForegroundService : Service() {
 
     private fun startExportJob(engine: MediaExportEngine) {
         if (!exportActive.compareAndSet(false, true)) {
+            startAgain.set(true)
             return
         }
         coordinator.execute {
@@ -129,10 +133,14 @@ class ExportForegroundService : Service() {
                 wakeLock?.takeIf { it.isHeld }?.let { runCatching { it.release() } }
                 wifiLock?.takeIf { it.isHeld }?.let { runCatching { it.release() } }
                 exportActive.set(false)
-                stopIfIdle(
-                    removeNotification =
-                        engine.ledger.state == ExportSessionLedger.SessionState.CANCELLED
-                )
+                if (startAgain.getAndSet(false)) {
+                    startExportJob(engine)
+                } else {
+                    stopIfIdle(
+                        removeNotification =
+                            engine.ledger.state == ExportSessionLedger.SessionState.CANCELLED
+                    )
+                }
             }
         }
     }
@@ -235,6 +243,8 @@ class ExportForegroundService : Service() {
             ExportSessionLedger.SessionState.CANCELLED ->
                 runCatching { notifications?.cancel(NOTIFICATION_ID) }
             ExportSessionLedger.SessionState.PAUSED -> postPaused(snap)
+            // Replaced by a newer run, which posts its own.
+            ExportSessionLedger.SessionState.RUNNING -> Unit
             else ->
                 runCatching {
                     val notification =

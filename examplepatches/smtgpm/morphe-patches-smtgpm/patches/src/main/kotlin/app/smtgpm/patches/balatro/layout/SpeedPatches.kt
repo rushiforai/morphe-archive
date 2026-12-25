@@ -67,31 +67,3 @@ val skipIntroPatch = rawResourcePatch(
         MENU_ENTRANCE_TIMINGS.forEach { (old, new) -> editLua("assets/game.lua", old, new) }
     }
 }
-
-/**
- * Appends resources/balatro/fast_forward.lua to assets/main.lua: while a played hand is scored,
- * a fast-forward button is drawn at the right edge. Tapping it runs the game's update loop many
- * times per frame (event timer pushed forward, sound muted) until scoring is over, so the hand's
- * final score, money and joker effects are applied exactly as without the patch.
- */
-@Suppress("unused")
-val scoringFastForwardPatch = rawResourcePatch(
-    name = "Fast-forward scoring",
-    description = "Shows a fast-forward button while a played hand is scored. " +
-        "Tapping it jumps to the end of the scoring animation.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_BALATRO_AN1)
-
-    execute {
-        if (packageMetadata.packageName != PACKAGE_NAME) throw PatchException("Not Balatro")
-        val code = object {}.javaClass.getResourceAsStream("/balatro/fast_forward.lua")
-            ?.bufferedReader()?.readText() ?: throw PatchException("fast_forward.lua missing from the patches")
-        val main = get("assets/main.lua")
-        val lua = main.readText()
-        if ("function love.mousepressed" !in lua || "function love.draw" !in lua) {
-            throw PatchException("Unexpected main.lua")
-        }
-        main.writeText(lua.trimEnd() + "\n" + code)
-    }
-}

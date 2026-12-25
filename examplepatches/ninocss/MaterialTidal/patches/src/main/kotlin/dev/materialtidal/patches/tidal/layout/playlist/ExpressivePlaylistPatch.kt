@@ -124,8 +124,8 @@ val expressivePlaylistPatch = patch(
     val hidePlaylistActionButtonsOption by booleanOption(
         key = "hidePlaylistActionButtons",
         default = false,
-        title = "Hide playlist action buttons",
-        description = "Hide the secondary playlist action bar (Favorite, Edit, Download, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
+        title = "Hide action buttons",
+        description = "Hide the secondary action bar on Playlists & Albums (Favorite, Edit, Download, Credits, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
         required = true,
     )
 

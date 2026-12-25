@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.security.MessageDigest
 
 private val nativeLibraryManifestPatch = rawResourcePatch {
@@ -55,7 +56,22 @@ internal val offlineGamesNativeLoaderPatch = bytecodePatch {
         val helper = "Lapp/patchlab/extension/offlinegames/strictv2/NativeLibraries;"
         val references = method.instructions.filterIsInstance<ReferenceInstruction>().map { it.reference }
         val alreadyPatched = references.any { it.toString().startsWith("$helper->directory(") }
-        if (!alreadyPatched) {
+        if (alreadyPatched) {
+            // Morphe keeps existing extension methods on repatch. Migrate just the two
+            // old toast literals, leaving diagnostic logs and the loader gate intact.
+            val messages = mapOf(
+                "PatchLab: patched native code loaded" to "Patched by Yasin",
+                "PatchLab: native loading failed — see error dialog/report" to "Patch failed to load. See the error report.",
+            )
+            for (entry in mutableClassDefBy(helper).methods.filter { it.name in setOf("finishLoad", "failure") }) {
+                entry.instructions.toList().forEachIndexed { index, instruction ->
+                    val string = (instruction as? ReferenceInstruction)?.reference as? StringReference
+                    val message = messages[string?.string] ?: return@forEachIndexed
+                    val register = (instruction as OneRegisterInstruction).registerA
+                    entry.replaceInstruction(index, "const-string v$register, \"$message\"")
+                }
+            }
+        } else {
             val originalResolver = method.instructions.count() == 4 && references.filterIsInstance<FieldReference>().any {
                 it.definingClass == "Landroid/content/pm/ApplicationInfo;" && it.name == "nativeLibraryDir"
             }

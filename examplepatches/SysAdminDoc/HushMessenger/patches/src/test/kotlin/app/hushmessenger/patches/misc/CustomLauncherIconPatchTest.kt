@@ -10,10 +10,12 @@ import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.StringOption
+import java.awt.image.BufferedImage
 import java.io.Closeable
 import java.io.File
 import java.io.StringReader
 import java.nio.file.Path
+import javax.imageio.ImageIO
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.jupiter.api.io.TempDir
 import org.w3c.dom.Document
@@ -146,10 +148,60 @@ class CustomLauncherIconPatchTest {
         assertNull(appResource("#ff000000"))
     }
 
+    /** A real picture of [width] by [height] pixels in [format], written where the patch option would point. */
+    private fun picture(name: String, width: Int, height: Int, format: String = "png"): File =
+        dir.resolve(name).also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), format, it) }
+
+    private fun assertPictured(icon: Document) {
+        val root = icon.documentElement
+        val background = root.child("background").only()
+        assertEquals("bitmap", background.tagName)
+        assertEquals("@drawable/$LAUNCHER_PICTURE", background.getAttribute("android:src"))
+        assertEquals("fill", background.getAttribute("android:gravity"))
+        assertEquals("#00000000", root.child("foreground").only().getAttribute("android:color"))
+        assertFalse(root.child("background").hasAttribute("android:drawable"))
+        assertFalse(root.child("foreground").hasAttribute("android:drawable"))
+        assertEquals("@mipmap/launcher_icon_monochrome", root.child("monochrome").getAttribute("android:drawable"))
+    }
+
+    @Test fun aSquarePictureFillsTheIconAndAnyOtherFileIsRefusedBeforeAChange() {
+        val png = readLauncherPicture(picture("mine.png", 512, 512).path)
+        assertEquals("res/drawable-nodpi/$LAUNCHER_PICTURE.png", png.path)
+        assertEquals(512 to 512, pngSize(png.bytes))
+        val jpeg = readLauncherPicture(" " + picture("mine.jpeg", 300, 300, "jpg").path + " ")
+        assertEquals("res/drawable-nodpi/$LAUNCHER_PICTURE.jpg", jpeg.path)
+        assertEquals(300 to 300, jpegSize(jpeg.bytes))
+        dir.resolve("words.png").writeText("not a picture")
+        dir.resolve("huge.png").writeBytes(ByteArray(LAUNCHER_PICTURE_LIMIT.toInt() + 1))
+        for ((path, reason) in listOf(
+            picture("wide.png", 300, 200).path to "Crop it to a square first",
+            picture("tiny.jpg", 64, 64, "jpg").path to "smaller than 108 by 108",
+            picture("mine.gif", 200, 200, "gif").path to "isn't a .png or .jpg file",
+            dir.resolve("words.png").path to "doesn't read as a .png picture",
+            dir.resolve("huge.png").path to "over the 1,048,576-byte (1 MB) limit",
+            dir.resolve("missing.png").path to "doesn't exist",
+        )) {
+            val failure = assertFailsWith<PatchException>(path) { readLauncherPicture(path) }
+            assertContains(failure.message.orEmpty(), reason)
+            assertContains(failure.message.orEmpty(), "Nothing was changed.")
+        }
+        val icon = stockIcon()
+        pictureLauncherIcon(icon)
+        assertPictured(icon)
+        // Done twice, it comes out the same.
+        pictureLauncherIcon(icon)
+        assertPictured(icon)
+        val bare = xml("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><monochrome android:drawable="@mipmap/m"/></adaptive-icon>""")
+        assertFailsWith<PatchException> { pictureLauncherIcon(bare) }
+    }
+
     @Test fun startsUnselectedWithTwoStylesAndWhiteOnBlackFirst() {
         assertEquals(LAUNCHER_ICON_PATCH, customLauncherIconPatch.name)
         assertFalse(customLauncherIconPatch.default)
-        assertEquals(setOf(LAUNCHER_ICON_KEY), customLauncherIconPatch.options.keys)
+        assertEquals(setOf(LAUNCHER_ICON_KEY, LAUNCHER_PICTURE_KEY), customLauncherIconPatch.options.keys)
+        val picture = customLauncherIconPatch.options.getValue(LAUNCHER_PICTURE_KEY)
+        assertFalse(picture.required)
+        assertNull(picture.default)
         val option = customLauncherIconPatch.options.getValue(LAUNCHER_ICON_KEY)
         assertIs<StringOption>(option)
         assertTrue(option.required)
@@ -204,6 +256,30 @@ class CustomLauncherIconPatchTest {
                 restyleLauncherIcon(document, LauncherIconStyle.BLACK_ON_WHITE)
                 assertRestyled(document, LauncherIconStyle.BLACK_ON_WHITE, "@$type/$name")
             }
+        }
+    }
+
+    /** The real patcher on the first stock build with a picture chosen: the rebuilt APK carries the picture and the icon draws it. */
+    @Tag("native") @Test fun patchingAStockBuildWithAPictureRebuildsTheIconAroundIt() {
+        val apk = stockApks().first().toFile()
+        val option = customLauncherIconPatch.options.getValue(LAUNCHER_PICTURE_KEY)
+        try {
+            customLauncherIconPatch.options.set(LAUNCHER_PICTURE_KEY, picture("icon.png", 432, 432).path)
+            Patcher(PatcherConfig(apk, dir.resolve("patcher"))).use { patcher ->
+                patcher += setOf(customLauncherIconPatch)
+                val results = collectLifecycle(patcher)
+                for (result in results) assertNull(result.exception, result.exception?.stackTraceToString())
+                val output = patcher.get()
+                output.dexFiles.forEach { it.stream.close() }
+                withDecodedResources(assertNotNull(output.resources.resourcesApk)) { paths, read ->
+                    assertTrue(paths.any { it.substringAfterLast('/') == "$LAUNCHER_PICTURE.png" }, paths.filter { "drawable-nodpi" in it }.toString())
+                    val built = paths.filter { it.substringAfterLast('/') == "launcher_icon.xml" }.map(read)
+                        .single { it.documentElement.tagName == "adaptive-icon" }
+                    assertEquals("@drawable/$LAUNCHER_PICTURE", built.documentElement.child("background").only().getAttribute("android:src"))
+                }
+            }
+        } finally {
+            option.reset()
         }
     }
 

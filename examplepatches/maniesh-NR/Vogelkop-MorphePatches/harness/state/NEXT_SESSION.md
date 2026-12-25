@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-24 v1.6.0 release
+
+- PR #13 merged. Release metadata uses the rotated public key. See [Beta regression results](../../docs/v1.6.0-testing.md). Obtain redacted Manager and startup errors before changing the four optional hooks. Native checks remain open.
+
 ## 2026-12-23 v1.6.0 development
 
 - v1.5.0 is published at ffb4e778. Keep the signed descriptor and checksums at the published release until a new signing run.

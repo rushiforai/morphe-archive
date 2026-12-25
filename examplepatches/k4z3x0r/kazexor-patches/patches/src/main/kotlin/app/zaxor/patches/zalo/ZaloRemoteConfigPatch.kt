@@ -459,6 +459,7 @@ internal val hiddenZaloFeaturesPatch = patch {
     execute {
         registerApplied(PatchId.HIDDEN_ZALO_FEATURES, selfReportedHook = true)
         patchBuildInfoTap()
+        installViewerSpeed()
         registerRemoteConfigCapability(RemoteConfigCap.HIDDEN_LAB)
         attachZaxorSettings("attachHiddenZaloFeatures")
     }

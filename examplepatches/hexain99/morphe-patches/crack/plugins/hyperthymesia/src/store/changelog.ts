@@ -4,10 +4,10 @@
 // rewind's "before" is the head the room left, so it lists what the rewind took back.
 import type { CheckpointCause } from '../schema.ts';
 import { pairKey } from './facts.ts';
-import type { Attached } from './facts.ts';
-import type { Graph } from './graph.ts';
-import { prepareView } from './view.ts';
-import type { Entry } from './view.ts';
+import type { Graph, HistoricalEntry, Step } from './graph.ts';
+import { visibleRows } from './view.ts';
+
+type Entry = Pick<HistoricalEntry, 'revision' | 'nodeId' | 'title' | 'body'>;
 
 export interface EntryChange {
   change: 'added' | 'changed' | 'removed';
@@ -43,51 +43,54 @@ export interface Changelog {
 }
 
 export interface ChangelogDeps {
-  graph: Pick<Graph, 'room' | 'chain' | 'candidatesAt' | 'collections'>;
-  attached(revisions: ReadonlyArray<number>, head: number | null): Promise<Attached>;
+  graph: Pick<Graph, 'room' | 'chain' | 'historyEntries' | 'collections'>;
   same(pairs: ReadonlyArray<readonly [number, number]>): Promise<Set<string>>;
 }
 
 const PLAYER: ReadonlySet<CheckpointCause | null> = new Set(['edit', 'delete', 'restore']);
 
-/**
- * The newest `limit` steps of the room's change history. A player's step that changed no entry is
- * left out, and so is one that only turned on or off a collection deleted since.
- */
-export async function readChangelog(
-  deps: ChangelogDeps,
-  chatId: string,
-  limit: number,
-): Promise<Changelog> {
+function entriesAt(rows: Array<HistoricalEntry>, checkpoint: number) {
+  const current = rows.filter(
+    (row) => row.from <= checkpoint && (row.until === null || checkpoint < row.until),
+  );
+  const { entries } = visibleRows(current, (row) => row.roles);
+  return new Map<string, Entry>(entries.map((entry) => [entry.nodeId, entry]));
+}
+
+/** How many steps' versions one read covers at most. */
+const VIEWS_READ = 100;
+
+/** The room's chain, newest first, with what each of its steps changed read on demand, or null for a room without one. */
+async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
   const { graph } = deps;
   const head = await graph.room(chatId);
   if (!head) {
-    return { items: [], more: false, present: new Set() };
+    return null;
   }
   const steps = await graph.chain(head.head);
-  const views = new Map<number, Promise<Map<string, Entry>>>();
-  const viewAt = (checkpoint: number | null) => {
-    if (checkpoint === null) {
-      return Promise.resolve(new Map<string, Entry>());
+  let rows: Array<HistoricalEntry> = [];
+  let oldest = -1;
+  let last: { index: number; entries: Map<string, Entry> } | undefined;
+  /** What the room showed at a step. Ask for steps from the newest to the oldest. */
+  const viewAt = async (index: number) => {
+    if (index >= steps.length) {
+      return new Map<string, Entry>();
     }
-    let view = views.get(checkpoint);
-    if (!view) {
-      view = graph.candidatesAt(checkpoint).then(async (candidates) => {
-        const prepared = prepareView(
-          chatId,
-          candidates,
-          await deps.attached(
-            candidates.map((candidate) => candidate.revision),
-            checkpoint,
-          ),
-        );
-        return new Map(prepared.entries.map((entry) => [entry.nodeId, entry]));
-      });
-      views.set(checkpoint, view);
+    if (last?.index === index) {
+      return last.entries;
     }
-    return view;
+    if (index > oldest) {
+      oldest = index;
+      const batch = Math.min(limit, VIEWS_READ);
+      while (oldest < steps.length - 1 && oldest - index < batch && !steps[oldest].pins.length) {
+        oldest++;
+      }
+      rows = await graph.historyEntries(steps[index].id, steps[oldest].id);
+    }
+    const entries = entriesAt(rows, steps[index].id);
+    last = { index, entries };
+    return entries;
   };
-  const now = await viewAt(head.head);
   const titles = new Map(
     (await graph.collections()).map((collection) => [collection.id, collection.title]),
   );
@@ -114,22 +117,29 @@ export async function readChangelog(
     }
   }
 
-  const listed = steps.filter((step) => step.cause !== null);
-  const items: Array<LogItem> = [];
-  let read = 0;
-  for (const step of listed) {
-    if (items.length === limit) {
-      break;
-    }
-    read++;
+  /**
+   * What a step did, or null for one the history leaves out: a root, a player's step that changed
+   * no entry, and one that only turned on or off a collection deleted since.
+   */
+  async function itemAt(index: number): Promise<LogItem | null> {
+    const step = steps[index];
     const cause = step.cause;
     if (cause === null) {
-      continue;
+      return null;
     }
-    const before = await viewAt(cause === 'rewind' ? step.rewoundFrom : step.parentId);
-    const after = await viewAt(step.id);
+    const current = await viewAt(index);
+    let before: Map<string, Entry>;
+    if (cause === 'rewind') {
+      const left = step.rewoundFrom;
+      before =
+        left === null
+          ? new Map<string, Entry>()
+          : entriesAt(await graph.historyEntries(left, left), left);
+    } else {
+      before = await viewAt(index + 1);
+    }
     const changes: Array<EntryChange> = [];
-    for (const [nodeId, entry] of after) {
+    for (const [nodeId, entry] of current) {
       const was = before.get(nodeId);
       if (!was) {
         changes.push({ change: 'added', entry });
@@ -138,7 +148,7 @@ export async function readChangelog(
       }
     }
     for (const [nodeId, entry] of before) {
-      if (!after.has(nodeId)) {
+      if (!current.has(nodeId)) {
         changes.push({ change: 'removed', entry });
       }
     }
@@ -149,16 +159,16 @@ export async function readChangelog(
           each.before ? [[each.before.revision, each.entry.revision]] : [],
         ),
       );
-      for (let index = changes.length - 1; index >= 0; index--) {
-        const before = changes[index].before;
-        if (before && unchanged.has(pairKey(before.revision, changes[index].entry.revision))) {
-          changes.splice(index, 1);
+      for (let at = changes.length - 1; at >= 0; at--) {
+        const was = changes[at].before;
+        if (was && unchanged.has(pairKey(was.revision, changes[at].entry.revision))) {
+          changes.splice(at, 1);
         }
       }
     }
     const unpinned = cause === 'pin' && !step.pins.length;
     if (!changes.length && (PLAYER.has(cause) || cause === 'forget' || unpinned)) {
-      continue;
+      return null;
     }
     const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes };
     if (step.learned && cause !== 'forget' && cause !== 'reset') {
@@ -187,7 +197,84 @@ export async function readChangelog(
           release,
         }));
     }
-    items.push(item);
+    return item;
   }
-  return { items, more: read < listed.length, present: new Set(now.keys()) };
+
+  return { steps, titles, viewAt, itemAt };
+}
+
+/** The newest `limit` steps of the room's change history, or with `only` just the step of that checkpoint. */
+export async function readChangelog(
+  deps: ChangelogDeps,
+  chatId: string,
+  limit: number,
+  only?: number,
+): Promise<Changelog> {
+  const history = await openHistory(deps, chatId, limit);
+  if (!history) {
+    return { items: [], more: false, present: new Set() };
+  }
+  const { steps, viewAt, itemAt } = history;
+  const present = new Set((await viewAt(0)).keys());
+  if (only !== undefined) {
+    const index = steps.findIndex((step) => step.id === only);
+    const item = index < 0 ? null : await itemAt(index);
+    return { items: item ? [item] : [], more: false, present };
+  }
+  const items: Array<LogItem> = [];
+  let read = 0;
+  for (; read < steps.length && items.length < limit; read++) {
+    const item = await itemAt(read);
+    if (item) {
+      items.push(item);
+    }
+  }
+  return { items, more: steps.slice(read).some((step) => step.cause !== null), present };
+}
+
+/** The steps a room's chat was already read for, by checkpoint, null for one the history leaves out. */
+export interface ReadSteps {
+  /** The collections there were, whose deletion or new name changes what a step says. */
+  collections: string;
+  items: Map<number, LogItem | null>;
+}
+
+const learns = (step: Step) => step.cause === 'learn' || step.cause === 'learn_now';
+
+/**
+ * Every step of the room's change history since `since` but the learning runs, newest first. A step
+ * never changes, so those in `known` are not read again, and `known` takes the ones read now.
+ */
+export async function readUnlearned(
+  deps: ChangelogDeps,
+  chatId: string,
+  since: number,
+  known: ReadSteps,
+): Promise<Array<LogItem>> {
+  const history = await openHistory(deps, chatId, VIEWS_READ);
+  if (!history) {
+    return [];
+  }
+  const { steps, titles, itemAt } = history;
+  const collections = JSON.stringify([...titles]);
+  if (known.collections !== collections) {
+    known.collections = collections;
+    known.items.clear();
+  }
+  const items: Array<LogItem> = [];
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index];
+    if (step.cause === null || learns(step) || step.at < since) {
+      continue;
+    }
+    let item = known.items.get(step.id);
+    if (item === undefined) {
+      item = await itemAt(index);
+      known.items.set(step.id, item);
+    }
+    if (item) {
+      items.push(item);
+    }
+  }
+  return items;
 }

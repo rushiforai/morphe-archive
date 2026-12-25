@@ -1,7 +1,36 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "patches": [
+    {
+      "name": "Block analytics tracking",
+      "description": "Blocks Firebase Analytics event, screen, user-id and user-property reporting in Al-Quran Indonesia.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.andi.alquran.id",
+          "name": "Al-Quran Indonesia",
+          "description": "Al-Quran digital dengan terjemahan Indonesia (PT Dalfindo Pustaka Digital)",
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "f81f676f7a9a5aaf018ae72e41ada6a72d389417fab67d1235a85b0752ce28e3"
+          ],
+          "targets": [
+            {
+              "version": "3.1.76",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass PairIP signature, license & VM gate",
       "description": "Neutralises the PairIP signature and license gates, restores the virtualised lifecycle methods with real Unity delegating bodies, and skips the startup VM program. Required for every Minutes Till Dawn patch.",
@@ -21,6 +50,35 @@
           "targets": [
             {
               "version": "8.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops banner, interstitial, app-open, rewarded and native ads (Google Mobile Ads next-gen SDK with Pangle mediation) plus the publisher's house ads from loading in Al-Quran Indonesia.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.andi.alquran.id",
+          "name": "Al-Quran Indonesia",
+          "description": "Al-Quran digital dengan terjemahan Indonesia (PT Dalfindo Pustaka Digital)",
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "f81f676f7a9a5aaf018ae72e41ada6a72d389417fab67d1235a85b0752ce28e3"
+          ],
+          "targets": [
+            {
+              "version": "3.1.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

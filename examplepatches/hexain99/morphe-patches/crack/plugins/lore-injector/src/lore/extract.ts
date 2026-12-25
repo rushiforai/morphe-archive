@@ -732,6 +732,22 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
     }
   }
 
+  /**
+   * Follows the pack a run read, which the user can rename while a model answers. The result gives
+   * the name to read and store under now. The run keeps to its pack while the pack exists, even when
+   * the user picks another for the chat, since the answers name the pack's entries by ID. When there
+   * is no pack of that name, as after a rename or before the first extraction, it is the chat's pack.
+   */
+  function followPack(chatKey: string, packName: string): () => string {
+    let current = packName;
+    return () => {
+      if (!store.db.packs.get(current)) {
+        current = store.settings.config.urlAutoExtPacks[chatKey] || current;
+      }
+      return current;
+    };
+  }
+
   /** Asks the model for the scene memories of the context, showing `label` and the run's `count` as its step. Stores nothing. */
   async function collectScenes(
     config: Config,
@@ -956,14 +972,17 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
     const topics = normalizeExtractTopics(
       manual ? config.manualExtractTopics : config.autoExtractTopics,
     );
-    const packName = await state.autoExtPack(chatKey, () => chat.title(ref.chatId));
+    const packNow = followPack(
+      chatKey,
+      await state.autoExtPack(chatKey, () => chat.title(ref.chatId)),
+    );
 
     const personaPrefix = await personaPrefixFor(config, ref.chatId);
     const runScenes =
       topics.majorScenes &&
       config.temporalExtractEnabled &&
       (manual || config.temporalExtractAutoEnabled);
-    const prompt = generalPrompt(config, packName, context, topics, runScenes, personaPrefix);
+    const prompt = generalPrompt(config, packNow(), context, topics, runScenes, personaPrefix);
     const opts = buildGenerationOpts(
       config,
       { timeoutMs: timeoutFor(apiType), signal: control.signal },
@@ -997,7 +1016,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
         { feature: 'temporalExtract', chatKey },
       );
       const scenes = runScenes
-        ? await collectScenes(config, packName, context, '중요 장면 분석 중 (2/2)', sceneOpts)
+        ? await collectScenes(config, packNow(), context, '중요 장면 분석 중 (2/2)', sceneOpts)
         : null;
       if (control.signal.aborted) {
         throw new Error('aborted');
@@ -1005,7 +1024,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
 
       // Both answers are in hand, so the pack changes in one step, with nothing awaited in between.
       const { general, scenes: sceneCount } = commit(
-        { store, state, chatKey, packName, now },
+        { store, state, chatKey, packName: packNow(), now },
         items,
         scenes ? scenes.patches : [],
         scenes ? scenes.events : [],
@@ -1039,7 +1058,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
         step('검색 준비 중');
         try {
           const embedOpts = buildEmbeddingOpts(config, resolve, {}, { feature: 'embed', chatKey });
-          const embedded = await embeddings.embedPack(packName, embedOpts, (done, total) => {
+          const embedded = await embeddings.embedPack(packNow(), embedOpts, (done, total) => {
             if (total) {
               step(`검색 준비 중 ${done}/${total}`, done, total);
             }
@@ -1195,7 +1214,10 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
     const topics = normalizeExtractTopics(config.manualExtractTopics);
     const runScenes =
       topics.majorScenes && config.temporalExtractEnabled && config.temporalExtractBatchEnabled;
-    const packName = await state.autoExtPack(chatKey, () => chat.title(ref.chatId));
+    const packNow = followPack(
+      chatKey,
+      await state.autoExtPack(chatKey, () => chat.title(ref.chatId)),
+    );
     const personaPrefix = await personaPrefixFor(config, ref.chatId).catch(() => '');
     const opts = buildGenerationOpts(
       config,
@@ -1265,7 +1287,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
         });
       };
 
-      const prompt = generalPrompt(config, packName, context, topics, runScenes, personaPrefix);
+      const prompt = generalPrompt(config, packNow(), context, topics, runScenes, personaPrefix);
       const general = await attempt(async () => {
         step(`${label} 분석 중`, index - 1, batches.length);
         const { res, parsed } = await callJsonWithRepair(generate, prompt, opts, BATCH_REPAIR_HINT);
@@ -1288,7 +1310,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
         const tried = await attempt(async () => {
           const result = await collectScenes(
             config,
-            packName,
+            packNow(),
             context,
             `${label} 중요 장면 분석 중`,
             opts,
@@ -1331,7 +1353,12 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
 
     stopIfCutOff();
     // Every answer is in hand, so the pack changes in one step, with nothing awaited in between.
-    const stored = commit({ store, state, chatKey, packName, now }, items, patches, events);
+    const stored = commit(
+      { store, state, chatKey, packName: packNow(), now },
+      items,
+      patches,
+      events,
+    );
     report.entriesAdded = stored.general + stored.scenes;
 
     report.failedBatchIndexes = Array.from(unresolved)
@@ -1380,7 +1407,7 @@ export function createExtractor(deps: ExtractorDeps): Extractor {
           { model: config.embeddingModel || 'gemini-embedding-001' },
           { feature: 'embed', chatKey },
         );
-        await embeddings.embedPack(packName, embedOpts, (done, total) => {
+        await embeddings.embedPack(packNow(), embedOpts, (done, total) => {
           if (total) {
             step(`검색 준비 중 ${done}/${total}`);
           }

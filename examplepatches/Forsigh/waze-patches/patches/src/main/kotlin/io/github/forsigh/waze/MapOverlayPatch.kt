@@ -107,6 +107,6 @@ internal val mapOverlayPatch = bytecodePatch(
         )
         frame.addInstructions(0, "invoke-static {p0}, $DRIVER_LAYER->beforeFrame(Ljava/lang/Object;)V")
 
-        println("mapOverlayPatch: map icons hooked (${returns.size} factory returns)")
+        patchLog("mapOverlayPatch: map icons hooked (${returns.size} factory returns)")
     }
 }

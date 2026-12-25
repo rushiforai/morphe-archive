@@ -100,7 +100,7 @@ public final class ZBoardPackDownloader {
                         MAIN.post(() -> callback.onError("Invalid redirect"));
                         return;
                     }
-                    currentUrl = loc;
+                    currentUrl = new URL(new URL(currentUrl), loc).toString();
                     continue;
                 }
                 break;

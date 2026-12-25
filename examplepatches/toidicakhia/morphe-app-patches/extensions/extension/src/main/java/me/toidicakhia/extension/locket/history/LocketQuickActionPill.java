@@ -18,6 +18,8 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.toast;
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.dp;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
@@ -1211,16 +1213,7 @@ public final class LocketQuickActionPill {
         return 3f;
     }
 
-    private static void toast(Context ctx, String msg) {
-        try {
-            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException ignored) {
-        }
-    }
 
-    private static int dp(float d, float v) {
-        return Math.round(v * d);
-    }
 
     private static boolean isAlive(Activity a) {
         return a != null && !a.isFinishing() && !a.isDestroyed();

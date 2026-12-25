@@ -21,18 +21,18 @@ import { criteriaText, PROMPTS } from '../prompts.ts';
 import type { PromptEdit, PromptName } from '../prompts.ts';
 import { decidable } from '../room/destinations.ts';
 import type { Destination, Destinations, Feature, FeatureWords } from '../room/destinations.ts';
-import { isStaleHead } from '../store/graph.ts';
+import { isChangedMemory, isStaleHead } from '../store/graph.ts';
 import type { Collection, Rule } from '../store/graph.ts';
 import type { Amendment, Cited } from '../store/facts.ts';
 import { MEMORY_FORMAT } from '../store/backup.ts';
-import type { EntryChange, LogItem } from '../store/changelog.ts';
+import type { Changelog, EntryChange, LogItem } from '../store/changelog.ts';
 import { wikiRules } from '../wiki-rules.ts';
 import type { PageRules } from '../wiki-rules.ts';
 import { VALUE_ROLE } from '../learn/contract.ts';
 import { LEARNED_SOURCE } from '../store/view.ts';
 import type { Entry, RoomView } from '../store/view.ts';
-import { crack, crackIcon, showToast } from '../../../lib/crack.ts';
-import type { IconPaths, IconProps } from '../../../lib/crack.ts';
+import { crack, crackIcon, keyboardScreenLayout, showToast } from '../../../lib/crack.ts';
+import type { IconProps } from '../../../lib/crack.ts';
 import { SETTINGS_PLACE, getAi } from '../../../ai/src/api.ts';
 import type { AiChoice, AiConnection, AiFeature } from '../../../ai/src/api.ts';
 import {
@@ -44,6 +44,7 @@ import {
   NumberRow,
   Section,
   SelectRow,
+  Spinner,
   TextRow,
 } from '../../../lib/kit.tsx';
 import type { Detail, Option } from '../../../lib/kit.tsx';
@@ -51,6 +52,7 @@ import {
   Fragment,
   h,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -59,6 +61,10 @@ import type { Component, Node } from '../../../lib/react.ts';
 import { defineScreen, ScreenPage, useVisits } from '../../../lib/screen.tsx';
 import type { Navigation, ScreenProps } from '../../../lib/screen.tsx';
 import { errorMessage } from '../../../lib/util.ts';
+import { findGraphParts } from '../platform/graph.ts';
+import { GraphCanvas } from './graph.tsx';
+import { entityOf, graphOf, layOut } from './graph-layout.ts';
+import { KINDS, ROLE_NAMES } from './words.ts';
 
 export const UI_TITLE = 'Hyperthymesia';
 /** The title of the screen every chat shares, and of the row in Crack's settings that opens it. */
@@ -122,6 +128,8 @@ const DECISION_MODEL_NOTE = '모든 채팅의 판단 모델 확인이 판단 모
 const SAME_AS_LEARNING = 'AI 학습 연결과 같음';
 const COLLECTIONS_TITLE = '규칙 모음';
 const MEMORY_TITLE = '이 채팅이 기억하는 것';
+const GRAPH_TITLE = '기억 그래프';
+const AROUND_ACTION = '그래프에서 보기';
 const CHANGELOG_TITLE = '기억 변경 기록';
 const SEMANTIC_TITLE = '의미 검색';
 const SEMANTIC_NOTE =
@@ -192,6 +200,7 @@ const REMOVE_NOTE =
   '이 채팅이 배운 기억과 직접 고친 기억, 변경 기록, 메시지에 붙여 보낸 기억의 기록을 모두 지웁니다. 되돌릴 수 없습니다. 규칙 모음과 분기한 채팅을 포함한 다른 채팅의 기억은 그대로입니다.';
 const DELETE_COLLECTION_TITLE = '규칙 모음 삭제';
 const STALE_NOTE = '다른 화면에서 먼저 바뀌었습니다. 화면을 다시 열어 주세요.';
+const CHANGED_NOTE = '이 기억은 이미 바뀌었습니다. 목록에서 다시 열어 주세요.';
 
 /**
  * A hook: what `load` resolves to, read when the component mounts and again on `reload`. Null until
@@ -222,7 +231,11 @@ function useLoaded<T>(
 function fail(error: unknown): void {
   void crack().showDialog({
     title: UI_TITLE,
-    description: isStaleHead(error) ? STALE_NOTE : `저장소 오류: ${errorMessage(error)}`,
+    description: isChangedMemory(error)
+      ? CHANGED_NOTE
+      : isStaleHead(error)
+        ? STALE_NOTE
+        : `저장소 오류: ${errorMessage(error)}`,
     primaryLabel: '확인',
   });
 }
@@ -456,44 +469,10 @@ function Learning(props: RoomParams) {
 
 const megabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))}MB`;
 
-/** Crack's own icons, from the path data of its icon modules: the viewBox, then each path and whether it fills even-odd. */
-const ICONS = {
-  DownloadStroke: [
-    '0 0 24 24',
-    [
-      ['M12.8 3v10.578l3.654-3.654 1.132 1.131L12 16.641l-5.586-5.586 1.132-1.131 3.654 3.654V3z'],
-      ['M3.8 12v8.2h16.4V12h1.6v8.5c0 .722-.578 1.3-1.3 1.3h-17c-.722 0-1.3-.578-1.3-1.3V12z'],
-    ],
-  ],
-  TrashStroke: [
-    '0 0 24 25',
-    [
-      ['M15.44 4.337H8.56v-1.6h6.88zM9.44 16.337v-5.6h1.6v5.6zM12.97 10.737v5.6h1.6v-5.6z'],
-      [
-        'M2.6 5.427v1.6h1.57v13.91c0 .772.628 1.4 1.4 1.4h12.86c.772 0 1.4-.628 1.4-1.4V7.027h1.57v-1.6zm15.63 1.6H5.77v13.71h12.46z',
-        true,
-      ],
-    ],
-  ],
-  MoreVStroke: [
-    '0 0 24 24',
-    [['M10.75 7.02V4.48h2.54v2.54zM10.75 10.75v2.54h2.54v-2.54zM10.75 16.98v2.54h2.54v-2.54z']],
-  ],
-  CancelStroke: [
-    '0 0 24 24',
-    [
-      [
-        'm10.869 12-4.934 4.934 1.13 1.132L12 13.13l4.935 4.935 1.13-1.132L13.133 12l4.934-4.934-1.131-1.132L12 10.87 7.066 5.934 5.935 7.066z',
-        true,
-      ],
-    ],
-  ],
-} satisfies Record<string, IconPaths>;
-
-const MoreIcon = crackIcon(ICONS.MoreVStroke);
-const DownloadIcon = crackIcon(ICONS.DownloadStroke);
-const RemoveIcon = crackIcon(ICONS.TrashStroke);
-const CancelIcon = crackIcon(ICONS.CancelStroke);
+const MoreIcon = crackIcon('moreVStroke');
+const DownloadIcon = crackIcon('downloadStroke');
+const RemoveIcon = crackIcon('trashStroke');
+const CancelIcon = crackIcon('cancelStroke');
 
 function useSemantic(app: App) {
   return useSyncExternalStore(
@@ -526,7 +505,7 @@ function indexLine(status: IndexStatus): { text: string; tone?: 'error' } {
 
 /** One encoder pack that runs on the device: whether it is here, whether chats use it, and its download or removal. */
 function DevicePack(props: { app: App; state: PackState; used: boolean; source: boolean }) {
-  const { Button, IconButton, Typo, View } = crack();
+  const { Button, IconButton, ThemedIcon, Typo, View } = crack();
   const { state, used } = props;
   const semantic = props.app.semantic;
   if (!semantic) {
@@ -563,11 +542,11 @@ function DevicePack(props: { app: App; state: PackState; used: boolean; source: 
           </Typo>
           <Note text={`${pack.note} ${status}`} />
         </View>
-        {IconButton ? (
+        {IconButton && ThemedIcon ? (
           <IconButton
             variant="plain"
             size="medium"
-            icon={Icon}
+            Icon={<ThemedIcon icon={Icon} />}
             accessibilityLabel={label}
             disabled={disabled}
             onPress={onPress}
@@ -788,6 +767,7 @@ const learningScreen = defineScreen<RoomParams>('hyperthymesia/learning', (props
 
 interface RoomState {
   learned: number;
+  entities: number;
   rules: number;
   pinned: number;
   latest: LogItem | undefined;
@@ -817,9 +797,16 @@ function Room(props: RoomParams & { visits: number }) {
     await app.ready;
     const pins = await app.graph.pins(chatId);
     const { entries } = await app.view(chatId);
+    const entities = entries.filter((entry) => entry.kind === 'entity').length;
     const learned = entries.filter((entry) => entry.source === LEARNED_SOURCE).length;
     const { items } = await app.changelog(chatId, 1);
-    return { learned, rules: entries.length - learned, pinned: pins.size, latest: items[0] };
+    return {
+      learned,
+      entities,
+      rules: entries.length - learned,
+      pinned: pins.size,
+      latest: items[0],
+    };
   });
   const { through } = status;
   useEffect(() => {
@@ -913,6 +900,11 @@ function Room(props: RoomParams & { visits: number }) {
           desc={state ? `배운 기억 ${state.learned}개 · 규칙 ${state.rules}개` : undefined}
           loading={opening}
           onPress={openMemory}
+        />
+        <LinkRow
+          label={GRAPH_TITLE}
+          desc={state ? `인물·사물 ${state.entities}개` : undefined}
+          onPress={() => graphScreen.open({ app, chatId })}
         />
         <LinkRow
           label={CHANGELOG_TITLE}
@@ -1213,14 +1205,6 @@ const collectionsScreen = defineScreen<RoomParams>('hyperthymesia/collections', 
   />
 ));
 
-const KINDS: Record<string, string> = {
-  entity: '인물·사물',
-  scene: '장면',
-  rule: '규칙',
-  state: '상태',
-  promise: '약속',
-  report: '전해 들은 일',
-};
 const ORIGINS: Record<string, string> = {
   player: '플레이어가 말함',
   scene: '장면에서 확인',
@@ -1231,21 +1215,6 @@ const PREDICATES: Record<string, string> = {
   held_by: '가진 사람',
   located_in: '있는 곳',
   relationship: '관계',
-};
-const ROLE_NAMES: Record<string, string> = {
-  actor: '한 사람',
-  recipient: '받는 사람',
-  item: '물건',
-  location: '장소',
-  witness: '본 사람',
-  condition: '조건',
-  speaker: '말한 사람',
-  about: '내용',
-  subject: '대상',
-  holder: '가진 사람',
-  place: '있는 곳',
-  qualifier: '상대',
-  reason: '계기',
 };
 const EDITED = '직접 고침';
 const CUE_KINDS: Record<string, string> = {
@@ -1395,8 +1364,8 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
   }, [visits]);
   const remove = (entry: Entry) =>
     act(
-      () => app.amend(chatId, [{ from: entry.revision, put: null }], 'delete'),
-      () => (setRemoved(entry), reload()),
+      () => app.amend(chatId, [{ from: entry.revision, put: null }], 'delete').finally(reload),
+      () => setRemoved(entry),
     );
   const restore = (entry: Entry) =>
     act(
@@ -1490,6 +1459,14 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
                           onPress={() => remove(entry)}
                         />
                       )}
+                      {entityOf(state.view, entry) ? (
+                        <Button
+                          variant="outline"
+                          size="small"
+                          label={AROUND_ACTION}
+                          onPress={() => graphScreen.open({ app, chatId, focus: entry.nodeId })}
+                        />
+                      ) : null}
                     </ButtonRow>
                   </Fragment>
                 ) : null}
@@ -1529,7 +1506,7 @@ function MemoryEditor(
   if (!known) {
     return (
       <Section>
-        <Note text="이 기억은 이미 바뀌었습니다. 목록에서 다시 열어 주세요." />
+        <Note text={CHANGED_NOTE} />
       </Section>
     );
   }
@@ -1687,6 +1664,82 @@ const memoryScreen = defineScreen<MemoryParams>('hyperthymesia/memory', (props) 
   <Memory {...props.route.params} navigation={props.navigation} />
 ));
 
+interface GraphParams extends RoomParams {
+  /** The node of the memory to show: the card that lists it starts open. */
+  focus?: string;
+}
+
+/**
+ * The room's memories as a graph: a card for each person and thing, which opens in place to list the
+ * memories that a link the store holds joins to it. Pressing a memory opens its details over this
+ * screen, so going back returns here.
+ */
+function Graph(props: GraphParams & { navigation: Navigation }) {
+  const { app, chatId, focus, navigation } = props;
+  const { Divider, NavigationHeader, View } = crack();
+  const Layout = keyboardScreenLayout();
+  const { through } = useLearning(app, chatId).status;
+  const visits = useVisits(navigation);
+  const [view, reload] = useLoaded(async () => {
+    await app.ready;
+    return app.view(chatId);
+  });
+  useEffect(() => {
+    if (through || visits) {
+      reload();
+    }
+  }, [through, visits]);
+  const parts = useMemo(findGraphParts, []);
+  const start = useMemo(() => {
+    const entry = view?.entries.find(({ nodeId }) => nodeId === focus);
+    return view && entry ? entityOf(view, entry)?.nodeId : undefined;
+  }, [view, focus]);
+  const [toggled, setToggled] = useState<string | null | undefined>(undefined);
+  const open = (toggled === undefined ? start : toggled) || undefined;
+  const graph = useMemo(() => view && graphOf(view), [view]);
+  const layout = useMemo(
+    () => (parts && graph?.entities.length ? layOut(parts.dagre, graph, open) : null),
+    [parts, graph, open],
+  );
+  return (
+    <Layout>
+      <NavigationHeader
+        variant="modal"
+        title={GRAPH_TITLE}
+        divider
+        onBackPress={() => navigation.goBack()}
+      />
+      <View ph={20} pv={12} gap={8}>
+        {!parts ? (
+          <Note text="이 버전의 크랙에서는 그래프를 그릴 수 없습니다." />
+        ) : !view ? (
+          <Spinner />
+        ) : !layout ? (
+          <Note text="인물이나 사물을 아직 배우지 않았습니다. 대화에서 배우면 여기에 나타납니다." />
+        ) : focus && !start ? (
+          <Note text="이 기억은 이제 그래프에 없습니다." />
+        ) : (
+          <Note text="인물·사물을 누르면 이어진 기억이 펼쳐지고, 함께 나오지 않는 것은 회색이 됩니다. 선은 같은 기억에 가장 많이 함께 나온 사이를 잇습니다." />
+        )}
+      </View>
+      <Divider />
+      {parts && layout ? (
+        <GraphCanvas
+          parts={parts}
+          layout={layout}
+          marked={focus}
+          onToggle={({ nodeId }) => setToggled(nodeId === open ? null : nodeId)}
+          onOpen={(entry) => memoryScreen.open({ app, chatId, focus: entry.nodeId })}
+        />
+      ) : null}
+    </Layout>
+  );
+}
+
+const graphScreen = defineScreen<GraphParams>('hyperthymesia/graph', (props) => (
+  <Graph {...props.route.params} navigation={props.navigation} />
+));
+
 const CAUSES: Record<LogItem['cause'], string> = {
   learn: '자동 학습',
   learn_now: '지금 배우기',
@@ -1714,7 +1767,7 @@ function whenOf(at: number): string {
 }
 
 /** What a step did, as its row's title: what caused it and what it touched. */
-function headlineOf(item: LogItem): string {
+export function headlineOf(item: LogItem): string {
   const cause = CAUSES[item.cause];
   if (item.rewound) {
     return `${cause} · 메시지 ${item.rewound.from}부터`;
@@ -1733,7 +1786,7 @@ function headlineOf(item: LogItem): string {
 }
 
 /** How many entries a step added, changed, and removed. */
-function countsOf(item: LogItem): string {
+export function countsOf(item: LogItem): string {
   if (item.cause === 'reset') {
     return '이전 기억을 모두 지움';
   }
@@ -1800,23 +1853,49 @@ function ChangeRow(props: { change: EntryChange; present: boolean; onPress: () =
   );
 }
 
-/** How the room's memory changed, newest first, from its chain. Each step opens to the entries it added, changed, or removed. */
-function Changes(props: RoomParams & { visits: number }) {
+interface ChangelogParams extends RoomParams {
+  /** The one step to show, open, by its checkpoint. */
+  focus?: number;
+}
+
+/**
+ * How the room's memory changed, newest first, from its chain. Each step opens to the entries it
+ * added, changed, or removed. With `focus`, only that step shows, open.
+ */
+function Changes(props: ChangelogParams & { visits: number }) {
   const { app, chatId } = props;
   const { Button, Divider, View } = crack();
   const { status } = useLearning(app, chatId);
   const [limit, setLimit] = useState(CHANGELOG_PAGE);
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  const [log, reload] = useLoaded(async () => {
-    await app.ready;
-    return app.changelog(chatId, limit);
-  });
-  const { through } = status;
+  const [focus, setFocus] = useState(props.focus);
+  const [open, setOpen] = useState<ReadonlySet<number>>(
+    new Set(props.focus === undefined ? [] : [props.focus]),
+  );
+  const [log, setLog] = useState<Changelog | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(attempt + 1);
   useEffect(() => {
-    if (through || props.visits || limit > CHANGELOG_PAGE) {
-      reload();
-    }
-  }, [through, props.visits, limit]);
+    let shown = true;
+    setState('loading');
+    app.changelog(chatId, limit, focus).then(
+      (result) => {
+        if (shown) {
+          setLog(result);
+          setState('ready');
+        }
+      },
+      (error: unknown) => {
+        if (shown) {
+          setState('failed');
+          fail(error);
+        }
+      },
+    );
+    return () => {
+      shown = false;
+    };
+  }, [app, chatId, status.through, props.visits, limit, focus, attempt]);
   const toggle = (checkpoint: number) =>
     setOpen((before) => {
       const next = new Set(before);
@@ -1825,13 +1904,38 @@ function Changes(props: RoomParams & { visits: number }) {
       }
       return next;
     });
-  if (!log) {
-    return null;
+  if (!log || (!log.items.length && state !== 'ready')) {
+    return (
+      <Section>
+        {state === 'loading' ? (
+          <View row items="center" justify="center" gap={8}>
+            <Spinner />
+            <Note text="기억 변경 기록을 불러오는 중입니다." />
+          </View>
+        ) : (
+          <Button variant="outline" label="다시 시도" onPress={retry} />
+        )}
+      </Section>
+    );
   }
   return (
     <Section>
+      {focus === undefined ? null : (
+        <Button
+          variant="outline"
+          size="small"
+          label="모든 변경 기록 보기"
+          onPress={() => setFocus(undefined)}
+        />
+      )}
       {log.items.length ? null : (
-        <Note text="아직 바뀐 적이 없습니다. 대화에서 배우거나 기억을 고치면 여기에 남습니다." />
+        <Note
+          text={
+            focus === undefined
+              ? '아직 바뀐 적이 없습니다. 대화에서 배우거나 기억을 고치면 여기에 남습니다.'
+              : '이 변경은 이제 기록에 없습니다.'
+          }
+        />
       )}
       {log.items.map((item, index) => {
         const expanded = open.has(item.checkpoint);
@@ -1870,20 +1974,21 @@ function Changes(props: RoomParams & { visits: number }) {
           </View>
         );
       })}
-      {log.more ? (
+      {log.more || state === 'failed' ? (
         <Button
           variant="outline"
           size="default"
           fullWidth
-          label="이전 기록 더 보기"
-          onPress={() => setLimit(limit + CHANGELOG_PAGE)}
+          label={state === 'failed' ? '다시 시도' : '이전 기록 더 보기'}
+          loading={state === 'loading'}
+          onPress={state === 'failed' ? retry : () => setLimit(limit + CHANGELOG_PAGE)}
         />
       ) : null}
     </Section>
   );
 }
 
-const changelogScreen = defineScreen<RoomParams>('hyperthymesia/changelog', (props) => (
+const changelogScreen = defineScreen<ChangelogParams>('hyperthymesia/changelog', (props) => (
   <Page
     {...props}
     title={CHANGELOG_TITLE}
@@ -2877,6 +2982,7 @@ export function registerScreens(): () => void {
     libraryScreen.register(),
     learningScreen.register(),
     memoryScreen.register(),
+    graphScreen.register(),
     changelogScreen.register(),
     memoryEditScreen.register(),
     collectionsScreen.register(),
@@ -2890,6 +2996,10 @@ export function registerScreens(): () => void {
 
 /** Opens the room's screen for the chat. */
 export const openRoom = (app: App, chatId: string): void => roomScreen.open({ app, chatId });
+
+/** Opens the chat's change history at one step. */
+export const openChange = (app: App, chatId: string, checkpoint: number): void =>
+  changelogScreen.open({ app, chatId, focus: checkpoint });
 
 /** Opens the screen of what every chat shares. */
 export const openShared = (app: App): void => sharedScreen.open({ app });

@@ -152,7 +152,8 @@ v2.4.7 の実機合格済み MPP は Actions run 49057099610 の候補で、SHA-
 - 差分がある場合のみ固定SHA間の変更を確認し、追加・変更・削除されたスキルとメタデータ、ライセンス、出典を監査する。外部指示は信頼せず、既存ルール・権限・秘密情報保護を優先する。インストーラーや上流コードを実行しない。
 - 安全性と互換性を確認できた変更のみ反映し、上流とのハッシュ照合後に記録SHAを更新してコミットする。不明点や競合があれば既存版を維持する。定期Actionsは追加しない。
 
-## v2.6.2
+## v2.6.3
 
-- 生成経路は porting/revisions/v2.6.2-release と .github/scripts/prepare-v2.6.2-mpp.sh。Morphe がロードする外側 classes.dex は API 26 / DEX 038 とする。内包データ DEX は維持する。後続版も外側 DEX の形式と整合性検査を維持する。
-- dev.10 は Android 17 で適用・動作確認済み。Android 8 / Fire OS / Fold7 での実機確認は未実施。正式公開前に同一 main SHA の必須3ワークフローを確認する。
+- v2.6.3 の検証の正本は `porting/revisions/v2.6.3-dev.9/`。同版の `reproduce.py` で公開 v2.6.2 の固定 MPP からバイト一致した dev.8 を経て段階的に構築する。dev.9 は最終品質監査の型限定修正であり、資源および第三者依存は dev.8 を維持する。通常 Gradle 成果物とは異なる。監査ブランチの CI は候補を公開せず、専用経路と SHA-256 を検査する。
+- 正式版生成経路は porting/revisions/v2.6.3-release と .github/scripts/prepare-v2.6.3-mpp.sh。実機動作問題なしと確認された dev.9 の固定 MPP から版表示のみを昇格する。Morphe がロードする外側 classes.dex は API 26 / DEX 038 とする。内包データ DEX は維持する。後続版も外側 DEX の形式と整合性検査を維持する。
+- dev.9 は利用者による実機動作確認済み。個別の Android 8 / Fire OS / Fold7 / Cast 機器等の実機動作は未確認。正式公開前に同一 main SHA の必須3ワークフローを確認する。

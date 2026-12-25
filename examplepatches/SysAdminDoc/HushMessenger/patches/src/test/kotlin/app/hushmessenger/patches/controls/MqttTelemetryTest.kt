@@ -93,16 +93,16 @@ class MqttTelemetryTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MQTT_TELEMETRY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MQTT_TELEMETRY).map { it.hookId() }.toSet()
 
     @Test fun thePublishAndTheKeepaliveAreFoundInTheClientAndNotItsSubclass() {
         assertEquals(setOf(SYNTHETIC_MQTT_PUBLISH, SYNTHETIC_MQTT_KEEPALIVE), found(mqttClientFixture()))
-        validateControls(mirroredControls(mqttClientFixture()), setOf(MQTT_TELEMETRY))
+        validateControls(findControls(mqttClientFixture()), setOf(MQTT_TELEMETRY))
     }
 
     @Test fun eachProfileHooksOneClientsPublishAndKeepalive() {
         assertEquals(setOf(SYNTHETIC_MQTT_PUBLISH, SYNTHETIC_MQTT_KEEPALIVE), SYNTHETIC_PROFILE.hooks.getValue(MQTT_TELEMETRY))
-        validateControls(mirroredControls(mqttClientFixture()), setOf(MQTT_TELEMETRY))
+        validateControls(findControls(mqttClientFixture()), setOf(MQTT_TELEMETRY))
         // Each release renames the client and its argument types.
         assertEquals(setOf("LX/11T;->A0Q(LX/13Z;LX/13P;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;[BIJ)LX/0ra;",
             "LX/11T;->A0M(Ljava/lang/String;)V"), BASE_PROFILE.hooks.getValue(MQTT_TELEMETRY))
@@ -127,7 +127,7 @@ class MqttTelemetryTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MQTT_TELEMETRY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MQTT_TELEMETRY)) }
         }
     }
 

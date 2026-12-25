@@ -40,9 +40,19 @@ internal const val CHAT_PREVIEW_ENCRYPTED_FLAG = 0x101055800004a84L
  */
 internal val CHAT_PREVIEW_COLD_FLAGS = setOf(0x2101052d000446fcL, 0x2101052d000846ffL)
 
+/**
+ * The flag that keeps a press from readying the preview, as 591 numbers it (#294, #335). On touch-down the press tracker
+ * asks whether the chat can preview, and a yes here answers no. The tracker then never readies the preview 300 ms into
+ * the press, nor starts loading the chat, so the long press asks for the preview of a chat Messenger hasn't loaded and
+ * gets the plain menu until the chat has been opened once. The press lambda that readies it asks the flag again.
+ */
+internal const val CHAT_PREVIEW_PRESS_FLAG = 0x2101052d000246fbL
+
 internal const val CHAT_PREVIEW_HELPER = "$SETTINGS->chatPreview(Z)Z"
 
 internal const val CHAT_PREVIEW_COLD_HELPER = "$SETTINGS->chatPreviewCold(I)Z"
+
+internal const val CHAT_PREVIEW_PRESS_HELPER = "$SETTINGS->chatPreviewPress(I)Z"
 
 private val CHAT_PREVIEW_FLAGS = setOf(CHAT_PREVIEW_FLAG, CHAT_PREVIEW_ENCRYPTED_FLAG)
 
@@ -51,25 +61,32 @@ private val CHAT_PREVIEW_FLAGS = setOf(CHAT_PREVIEW_FLAG, CHAT_PREVIEW_ENCRYPTED
  * a register pair an earlier load of the flag filled (#261).
  */
 internal class ChatPreviewSite(val flag: Long, val result: Int, val register: Int, val again: Boolean = false) {
-    /** A preview flag's no can turn into a yes, a cold-start flag's yes into a no. */
-    val helper get() = if (flag in CHAT_PREVIEW_COLD_FLAGS) CHAT_PREVIEW_COLD_HELPER else CHAT_PREVIEW_HELPER
+    /** A preview flag's no can turn into a yes, a cold-start or press flag's yes into a no. */
+    val helper get() = when (flag) {
+        CHAT_PREVIEW_PRESS_FLAG -> CHAT_PREVIEW_PRESS_HELPER
+        in CHAT_PREVIEW_COLD_FLAGS -> CHAT_PREVIEW_COLD_HELPER
+        else -> CHAT_PREVIEW_HELPER
+    }
 }
 
 private fun Method.buildsChatPreview() = implementation?.instructions?.any {
     it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == CHAT_PREVIEW_FRAGMENT
 } == true
 
-private fun Method.readsChatPreviewFlag() = implementation?.instructions?.any {
-    it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == CHAT_PREVIEW_FLAG
+private fun Method.loadsChatPreviewFlag(flag: Long) = implementation?.instructions?.any {
+    it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == flag
 } == true
+
+private fun Method.readsChatPreviewFlag() = loadsChatPreviewFlag(CHAT_PREVIEW_FLAG) || loadsChatPreviewFlag(CHAT_PREVIEW_PRESS_FLAG)
 
 /**
  * Each read loads its flag into a register pair, passes the pair as the last two arguments of a boolean (…J) check,
  * a static one or the config interface's right after a cast to it, and moves the answer into a register. Nothing may
  * jump into that sequence, so the answer the switch sees is the flag's. 586 branches on it at once, 587 sometimes a few
- * instructions later or with if-nez. The cold-start flags are read the same way, and a later check of a pair that still
- * holds its flag counts as another read of it (see askedAgain). The preview flag is loaded once. Any other shape
- * refuses the switch. Sites come in the order their answers do.
+ * instructions later or with if-nez. The cold-start and press flags are read the same way, and a later check of a pair
+ * that still holds its flag counts as another read of it (see askedAgain). The preview flag is loaded once, except in
+ * the press tracker's check, which reads the press flag alone. Any other shape refuses the switch. Sites come in the
+ * order their answers do.
  */
 internal fun Method.chatPreviewSites(): List<ChatPreviewSite> {
     fun refuse(): Nothing = throw PatchException("Messenger controls: the chat preview check in ${hookId()} no longer matches the tested build")
@@ -77,7 +94,7 @@ internal fun Method.chatPreviewSites(): List<ChatPreviewSite> {
     val targets = jumpTargets()
     val sites = code.indices.filter { at ->
         code[at].opcode == Opcode.CONST_WIDE && (code[at] as WideLiteralInstruction).wideLiteral.let {
-            it in CHAT_PREVIEW_FLAGS || it in CHAT_PREVIEW_COLD_FLAGS
+            it in CHAT_PREVIEW_FLAGS || it in CHAT_PREVIEW_COLD_FLAGS || it == CHAT_PREVIEW_PRESS_FLAG
         }
     }.flatMap { at ->
         val pair = (code[at] as OneRegisterInstruction).registerA
@@ -97,7 +114,9 @@ internal fun Method.chatPreviewSites(): List<ChatPreviewSite> {
         val load = ChatPreviewSite(flag, callAt + 1, (result as OneRegisterInstruction).registerA)
         listOf(load) + (askedAgain(code, flag, at, pair, callAt, targets) ?: refuse())
     }
-    if (sites.count { it.flag == CHAT_PREVIEW_FLAG && !it.again } != 1) refuse()
+    val previews = sites.count { it.flag == CHAT_PREVIEW_FLAG && !it.again }
+    val pressCheck = previews == 0 && sites.isNotEmpty() && sites.all { it.flag == CHAT_PREVIEW_PRESS_FLAG }
+    if (previews != 1 && !pressCheck) refuse()
     return sites.sortedBy { it.result }
 }
 
@@ -184,7 +203,8 @@ private fun Method.chatPreviewPairHolds(code: List<Instruction>, at: Int, pair: 
  * Every method that reads the preview flag, but only when the one method that builds the preview reads it too, as
  * 586's long-press handler does, or a reader calls it, as 587's do: it builds the preview in a static method that the
  * long-press handler and the chat list's other preview path call after asking the flag. Taken only when every read has
- * the tested shape and one of them asks the encrypted-chat flag too.
+ * the tested shape and one of them asks the encrypted-chat flag too. The press tracker's check reads the press flag
+ * without the preview flag, and counts only when it calls a reader of the preview flag for its answer.
  */
 internal val chatPreviewBuilders = methodCheck { _, method -> method.buildsChatPreview() }
 
@@ -192,7 +212,15 @@ internal val chatPreviewReaders = methodCheck { _, method -> method.readsChatPre
 
 internal fun findChatPreview(classes: Iterable<ClassDef>): List<Method> {
     val builders = chatPreviewBuilders.methods(classes)
-    val readers = chatPreviewReaders.methods(classes)
+    val (readers, pressChecks) = chatPreviewReaders.methods(classes).partition { it.loadsChatPreviewFlag(CHAT_PREVIEW_FLAG) }
+    val readerIds = readers.map { it.hookId() }.toSet()
+    // A press check that doesn't hand off to a preview reader isn't the tracker's, so the switch can't vouch for it.
+    if (pressChecks.any { check ->
+        check.implementation!!.instructions.none {
+            (it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                (it as ReferenceInstruction).reference.toString() in readerIds
+        } || runCatching { check.chatPreviewSites() }.isFailure
+    }) return emptyList()
     val builder = builders.singleOrNull()?.hookId() ?: return emptyList()
     val linked = readers.any { reader ->
         reader.hookId() == builder || reader.implementation!!.instructions.any {
@@ -203,7 +231,7 @@ internal fun findChatPreview(classes: Iterable<ClassDef>): List<Method> {
     val sites = readers.map { runCatching { it.chatPreviewSites() }.getOrNull() ?: return emptyList() }.flatten()
     // The long-press handler also asks the encrypted-chat flag, which ties the readers to the chat list.
     if (!linked || sites.none { it.flag == CHAT_PREVIEW_ENCRYPTED_FLAG }) return emptyList()
-    return readers.distinctBy { it.hookId() }
+    return (readers + pressChecks).distinctBy { it.hookId() }
 }
 
 internal fun MutableMethod.validateChatPreview() {
@@ -211,8 +239,8 @@ internal fun MutableMethod.validateChatPreview() {
 }
 
 /**
- * Each answer passes through the extension, which can only turn a preview flag's no into a yes and a cold-start
- * flag's yes into a no. The rest of the handler still runs as Messenger wrote it, so a chat it can't preview still
+ * Each answer passes through the extension, which can only turn a preview flag's no into a yes and a cold-start or
+ * press flag's yes into a no. The rest of the handler still runs as Messenger wrote it, so a chat it can't preview still
  * gets the plain menu. Later reads go first.
  */
 internal fun MutableMethod.injectChatPreview() {

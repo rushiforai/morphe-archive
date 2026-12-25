@@ -182,7 +182,7 @@ val policeAlertDistancePatch = bytecodePatch(
         hookNearestAlertFirst()
 
         recordBoolean("dst", bumps ?: false, "CONFIG_VALUE_MAP_SHOW_SPEED_BUMPS_PERMANENT_HAZARD")
-        println(
+        patchLog(
             "policeAlertDistancePatch: starting values = $defaults, editable in Settings > Mod " +
                 "settings; speed bumps = ${if (bumps == true) "on" else "off"}",
         )
@@ -235,7 +235,7 @@ private fun applyFixedDistances(chosen: String, wanted: List<Int>, bumps: Boolea
         recordNativeLong("dst", "CONFIG_VALUE_ALERTS_ALERTER_ALERT_DISTANCE" to cameras.toLong())
     }
     recordBoolean("dst", bumps, "CONFIG_VALUE_MAP_SHOW_SPEED_BUMPS_PERMANENT_HAZARD")
-    println("policeAlertDistancePatch: 5.28, fixed alert distances = $chosen, speed bumps = ${if (bumps) "on" else "off"}")
+    patchLog("policeAlertDistancePatch: 5.28, fixed alert distances = $chosen, speed bumps = ${if (bumps) "on" else "off"}")
 }
 
 /**
@@ -292,7 +292,7 @@ private fun BytecodePatchContext.hookNearestAlertFirst() {
         // range form: p0 sits above v15 in `d.v` (23 registers)
         method.addInstructions(0, "invoke-static/range {p0 .. p0}, $ALERT_DISTANCES->specOwner(Ljava/lang/Object;)V")
     }
-    println("policeAlertDistancePatch: nearest alert takes the banner")
+    patchLog("policeAlertDistancePatch: nearest alert takes the banner")
 }
 
 /**

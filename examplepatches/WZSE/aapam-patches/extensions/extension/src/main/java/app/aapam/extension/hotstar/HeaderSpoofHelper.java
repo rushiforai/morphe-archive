@@ -18,7 +18,7 @@ public final class HeaderSpoofHelper {
     private static volatile int httpLogCount;
 
     public static boolean isDebugLoggingEnabled() {
-        return debugLoggingEnabled || HotstarSettings.isDebugLogsEnabled();
+        return debugLoggingEnabled || AapamSettings.isDebugLogsEnabled();
     }
 
     private static void logDebug(String message) {
@@ -61,7 +61,7 @@ public final class HeaderSpoofHelper {
     }
 
     private static boolean shouldSpoofCurrentUrl() {
-        if (!HotstarSettings.isSpoofMobileClientEnabled()) {
+        if (!AapamSettings.isSpoofMobileClientEnabled()) {
             return false;
         }
         String url = CURRENT_URL.get();
@@ -148,7 +148,7 @@ public final class HeaderSpoofHelper {
     }
 
     public static java.util.List<?> filterUnsupportedPlayerItems(Object adapter, java.util.List<?> items) {
-        if (!HotstarSettings.isSpoofMobileClientEnabled()) {
+        if (!AapamSettings.isSpoofMobileClientEnabled()) {
             return items;
         }
         Class<?> excluded = unsupportedPlayerItemClass;
@@ -333,7 +333,7 @@ public final class HeaderSpoofHelper {
     }
 
     public static java.util.List<?> rewriteDetailCtaActions(java.util.List<?> actions) {
-        if (!HotstarSettings.isSpoofMobileClientEnabled() || actions == null || actions.isEmpty()) {
+        if (!AapamSettings.isSpoofMobileClientEnabled() || actions == null || actions.isEmpty()) {
             return actions;
         }
         String watchPath = extractWatchPathFromActions(actions);
@@ -369,7 +369,7 @@ public final class HeaderSpoofHelper {
     }
 
     public static String rewriteDetailCtaLabel(Object buttonObj, String label) {
-        if (label == null || !HotstarSettings.isSpoofMobileClientEnabled()) {
+        if (label == null || !AapamSettings.isSpoofMobileClientEnabled()) {
             return label;
         }
         String lower = label.toLowerCase(java.util.Locale.US);

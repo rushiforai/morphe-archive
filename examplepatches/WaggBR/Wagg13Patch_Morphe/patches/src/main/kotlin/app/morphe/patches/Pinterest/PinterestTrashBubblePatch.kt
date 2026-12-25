@@ -1,12 +1,12 @@
 package app.morphe.patches.pinterest.trash
 
-// ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.pinterest.PinterestCompatibility.PINTEREST
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -179,7 +179,7 @@ val pinterestTrashBubblePatch = bytecodePatch(
     description = "Adds a delete button to the menu that opens when you press and hold your saved pin. " +
         "On older app versions it takes the place of the WhatsApp button.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
+    compatibleWith(PINTEREST)
 
     // OBRIGATÓRIO: leva a classe TrashBubble para o APK (use o mesmo caminho dos seus outros patches).
     extendWith("extensions/extension.mpe")

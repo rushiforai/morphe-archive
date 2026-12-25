@@ -38,13 +38,13 @@ import org.json.JSONObject;
  * parent and with empty {@code replies}. The apps take each row's level from its parent's in the list, and insert the
  * list in place of the tapped row, so the list must not nest and every thing in it must become exactly one row.
  *
- * <p>Each edition supplies the transport, with the app's token and User-Agent, and logs its own failures; this class
- * logs nothing.
+ * <p>{@code CommentPages} in {@code runtime/} supplies the transport, with the app's token and User-Agent, and the
+ * threads, and logs failed pages; this class logs nothing.
  */
 public final class MoreComments {
     /** Most comment pages fetched for one tap; the comments left over come back as a new "more" row. */
     public static final int BATCH = 20;
-    /** Threads of each edition's pool for the pages. */
+    /** Threads of the pool for the pages. */
     public static final int THREADS = 4;
     /**
      * Each page's connection and reads: a page that hangs frees its pool thread soon after the answer gave up, as an
@@ -241,6 +241,7 @@ public final class MoreComments {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         int budget = source.budget();
         if (budget <= 0 && !firstInHand) throw new IOException("Reddit's rate limit is used up");
+        // The page in hand counts too: it was a request, sent since the last reading of the rate limit.
         int limit = Math.max(1, Math.min(BATCH, budget));
         Map<String, JSONObject> found = new HashMap<>();
         Set<String> gone = new HashSet<>();
@@ -304,11 +305,10 @@ public final class MoreComments {
             if (comment != null) flatten(comment, things, added);
         }
         // Not for the next tap: comments Reddit no longer has, and ones already in the list or in one of its rows.
+        Set<String> offered = offer(things, added);
         List<String> left = new ArrayList<>();
         for (String id : ids) {
-            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !added.contains("more_" + id)) {
-                left.add(id);
-            }
+            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
         }
         // With no comment found, the parent is unknown; the post works as well, as the apps give a row whose parent
         // isn't in the list the tapped row's level, and the next tap reads the parent again.
@@ -398,6 +398,33 @@ public final class MoreComments {
     }
 
     /**
+     * Takes the comments {@code added} to the list, and any another row loads, out of its "more" rows, with a row left
+     * empty, and returns those the rows still load. A "continue this thread" row names none.
+     */
+    private static Set<String> offer(JSONArray things, Set<String> added) throws JSONException {
+        Set<String> offered = new HashSet<>();
+        for (int i = things.length() - 1; i >= 0; i--) {
+            JSONObject thing = things.getJSONObject(i);
+            if (!"more".equals(thing.optString("kind"))) continue;
+            JSONObject data = thing.getJSONObject("data");
+            JSONArray children = data.optJSONArray("children");
+            int named = children == null ? 0 : children.length();
+            for (int j = named - 1; j >= 0; j--) {
+                if (added.contains(children.optString(j)) || !offered.add(children.optString(j))) children.remove(j);
+            }
+            if (named == 0 || children.length() == named) continue;
+            if (children.length() == 0) {
+                things.remove(i);
+                continue;
+            }
+            // The apps know the row by the ID of its first comment, and rif takes a count of 0 for another thread's row.
+            data.put("id", children.getString(0)).put("name", "t1_" + children.getString(0))
+                    .put("count", Math.max(children.length(), data.optInt("count") - (named - children.length())));
+        }
+        return offered;
+    }
+
+    /**
      * The row ID: a comment's own ID, and {@code more_<id>} for a "more", or {@code more_<parent>} for the "continue
      * this thread" ones, which all have the ID {@code _}.
      */
@@ -447,7 +474,7 @@ public final class MoreComments {
         return sort == null || !sort.matches("[a-z]+") || "suggested".equals(sort) ? null : sort;
     }
 
-    /** Comment pages from Reddit through the edition's transport; the first wanted one may already be in hand. */
+    /** Comment pages from Reddit through the transport; the first wanted one may already be in hand. */
     private static final class Reddit implements Source {
         private final Wanted wanted;
         private final String origin;
@@ -487,6 +514,8 @@ public final class MoreComments {
                     return comment;
                 }
             }
+            // Pages sent before this one may have told that less is left than when it was queued.
+            if (budget() <= 0) throw new IOException("Reddit's rate limit is used up");
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Http.Reply page = transport.get(url);
             long now = clock.now();

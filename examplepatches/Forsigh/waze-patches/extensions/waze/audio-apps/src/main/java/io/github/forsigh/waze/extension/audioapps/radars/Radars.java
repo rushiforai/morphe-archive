@@ -1293,6 +1293,45 @@ public final class Radars {
     private static final int OVERSPEED_M = 500;
     private static final long OVERSPEED_BEEP_MS = 900; // fixes come about every second: never skip one
     private static long overspeedBeepAt;
+    /** The shown camera was already warned about within OVERSPEED_M ("always sound near cameras"). */
+    private static boolean reminded;
+    static final int SOUND_NONE = 0, SOUND_BEEP = 1, SOUND_SERIES = 2;
+    /** How much longer the series lasts than a single beep: the over-limit repeat waits that long. */
+    private static final long SERIES_EXTRA_MS = 1000;
+    /** The Waze-only camera of the last series and when: its stand-in is rebuilt after a gap. */
+    private static int[] remindedStandIn;
+    private static long remindedStandInAt;
+
+    /**
+     * What to play for the shown camera on this fix: a beep when it comes up, the repeat while over its
+     * limit close to it, and with "always" one series when the car gets that close, whatever its speed.
+     * Pure.
+     */
+    static int beepFor(boolean fresh, boolean over, boolean repeatDue, int distance,
+                       boolean always, boolean reminded) {
+        boolean near = distance <= OVERSPEED_M;
+        // already over the limit on the way in: the repeat below is the warning
+        if (always && near && !reminded && (fresh || !over)) return SOUND_SERIES;
+        if (fresh) return SOUND_BEEP;
+        return over && near && repeatDue ? SOUND_BEEP : SOUND_NONE;
+    }
+
+    /** The time the over-limit repeat counts from, after {@code sound} started at {@code now}. Pure. */
+    static long repeatFrom(int sound, long now) {
+        return sound == SOUND_SERIES ? now + SERIES_EXTRA_MS : now;
+    }
+
+    /** True when {@code cam} is the Waze-only camera of {@code earlier}, rebuilt a little further. Pure. */
+    static boolean sameStandIn(int[] earlier, int[] cam, long ageMs) {
+        return isWazeOnly(earlier) && isWazeOnly(cam) && ageMs < 60_000L
+                && approxMeters(earlier[0] / 1e6, earlier[1] / 1e6, cam[0] / 1e6, cam[1] / 1e6,
+                        Math.cos(Math.toRadians(cam[0] / 1e6))) < 150;
+    }
+
+    /** True when {@code sound} was the warning close to the camera: no series after it. Pure. */
+    static boolean reminds(int sound, boolean fresh) {
+        return sound == SOUND_SERIES || (sound == SOUND_BEEP && !fresh);
+    }
 
     private static LocationListener listener;
     /** The car session is there (from its creation: {@link CarCard#active} comes a moment later). */
@@ -1439,7 +1478,7 @@ public final class Radars {
     private static final android.location.Location[] TRAIL = new android.location.Location[12];
 
     /** Marker stored in slot 15 of synthetic Waze-only stand-in records (survives TTL clear). */
-    private static final int WAZE_ONLY_TAG = 0x575A4F4E;
+    static final int WAZE_ONLY_TAG = 0x575A4F4E;
     private static final Object WAZE_ONLY_LOCK = new Object();
     /** A camera Waze announces that Radarbot does not know: meters left when announced. */
     private static int wazeOnlyDist = -1;
@@ -1784,6 +1823,8 @@ public final class Radars {
         // makes the same camera news again.
         long nowMs = android.os.SystemClock.elapsedRealtime();
         boolean fresh = !sameCam(announced, best) || nowMs - announcedAt > ANNOUNCED_MS;
+        // here, not in show(): a card that cannot be drawn yet returns early
+        if (fresh) reminded = sameStandIn(remindedStandIn, best, nowMs - remindedStandInAt);
         announced = best;
         announcedAt = nowMs; // counted from the last fix that saw it: a long jam stays one camera
         // by position: a country loaded meanwhile rebuilds the records, the camera stays the same
@@ -2212,20 +2253,29 @@ public final class Radars {
             DebugLog.log(TAG, "alert: " + title(cam) + " type=" + cam[3] + " in " + distance + " m, limit="
                     + cam[2] + ", " + Math.round(speedMs * 3.6f) + " km/h, "
                     + (lastRouteMode ? "on the route" : "free driving"));
-            beep();
-            overspeedBeepAt = android.os.SystemClock.elapsedRealtime();
-        } else if (cam[2] > 0 && !"SC".equals(typeOf(cam)) && Math.round(speedMs * 3.6f) > cam[2]
-                && distance <= OVERSPEED_M) {
-            // Still over the camera's limit this close: keep beeping until the driver slows down or
-            // the camera is passed. Not for a section, which checks the average.
-            long now = android.os.SystemClock.elapsedRealtime();
-            if (now - overspeedBeepAt >= OVERSPEED_BEEP_MS) {
-                overspeedBeepAt = now;
-                Log.v(TAG, "overspeed: dist=" + distance + "m limit=" + cam[2]
-                        + " speedKmh=" + Math.round(speedMs * 3.6f));
-                beep();
-            }
         }
+        // Still over the camera's limit close to it: keep beeping until the driver slows down or the
+        // camera is passed. Not for a section, which checks the average.
+        boolean over = cam[2] > 0 && !"SC".equals(typeOf(cam)) && Math.round(speedMs * 3.6f) > cam[2];
+        long now = android.os.SystemClock.elapsedRealtime();
+        boolean always = false;
+        try {
+            always = DriveConfig.on(DriveConfig.CAM_ALWAYS);
+        } catch (Throwable ignored) {
+        }
+        int sound = beepFor(fresh, over, now - overspeedBeepAt >= OVERSPEED_BEEP_MS, distance, always, reminded);
+        if (sound == SOUND_NONE) return;
+        if (reminds(sound, fresh)) reminded = true;
+        if (sound == SOUND_SERIES && isWazeOnly(cam)) {
+            remindedStandIn = cam;
+            remindedStandInAt = now;
+        }
+        overspeedBeepAt = repeatFrom(sound, now);
+        if (!fresh || sound == SOUND_SERIES) {
+            Log.v(TAG, (sound == SOUND_SERIES ? "reminder" : "overspeed") + ": dist=" + distance
+                    + "m limit=" + cam[2] + " speedKmh=" + Math.round(speedMs * 3.6f));
+        }
+        beep(sound == SOUND_SERIES ? 3 : 1);
     }
 
     /** Thread-safe check for whether Waze has a foreground phone activity (avoids off-thread ActivityThread reflection). */
@@ -2277,13 +2327,13 @@ public final class Radars {
         card = null;
     }
 
-    private static void beep() {
+    private static void beep(int times) {
         try {
             if (!DriveConfig.on(DriveConfig.CAM_BEEP)) return; // the driver turned camera beeps off
         } catch (Throwable ignored) {
         }
         try {
-            Sound.tone(Sound.CAMERA, ToneGenerator.TONE_PROP_BEEP2, 320);
+            Sound.tone(Sound.CAMERA, ToneGenerator.TONE_PROP_BEEP2, 320, times);
         } catch (Throwable ignored) {
         }
     }

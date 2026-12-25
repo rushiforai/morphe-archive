@@ -92,7 +92,18 @@ public final class GboardClipboardRuntime {
     }
 
     public static void onPrimaryClipChanged() {
+        if (SUPPORT.isClipboardEnabled()) {
+            SUPPORT.ensureStockClipboardOptIn(null);
+        }
         GboardClipboardLinkCleanerRuntime.onPrimaryClipChanged();
+    }
+
+    public static boolean forceEnableStockClipboardOptIn(Object receiver) {
+        if (!SUPPORT.isClipboardEnabled()) {
+            return false;
+        }
+        SUPPORT.ensureStockClipboardOptIn(receiver);
+        return true;
     }
 
     public static Object maybeBuildLoaderResult(Object receiver) {

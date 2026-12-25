@@ -41,6 +41,7 @@ public final class PatchLabHttpClient {
         ACTIVE.put(reqId, active);
         POOL.submit(() -> {
             JSONObject resp = new JSONObject();
+            HttpURLConnection conn = null;
             try {
                 JSONObject spec = new JSONObject(specJson);
                 String rawUrl = PatchLabKeystore.resolvePlaceholders(spec.getString("url"));
@@ -50,7 +51,7 @@ public final class PatchLabHttpClient {
 
                 validateUrlScheme(rawUrl);
 
-                HttpURLConnection conn = (HttpURLConnection) new URL(rawUrl).openConnection();
+                conn = (HttpURLConnection) new URL(rawUrl).openConnection();
                 active.conn = conn;
                 conn.setConnectTimeout(timeoutMs);
                 conn.setReadTimeout(timeoutMs);
@@ -117,6 +118,9 @@ public final class PatchLabHttpClient {
                     resp.put("error", PatchLabKeystore.redactText(t.getClass().getSimpleName() + ": " + t.getMessage()));
                 } catch (Throwable ignored) {}
             } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
                 ACTIVE.remove(reqId);
                 dispatchToJs(webView, "__patchlabOnHttpResult", reqId, resp.toString());
             }
@@ -127,6 +131,7 @@ public final class PatchLabHttpClient {
         ActiveRequest active = new ActiveRequest();
         ACTIVE.put(reqId, active);
         POOL.submit(() -> {
+            HttpURLConnection conn = null;
             try {
                 JSONObject spec = new JSONObject(specJson);
                 String rawUrl = PatchLabKeystore.resolvePlaceholders(spec.getString("url"));
@@ -134,7 +139,7 @@ public final class PatchLabHttpClient {
                 int timeoutMs = Math.max(1000, Math.min(300000, spec.optInt("timeoutMs", 60000)));
                 validateUrlScheme(rawUrl);
 
-                HttpURLConnection conn = (HttpURLConnection) new URL(rawUrl).openConnection();
+                conn = (HttpURLConnection) new URL(rawUrl).openConnection();
                 active.conn = conn;
                 conn.setConnectTimeout(timeoutMs);
                 conn.setReadTimeout(timeoutMs);
@@ -192,6 +197,9 @@ public final class PatchLabHttpClient {
                     dispatchToJs(webView, "__patchlabOnStreamEvent", reqId, err.toString());
                 } catch (Throwable ignored) {}
             } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
                 ACTIVE.remove(reqId);
             }
         });
@@ -210,18 +218,41 @@ public final class PatchLabHttpClient {
         return true;
     }
 
-    private static void validateUrlScheme(String rawUrl) {
-        String lower = rawUrl.toLowerCase();
-        if (lower.startsWith("https://")) return;
-        // Allow plain http ONLY for local/LAN private endpoints (Ollama, LM Studio, llama.cpp, self-hosted LAN)
-        if (lower.startsWith("http://127.0.0.1") || lower.startsWith("http://localhost")
-                || lower.startsWith("http://10.") || lower.startsWith("http://192.168.")
-                || lower.matches("^http://172\\.(1[6-9]|2[0-9]|3[0-1])\\..*")) {
-            return;
-        }
-        if (!PatchLabPrefs.getBool("allow_insecure_http_custom", false)) {
+    private static void validateUrlScheme(String rawUrl) throws Exception {
+        URL parsed = new URL(rawUrl);
+        String scheme = parsed.getProtocol() != null ? parsed.getProtocol().toLowerCase() : "";
+        if ("https".equals(scheme)) return;
+        if ("http".equals(scheme)) {
+            String host = parsed.getHost() != null ? parsed.getHost().toLowerCase() : "";
+            if (isLoopbackOrPrivateHost(host)) {
+                return;
+            }
+            if (PatchLabPrefs.getBool("allow_insecure_http_custom", false)) {
+                return;
+            }
             throw new SecurityException("HTTPS required for remote endpoints (plain HTTP allowed only for localhost/LAN)");
         }
+        throw new SecurityException("Unsupported URL scheme: " + scheme);
+    }
+
+    private static boolean isLoopbackOrPrivateHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
+        if ("localhost".equals(h) || "127.0.0.1".equals(h) || "::1".equals(h)) return true;
+        String[] parts = h.split("\\.");
+        if (parts.length == 4) {
+            try {
+                int a = Integer.parseInt(parts[0]);
+                int b = Integer.parseInt(parts[1]);
+                int c = Integer.parseInt(parts[2]);
+                int d = Integer.parseInt(parts[3]);
+                if (a < 0 || a > 255 || b < 0 || b > 255 || c < 0 || c > 255 || d < 0 || d > 255) return false;
+                if (a == 127 || a == 10) return true;
+                if (a == 192 && b == 168) return true;
+                if (a == 172 && b >= 16 && b <= 31) return true;
+            } catch (NumberFormatException ignored) {}
+        }
+        return false;
     }
 
     private static void setMethodSafe(HttpURLConnection conn, String method) throws Exception {

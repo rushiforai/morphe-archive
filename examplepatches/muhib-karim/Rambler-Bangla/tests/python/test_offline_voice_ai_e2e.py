@@ -6,6 +6,8 @@ import struct
 import tempfile
 import unittest
 import zlib
+from unittest.mock import Mock, patch
+from xml.sax.saxutils import quoteattr
 
 import _test_support as ts
 
@@ -33,6 +35,53 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         self.assertEqual(self.e2e.parse_meminfo_total_pss_kb("        TOTAL   184520    142000   12000  ...\n"), 184520)
         self.assertEqual(self.e2e.parse_meminfo_total_pss_kb("        TOTAL PSS:   245100            TOTAL RSS:   310000\n"), 245100)
         self.assertIsNone(self.e2e.parse_meminfo_total_pss_kb("No totals here"))
+
+    def test_keypad_must_switch_from_bengali_to_latin_and_type_both_currencies(self):
+        driver = self.e2e.OfflineVoiceAiDriver.__new__(self.e2e.OfflineVoiceAiDriver)
+        driver.pkg = "keyboard"
+        driver.screen_w, driver.screen_h = 1080, 2400
+        driver.results = {"checks": {}, "errors": []}
+        driver._xml_cache_guard_log = "RamblerXmlCacheGuard Purged stale Gboard XML caches for keyboard"
+        driver.log = Mock()
+        driver.capture_screencap_only = Mock(return_value="screenshot.png")
+        driver.tap_node = Mock()
+
+        def screen(keys, text=""):
+            editor = f'<node package="contacts" class="android.widget.EditText" focused="true" text={quoteattr(text)} bounds="[0,0][100,50]"/>'
+            buttons = ''.join(f'<node package="keyboard" text={quoteattr(k)} content-desc={quoteattr(k)} bounds="[0,60][70,120]"/>' for k in keys)
+            return f'<hierarchy>{editor}{buttons}</hierarchy>'
+
+        pure = [*"কখগঘঙচছজঝঞটঠডঢণতথদধন", "?১২৩", "next language"]
+        latin = list("qwertyuiopasdfghjklzxcvbnm")
+        first = [*"০১২৩৪৫৬৭৮৯৳", "=\\<", "1234"]
+        second = ["৳", "$", "?১২৩", "ABC"]
+        pad = [*"০১২৩৪৫৬৭৮৯", "কখগ"]
+        typed = "৳৳$১২৩০"
+        screens = [
+            '<hierarchy><node text="abc → বাংলা" selected="true" bounds="[0,0][40,80]"/></hierarchy>',
+            screen(pure), screen(pure), screen(first, "First name"), screen(first, "৳"),
+            screen(second, "৳"), screen(second, "৳৳"), screen(second, "৳৳$"), screen(first, "৳৳$"),
+            screen(pad, "৳৳$"), screen(pad, typed), screen(pure, typed), screen(latin + ["?১২৩"], typed),
+            screen(first, typed), screen(first, typed + "৳"), screen(second, typed + "৳"),
+            screen(second, typed + "৳৳"), screen(second, typed + "৳৳$"), screen(latin),
+        ]
+        common = self.e2e.common
+        with patch.object(common, 'open_gboard_bangla_layouts', return_value=(None, [], None)), \
+             patch.object(common, 'open_text_field', return_value=True), \
+             patch.object(common, 'dump_uiautomator_xml', side_effect=screens), \
+             patch.object(common, 'fast_drag', side_effect=AssertionError('layout XML was not read')), \
+             patch.object(self.e2e.time, 'sleep'):
+            driver.verify_bangla_localized_keypad()
+        self.assertTrue(driver.results['checks']['bn_xu_currency_verified'])
+        self.assertTrue(driver.results['checks']['bangla_localized_keypad_verified'])
+        taps = [call.args[0]['text'] for call in driver.tap_node.call_args_list]
+        self.assertIn('next language', taps)
+        self.assertEqual([t for t in taps if t in ('৳', '$')], list('৳৳$৳৳$'))
+
+        for keys, output in [(['৳', '₹'], 'x৳'), (['৳'], 'x₹'), (['৳'], 'x'), (['৳'], '৳')]:
+            with self.subTest(keys=keys, output=output), self.assertRaises(RuntimeError):
+                driver.snap = Mock(return_value=('ignored.png', common.parse_nodes(screen(keys, output))))
+                driver.check_currency_keys(common.parse_nodes(screen(keys, 'x')), 'bn-XU-primary', '৳')
 
     def test_navbar_overlap_detector(self):
         good_xml = """<hierarchy rotation="0"><node package="com.aidev2024.ramblerbangla" text="Listening offline..." content-desc="Open Hex voice menu" class="android.widget.TextView" bounds="[120,1450][780,1540]" />
@@ -78,7 +127,13 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.e2e.validate_selftest_result("tiny_bn_bad", {**base, "formattedTranscript": "xyz random noise 123"}, "bn_or_romanized")
         self.e2e.validate_selftest_result("nmt", {**base, "formattedTranscript": "আমি বাংলায় কথা বলছি।", "translatedText": "I am speaking Bengali."}, "nmt")
-        self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "formattedTranscript": "আজকে office এ meeting আছে"}, "bn_mix")
+        base = {**base, "engine": "auto", "packId": "zipformer-bn-v2-int8"}
+        mixed = "আজকে office এ নতুন project নিয়ে meeting আছে Final file টা email করে দিও।"
+        self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "formattedTranscript": mixed}, "bn_mix")
+        with self.assertRaises(AssertionError):
+            self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "formattedTranscript": mixed.replace("file টা ", "")}, "bn_mix")
+        with self.assertRaises(AssertionError):
+            self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "engine": "zipformer_bn", "formattedTranscript": mixed}, "bn_mix")
         with self.assertRaises(AssertionError):
             self.e2e.validate_selftest_result("dual_mix_bad_bn_only", {**base, "formattedTranscript": "আজকে অফিসে মিটিং আছে"}, "bn_mix")
         with self.assertRaises(AssertionError):

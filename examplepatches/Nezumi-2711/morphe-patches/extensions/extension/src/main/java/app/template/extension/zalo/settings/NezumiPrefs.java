@@ -28,6 +28,18 @@ public final class NezumiPrefs {
     public static final String CONFIRM_BEFORE_CALLING = "confirm_before_calling";
     /** Give every chat notification its own group instead of one shared "Zalo" bundle; default on. */
     public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
+    /** Hide Zalo's own prompts to update itself; default on. */
+    public static final String HIDE_ZALO_UPDATE_PROMPTS = "hide_zalo_update_prompts";
+    /** Do not report seen Stories to Zalo; default on. */
+    public static final String VIEW_STORIES_ANONYMOUSLY = "view_stories_anonymously";
+    /** Record voice messages at 44.1 kHz and 128 kbps; default off. */
+    public static final String HIGH_QUALITY_VOICE = "high_quality_voice";
+    /** Remove location, device and time from photos before they are sent; default on. */
+    public static final String REMOVE_PHOTO_METADATA = "remove_photo_metadata";
+    /** Compress chat videos at up to 1080p, 8 Mbps and 60 fps; default off. */
+    public static final String SEND_VIDEOS_IN_HIGH_QUALITY = "send_videos_in_high_quality";
+    /** Stop Zalo's usage tracking and Crashlytics; default on, read once per process. */
+    public static final String BLOCK_TELEMETRY = "block_telemetry";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
     public static final String HIDE_BUSINESS_BOX = "hide_business_box";
     /** Me tab: hide the zBusiness rows, Business accounts included; default on. */

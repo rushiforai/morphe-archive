@@ -11,7 +11,7 @@ import { editorRuleUnmet, blockerOf } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
 import { LOCK_COVER, lockHost, lockOpening, lockClosed, lockLens } from "./list-lock.js";
 import { sizeAnim } from "./select.js";
-import { liquidGlide, liquidTapSwitch } from "./liquid.js";
+import { liquidGlide } from "./liquid.js";
 
 // Option pills: as many columns as the longest label allows on this screen width, then the rows evened
 // out (6 speeds a row, 5 qualities, all pitches on one line when they fit), worked out again whenever
@@ -231,8 +231,7 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // the glass lens off half way (Custom playback speed menu and App refresh rate had neither on the phone,
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
-const tapSlides = new Set(); // the thumbs a quick tap slides (toggleGlide): no layer or class of theirs shows it
-const glidesBusy = () => [...tapSlides].some(a => a.playState === "running") || !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
+const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
   || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
@@ -496,39 +495,6 @@ function thumbBox(x) {
 }
 function toggleGlide(x, was, now, put) {
   if (!x || !x.isConnected || !x.offsetWidth || String(was) === String(now)) { put(now); return; }
-  if (liquidTapSwitch(x) && Array.isArray(was) && was[1] !== now[1]) {
-    const thumb = x.querySelector(":scope > i"), right = now[1] === "r";
-    const old = thumb.getAnimations().find(a => a.id === "glass-slide");
-    const from = old ? getComputedStyle(thumb).transform : right ? "translateX(0%)" : "translateX(100%)";
-    old?.cancel();
-    const duration = 280 / TOGGLE_PACE;
-    // In light mode the inactive ink is dark. Keep the outgoing word
-    // light until the moving thumb clears it, including on a reversal.
-    if ($("phone").classList.contains("lite")) {
-      const words = [...x.querySelectorAll(":scope > span")];
-      x.classList.add("still");
-      put(was);
-      const colors = words.map(word => getComputedStyle(word).color);
-      words.forEach(word => word.getAnimations().forEach(a => { if (a.id === "glass-ink") a.cancel(); }));
-      put(now);
-      const end = words.map(word => getComputedStyle(word).color);
-      x.classList.remove("still");
-      words.forEach((word, i) => {
-        const entering = i === (right ? 1 : 0);
-        word.animate([{ color: colors[i] }, { color: colors[i], offset: entering ? .05 : .70 },
-          { color: end[i], offset: entering ? .27 : .87 }, { color: end[i] }],
-          { id: "glass-ink", duration, easing: "ease-out" });
-      });
-    } else put(now);
-    const slide = thumb.animate([
-      { transform: from, scale: "1" },
-      { scale: "1.11 1.08", offset: .32 },
-      { transform: right ? "translateX(103%)" : "translateX(-3%)", offset: .78 },
-      { transform: right ? "translateX(100%)" : "translateX(0%)", scale: "1" }
-    ], { id: "glass-slide", duration, easing: "ease-out" });
-    tapSlides.add(slide); slide.onfinish = slide.oncancel = () => tapSlides.delete(slide);
-    return;
-  }
   const running = glideNow(x); glideStop(x);
   x.classList.add("still"); put(was); void x.offsetWidth; const f = thumbBox(x);
   put(now); void x.offsetWidth; const t = thumbBox(x); // read at once: the style object is live
@@ -625,9 +591,10 @@ const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b)
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
-    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown || lockedFromAfar(k)) return;
+    const k = r.dataset.row; if (r.closest(".kids")) return;
+    const out = k !== selected && !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k);
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
-    unit.classList.add("gone", "gunit"); gone.add(k);
+    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", out); if (out) gone.add(k);
   });
   syncHeads(list, null);
   return gone;
@@ -822,7 +789,7 @@ function syncHeads(list, before) {
   list.querySelectorAll(".shared").forEach(c => c.classList.toggle("gone", ![...c.querySelectorAll(":scope > .row, :scope > .kin > .row")].some(n => !isOut(n)))); // a family card's rows sit in its grid
   list.querySelectorAll(HEADS).forEach(h => {
     const items = headBody(h).filter(n => !isOut(n)), show = items.length > 0, going = h.classList.contains("going");
-    const gn = h.querySelector(".gn"); if (gn && show) gn.textContent = items.length;
+    const gn = h.querySelector(".gn"); if (gn && show && gn.textContent !== String(items.length)) gn.textContent = items.length; // (written again it counts as a change, and the heading is drawn anew at the next tap)
     const was = before ? before.has(headId(h)) : show;
     if (was === show && !(going && show)) { if (!going) h.classList.toggle("gone", !show); return; }
     h.getAnimations().forEach(a => a.cancel()); h.classList.remove("going", "gone", "sizing", "sizew", "sizei");
@@ -883,6 +850,14 @@ function unlockFx(row, out = false) {
   if (!ulkBatch) return unlockBatch(() => unlockFx(row, out));
   if (!ulkBatch.has(row)) ulkBatch.set(row, out);
 }
+// The openings that waited for a group to unfold begin in the next frame together: where every card ended up is read
+// first (most of a long group is off screen, and each of those cards played its doors too: Niconico comments, 18 at
+// once with 6 on screen), then the cards are written.
+const ulkLate = [];
+function unlockLate(far, go) {
+  if (ulkLate.push([far, go]) > 1) return;
+  requestAnimationFrame(() => ulkLate.splice(0).map(([far, go]) => [far(), go]).forEach(([unseen, go]) => go(unseen)));
+}
 // reads only; returns the row's writes. When the row resumes an opening they return { row, host, el }:
 // its animations are then moved to el, where the opening was
 function unlockPlan(row, out) {
@@ -897,8 +872,8 @@ function unlockPlan(row, out) {
   // a card out of sight (below or above the screen) opens without its doors: a switch that unlocks many cards at once
   // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone
   // (Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
-  const unseen = !resume && !out && !moving.length && !ulkMust.has(k) && offScreen(row);
-  const go = () => {
+  const far = () => !resume && !out && !ulkMust.has(k) && offScreen(row), atOnce = !moving.length && far();
+  const go = (unseen = atOnce) => {
     if (!row.isConnected) return null;
     if (unseen) { row.querySelectorAll(".ulk, .lk7").forEach(e => e.remove()); unlocking.delete(k); return null; }
     if (!resume && moving.length) unlocking.set(k, performance.now()); // the opening plays whole once the row stops moving
@@ -919,7 +894,7 @@ function unlockPlan(row, out) {
     // the control stays locked (greyed, gold lock) until its opening starts, so it never shows unlocked first
     if (!resume && !out) { const h = lockHost(row); if (h && !h.querySelector(".lk7")) h.insertAdjacentHTML("beforeend", LOCK_COVER); }
     if (!moving.length) return go();
-    let done = false; const once = () => { if (!done) { done = true; go(); } };
+    let done = false; const once = () => { if (!done) { done = true; unlockLate(far, go); } };
     Promise.all(moving.map(a => a.finished.catch(() => {}))).then(once); setTimeout(once, 700);
     return null;
   };
@@ -962,35 +937,35 @@ function carryUnlocks(list) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
-  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, folded, BAND_PILL, bandAttrs, applyFolds, toggleBand,
-  unfoldFor, isOut, shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch,
-  unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
+  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BANDS, folded, bandBody, BAND_PILL, bandAttrs, applyFolds,
+  foldPlan, foldFrames, toggleBand, unfoldFor, isOut, shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview,
+  ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
   gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
   gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
   GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
-  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, tapSlides: () => tapSlides,
-  glidesBusy: () => glidesBusy, afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled,
-  settledStyle: () => settledStyle, settledBg: () => settledBg, settledRim: () => settledRim,
-  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
-  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
-  glideWords: () => glideWords, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
-  thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
-  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
-  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
-  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, lockedFromAfar: () => lockedFromAfar,
-  hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS, folded: () => folded, bandId: () => bandId,
-  bandBody: () => bandBody, shownEl: () => shownEl, bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL,
-  bandAttrs: () => bandAttrs, applyFolds: () => applyFolds, FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase,
-  px: () => px, bottomRadius: () => bottomRadius, refit: () => refit, foldPlan: () => foldPlan,
-  foldFrames: () => foldFrames, toggleBand: () => toggleBand, unfoldFor: () => unfoldFor, isOut: () => isOut,
-  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
-  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
-  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
-  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
+  afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled, settledStyle: () => settledStyle,
+  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
+  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
+  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES, glideWords: () => glideWords, glideRun: () => glideRun,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
+  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
+  folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
+  bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
+  FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius,
+  refit: () => refit, foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand,
+  unfoldFor: () => unfoldFor, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads,
+  headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
+  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, ulkLate: () => ulkLate, unlockLate: () => unlockLate,
+  unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust, offScreen: () => offScreen,
+  carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -1007,5 +982,5 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), unfoldFor: v => (unfoldFor = v),
   headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
   mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
-  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),
-  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  unlockFx: v => (unlockFx = v), unlockLate: v => (unlockLate = v), unlockPlan: v => (unlockPlan = v),
+  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

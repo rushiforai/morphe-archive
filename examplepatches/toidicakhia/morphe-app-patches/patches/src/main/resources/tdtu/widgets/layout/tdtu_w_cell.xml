@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tdtu_w_cell"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_margin="1dp"
+    android:layout_weight="1">
+
+    <ImageView
+        android:id="@+id/tdtu_w_cell_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/tdtu_w_cell" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="1dp"
+        android:paddingEnd="1dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="20dp">
+
+            <ImageView
+                android:id="@+id/tdtu_w_number_bg"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:scaleType="fitXY" />
+
+            <TextView
+                android:id="@+id/tdtu_w_number"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="11dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tdtu_w_bar_1"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="1dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/tdtu_w_bar_bg_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/tdtu_w_bar" />
+
+            <TextView
+                android:id="@+id/tdtu_w_bar_text_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingEnd="2dp"
+                android:ellipsize="none"
+                android:singleLine="true"
+                android:textSize="10dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tdtu_w_bar_2"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="1dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/tdtu_w_bar_bg_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/tdtu_w_bar" />
+
+            <TextView
+                android:id="@+id/tdtu_w_bar_text_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingEnd="2dp"
+                android:ellipsize="none"
+                android:singleLine="true"
+                android:textSize="10dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tdtu_w_bar_3"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="1dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/tdtu_w_bar_bg_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/tdtu_w_bar" />
+
+            <TextView
+                android:id="@+id/tdtu_w_bar_text_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingEnd="2dp"
+                android:ellipsize="none"
+                android:singleLine="true"
+                android:textSize="10dp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tdtu_w_more"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="1dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:visibility="gone"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textSize="10dp" />
+    </LinearLayout>
+</FrameLayout>

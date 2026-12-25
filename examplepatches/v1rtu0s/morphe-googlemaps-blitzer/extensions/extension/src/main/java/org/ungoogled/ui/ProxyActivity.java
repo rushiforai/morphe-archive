@@ -78,7 +78,7 @@ public final class ProxyActivity extends Activity {
         int closeRes = getResources().getIdentifier("gs_close_vd_theme_24", "drawable", getPackageName());
         close.setImageResource(closeRes != 0 ? closeRes : android.R.drawable.ic_menu_close_clear_cancel);
         close.setColorFilter(text());
-        close.setContentDescription("Close");
+        close.setContentDescription(I18n.close());
         close.setOnClickListener(v -> finish());
         header.addView(close, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.END | Gravity.CENTER_VERTICAL));
         root.addView(header);
@@ -89,27 +89,33 @@ public final class ProxyActivity extends Activity {
 
         enable = new Switch(this);
         enable.setChecked(Shapes.proxyOn(this));
-        body.addView(toggleRow("Enable proxy", null, enable));
+        body.addView(toggleRow(I18n.tr("Enable proxy", "Proxy aktivieren"), null, enable));
         enable.setOnCheckedChangeListener((CompoundButton b, boolean on) -> save());
 
-        LinearLayout hostRow = rowBase("Proxy host", "None");
+        LinearLayout hostRow = rowBase(I18n.tr("Proxy host", "Proxy-Host"), I18n.none());
         hostSub = (TextView) ((LinearLayout) hostRow.getChildAt(0)).getChildAt(1);
-        hostRow.setOnClickListener(v -> ask("Proxy host", "e.g. 127.0.0.1 (Orbot)", Shapes.proxyHost(this), false));
+        hostRow.setOnClickListener(v -> ask(
+                I18n.tr("Proxy host", "Proxy-Host"),
+                I18n.tr("e.g. 127.0.0.1 (Orbot)", "z. B. 127.0.0.1 (Orbot)"),
+                Shapes.proxyHost(this), false));
         body.addView(hostRow);
 
-        LinearLayout portRow = rowBase("Proxy port", "None");
+        LinearLayout portRow = rowBase(I18n.tr("Proxy port", "Proxy-Port"), I18n.none());
         portSub = (TextView) ((LinearLayout) portRow.getChildAt(0)).getChildAt(1);
         portRow.setOnClickListener(v -> {
             int p = Shapes.proxyPort(this);
-            ask("Proxy port", "e.g. 8118 (Orbot HTTP)", p > 0 ? String.valueOf(p) : "", true);
+            ask(I18n.tr("Proxy port", "Proxy-Port"),
+                    I18n.tr("e.g. 8118 (Orbot HTTP)", "z. B. 8118 (Orbot HTTP)"),
+                    p > 0 ? String.valueOf(p) : "", true);
         });
         body.addView(portRow);
 
         if (!CronetProxy.supported) {
             // An engine in this process could not take the proxy (see CronetProxy): say so where it is set.
             TextView note = new TextView(this);
-            note.setText("This phone's network engine (Play services' Cronet) is too old to use a proxy, "
-                    + "so most of Maps' traffic goes direct.");
+            note.setText(I18n.tr(
+                    "This phone's network engine (Play services' Cronet) is too old to use a proxy, so most of Maps' traffic goes direct.",
+                    "Die Netzwerk-Engine dieses Ger\u00E4ts (Play-Dienste-Cronet) ist zu alt f\u00FCr einen Proxy, daher wird der Gro\u00DFteil des Datenverkehrs direkt gesendet."));
             note.setTextColor(summary());
             note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             note.setPadding(dp(20), dp(16), dp(20), 0);
@@ -127,7 +133,7 @@ public final class ProxyActivity extends Activity {
         super.onDestroy();
         if (isFinishing() && initial != null && !initial.equals(Shapes.proxy(this))) {
             final android.content.Context app = getApplicationContext();
-            android.widget.Toast.makeText(app, "Restarting Maps to apply", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(app, I18n.restarting(), android.widget.Toast.LENGTH_SHORT).show();
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Shapes.restart(app), 600);
         }
     }
@@ -135,8 +141,8 @@ public final class ProxyActivity extends Activity {
     private void refresh() {
         String h = Shapes.proxyHost(this);
         int p = Shapes.proxyPort(this);
-        hostSub.setText(h.isEmpty() ? "None" : h);
-        portSub.setText(p > 0 ? String.valueOf(p) : "None");
+        hostSub.setText(h.isEmpty() ? I18n.none() : h);
+        portSub.setText(p > 0 ? String.valueOf(p) : I18n.none());
     }
 
     private void save() {
@@ -159,7 +165,7 @@ public final class ProxyActivity extends Activity {
         new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
                 .setTitle(what)
                 .setView(box)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(I18n.save(), (d, w) -> {
                     String v = in.getText().toString().trim();
                     if (numeric) {
                         int p = 0;
@@ -170,7 +176,7 @@ public final class ProxyActivity extends Activity {
                     }
                     refresh();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(I18n.cancel(), null)
                 .show();
     }
 

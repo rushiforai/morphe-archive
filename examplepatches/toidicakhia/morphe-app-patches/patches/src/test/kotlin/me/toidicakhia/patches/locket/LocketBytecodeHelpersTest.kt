@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -48,10 +49,12 @@ import me.toidicakhia.patches.locket.camera.patchHistoryViewerLayout
 import me.toidicakhia.patches.locket.camera.patchVideoTransformBody
 import me.toidicakhia.patches.locket.camera.replaceRange
 import me.toidicakhia.patches.locket.camera.wrapPreviewSurfaceProvider
+import me.toidicakhia.patches.locket.extra.injectExtraPrivacyRow
 import me.toidicakhia.patches.locket.history.computeCodeUnits
 import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
 import me.toidicakhia.patches.locket.history.readsRegister
+import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.widget.patchWidgetRenderMethod
 
 class LocketBytecodeHelpersTest {
@@ -68,6 +71,74 @@ class LocketBytecodeHelpersTest {
             method.addInstructions(0, smaliBody)
         }
         return method
+    }
+
+    @Test
+    fun extraRowFollowsBlockedWithOrWithoutPrivacyData() {
+        val row = "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V"
+        val rowArguments = """
+            const/16 v9, 0
+            const/16 v10, 0
+            const/16 v11, 0
+            const/16 v13, 0
+            const/16 v14, 0
+            const-wide/16 v15, 0
+            const/16 v17, 0
+            const/16 v18, 0
+            const/16 v20, 0
+            const/16 v21, 0
+        """.trimIndent()
+        val method = buildMutableMethod(registerCount = 24, smaliBody = """
+            const/4 v0, 0x1
+            const/4 v1, 0x1
+            if-eqz v0, :done
+            sget-object v8, Lc9g;->J0:Lc9g;
+            sget-object v12, LTestClass;->stockAction:Lkotlin/jvm/functions/Function1;
+            const/16 v19, 0
+            $rowArguments
+            invoke-static/range {v8 .. v21}, $row
+            if-eqz v1, :done
+            sget-object v8, Lc9g;->K0:Lc9g;
+            $rowArguments
+            invoke-static/range {v8 .. v21}, $row
+            :done
+            return-void
+        """.trimIndent())
+        // Traverse with both true and false values for each conditional register.
+        val helper = injectExtraPrivacyRow(method)
+        val insns = method.instructions.toList()
+        val stockCallIndices = insns.indices.filter { (insns[it] as? ReferenceInstruction)?.reference?.toString() == row }
+        assertFalse(insns.subList(stockCallIndices[0] + 1, stockCallIndices[1]).any { writesRegister(it, 12) })
+        val helperCall = insns[stockCallIndices[0] + 1] as RegisterRangeInstruction
+        assertEquals(19, helperCall.startRegister)
+        assertEquals(1, helperCall.registerCount)
+        assertTrue(helper.instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == row })
+        val addresses = computeCodeUnits(insns)
+        fun rows(render: Boolean, optional: Boolean): List<String> = buildList {
+            var index = 0
+            var rowKind = ""
+            while (insns[index].opcode != Opcode.RETURN_VOID) {
+                val insn = insns[index]
+                val reference = (insn as? ReferenceInstruction)?.reference?.toString()
+                when {
+                    insn.opcode == Opcode.IF_EQZ -> {
+                        val flag = (insn as OneRegisterInstruction).registerA
+                        if (!(if (flag == 0) render else optional)) {
+                            index = addresses.binarySearch(addresses[index] + (insn as OffsetInstruction).codeOffset)
+                            continue
+                        }
+                    }
+                    reference == "Lc9g;->J0:Lc9g;" -> rowKind = "J0"
+                    reference == "Lc9g;->K0:Lc9g;" -> rowKind = "K0"
+                    reference == "${helper.definingClass}->${helper.name}(Lso6;)V" -> add("Extra")
+                    reference == row -> add(rowKind)
+                }
+                index++
+            }
+        }
+        assertEquals(listOf("J0", "Extra"), rows(render = true, optional = false))
+        assertEquals(listOf("J0", "Extra", "K0"), rows(render = true, optional = true))
+        assertEquals(emptyList(), rows(render = false, optional = true))
     }
 
     // =========================================================================

@@ -19,6 +19,7 @@ class ShopeeMicroGPatchTest {
         val compat = shopeeMicroGSupportPatch.compatibility
         assertNotNull(compat)
         assertTrue(compat.any { it.packageName == "com.shopee.vn" })
+        assertTrue(compat.any { it.packageName == "com.shopee.ph" })
     }
 
     @Test
@@ -107,5 +108,23 @@ class ShopeeMicroGPatchTest {
         assertEquals("com.shopee.vn", meta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
         assertEquals(SHOPEE_ORIGINAL_CERT_SHA1, meta["org.microg.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
         assertEquals("org.microg.android.gms", meta["org.microg.MICROG_PACKAGE_NAME"])
+    }
+
+    @Test
+    fun `manifest edits can spoof Shopee PH package with the same certificate`() {
+        val manifest = parseXml(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application/>
+            </manifest>
+            """.trimIndent(),
+        )
+        val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
+        applyMicroGManifestEdits(manifest, "org.microg", permReplacements, "com.shopee.ph", SHOPEE_ORIGINAL_CERT_SHA1)
+
+        val meta = (0 until manifest.getElementsByTagName("meta-data").length)
+            .map { manifest.getElementsByTagName("meta-data").item(it) as Element }
+            .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
+        assertEquals("com.shopee.ph", meta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals(SHOPEE_ORIGINAL_CERT_SHA1, meta["org.microg.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
     }
 }

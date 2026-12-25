@@ -44,6 +44,6 @@ val aaSmootherMapPatch = bytecodePatch(
             "CONFIG_VALUE_GPS_ALIGN_AAP_AND_DEVICE_UPDATE_RATE",
             "CONFIG_VALUE_CAR_LIB_LISTEN_TO_CAR_COMPASS",
         )
-        println("aaSmootherMapPatch: forcing car-GPS filtering, normal car-GPS rate and car compass")
+        patchLog("aaSmootherMapPatch: forcing car-GPS filtering, normal car-GPS rate and car compass")
     }
 }

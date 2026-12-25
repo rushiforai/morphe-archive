@@ -102,6 +102,7 @@ public final class ZBoardKeyboardRuntime {
                 if (hdr instanceof ViewGroup vg) {
                     ZBoardCalculatorStripController.hideIfPresent(vg);
                 }
+                teardownSession(state.observedInputView, state);
             }
         } catch (Throwable ignored) {
         }
@@ -365,12 +366,24 @@ public final class ZBoardKeyboardRuntime {
     private static String sCachedEmojiFontPath = "";
     private static Typeface sCachedEmojiFont;
 
+    public static void clearFontCache() {
+        sCachedCustomFontPath = "";
+        sCachedCustomFont = null;
+        sCachedEmojiFontPath = "";
+        sCachedEmojiFont = null;
+        sFastAccessChecked = false;
+        ZBoardPrefs.notifyChanged();
+    }
+
     private static Typeface resolveActiveKeyTypeface(Context context, ZBoardPrefs.Config cfg) {
         if (context != null) {
             try {
-                String path = context.getSharedPreferences(ZBoardPrefs.PREFS_NAME, Context.MODE_PRIVATE)
-                        .getString("active_keycap_font_path", "");
-                if (path != null && !path.isEmpty()) {
+                android.content.SharedPreferences sp = ZBoardPrefs.prefs(context);
+                String path = sp != null ? sp.getString("active_keycap_font_path", "") : "";
+                if (path == null || path.isEmpty()) {
+                    sCachedCustomFontPath = "";
+                    sCachedCustomFont = null;
+                } else {
                     if (path.equals(sCachedCustomFontPath) && sCachedCustomFont != null) {
                         return sCachedCustomFont;
                     }
@@ -393,9 +406,13 @@ public final class ZBoardKeyboardRuntime {
     private static Typeface resolveActiveEmojiTypeface(Context context) {
         if (context == null) return null;
         try {
-            String path = context.getSharedPreferences(ZBoardPrefs.PREFS_NAME, Context.MODE_PRIVATE)
-                    .getString("active_emoji_pack_path", "");
-            if (path == null || path.isEmpty()) return null;
+            android.content.SharedPreferences sp = ZBoardPrefs.prefs(context);
+            String path = sp != null ? sp.getString("active_emoji_pack_path", "") : "";
+            if (path == null || path.isEmpty()) {
+                sCachedEmojiFontPath = "";
+                sCachedEmojiFont = null;
+                return null;
+            }
             if (path.equals(sCachedEmojiFontPath) && sCachedEmojiFont != null) {
                 return sCachedEmojiFont;
             }
@@ -539,7 +556,7 @@ public final class ZBoardKeyboardRuntime {
                 return true;
             };
             ViewTreeObserver.OnGlobalLayoutListener globalLayout = () -> {
-                if (!state.hiding) {
+                if (!state.hiding && inputView.isAttachedToWindow() && inputView.getVisibility() == View.VISIBLE) {
                     state.structureDirty = true;
                 }
             };
@@ -1032,6 +1049,10 @@ public final class ZBoardKeyboardRuntime {
         }
 
         Typeface keyTypeface = resolveActiveKeyTypeface(root.getContext(), cfg);
+        Typeface emojiTypeface = resolveActiveEmojiTypeface(root.getContext());
+        if (emojiTypeface != null) {
+            applyEmojiTypefaceRecursive(root, emojiTypeface, state);
+        }
         int iconColor = palette.primaryText;
         Map<View, Boolean> claimedPillHosts = new IdentityHashMap<>();
 
@@ -1093,6 +1114,18 @@ public final class ZBoardKeyboardRuntime {
                             keyRadiusPx, keyLine, keyGlow, cfg.spacebarWaveformEnabled, palette, density, state);
                     styleKeyContent(v, true, forceTextColors, lettersUppercase, cfg, keyTypeface,
                             palette.secondaryText, palette.secondaryText, density, state);
+                    if (com.zboard.extension.gms.ZBoardGmsBridge.isPatchEnabled(v.getContext())) {
+                        v.setLongClickable(true);
+                        v.setOnLongClickListener(space -> {
+                            space.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            boolean launched = com.zboard.extension.gms.ZBoardGmsBridge.launchGemini(space.getContext());
+                            if (!launched) {
+                                android.widget.Toast.makeText(space.getContext(),
+                                        "Gemini app not found", android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                            return true;
+                        });
+                    }
                     break;
 
                 case KIND_CIRCLE_PILL: {
@@ -2701,10 +2734,37 @@ public final class ZBoardKeyboardRuntime {
         state.bodyAreas.clear();
     }
 
+    private static void applyEmojiTypefaceRecursive(View view, Typeface emojiTf, SessionState state) {
+        if (view == null || emojiTf == null || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof TextView tv) {
+            CharSequence cs = tv.getText();
+            if (cs != null && cs.length() > 0 && containsEmojiCodepoint(cs)) {
+                applyKeyTypeface(tv, emojiTf, state);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                applyEmojiTypefaceRecursive(vg.getChildAt(i), emojiTf, state);
+            }
+        }
+    }
+
+    private static boolean containsEmojiCodepoint(CharSequence cs) {
+        for (int i = 0, n = cs.length(); i < n; ) {
+            int cp = Character.codePointAt(cs, i);
+            if (cp >= 0x1F000 || (cp >= 0x2600 && cp <= 0x27BF)) {
+                return true;
+            }
+            i += Character.charCount(cp);
+        }
+        return false;
+    }
+
     private static void teardownSession(View inputView, SessionState state) {
         cancelPendingCleanup(state);
         detachPreDraw(state);
-        if (state.layoutListener != null) {
+        if (inputView != null && state.layoutListener != null) {
             try {
                 inputView.removeOnLayoutChangeListener(state.layoutListener);
             } catch (Throwable ignored) {

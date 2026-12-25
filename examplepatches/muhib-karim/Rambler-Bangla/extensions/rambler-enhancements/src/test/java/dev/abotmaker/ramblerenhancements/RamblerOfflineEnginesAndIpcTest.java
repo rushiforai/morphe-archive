@@ -269,6 +269,7 @@ public final class RamblerOfflineEnginesAndIpcTest {
     @Test
     public void ipcVocabPromptAbortBindLatchTimeoutAndServiceCleanupWorkCleanly() throws Exception {
         AtomicReference<String> seenPrompt = new AtomicReference<>();
+        AtomicReference<String> seenPrewarm = new AtomicReference<>("");
         AtomicInteger abortCount = new AtomicInteger();
         Binder server = RamblerOfflineIpc.createServerBinder(new RamblerOfflineIpc.ServiceHandler() {
             @Override public String onPing() { return "{\"ok\":true}"; }
@@ -280,9 +281,12 @@ public final class RamblerOfflineEnginesAndIpcTest {
             @Override public void onUnloadIdle() {}
             @Override public String onTranslateOffline(String p, String t, String s, String d) { return ""; }
             @Override public void onAbort() { abortCount.incrementAndGet(); }
+            @Override public void onPrewarmPack(String p, String l) { seenPrewarm.set(p + "|" + l); }
         });
         assertEquals("prompt=Dhaka, Rambler", RamblerOfflineIpc.transcribe(server, "s1", "hex-whisper", "bn", false, true, "Dhaka, Rambler"));
         assertEquals("Dhaka, Rambler", seenPrompt.get());
+        RamblerOfflineIpc.prewarmPack(server, "zipformer-bn-v2", "bn-mix");
+        assertEquals("zipformer-bn-v2|bn-mix", seenPrewarm.get());
 
         Parcel ld = Parcel.obtain(), lr = Parcel.obtain();
         try {
@@ -317,6 +321,22 @@ public final class RamblerOfflineEnginesAndIpcTest {
         waiter.start(); assertTrue(boundRet.await(1_000L, TimeUnit.MILLISECONDS));
         Thread.sleep(30L); client.unbindIfIdle(); waiter.join(1_000L);
         assertFalse(waiter.isAlive()); assertTrue(unbinds.get() >= 1);
+
+        // Verify onInputViewFinished retains warm binding while explicit unbindIfIdle unbinds.
+        assertEquals(900L, RamblerOfflineVoiceController.SEGMENT_PAUSE_COMMIT_MS);
+        assertEquals(14_400, RamblerOfflineVoiceController.SEGMENT_PAUSE_SILENCE_SAMPLES);
+        assertEquals(6_400, RamblerOfflineVoiceController.MIN_SEGMENT_VOICED_SAMPLES);
+        AtomicInteger warmUnbinds = new AtomicInteger();
+        Context warmCtx = new ContextWrapper(app) {
+            @Override public Context getApplicationContext() { return this; }
+            @Override public boolean bindService(Intent s, ServiceConnection c, int f) { c.onServiceConnected(new ComponentName(app, RamblerOfflineInferenceService.class), server); return true; }
+            @Override public void unbindService(ServiceConnection c) { warmUnbinds.incrementAndGet(); }
+        };
+        assertSame(server, client.ensureBound(warmCtx));
+        RamblerOfflineVoiceController.onInputViewFinished();
+        assertEquals(0, warmUnbinds.get());
+        client.unbindIfIdle();
+        assertEquals(1, warmUnbinds.get());
     }
 
     private static byte[] buildTarBz2Bytes(Map<String, byte[]> entries) throws IOException {

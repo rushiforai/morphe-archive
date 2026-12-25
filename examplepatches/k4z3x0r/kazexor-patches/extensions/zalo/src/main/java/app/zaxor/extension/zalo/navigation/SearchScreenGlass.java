@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.SystemClock;
@@ -24,7 +25,13 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
+import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
@@ -66,12 +73,7 @@ public final class SearchScreenGlass {
 
         View tabSection = ChatScreenGlass.find(content, "tab_section");
         View searchPager = ChatScreenGlass.find(content, "search_view_pager");
-        if (tabSection instanceof FrameLayout && searchPager != null) {
-            installTabs((FrameLayout) tabSection, searchPager);
-        }
-        if (v3) {
-            installV3Tabs(root, content);
-        }
+        final View backdrop = content;
         final View tabLabels = v3 ? ChatScreenGlass.find(root, "tabContainer") : tabSection;
 
         if (host.findViewWithTag(ChatScreenGlass.TAG_SEARCH_PAGE_GLASS) != null) {
@@ -83,20 +85,45 @@ public final class SearchScreenGlass {
         final boolean isV3 = v3;
         final View headerRef = header;
 
-        final ViewTreeObserver.OnPreDrawListener preDraw = new ViewTreeObserver.OnPreDrawListener() {
+        final class SearchDraw implements ViewTreeObserver.OnPreDrawListener {
             private View input;
             private View back;
             private View qr;
             private EditText editor;
             private Boolean dark;
+            private TabStyle tabs;
+            private boolean triedTabs;
+            private final SearchBackgrounds backgrounds = new SearchBackgrounds();
+
+            private void resetHeader() {
+                strip.hide();
+                backgrounds.restore();
+                dark = null;
+            }
+
+            private void resetTabs() {
+                if (tabs != null) tabs.restore();
+                tabs = null;
+                triedTabs = false;
+            }
 
             @Override
             public boolean onPreDraw() {
                 if (!ChatScreenGlass.isChatScreenGlassEnabled(root.getContext())) {
-                    strip.hide();
+                    resetHeader();
+                    resetTabs();
                     return true;
                 }
+                if (!triedTabs) {
+                    triedTabs = true;
+                    if (isV3) {
+                        tabs = installV3Tabs(root, backdrop);
+                    } else if (tabSection instanceof FrameLayout && searchPager != null) {
+                        tabs = installTabs((FrameLayout) tabSection, searchPager);
+                    }
+                }
                 if (input == null || !input.isAttachedToWindow()) {
+                    resetHeader();
                     View editView = isV3 ? ChatScreenGlass.find(headerRef, "searchEditTxt") : null;
                     if (isV3) {
                         input = editView != null && editView.getParent() instanceof View
@@ -113,13 +140,13 @@ public final class SearchScreenGlass {
                     }
                 }
                 if (input == null || !input.isShown() || input.getWidth() == 0 || input.getHeight() == 0) {
-                    strip.hide();
+                    resetHeader();
                     return true;
                 }
 
-                ChatScreenGlass.clearBackground(headerRef);
-                ChatScreenGlass.clearBackground(input);
-                if (editor != null) ChatScreenGlass.clearBackground(editor);
+                backgrounds.clear(headerRef);
+                backgrounds.clear(input);
+                backgrounds.clear(editor);
 
                 boolean isDark = ZaloUi.isDarkMode(root.getContext(), root);
                 int accent = LiquidGlassNav.resolveAccentColor(isDark);
@@ -150,7 +177,8 @@ public final class SearchScreenGlass {
                 strip.search(back, input, qr);
                 return true;
             }
-        };
+        }
+        final SearchDraw preDraw = new SearchDraw();
 
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) {
@@ -166,6 +194,8 @@ public final class SearchScreenGlass {
                 if (vto != null && vto.isAlive()) {
                     vto.removeOnPreDrawListener(preDraw);
                 }
+                preDraw.resetTabs();
+                preDraw.resetHeader();
             }
         });
         if (root.isAttachedToWindow()) {
@@ -207,9 +237,9 @@ public final class SearchScreenGlass {
         }
     }
 
-    private static void installV3Tabs(View root, View backdrop) {
+    private static TabStyle installV3Tabs(View root, View backdrop) {
         View tabBar = ChatScreenGlass.find(root, "tabBar");
-        if (!(tabBar instanceof HorizontalScrollView)) return;
+        if (!(tabBar instanceof HorizontalScrollView)) return null;
 
         View row = ChatScreenGlass.find(tabBar, "tabContainer");
         if (row == null) row = ChatScreenGlass.find(tabBar, "tabList");
@@ -225,65 +255,158 @@ public final class SearchScreenGlass {
                 }
             }
         }
-        if (!(row instanceof ViewGroup) || !(row.getParent() instanceof FrameLayout)) return;
+        if (!(row instanceof ViewGroup) || !(row.getParent() instanceof FrameLayout)) return null;
         FrameLayout container = (FrameLayout) row.getParent();
-        if (container.findViewWithTag(TAG_SEARCH_TABS_GLASS) != null) return;
+        if (container.findViewWithTag(TAG_SEARCH_TABS_GLASS) != null) return null;
 
         View indicator = ChatScreenGlass.find(tabBar, "indicator");
-        if (indicator != null) indicator.setAlpha(0f);
         View divider = ChatScreenGlass.find(root, "divider");
-        if (divider != null) divider.setAlpha(0f);
-
-        ChatScreenGlass.clearBackground(tabBar);
-        ChatScreenGlass.clearBackground(row);
-        tabBar.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        setTabHeight(tabBar);
-        setTabHeight(container);
 
         SearchTabPieces pieces = new SearchTabPieces((ViewGroup) row, backdrop);
         int marginH = Math.round(6f * tabBar.getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         lp.setMargins(marginH, 0, marginH, 0);
-        container.addView(pieces, 0, lp);
+        TabStyle style = new TabStyle(container, pieces);
+        try {
+            container.addView(pieces, 0, lp);
+            style.hide(indicator);
+            style.hide(divider);
+            style.clearBackground(tabBar);
+            style.clearBackground(row);
+            style.disableOverscroll(tabBar);
+            style.resize(tabBar);
+            style.resize(container);
+            return style;
+        } catch (RuntimeException failure) {
+            style.restore();
+            return null;
+        }
     }
 
-    private static void installTabs(FrameLayout tabSection, View pager) {
-        if (tabSection.findViewWithTag(TAG_SEARCH_TABS_GLASS) != null) return;
+    static TabStyle installTabs(FrameLayout tabSection, View pager) {
+        if (tabSection.findViewWithTag(TAG_SEARCH_TABS_GLASS) != null) return null;
+        TabStyle style = null;
         try {
             Object rawLabels = tabSection.getClass().getField("c").get(tabSection);
             Object rawIndicator = tabSection.getClass().getField("k").get(tabSection);
-            if (!(rawLabels instanceof TextView[]) || !(rawIndicator instanceof View)) return;
-
-            ((View) rawIndicator).setAlpha(0f);
             Object bg = tabSection.getClass().getField("e").get(tabSection);
-            ChatScreenGlass.clearBackground(tabSection);
-            if (bg instanceof View) ChatScreenGlass.clearBackground((View) bg);
             Object scroll = tabSection.getClass().getField("d").get(tabSection);
-            if (scroll instanceof View) {
-                ChatScreenGlass.clearBackground((View) scroll);
-                ((View) scroll).setOverScrollMode(View.OVER_SCROLL_NEVER);
-            }
-            setTabHeight(tabSection);
+            if (!(rawLabels instanceof TextView[]) || !(rawIndicator instanceof View)) return null;
+            if ((bg != null && !(bg instanceof View)) || (scroll != null && !(scroll instanceof View))) return null;
 
             SearchTabLens lens = new SearchTabLens(tabSection, pager, (TextView[]) rawLabels, null);
             int marginH = Math.round(6f * tabSection.getResources().getDisplayMetrics().density);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             lp.setMargins(marginH, 0, marginH, 0);
+            style = new TabStyle(tabSection, lens);
             tabSection.addView(lens, 0, lp);
+            style.hide((View) rawIndicator);
+            style.clearBackground(tabSection);
+            if (bg instanceof View) style.clearBackground((View) bg);
+            if (scroll instanceof View) {
+                style.clearBackground((View) scroll);
+                style.disableOverscroll((View) scroll);
+            }
+            style.resize(tabSection);
             LiquidGlassNav.registerHeader(lens);
+            ZaxorLog.i(Patch.CHAT_SCREEN_GLASS, "SearchScreenGlass", "classic search tab lens attached");
+            return style;
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Obfuscated classic tab fields changed on a newer Zalo build — degrade silently.
+            if (style != null) style.restore();
+            return null;
         }
     }
 
-    private static void setTabHeight(View view) {
-        ViewGroup.LayoutParams lp = view.getLayoutParams();
-        int height = Math.round(36f * view.getResources().getDisplayMetrics().density);
-        if (lp != null && lp.height != height) {
+    static final class SearchBackgrounds {
+        private final WeakHashMap<View, Drawable> originals = new WeakHashMap<>();
+
+        void clear(View view) {
+            if (view == null) return;
+            Drawable background = view.getBackground();
+            if (background == null) return;
+            // A new host background (for example after a theme update) supersedes the previous one.
+            originals.put(view, background);
+            setBackgroundPreservingPadding(view, null);
+        }
+
+        void restore() {
+            for (Map.Entry<View, Drawable> entry : originals.entrySet()) {
+                View view = entry.getKey();
+                if (view != null && view.getBackground() == null) {
+                    setBackgroundPreservingPadding(view, entry.getValue());
+                }
+            }
+            originals.clear();
+        }
+    }
+
+    private static void setBackgroundPreservingPadding(View view, Drawable background) {
+        boolean relative = view.isPaddingRelative();
+        int first = relative ? view.getPaddingStart() : view.getPaddingLeft();
+        int last = relative ? view.getPaddingEnd() : view.getPaddingRight();
+        int top = view.getPaddingTop();
+        int bottom = view.getPaddingBottom();
+        view.setBackground(background);
+        if (relative) view.setPaddingRelative(first, top, last, bottom);
+        else view.setPadding(first, top, last, bottom);
+    }
+
+    static final class TabStyle {
+        private final List<Runnable> undo = new ArrayList<>();
+
+        TabStyle(ViewGroup parent, View overlay) {
+            undo.add(() -> {
+                if (overlay.getParent() == parent) parent.removeView(overlay);
+            });
+        }
+
+        void hide(View view) {
+            if (view == null || view.getAlpha() == 0f) return;
+            float alpha = view.getAlpha();
+            undo.add(() -> {
+                if (view.getAlpha() == 0f) view.setAlpha(alpha);
+            });
+            view.setAlpha(0f);
+        }
+
+        void clearBackground(View view) {
+            Drawable background = view.getBackground();
+            if (background == null) return;
+            undo.add(() -> {
+                if (view.getBackground() != null) return;
+                setBackgroundPreservingPadding(view, background);
+            });
+            setBackgroundPreservingPadding(view, null);
+        }
+
+        void disableOverscroll(View view) {
+            int mode = view.getOverScrollMode();
+            if (mode == View.OVER_SCROLL_NEVER) return;
+            undo.add(() -> {
+                if (view.getOverScrollMode() == View.OVER_SCROLL_NEVER) view.setOverScrollMode(mode);
+            });
+            view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        }
+
+        void resize(View view) {
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            int height = Math.round(36f * view.getResources().getDisplayMetrics().density);
+            if (lp == null || lp.height == height) return;
+            int original = lp.height;
+            undo.add(() -> {
+                if (view.getLayoutParams() != lp || lp.height != height) return;
+                lp.height = original;
+                view.setLayoutParams(lp);
+            });
             lp.height = height;
             view.setLayoutParams(lp);
+        }
+
+        void restore() {
+            for (int i = undo.size() - 1; i >= 0; i--) undo.get(i).run();
+            undo.clear();
         }
     }
 

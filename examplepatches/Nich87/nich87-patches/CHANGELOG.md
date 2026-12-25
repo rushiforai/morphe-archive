@@ -1,3 +1,202 @@
+## [1.14.0](https://github.com/Nich87/nich87-patches/compare/v1.13.0...v1.14.0) (2026-12-25)
+
+### ✨ New Features
+
+* Adapt Apple Music navigation and Now Playing to window shape ([750b61d](https://github.com/Nich87/nich87-patches/commit/750b61d83c4d334915e77b7784b9cc2b8202514b)), closes [#59](https://github.com/Nich87/nich87-patches/issues/59)
+* add a toggle to keep Apple Music playback controls visible in lyrics ([3329c02](https://github.com/Nich87/nich87-patches/commit/3329c022de17b54cf552a9678daee669fe78ea8a)), closes [#64](https://github.com/Nich87/nich87-patches/issues/64)
+* Add local smart playlists to Apple Music ([7d0181a](https://github.com/Nich87/nich87-patches/commit/7d0181a7946efd25fc7b3ec924046cabc89fc67d)), closes [#61](https://github.com/Nich87/nich87-patches/issues/61)
+* add multiple playlist selection ([fb40ca2](https://github.com/Nich87/nich87-patches/commit/fb40ca282efd3144326f5276d50b6ea8dc53553e))
+* add smart playlist backup UI, sorting, covers, pinning, and downloads ([240f610](https://github.com/Nich87/nich87-patches/commit/240f610f0e5270fd3876afe3bdcb0648039f7c32))
+* add smart playlist sorting, pinning, backup, and cover core ([7bd5412](https://github.com/Nich87/nich87-patches/commit/7bd541233930957eca3580b8a5c4670bd5f98f32))
+* add third-party license notices ([6eb8031](https://github.com/Nich87/nich87-patches/commit/6eb80314b903d1ad1f42ca215918b1764ed2a42c))
+* adopt cover accent background and full-bleed headers for smart playlists ([f570f93](https://github.com/Nich87/nich87-patches/commit/f570f9371827c54c7c4dbebf20ffc9375281607e))
+* Optimize Apple Music vocal separation and add CPU thread controls ([58f8c9c](https://github.com/Nich87/nich87-patches/commit/58f8c9c53b6aed337b369ba7db32e3299f0635e3)), closes [#60](https://github.com/Nich87/nich87-patches/issues/60)
+
+### 🐛 Bug Fixes
+
+* align tablet top navigation, preserve share action, and scale collection headers ([16d2960](https://github.com/Nich87/nich87-patches/commit/16d296018fe1df417382c374e4b159489618e607))
+* apply accent color to search tab ([03d27e0](https://github.com/Nich87/nich87-patches/commit/03d27e0bfcddf1454017ef488fc1aaf3f16635f2))
+* avoid optional constraintlayout params dependency ([877fc4e](https://github.com/Nich87/nich87-patches/commit/877fc4e3f0f10dfcb3e9287302d52411673fc9a0))
+* Fit Apple Music tablet controls in narrow windows and restore clone support ([cbc60f2](https://github.com/Nich87/nich87-patches/commit/cbc60f244de5ec467cc6380c70adc1e853842481)), closes [#59](https://github.com/Nich87/nich87-patches/issues/59)
+* fit tablet navigation and album headers in split windows ([1912243](https://github.com/Nich87/nich87-patches/commit/1912243e806df940b7a74153cbafec763dbf3405))
+* fit tablet navigation and collection headers in split windows ([b4d8c4a](https://github.com/Nich87/nich87-patches/commit/b4d8c4a92e90ca0df1e288fe686eed8ea2681da9))
+* handle compilation albums and fix bytecode verification in album artist navigation ([abeef5d](https://github.com/Nich87/nich87-patches/commit/abeef5d47ec1848977f64ac941d436d433fb57bd))
+* keep full-screen tablet top navigation unscaled and consistent across tabs ([c30267a](https://github.com/Nich87/nich87-patches/commit/c30267a80f221defc77caf4374d6a299a83460b8))
+* make smart playlist help diagram icon tile square ([0d347a3](https://github.com/Nich87/nich87-patches/commit/0d347a3b1b6a490f39c1ed9ea60f5c24f43d84e7))
+* Play songs selected from the Wear OS queue in Apple Music ([4f72dee](https://github.com/Nich87/nich87-patches/commit/4f72dee0ce2df7a2cdede4b084218b99a1fdc73d)), closes [#62](https://github.com/Nich87/nich87-patches/issues/62)
+* preserve mini-player bottom navigation spacing in wide portrait windows ([25b372a](https://github.com/Nich87/nich87-patches/commit/25b372a4d718a024cc020c4cd22d6a400d1b02cc))
+* Prevent Apple Music Liquid Glass flicker over animated artwork ([603a149](https://github.com/Nich87/nich87-patches/commit/603a1499d35bbb789511af009874ec3c1bdb0036)), closes [#57](https://github.com/Nich87/nich87-patches/issues/57)
+* Prevent Liquid Glass sidebar flicker over animated Apple Music artwork ([8cc2cb8](https://github.com/Nich87/nich87-patches/commit/8cc2cb85cac67215a73cd5e3cc64b15880fb72a2)), closes [#57](https://github.com/Nich87/nich87-patches/issues/57)
+* recover album artist navigation ([aa2dcb2](https://github.com/Nich87/nich87-patches/commit/aa2dcb20407e9a8c5458c3d756a3400414589ff2))
+* Reduce system stutter during Apple Music vocal separation ([7aab0c8](https://github.com/Nich87/nich87-patches/commit/7aab0c81f6c9f49f88a9838c66bc5b7797f9e5dd)), closes [#60](https://github.com/Nich87/nich87-patches/issues/60)
+* refresh multiple playlist added state ([3243870](https://github.com/Nich87/nich87-patches/commit/3243870f5a472c95df05a17dabb8dc2253c85b1e))
+* Restore Wear OS playback controls for Apple Music ([353cfa3](https://github.com/Nich87/nich87-patches/commit/353cfa3435e492b5c4f200188a117185775fab9c)), closes [#62](https://github.com/Nich87/nich87-patches/issues/62)
+* use independent Liquid Glass backdrops for minimized bottom bar ([430d422](https://github.com/Nich87/nich87-patches/commit/430d422cddf80dfb5950bf05f7a01d41d7444617)), closes [#71](https://github.com/Nich87/nich87-patches/issues/71)
+* use native header and checkboxes for multiple playlist selection ([0434d67](https://github.com/Nich87/nich87-patches/commit/0434d67f875e1d5462227bc904a7adbafbb68716))
+* verify Apple Music catalog artwork before sharing to Discord RPC ([2e7cc12](https://github.com/Nich87/nich87-patches/commit/2e7cc123b6b3cc5dec0e2f58cd6d3b0ee5e6eec4))
+
+## [1.14.0-dev.25](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.24...v1.14.0-dev.25) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* refresh multiple playlist added state ([3243870](https://github.com/Nich87/nich87-patches/commit/3243870f5a472c95df05a17dabb8dc2253c85b1e))
+
+## [1.14.0-dev.24](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.23...v1.14.0-dev.24) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* use native header and checkboxes for multiple playlist selection ([0434d67](https://github.com/Nich87/nich87-patches/commit/0434d67f875e1d5462227bc904a7adbafbb68716))
+
+## [1.14.0-dev.23](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.22...v1.14.0-dev.23) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* handle compilation albums and fix bytecode verification in album artist navigation ([abeef5d](https://github.com/Nich87/nich87-patches/commit/abeef5d47ec1848977f64ac941d436d433fb57bd))
+
+## [1.14.0-dev.22](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.21...v1.14.0-dev.22) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* recover album artist navigation ([aa2dcb2](https://github.com/Nich87/nich87-patches/commit/aa2dcb20407e9a8c5458c3d756a3400414589ff2))
+
+## [1.14.0-dev.21](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.20...v1.14.0-dev.21) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* avoid optional constraintlayout params dependency ([877fc4e](https://github.com/Nich87/nich87-patches/commit/877fc4e3f0f10dfcb3e9287302d52411673fc9a0))
+
+## [1.14.0-dev.20](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.19...v1.14.0-dev.20) (2026-12-23)
+
+### ✨ New Features
+
+* add multiple playlist selection ([fb40ca2](https://github.com/Nich87/nich87-patches/commit/fb40ca282efd3144326f5276d50b6ea8dc53553e))
+
+## [1.14.0-dev.19](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.18...v1.14.0-dev.19) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* preserve mini-player bottom navigation spacing in wide portrait windows ([25b372a](https://github.com/Nich87/nich87-patches/commit/25b372a4d718a024cc020c4cd22d6a400d1b02cc))
+
+## [1.14.0-dev.18](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.17...v1.14.0-dev.18) (2026-12-22)
+
+### ✨ New Features
+
+* adopt cover accent background and full-bleed headers for smart playlists ([f570f93](https://github.com/Nich87/nich87-patches/commit/f570f9371827c54c7c4dbebf20ffc9375281607e))
+
+## [1.14.0-dev.17](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.16...v1.14.0-dev.17) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* use independent Liquid Glass backdrops for minimized bottom bar ([430d422](https://github.com/Nich87/nich87-patches/commit/430d422cddf80dfb5950bf05f7a01d41d7444617)), closes [#71](https://github.com/Nich87/nich87-patches/issues/71)
+
+## [1.14.0-dev.16](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.15...v1.14.0-dev.16) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* apply accent color to search tab ([03d27e0](https://github.com/Nich87/nich87-patches/commit/03d27e0bfcddf1454017ef488fc1aaf3f16635f2))
+
+## [1.14.0-dev.15](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.14...v1.14.0-dev.15) (2026-12-22)
+
+### ✨ New Features
+
+* add third-party license notices ([6eb8031](https://github.com/Nich87/nich87-patches/commit/6eb80314b903d1ad1f42ca215918b1764ed2a42c))
+
+## [1.14.0-dev.14](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.13...v1.14.0-dev.14) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* keep full-screen tablet top navigation unscaled and consistent across tabs ([c30267a](https://github.com/Nich87/nich87-patches/commit/c30267a80f221defc77caf4374d6a299a83460b8))
+
+## [1.14.0-dev.13](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.12...v1.14.0-dev.13) (2026-12-22)
+
+### ✨ New Features
+
+* add smart playlist backup UI, sorting, covers, pinning, and downloads ([240f610](https://github.com/Nich87/nich87-patches/commit/240f610f0e5270fd3876afe3bdcb0648039f7c32))
+* add smart playlist sorting, pinning, backup, and cover core ([7bd5412](https://github.com/Nich87/nich87-patches/commit/7bd541233930957eca3580b8a5c4670bd5f98f32))
+
+### 🐛 Bug Fixes
+
+* make smart playlist help diagram icon tile square ([0d347a3](https://github.com/Nich87/nich87-patches/commit/0d347a3b1b6a490f39c1ed9ea60f5c24f43d84e7))
+* verify Apple Music catalog artwork before sharing to Discord RPC ([2e7cc12](https://github.com/Nich87/nich87-patches/commit/2e7cc123b6b3cc5dec0e2f58cd6d3b0ee5e6eec4))
+
+## [1.14.0-dev.12](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.11...v1.14.0-dev.12) (2026-12-21)
+
+### ✨ New Features
+
+* add a toggle to keep Apple Music playback controls visible in lyrics ([3329c02](https://github.com/Nich87/nich87-patches/commit/3329c022de17b54cf552a9678daee669fe78ea8a)), closes [#64](https://github.com/Nich87/nich87-patches/issues/64)
+
+## [1.14.0-dev.11](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.10...v1.14.0-dev.11) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* align tablet top navigation, preserve share action, and scale collection headers ([16d2960](https://github.com/Nich87/nich87-patches/commit/16d296018fe1df417382c374e4b159489618e607))
+
+## [1.14.0-dev.10](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.9...v1.14.0-dev.10) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* fit tablet navigation and album headers in split windows ([1912243](https://github.com/Nich87/nich87-patches/commit/1912243e806df940b7a74153cbafec763dbf3405))
+
+## [1.14.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.8...v1.14.0-dev.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* fit tablet navigation and collection headers in split windows ([b4d8c4a](https://github.com/Nich87/nich87-patches/commit/b4d8c4a92e90ca0df1e288fe686eed8ea2681da9))
+
+## [1.14.0-dev.8](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Play songs selected from the Wear OS queue in Apple Music ([4f72dee](https://github.com/Nich87/nich87-patches/commit/4f72dee0ce2df7a2cdede4b084218b99a1fdc73d)), closes [#62](https://github.com/Nich87/nich87-patches/issues/62)
+
+## [1.14.0-dev.7](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.6...v1.14.0-dev.7) (2026-12-20)
+
+### ✨ New Features
+
+* Add local smart playlists to Apple Music ([7d0181a](https://github.com/Nich87/nich87-patches/commit/7d0181a7946efd25fc7b3ec924046cabc89fc67d)), closes [#61](https://github.com/Nich87/nich87-patches/issues/61)
+
+## [1.14.0-dev.6](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.5...v1.14.0-dev.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* Restore Wear OS playback controls for Apple Music ([353cfa3](https://github.com/Nich87/nich87-patches/commit/353cfa3435e492b5c4f200188a117185775fab9c)), closes [#62](https://github.com/Nich87/nich87-patches/issues/62)
+
+## [1.14.0-dev.5](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.4...v1.14.0-dev.5) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* Fit Apple Music tablet controls in narrow windows and restore clone support ([cbc60f2](https://github.com/Nich87/nich87-patches/commit/cbc60f244de5ec467cc6380c70adc1e853842481)), closes [#59](https://github.com/Nich87/nich87-patches/issues/59)
+
+## [1.14.0-dev.4](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.3...v1.14.0-dev.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* Prevent Liquid Glass sidebar flicker over animated Apple Music artwork ([8cc2cb8](https://github.com/Nich87/nich87-patches/commit/8cc2cb85cac67215a73cd5e3cc64b15880fb72a2)), closes [#57](https://github.com/Nich87/nich87-patches/issues/57)
+
+## [1.14.0-dev.3](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-19)
+
+### ✨ New Features
+
+* Adapt Apple Music navigation and Now Playing to window shape ([750b61d](https://github.com/Nich87/nich87-patches/commit/750b61d83c4d334915e77b7784b9cc2b8202514b)), closes [#59](https://github.com/Nich87/nich87-patches/issues/59)
+
+## [1.14.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* Reduce system stutter during Apple Music vocal separation ([7aab0c8](https://github.com/Nich87/nich87-patches/commit/7aab0c81f6c9f49f88a9838c66bc5b7797f9e5dd)), closes [#60](https://github.com/Nich87/nich87-patches/issues/60)
+
+## [1.14.0-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.13.1-dev.1...v1.14.0-dev.1) (2026-12-18)
+
+### ✨ New Features
+
+* Optimize Apple Music vocal separation and add CPU thread controls ([58f8c9c](https://github.com/Nich87/nich87-patches/commit/58f8c9c53b6aed337b369ba7db32e3299f0635e3)), closes [#60](https://github.com/Nich87/nich87-patches/issues/60)
+
+## [1.13.1-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.13.0...v1.13.1-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* Prevent Apple Music Liquid Glass flicker over animated artwork ([603a149](https://github.com/Nich87/nich87-patches/commit/603a1499d35bbb789511af009874ec3c1bdb0036)), closes [#57](https://github.com/Nich87/nich87-patches/issues/57)
+
 ## [1.13.0](https://github.com/Nich87/nich87-patches/compare/v1.12.0...v1.13.0) (2026-12-17)
 
 ### ✨ New Features

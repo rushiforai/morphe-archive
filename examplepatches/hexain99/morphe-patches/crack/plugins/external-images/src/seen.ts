@@ -7,12 +7,12 @@
 //
 // A story chat's Plot direction message (kind "eventDirection") draws the images, webtoon pieces, and
 // video of its content, or of its event.direction.markdown when it has no content
-// (module 8117), so that is where its addresses are read from. The API gives it inside the reply it
+// (module 8113), so that is where its addresses are read from. The API gives it inside the reply it
 // follows.
 //
 // Messages also change after they were read: the player edits or deletes one, or a plugin edits a
 // reply. All of these go through Crack's API client on this device, as a PATCH or a DELETE of
-// .../messages/<messageId> (modules 7030, 7031, 8090, and 8157), which `watchChanges`
+// .../messages/<messageId> (modules 7021, 7022, 8086, and 8153), which `watchChanges`
 // reports, and the next read goes back past the changed message. A change made on another device is
 // noticed only on the pages a read gets anyway, until the app starts again.
 //

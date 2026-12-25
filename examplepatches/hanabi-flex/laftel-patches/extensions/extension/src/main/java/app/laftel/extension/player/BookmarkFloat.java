@@ -113,6 +113,12 @@ final class BookmarkFloat {
         private View player;
         private int geometry;
         private long checkedAt;
+        /** {@link #recheck} is posted. */
+        private boolean recheckPosted;
+        private final Runnable recheck = () -> {
+            recheckPosted = false;
+            update();
+        };
         private boolean dragging;
         private boolean loggedShown;
 
@@ -158,6 +164,8 @@ final class BookmarkFloat {
 
         private void dispose() {
             layer.setVisibility(View.GONE);
+            layer.removeCallbacks(recheck);
+            recheckPosted = false;
             ViewTreeObserver observer = root.getViewTreeObserver();
             observer.removeOnGlobalLayoutListener(this);
             observer.removeOnPreDrawListener(this);
@@ -180,6 +188,10 @@ final class BookmarkFloat {
                     if (playerGeometry() != geometry || now - checkedAt >= RECHECK_MS
                             || (layer.getVisibility() == View.VISIBLE && AppMenu.isKnownDrawerOpen(root))) {
                         update();
+                    } else if (player != null && !recheckPosted) {
+                        // This may be the last frame of a closing sheet (see PlayerOverlay).
+                        recheckPosted = true;
+                        layer.postDelayed(recheck, RECHECK_MS - (now - checkedAt));
                     }
                 }
             } catch (Throwable ex) {

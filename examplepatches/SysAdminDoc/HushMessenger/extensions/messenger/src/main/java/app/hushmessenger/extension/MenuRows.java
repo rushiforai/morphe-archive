@@ -17,7 +17,7 @@ import java.util.Set;
  * menu never loses every row.
  */
 final class MenuRows {
-    /** The Log out row's switch, under the Menu row in the settings App tab. */
+    /** The Log out row's switch, on the settings Menu tab page. */
     static final String LOG_OUT = "menu_log_out";
     static final String HIDDEN = "menu_rows_hidden";
     private static final String SEEN = "menu_rows_seen", LABEL = "menu_rows_label_";

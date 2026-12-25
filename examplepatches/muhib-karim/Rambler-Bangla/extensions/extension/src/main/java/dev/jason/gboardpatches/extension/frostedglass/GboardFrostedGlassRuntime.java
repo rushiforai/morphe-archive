@@ -28,7 +28,7 @@ public final class GboardFrostedGlassRuntime {
     private static final long SETTINGS_REFRESH_MS = 2000L, FIRST_FALLBACK_MS = 48L, SECOND_FALLBACK_MS = 144L, HIDE_RESTORE_MS = 500L;
     private static final int TARGET_SURFACE = 1, TARGET_KEY = 2, TARGET_ACTION_KEY = 4, STOCK_STRIP_SDK = 36, OPAQUE = 255, MAX_BLUR_DRAW_FAILURES = 3;
     private static final String[] KEY_TOKENS = {".keytop", ".space_bar", ".background-icon.for-mic", ".access-point-menu-icon",
-            ".access-point-item-background", ".bg-chip-item-suggestion", ".bg-chip-item-suggestion-widget", ".keyboard-clipboard-item"};
+            ".access-point-item-background", ".bg-chip-item-suggestion", ".bg-chip-item-suggestion-widget"};
     private static final Map<Window, State> STATES = new WeakHashMap<>();
     private static final Map<Window, Boolean> CONFIGURED_EXCLUSIONS = new WeakHashMap<>();
     private static final AtomicBoolean HIDDEN_API_READY = new AtomicBoolean();

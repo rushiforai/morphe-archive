@@ -132,8 +132,7 @@ public final class ShareLinks {
         } else {
             return false;
         }
-        String host = host(uri);
-        return host.equals("reddit.com") || host.endsWith(".reddit.com");
+        return RedditHost.matches(host(uri));
     }
 
     /** The host in lowercase, without the trailing dot of a fully qualified name ({@code reddit.com.}). */

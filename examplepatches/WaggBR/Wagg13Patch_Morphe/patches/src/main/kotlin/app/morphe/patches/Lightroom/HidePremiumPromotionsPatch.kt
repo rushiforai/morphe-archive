@@ -68,7 +68,7 @@ private fun MutableMethod.replaceWithFinish() {
 @Suppress("unused")
 val lightroomHidePremiumPromotionsPatch = bytecodePatch(
     name = "Hide Premium promotions",
-    description = "Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+    description = "12.0.11 ONLY (APKMirror/Play build). patches for those.\n\nHides upsell banners and 'go premium' buttons so the app shows only your tools.",
     default = true,
 ) {
     dependsOn(lightroomPairipStripPatch)

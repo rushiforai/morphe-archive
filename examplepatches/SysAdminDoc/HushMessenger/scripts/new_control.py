@@ -3,15 +3,15 @@
 Stubs a new settings control in every file a control has to reach, so what's left is the hook itself.
 
     py -3.13 scripts/new_control.py <key> --title "<switch title>" --summary "<Morphe description>"
-        --section <settings section> --family <scripts/compat file> [--after <key>] [--description "<settings text>"]
+        --section <settings section> [--after <key>] [--description "<settings text>"]
         [--stable] [--dry-run]
 
 It writes the control's Kotlin file (key constant, finder, validator and inject, each a stub) and a test file with a
 fixture, and wires the key into MessengerControlsPatch (validate, inject, the patch declaration), ControlHooks,
 SyntheticProfile, ControlDiscoveryTest, both ExpectedTotals, Settings, SettingsActivity (the CONTROLS row, and
 EXPERIMENTAL unless --stable), every translation table in src/main/l10n (rows left empty to translate), the extension
-manifest, SettingsNavigationTest when it lists the section, CompatReport's PATCHES row, Controls.findControls and the
-finder's mirror in scripts/compat/<family>.java.
+manifest and SettingsNavigationTest when it lists the section. The patch's own finder is the only one: CompatTool
+records the new hook through findControls and validateHook, so nothing else mirrors it.
 
 The new control goes after --after (by default the last control in its section) wherever a list has an order. Every
 edit is worked out before anything is written, and one missing anchor means nothing changes.
@@ -223,10 +223,6 @@ def scaffold(tree: Tree, args: argparse.Namespace) -> list[str]:
         raise Missing(f"no control in section {args.section} has a controlPatch declaration to take the Morphe group from")
     after_const = constant_for(tree, after)
     description = args.description or args.summary
-    family = f"scripts/compat/{args.family}.java"
-    for rel in sorted((tree.root / "scripts/compat").glob("*.java")):
-        if re.search(rf"\bstatic [\w<>, ]+ {lower}\(", rel.read_text(encoding="utf-8")):
-            raise Missing(f"scripts/compat/{rel.name} already has a {lower}() that Controls.java's static imports would clash with")
 
     def control_file() -> None:
         tree.create(f"{CONTROLS_DIR}/{camel}.kt", f"""package app.hushmessenger.patches.controls
@@ -239,7 +235,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 /** {args.title}. */
 internal const val {const} = "{key}"
 
-/** The methods {const} hooks, by their shape on the stock builds. scripts/compat/{args.family}.java's {lower} mirrors it. */
+/** The methods {const} hooks, by their shape on the stock builds. */
 internal fun find{camel}(classes: Iterable<ClassDef>): List<Method> = emptyList()
 
 /** Checks a hook's stock shape before anything is changed, and refuses a shape it doesn't know. */
@@ -270,8 +266,8 @@ internal fun {lower}Fixture(): List<MutableClass> = listOf(
 )
 
 class {camel}Test {{
-    @Test fun theFinderAndItsMirrorTakeTheStockHook() {{
-        assertEquals(setOf(SYNTHETIC_{const}), mirroredControls({lower}Fixture()).getValue({const}).map {{ it.hookId() }}.toSet())
+    @Test fun theFinderTakesTheStockHook() {{
+        assertEquals(setOf(SYNTHETIC_{const}), findControls({lower}Fixture()).getValue({const}).map {{ it.hookId() }}.toSet())
     }}
 }}
 """)
@@ -402,36 +398,10 @@ class {camel}Test {{
             raise Missing(f"{rel}: the {args.section} key list has no heading count after it")
         tree.set(rel, text[:found.start(1)] + str(int(found.group(1)) + 1) + text[found.end(1):])
 
-    def compat() -> None:
-        rel = "scripts/compat/CompatReport.java"
-        text = tree.read(rel)
-        line = f"        PATCHES.put({java_string(args.title)}, List.of({java_string(key)}));\n"
-        # After the patch that names the control it follows, or else after the last patch in the table.
-        puts = list(re.finditer(r'^\s*PATCHES\.put\(.*\);$', text, re.M))
-        if not puts:
-            raise Missing(f"{rel}: no PATCHES.put rows")
-        follow = next((put for put in puts if f'"{after}"' in put.group(0)), puts[-1])
-        end = follow.end() + 1
-        tree.set(rel, text[:end] + line + text[end:])
-        rel = "scripts/compat/Controls.java"
-        text = tree.read(rel)
-        start, end = region(text, r"static Map<String, List<Method>> findControls\(", r"^        return found;$", rel)
-        line = f"        found.get({java_string(key)}).addAll({lower}(classes));\n"
-        anchor = rf'^        found\.get\("{re.escape(after)}"\)\.addAll'
-        if line_at(text, anchor, start, end):
-            tree.set(rel, insert_after(text, line, [anchor], rel, start, end))
-        else:
-            tree.set(rel, insert_before(text, line, r"^        return found;$", rel, start, end))
-        text = tree.read(family)
-        closing = text.rstrip().rfind("}")
-        stub = (f"\n    /** {key}: the methods the control hooks. Mirrors find{camel} in {camel}.kt. */\n"
-                f"    static List<Method> {lower}(List<ClassDef> classes) {{\n        return new ArrayList<>();\n    }}\n")
-        tree.set(family, text[:closing].rstrip("\n") + "\n" + stub + text[closing:])
-
     languages = locales(tree)
     for action in (control_file, test_file, controls_patch, patch_declaration, control_hooks, synthetic_profile,
                    discovery_test, totals, settings, settings_activity, *(lambda n=n: locale(n) for n in languages),
-                   manifest, navigation_test, compat):
+                   manifest, navigation_test):
         step(action)
     if problems:
         raise Missing("\n".join(problems))
@@ -440,9 +410,8 @@ class {camel}Test {{
     target = hooks.group(1) if hooks else "<target>"
     return [
         f"find{camel}, validate{camel} and inject{camel} in {CONTROLS_DIR}/{camel}.kt, and the extension behavior behind Settings.{lower}()",
-        f"{lower} in {family}, the mirror the patch tests compare with find{camel} (and CompatReport.NEEDS_A_LOCAL if the inject takes a scratch register)",
         f"{lower}Fixture in {TESTS_DIR}/{camel}Test.kt with the stock method's shape, then the tests that refuse a changed shape",
-        f"java scripts/CompatReport.java --record-control {key} fixtures/{target} to write the hook ids into the records and ControlProfiles.kt,"
+        f"gradlew :patches:recordControl -Pcontrols={key} -PapkDir=fixtures/{target} to write the hook ids into the records and ControlProfiles.kt,"
         f" then raise ExpectedTotals.HOOKS_{target} by the hooks it found per build",
         f"the {len(languages)} translations left empty in {L10N_DIR}/{{{','.join(languages)}}}.tsv",
         "a CHANGELOG bullet under ## Unreleased, then :patches:generatePatchCatalog in the same commit",
@@ -455,7 +424,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", required=True, help="the switch's title, also the Morphe patch name")
     parser.add_argument("--summary", required=True, help="the Morphe patch description")
     parser.add_argument("--section", required=True, help="the settings section id, as SettingsActivity's CONTROLS rows name it")
-    parser.add_argument("--family", required=True, help="the scripts/compat file (without .java) that mirrors the finder")
     parser.add_argument("--after", help="the control the new one follows (default: the last in its section)")
     parser.add_argument("--description", help="the settings description (default: the summary)")
     parser.add_argument("--stable", action="store_true", help="leave it off EXPERIMENTAL")
@@ -464,9 +432,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", args.key):
         parser.error(f"{args.key} isn't lower_snake_case")
-    families = sorted(p.stem for p in (args.root / "scripts/compat").glob("*.java") if p.stem not in ("CompatReport", "Controls"))
-    if args.family not in families:
-        parser.error(f"--family must be one of {', '.join(families)}")
     tree = Tree(args.root)
     try:
         left = scaffold(tree, args)

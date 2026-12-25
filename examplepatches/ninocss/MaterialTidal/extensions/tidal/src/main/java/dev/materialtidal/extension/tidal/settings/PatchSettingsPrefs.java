@@ -98,8 +98,9 @@ public final class PatchSettingsPrefs {
     public static final int OPT_CACHE_LYRICS_DISK = 63;
     public static final int OPT_EXPRESSIVE_COVER_SHAPES = 64;
     public static final int OPT_EXPRESSIVE_COVER_SPIN = 65;
+    public static final int OPT_EXPRESSIVE_LOADING_INDICATORS = 66;
 
-    public static final int OPT_COUNT = 66;
+    public static final int OPT_COUNT = 67;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -175,6 +176,7 @@ public final class PatchSettingsPrefs {
             "cache_lyrics_disk",
             "expressive_cover_shapes",
             "expressive_cover_spin",
+            "expressive_loading_indicators",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -244,6 +246,7 @@ public final class PatchSettingsPrefs {
             TYPE_BOOL,   // 63 cache_lyrics_disk
             TYPE_BOOL,   // 64 expressive_cover_shapes
             TYPE_BOOL,   // 65 expressive_cover_spin
+            TYPE_BOOL,   // 66 expressive_loading_indicators
     };
 
     private static final class OverrideSnapshot {
@@ -444,6 +447,7 @@ public final class PatchSettingsPrefs {
             if (MaterialYouConfig.isExpressiveShapesEnabled() != MaterialYouConfig.defaultExpressiveShapesEnabled()) count++;
             if (MaterialYouConfig.isExpressiveCoverShapesEnabled() != MaterialYouConfig.defaultExpressiveCoverShapesEnabled()) count++;
             if (MaterialYouConfig.isExpressiveCoverSpinEnabled() != MaterialYouConfig.defaultExpressiveCoverSpinEnabled()) count++;
+            if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled() != MaterialYouConfig.defaultExpressiveLoadingIndicatorsEnabled()) count++;
             if (MaterialYouConfig.isExpressiveBlurEnabled() != MaterialYouConfig.defaultExpressiveBlurEnabled()) count++;
             if (MaterialYouConfig.getBlurIntensity() != MaterialYouConfig.defaultBlurIntensity()) count++;
         }

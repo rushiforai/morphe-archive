@@ -25,40 +25,66 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Calendar-day attempts and configurable due times always use Vietnam time (UTC+7). */
+/** Calendar-day attempts and configurable due times use the app region's time (VN UTC+7, PH UTC+8). */
 public final class ShopeeFarmDailyPolicy {
     public static final TimeZone ZONE = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+    public static final TimeZone PH_ZONE = TimeZone.getTimeZone("Asia/Manila");
 
     private ShopeeFarmDailyPolicy() {
     }
 
+    public static TimeZone zoneFor(String packageName) {
+        return ShopeeFarmPolicy.isPhilippines(packageName) ? PH_ZONE : ZONE;
+    }
+
     public static String day(long now) {
+        return day(now, ZONE);
+    }
+
+    public static String day(long now, TimeZone zone) {
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        format.setTimeZone(ZONE);
+        format.setTimeZone(effectiveZone(zone));
         return format.format(new Date(now));
     }
 
     public static boolean due(long now, String lastAttempt) {
-        return due(now, lastAttempt, 9, 0);
+        return due(now, lastAttempt, ZONE);
+    }
+
+    public static boolean due(long now, String lastAttempt, TimeZone zone) {
+        return due(now, lastAttempt, 9, 0, zone);
     }
 
     public static boolean due(long now, String lastAttempt, int hour, int minute) {
+        return due(now, lastAttempt, hour, minute, ZONE);
+    }
+
+    public static boolean due(long now, String lastAttempt, int hour, int minute, TimeZone zone) {
         if (!isValidTime(hour, minute)) return false;
-        Calendar calendar = Calendar.getInstance(ZONE);
+        TimeZone effective = effectiveZone(zone);
+        Calendar calendar = Calendar.getInstance(effective);
         calendar.setTimeInMillis(now);
         int currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE);
-        return currentMinutes >= hour * 60 + minute && !day(now).equals(lastAttempt);
+        return currentMinutes >= hour * 60 + minute && !day(now, effective).equals(lastAttempt);
     }
 
     public static long next(long now) {
-        return next(now, 9, 0);
+        return next(now, 9, 0, ZONE);
+    }
+
+    public static long next(long now, TimeZone zone) {
+        return next(now, 9, 0, zone);
     }
 
     public static long next(long now, int hour, int minute) {
+        return next(now, hour, minute, ZONE);
+    }
+
+    public static long next(long now, int hour, int minute, TimeZone zone) {
         if (!isValidTime(hour, minute)) {
             throw new IllegalArgumentException("Invalid daily time");
         }
-        Calendar calendar = Calendar.getInstance(ZONE);
+        Calendar calendar = Calendar.getInstance(effectiveZone(zone));
         calendar.setTimeInMillis(now);
         calendar.set(Calendar.HOUR_OF_DAY, hour);
         calendar.set(Calendar.MINUTE, minute);
@@ -68,6 +94,10 @@ public final class ShopeeFarmDailyPolicy {
             calendar.add(Calendar.DAY_OF_YEAR, 1);
         }
         return calendar.getTimeInMillis();
+    }
+
+    private static TimeZone effectiveZone(TimeZone zone) {
+        return zone != null ? zone : ZONE;
     }
 
     private static boolean isValidTime(int hour, int minute) {

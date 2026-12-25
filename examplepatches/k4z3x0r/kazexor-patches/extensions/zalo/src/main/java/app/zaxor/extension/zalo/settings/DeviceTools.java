@@ -72,8 +72,8 @@ public final class DeviceTools {
                         .setPositiveButton(label(c,"Save","Lưu"),(d,w)->{
                             if(!exportable(source,a,key))return;
                             Context app=c.getApplicationContext();io.execute(()->{
-                                try{publish(app,bitmap,avatar);note(app,label(app,"Saved in Pictures/Zalo","Đã lưu vào Pictures/Zalo"));}
-                                catch(Exception ex){note(app,label(app,"Could not save image","Không thể lưu ảnh"));}
+                                try{publish(app,bitmap,avatar);SessionResults.record(avatar ? SessionResults.Operation.AVATAR : SessionResults.Operation.COVER, SessionResults.Result.SAVED);note(app,label(app,"Saved in Pictures/Zalo","Đã lưu vào Pictures/Zalo"));}
+                                catch(Exception ex){SessionResults.record(avatar ? SessionResults.Operation.AVATAR : SessionResults.Operation.COVER, SessionResults.Result.FAILED);note(app,label(app,"Could not save image","Không thể lưu ảnh"));}
                             });
                         }).show();
                 }catch(Exception | OutOfMemoryError ex){note(c,label(c,"Image unavailable","Không thể đọc ảnh"));}});
@@ -111,11 +111,15 @@ public final class DeviceTools {
     }
     public static void incoming(){
         try{Context c=ctx();if(!on(c,WATCH)||ZaxorPrefs.bool(c,"call_shield_enabled",false))return;
-            NotificationManager nm=c.getSystemService(NotificationManager.class);if(nm==null||!nm.areNotificationsEnabled())return;
+            NotificationManager nm=c.getSystemService(NotificationManager.class);if(!SessionResults.canNotify(nm)) {
+                SessionResults.record(SessionResults.Operation.ALERT, SessionResults.Result.BLOCKED);
+                return;
+            }
             NotificationChannel channel=new NotificationChannel(CHANNEL,label(c,"Watch alerts","Báo cuộc gọi trên đồng hồ"),NotificationManager.IMPORTANCE_DEFAULT);
             channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);nm.createNotificationChannel(channel);
             nm.notify(CHANNEL,CALL_ID,alert(c));
-        }catch(RuntimeException | LinkageError ignored){}
+            SessionResults.record(SessionResults.Operation.ALERT, SessionResults.Result.ACCEPTED);
+        }catch(RuntimeException | LinkageError ignored){SessionResults.record(SessionResults.Operation.ALERT, SessionResults.Result.FAILED);}
     }
     public static void callState(int state){if(state==5||state==6)cancelAlert();if(state==6)release();}
     public static void cancelAlert(){try{Context c=ctx();if(c!=null)c.getSystemService(NotificationManager.class).cancel(CHANNEL,CALL_ID);}catch(RuntimeException ignored){}}
@@ -139,7 +143,10 @@ public final class DeviceTools {
                 if(route.getType()==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)speaker=route;
                 else if(route.getType()!=AudioDeviceInfo.TYPE_BUILTIN_EARPIECE&&route.getId()!=active.getId())other=true;
             }
-            if(speaker!=null&&watchOnly(active.getType(),type.getDeviceClass(),other))changed=m.setCommunicationDevice(speaker);
+            if(speaker!=null&&watchOnly(active.getType(),type.getDeviceClass(),other)) {
+                changed=m.setCommunicationDevice(speaker);
+                SessionResults.record(SessionResults.Operation.AUDIO, changed ? SessionResults.Result.ACCEPTED : SessionResults.Result.FAILED);
+            }
         }catch(Exception | LinkageError ignored){}
     }
     }

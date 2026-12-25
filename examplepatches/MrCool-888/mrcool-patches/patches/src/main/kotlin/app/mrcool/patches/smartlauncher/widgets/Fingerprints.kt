@@ -5,12 +5,12 @@ import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
 
 internal object StackSizeDispatchFingerprint : Fingerprint(
-    definingClass = "Le9b;",
+    definingClass = "Lp9b;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
     filters = listOf(
-        methodCall(definingClass = "Lq2d;", name = "e", opcode = Opcode.INVOKE_STATIC_RANGE)
+        methodCall(definingClass = "Ld3d;", name = "e", opcode = Opcode.INVOKE_STATIC_RANGE)
     )
 )
 
@@ -32,7 +32,7 @@ internal object HostRefreshFingerprint : Fingerprint(
     parameters = listOf("Landroid/widget/RemoteViews;"),
     returnType = "V",
     filters = listOf(
-        methodCall(definingClass = "Lz98;", name = "updateAppWidget", opcode = Opcode.INVOKE_SUPER)
+        methodCall(definingClass = "Lga8;", name = "updateAppWidget", opcode = Opcode.INVOKE_SUPER)
     )
 )
 
@@ -51,9 +51,9 @@ internal object WidgetConfigurationFingerprint : Fingerprint(
 )
 
 internal object WidgetReconfigurationFingerprint : Fingerprint(
-    definingClass = "Ld1d;",
+    definingClass = "Lq1d;",
     name = "a",
-    parameters = listOf("Le1d;", "Lk0d;", "Landroid/view/View;"),
+    parameters = listOf("Lr1d;", "Lx0d;", "Landroid/view/View;"),
     returnType = "V",
     filters = listOf(
         methodCall(
@@ -65,9 +65,9 @@ internal object WidgetReconfigurationFingerprint : Fingerprint(
 )
 
 internal object WidgetSizeUpdateFingerprint : Fingerprint(
-    definingClass = "Lq2d;",
+    definingClass = "Ld3d;",
     name = "e",
-    parameters = listOf("Landroid/content/Context;", "I", "Lj95;", "F", "F", "Z"),
+    parameters = listOf("Landroid/content/Context;", "I", "Lp95;", "F", "F", "Z"),
     returnType = "V",
     strings = listOf("Cannot update widget size"),
     filters = listOf(
@@ -96,9 +96,9 @@ internal object WidgetConfigurationPatchedFingerprint : Fingerprint(
 )
 
 internal object WidgetReconfigurationPatchedFingerprint : Fingerprint(
-    definingClass = "Ld1d;",
+    definingClass = "Lq1d;",
     name = "a",
-    parameters = listOf("Le1d;", "Lk0d;", "Landroid/view/View;"),
+    parameters = listOf("Lr1d;", "Lx0d;", "Landroid/view/View;"),
     returnType = "V",
     filters = listOf(
         methodCall(
@@ -110,7 +110,7 @@ internal object WidgetReconfigurationPatchedFingerprint : Fingerprint(
 )
 
 internal object WidgetSizeInvalidationPatchedFingerprint : Fingerprint(
-    definingClass = "Lbmb;",
+    definingClass = "Ldhb;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -125,7 +125,7 @@ internal object WidgetSizeInvalidationPatchedFingerprint : Fingerprint(
 )
 
 internal object WidgetSizeInvalidationFingerprint : Fingerprint(
-    definingClass = "Lbmb;",
+    definingClass = "Ldhb;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",

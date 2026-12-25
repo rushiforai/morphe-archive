@@ -393,4 +393,14 @@ public class Wave10MegaSuiteTest {
         assertEquals("ar", ZaxorPrefs.normalizeLanguageOverride("AR"));
         assertEquals("", ZaxorPrefs.normalizeLanguageOverride("xx-invalid"));
     }
+    @Test public void slowAndIntermediateVoiceRatesRoundTrip() {
+        for (float rate : new float[]{0.75f, 1.75f}) {
+            assertEquals(rate, VoiceNoteTools.normalizeSpeed(rate), 0f);
+            assertEquals(rate + "x", VoiceNoteTools.formatSpeed(rate));
+            assertEquals(rate, VoiceNoteTools.resolveRememberedVoiceSpeedPure(true, 1f, rate), 0f);
+            assertEquals(rate, VoiceNoteTools.resolveRememberedVoiceSpeedPure(true, rate, 2f), 0f);
+        }
+        assertEquals(1f, VoiceNoteTools.normalizeSpeed(Float.NaN), 0f);
+        assertEquals(1f, VoiceNoteTools.normalizeSpeed(Float.POSITIVE_INFINITY), 0f);
+    }
 }

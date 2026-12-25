@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GboardSettingsHomepageRuntime {
     private static final String TAG = "GboardPatches";
-    private static final String POLICY_CLASS_NAME = "dto";
+    private static final String POLICY_CLASS_NAME = "dsu";
     private static final String POLICY_FIELD_NAME = "a";
     private static final int POLICY_STATE_AUTO = 1;
     private static final int POLICY_STATE_NEW = 2;
@@ -42,7 +42,7 @@ public final class GboardSettingsHomepageRuntime {
             }
             policyField = resolvePolicyField(classLoader);
         } catch (Throwable throwable) {
-            logFailure("Failed to bind exact dto.a settings homepage policy field", throwable);
+            logFailure("Failed to bind exact dsu.a settings homepage policy field", throwable);
             return;
         }
 
@@ -111,7 +111,7 @@ public final class GboardSettingsHomepageRuntime {
                 || policyClass.getClassLoader() != expectedClassLoader
                 || policyClass.getModifiers() != expectedClassModifiers) {
             throw new IllegalStateException(
-                    "dto must be the exact public final class from the receiver ClassLoader");
+                    "dsu must be the exact public final class from the receiver ClassLoader");
         }
 
         int expectedFieldModifiers = Modifier.PRIVATE | Modifier.STATIC;
@@ -120,7 +120,7 @@ public final class GboardSettingsHomepageRuntime {
                 || policyField.getType() != Integer.TYPE
                 || policyField.getModifiers() != expectedFieldModifiers) {
             throw new IllegalStateException(
-                    "dto.a must be the exact declared private static primitive-int field");
+                    "dsu.a must be the exact declared private static primitive-int field");
         }
     }
 

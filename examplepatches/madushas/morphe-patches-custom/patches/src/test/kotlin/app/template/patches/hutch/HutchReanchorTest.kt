@@ -47,6 +47,21 @@ class HutchReanchorTest {
     }
 
     @Test
+    fun `hutch compatibility declares 5_1_0`() {
+        val target = requireNotNull(
+            HUTCH_COMPATIBILITY.targets.firstOrNull { it.version == "5.1.0" },
+        ) {
+            "5.1.0 missing from ${HUTCH_COMPATIBILITY.name} targets " +
+                "(${HUTCH_COMPATIBILITY.targets.map { it.version }})"
+        }
+        assertTrue(
+            "400540001 missing from 5.1.0 versionCodes (${target.versionCodes})",
+            target.versionCodes.orEmpty().containsValue(400540001),
+        )
+        assertEquals("wrong minSdk for 5.1.0", 24, target.minSdk)
+    }
+
+    @Test
     fun `hutch 5_0_0 is declared as a split bundle`() {
         // The 5.0.0 fixture is an APKS: base + config.<abi>/<density>/<locale> splits,
         // and its merged manifest declares `requiredSplitTypes="base__abi,base__density"`.

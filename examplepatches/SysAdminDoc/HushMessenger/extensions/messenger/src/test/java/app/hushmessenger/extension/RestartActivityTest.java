@@ -284,7 +284,7 @@ public class RestartActivityTest {
      * only closes itself, and so does a Root Mount install's, whose settings live inside the stock host.
      */
     @Test public void aRestartFromSettingsClosesTheirTask() {
-        var fromSettings = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "controls")).get();
+        var fromSettings = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "home")).get();
         var other = appTask(fromSettings.getTaskId() + 1);
         var settingsTask = appTask(fromSettings.getTaskId());
         var tasks = Shadows.shadowOf(fromSettings.getSystemService(android.app.ActivityManager.class));
@@ -297,7 +297,7 @@ public class RestartActivityTest {
         assertTrue(fromSettings.exited);
         // A task that can't be found leaves an ordinary finish.
         tasks.setAppTasks(java.util.List.of(other));
-        var unlisted = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "app")).get();
+        var unlisted = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "appearance")).get();
         unlisted.completeRestart(new Intent(Intent.ACTION_MAIN), true);
         assertTrue(unlisted.isFinishing());
         var fromShortcut = Robolectric.buildActivity(Probe.class).get();
@@ -306,7 +306,7 @@ public class RestartActivityTest {
         assertTrue(fromShortcut.isFinishing());
         var app = RuntimeEnvironment.getApplication();
         Shadows.shadowOf(app.getPackageManager()).removeActivity(new android.content.ComponentName(app, SettingsActivity.class));
-        var hosted = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "app")).get();
+        var hosted = Robolectric.buildActivity(Probe.class, new Intent().putExtra(SettingsReopen.EXTRA, "appearance")).get();
         hosted.completeRestart(new Intent(Intent.ACTION_MAIN), true);
         assertFalse(hosted.removedTask);
         assertTrue(hosted.isFinishing());
@@ -315,7 +315,6 @@ public class RestartActivityTest {
     @Test public void appPageButtonUsesTheSameRestartEntryAsTheShortcut() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             var root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("restart_messenger").performClick();
             Intent launch = Shadows.shadowOf(screen.get()).getNextStartedActivity();
             assertEquals(RestartActivity.class.getName(), launch.getComponent().getClassName());

@@ -1,0 +1,6 @@
+import java.io.*;import java.util.*;import java.util.zip.*;import com.android.tools.smali.dexlib2.*;import com.android.tools.smali.dexlib2.dexbacked.*;import com.android.tools.smali.dexlib2.iface.*;import com.android.tools.smali.dexlib2.iface.reference.*;import com.android.tools.smali.dexlib2.iface.instruction.*;import com.android.tools.smali.dexlib2.formatter.*;
+public class PortReferences {
+public static void main(String[]a)throws Exception{
+var rows=new TreeSet<String>();try(var z=new ZipFile(a[0])){for(var e:Collections.list(z.entries()))if(e.getName().matches("classes[0-9]*\\.dex")){var d=DexBackedDexFile.fromInputStream(Opcodes.forApi(28),new BufferedInputStream(z.getInputStream(e)));for(var c:d.getClasses())for(var m:c.getMethods()){var b=m.getImplementation();if(b==null)continue;for(var i:b.getInstructions()){String sig=DexFormatter.INSTANCE.getMethodDescriptor(m);if(i instanceof NarrowLiteralInstruction n&&n.getNarrowLiteral()==52862)rows.add(e.getName()+"\t"+sig+"\tport-number");if(i instanceof ReferenceInstruction r&&r.getReference() instanceof StringReference s&&s.getString().contains("52862"))rows.add(e.getName()+"\t"+sig+"\tport-string "+s.getString().replace("\n","\\n"));}}}}
+for(var row:rows)System.out.println(row);}
+}

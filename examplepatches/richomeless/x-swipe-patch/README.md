@@ -127,11 +127,11 @@ personal relay costs effectively nothing on the free tier.
 ## 📦 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.3](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.10.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.11.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Twitter**](PATCHES.md#twitter-comtwitterandroid) | 13 | `12.53.0-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
+| 1 | [**Twitter**](PATCHES.md#twitter-comtwitterandroid) | 16 | `12.53.0-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
 <!-- PATCHES_END -->
 
 **Build locally:** `./gradlew buildAndroid` → `patches/build/libs/patches-*.mpp`,

@@ -51,7 +51,7 @@ class GrokTargetsTest {
     fun `compatibility targets the analyzed Grok builds`() {
         assertEquals("ai.x.grok", GROK_COMPATIBILITY.packageName)
         assertEquals(ApkFileType.APKM, GROK_COMPATIBILITY.apkFileType)
-        assertEquals(2, GROK_COMPATIBILITY.targets.size)
+        assertEquals(3, GROK_COMPATIBILITY.targets.size)
         val current = GROK_COMPATIBILITY.targets.single { it.version == "1.2.66-release.00" }
         assertEquals(29, current.minSdk)
         assertEquals(
@@ -64,8 +64,15 @@ class GrokTargetsTest {
             11260201,
             previous.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
         )
+        val newest = GROK_COMPATIBILITY.targets.single { it.version == "1.2.67-release.01" }
+        assertEquals(29, newest.minSdk)
+        assertEquals(
+            11267201,
+            newest.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
+        )
         assertTrue(GROK_COMPATIBILITY.supports("1.2.66-release.00", 11266200L))
         assertTrue(GROK_COMPATIBILITY.supports("1.2.60-release.01", 11260201L))
+        assertTrue(GROK_COMPATIBILITY.supports("1.2.67-release.01", 11267201L))
     }
 
     @Test

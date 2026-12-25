@@ -16,17 +16,20 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -66,6 +69,7 @@ public final class PerContactSounds extends Fragment {
     private static final int PICK_CONTACT_SOUND = 1094;
     private static final String ARG_CONV_ID = "conv_id";
     private static final String ARG_LABEL = "label";
+    private static final long PREVIEW_LIMIT_MS = 5_000L;
 
     private static final ThreadLocal<String> ACTIVE_CONV_ID = new ThreadLocal<>();
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -244,11 +248,30 @@ public final class PerContactSounds extends Fragment {
             if (channels == null) return;
             String suffix = "_" + fileName;
             for (NotificationChannel ch : channels) {
-                if (ch != null && ch.getId() != null && ch.getId().startsWith("zaxor_csound_") && ch.getId().endsWith(suffix)) {
+                if (isContactSoundChannel(ch, suffix)) {
                     nm.deleteNotificationChannel(ch.getId());
                 }
             }
         } catch (Throwable ignored) { }
+    }
+
+    private static boolean isContactSoundChannel(NotificationChannel channel, String fileSuffix) {
+        return channel != null && channel.getId() != null && channel.getId().startsWith("zaxor_csound_")
+            && channel.getId().endsWith(fileSuffix);
+    }
+
+    static String findUniqueSoundChannel(Context context, File file) {
+        if (file == null || Build.VERSION.SDK_INT < 26) return null;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return null;
+        String found = null;
+        String suffix = "_" + file.getName();
+        for (NotificationChannel channel : manager.getNotificationChannels()) {
+            if (!isContactSoundChannel(channel, suffix)) continue;
+            if (found != null) return null;
+            found = channel.getId();
+        }
+        return found;
     }
 
     public static boolean pickForContact(Context context, String convId, String label, Runnable onChanged) {
@@ -445,10 +468,13 @@ public final class PerContactSounds extends Fragment {
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         boolean vi = ZaloEnv.isVietnamese(Patch.PER_CONTACT_SOUNDS, activity);
         String name = (label != null && !label.trim().isEmpty()) ? label.trim() : convId;
-        if (!hasCustomSound(activity, convId)) {
+        File selectedSound = soundFileFor(activity, convId);
+        if (selectedSound == null) {
             pickForContact(activity, convId, name, onChanged);
             return;
         }
+        String boundAccount = accountPrefix();
+        String channelId = findUniqueSoundChannel(activity, selectedSound);
         // Custom dialog where Back press, outside tap, and Cancel NEVER delete the custom sound.
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -478,14 +504,79 @@ public final class PerContactSounds extends Fragment {
         body.setPadding(0, ZaloUi.px(activity, 6), 0, ZaloUi.px(activity, 14));
         box.addView(body);
 
+        Handler previewHandler = new Handler(Looper.getMainLooper());
+        MediaPlayer[] preview = new MediaPlayer[1];
+        Runnable stopPreview = () -> {
+            MediaPlayer player = preview[0];
+            preview[0] = null;
+            if (player != null) player.release();
+        };
+        dialog.setOnDismissListener(ignored -> {
+            previewHandler.removeCallbacks(stopPreview);
+            stopPreview.run();
+        });
+        addPromptBtn(activity, box, dark, vi ? "Nghe thử" : "Preview sound",
+            ZaloUi.accentColor(dark), () -> {
+                previewHandler.removeCallbacks(stopPreview);
+                stopPreview.run();
+                if (!boundAccount.equals(accountPrefix())
+                        || !selectedSound.equals(soundFileFor(activity, convId))) return;
+                try {
+                    MediaPlayer player = new MediaPlayer();
+                    preview[0] = player;
+                    player.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+                    player.setDataSource(selectedSound.getAbsolutePath());
+                    player.setOnPreparedListener(ready -> {
+                        if (preview[0] == ready && dialog.isShowing()
+                                && boundAccount.equals(accountPrefix())
+                                && selectedSound.equals(soundFileFor(activity, convId))) {
+                            ready.start();
+                        }
+                    });
+                    player.setOnCompletionListener(completed -> {
+                        if (preview[0] == completed) stopPreview.run();
+                    });
+                    player.setOnErrorListener((failed, what, extra) -> {
+                        if (preview[0] == failed) stopPreview.run();
+                        return true;
+                    });
+                    player.prepareAsync();
+                    previewHandler.postDelayed(stopPreview, PREVIEW_LIMIT_MS);
+                } catch (IOException | RuntimeException failure) {
+                    stopPreview.run();
+                    Toast.makeText(activity, vi ? "Không phát được tệp âm báo" : "Could not preview sound",
+                        Toast.LENGTH_SHORT).show();
+                }
+            });
+        if (channelId != null) {
+            addPromptBtn(activity, box, dark, vi ? "Cài đặt âm báo Android" : "Android sound settings",
+                ZaloUi.accentColor(dark), () -> {
+                    if (!boundAccount.equals(accountPrefix())
+                            || !selectedSound.equals(soundFileFor(activity, convId))
+                            || !channelId.equals(findUniqueSoundChannel(activity, selectedSound))) return;
+                    dialog.dismiss();
+                    try {
+                        activity.startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName())
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, channelId));
+                    } catch (ActivityNotFoundException | SecurityException failure) {
+                        Toast.makeText(activity, vi ? "Không mở được cài đặt âm báo" : "Could not open sound settings",
+                            Toast.LENGTH_SHORT).show();
+                    }
+                });
+        }
         addPromptBtn(activity, box, dark, vi ? "Chọn tệp âm thanh mới" : "Pick new sound",
             ZaloUi.accentColor(dark), () -> {
                 dialog.dismiss();
+                if (!boundAccount.equals(accountPrefix())) return;
                 pickForContact(activity, convId, name, onChanged);
             });
         addPromptBtn(activity, box, dark, vi ? "Đặt lại âm báo mặc định" : "Reset to default",
             0xFFE53935, () -> {
                 dialog.dismiss();
+                if (!boundAccount.equals(accountPrefix())
+                        || !selectedSound.equals(soundFileFor(activity, convId))) return;
                 clearSound(activity, convId);
                 if (onChanged != null) onChanged.run();
                 Toast.makeText(activity, vi ? "Đã đặt lại âm báo mặc định" : "Reset to default sound", Toast.LENGTH_SHORT).show();
@@ -493,7 +584,9 @@ public final class PerContactSounds extends Fragment {
         addPromptBtn(activity, box, dark, vi ? "Hủy" : "Cancel",
             ZaloUi.secondaryText(dark), dialog::dismiss);
 
-        dialog.setContentView(box);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(box);
+        dialog.setContentView(scroll);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int width = (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.88f);

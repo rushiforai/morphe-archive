@@ -116,3 +116,16 @@ test('rejects empty sections without bullets', () => {
 
   assert.ok(errors.some((e) => e.includes('Empty changelog section')));
 });
+
+test('rejects raw commit logs, hashes, test suffixes, and internal jargon (v4.27.0 regression)', () => {
+  const errors = validateReleaseNotesText(`### 🐛 Bug Fixes
+
+* **custom-sounds:** lazily init previewHandler for JVM unit tests (4.27.0-test20) ([0331161](https://github.com/vortexnode/GboardSamsung/commit/0331161304117abd59fc21cb194fb85a8cc17903))
+* fix(haptics): expose public version getters on GboardWhatsNewSheet`);
+
+  assert.ok(errors.some((e) => e.includes('raw commit hash link')));
+  assert.ok(errors.some((e) => e.includes('internal test build suffix')));
+  assert.ok(errors.some((e) => e.includes('raw conventional commit prefix')));
+  assert.ok(errors.some((e) => e.includes('internal code or test identifier')));
+});
+

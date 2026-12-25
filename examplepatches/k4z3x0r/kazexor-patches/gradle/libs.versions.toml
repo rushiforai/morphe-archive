@@ -1,5 +1,7 @@
 [versions]
 morphe-patcher = "2.7.0"
+# Keep in sync with Morphe Patcher's runtime dependency for Flow-based tests.
+kotlinx-coroutines = "1.10.2"
 #noinspection GradleDependency
 smali = "5a5249e22f"
 gson = "2.15.0"
@@ -13,6 +15,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
 junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

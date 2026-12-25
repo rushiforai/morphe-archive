@@ -23,6 +23,15 @@ package me.toidicakhia.patches.locket.chat
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Replaces the whole quick-reaction row with a custom emoji list chosen
+ * in Locket Extra, by publishing `quick_reaction_params` with the custom
+ * `default_reactions`. Defaults off until emojis are saved. Applies
+ * after restart.
+ *
+ * Migrated from the iOS 2.77.0 chat-reactions updates to the
+ * Android 2.4.1 config gate.
+ */
 @Suppress("unused")
 val locketCustomQuickReactionsPatch = locketConfigTogglePatch(
     name = "Custom quick reactions",

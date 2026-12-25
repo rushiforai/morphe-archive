@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.snorelab.shared.Constants.SNORELAB
 
 /**
@@ -47,6 +48,7 @@ val enablePremiumPatch = patch(
     default = true,
 ) {
     compatibleWith(SNORELAB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // 1. Persist the cross-platform "premium active" flag. The constructor receives the

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "AMOLED theme",
@@ -184,6 +184,49 @@
       "options": []
     },
     {
+      "name": "Add microG-RE support",
+      "description": "Builds microG Translate, a separate app next to Google Translate that signs in through microG-RE. Not for root installs. Requires MicroG-RE or ReVanced GmsCore installed.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.translate",
+          "name": "Google Translate",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "10.47.83.1035954505.3-release",
+              "versionCodes": {
+                "ARM64_V8A": 701187762,
+                "ARMEABI_V7A": 701187762,
+                "X86_64": 701187762,
+                "X86": 701187762
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The package microG Translate installs under. Must be a valid Android package name.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "org.ungoogled.android.apps.translate.microg",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Anti-delete messages",
       "description": "Keeps messages that other people delete, while your own deletes still work.",
       "default": true,
@@ -293,6 +336,40 @@
     },
     {
       "name": "Black AMOLED theme",
+      "description": "Adds a \"Black AMOLED\" option to Settings > Theme: pure black backgrounds and near-black cards on every screen, while Light and Dark stay unchanged.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.abs.cpu_z_advance",
+          "name": "CPU X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.8",
+              "versionCodes": {
+                "ARM64_V8A": 418,
+                "ARMEABI_V7A": 418,
+                "X86_64": 418,
+                "X86": 418
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Black AMOLED theme",
       "description": "Makes the dark theme of every accent color truly black (windows, cards, toolbar, dialogs and Material 3 surfaces). The light theme is not changed.",
       "default": true,
       "dependencies": [
@@ -318,6 +395,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.77",
+              "versionCodes": {
+                "ARM64_V8A": 677,
+                "ARMEABI_V7A": 677,
+                "X86_64": 677,
+                "X86": 677
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -328,7 +417,7 @@
           "title": "Pure black cards",
           "description": "On: windows, cards and the toolbar are #000000 (only raised surfaces such as dialogs stay a hair lighter). Off: cards are a barely lighter black so their edges stay visible.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -501,9 +590,9 @@
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
-          "name": null,
+          "name": "Pinterest",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
           "targets": [
@@ -702,7 +791,7 @@
           "title": "Starting sun",
           "description": "How much sun each level starts with (0..9990).",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 50,
           "values": null
         },
@@ -711,7 +800,7 @@
           "title": "Sun per pickup",
           "description": "How much sun each collected sun adds (1..9990).",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 25,
           "values": null
         }
@@ -734,12 +823,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.5.2.0029",
+              "version": "3.6.1.0001",
               "versionCodes": {
-                "ARM64_V8A": 26111003,
-                "ARMEABI_V7A": 26111003,
-                "X86_64": 26111003,
-                "X86": 26111003
+                "ARM64_V8A": 26121004,
+                "ARMEABI_V7A": 26121004,
+                "X86_64": 26121004,
+                "X86": 26121004
               },
               "isExperimental": false,
               "minSdk": 33,
@@ -754,7 +843,7 @@
           "title": "Bitrate (Mbps)",
           "description": "Video bitrate in megabits per second. If the phone's encoder rejects the value, recording fails to start: lower it.",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 100,
           "values": {
             "50 Mbps": 50,
@@ -798,7 +887,7 @@
           "title": "Always dark",
           "description": "Use dark mode all the time. Turn off to follow the phone's dark mode setting.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -812,9 +901,9 @@
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
-          "name": null,
+          "name": "Pinterest",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
           "targets": [
@@ -1324,6 +1413,37 @@
       "options": []
     },
     {
+      "name": "Enable Pro",
+      "description": "Enables the features locked behind the Solid Explorer Pro subscription.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pl.solidexplorer2",
+          "name": "Solid Explorer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#039BE5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.7.2b",
+              "versionCodes": {
+                "ARM64_V8A": 307021,
+                "ARMEABI_V7A": 307021,
+                "X86_64": 307021,
+                "X86": 307021
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable dark mode",
       "description": "Turns on Picsart's built-in dark theme, with pure-black backgrounds (best on OLED/AMOLED screens). Experimental: it rewrites a lot of the interface, so some screens can look wrong or misbehave.",
       "default": true,
@@ -1357,7 +1477,7 @@
           "title": "Follow system theme",
           "description": "Off: always dark. On: dark only when the phone is in dark mode.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -1387,6 +1507,39 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable premium",
+      "description": "Enables the ad-free (premium) state without a purchase: removes ads and hides the purchase screen and buttons.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.abs.cpu_z_advance",
+          "name": "CPU X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.8",
+              "versionCodes": {
+                "ARM64_V8A": 418,
+                "ARMEABI_V7A": 418,
+                "X86_64": 418,
+                "X86": 418
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1461,7 +1614,7 @@
           "title": "Recharge time",
           "description": "Instantâneo: a carta fica pronta no proximo tick. Tempo Original: sem alteracao.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "instant",
           "values": {
             "Instantâneo": "instant",
@@ -1469,6 +1622,34 @@
           }
         }
       ]
+    },
+    {
+      "name": "Free shopping",
+      "description": "In-game currency never runs out and IAP packs show as owned, so the shop is free.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.taptaptales.hellokittyandfriends",
+          "name": "Hello Kitty World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.7",
+              "versionCodes": {
+                "ARM64_V8A": 233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Ghost mode",
@@ -1551,12 +1732,33 @@
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
-          "name": null,
+          "name": "Pinterest",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
           "targets": [
+            {
+              "version": "14.39.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.41.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.44.0",
               "versionCodes": null,
@@ -1594,7 +1796,7 @@
           "title": "Glass style",
           "description": "Separate buttons: glass on each navigation button. Single pill: one glass pill behind all buttons.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "separate",
           "values": {
             "Separate buttons": "separate",
@@ -1853,12 +2055,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.5.2.0029",
+              "version": "3.6.1.0001",
               "versionCodes": {
-                "ARM64_V8A": 26111003,
-                "ARMEABI_V7A": 26111003,
-                "X86_64": 26111003,
-                "X86": 26111003
+                "ARM64_V8A": 26121004,
+                "ARMEABI_V7A": 26121004,
+                "X86_64": 26121004,
+                "X86": 26121004
               },
               "isExperimental": false,
               "minSdk": 33,
@@ -1871,7 +2073,7 @@
     },
     {
       "name": "Hide Premium promotions",
-      "description": "Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+      "description": "12.0.11 ONLY (APKMirror/Play build). patches for those.\n\nHides upsell banners and 'go premium' buttons so the app shows only your tools.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1892,6 +2094,39 @@
                 "ARMEABI_V7A": 711201110,
                 "X86_64": 711201110,
                 "X86": 711201110
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Premium promotions (Samsung Store 12.1.02)",
+      "description": "Samsung Galaxy Store build ONLY (12.1.02). Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adobe.lrmobile",
+          "name": "Lightroom",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.1.02",
+              "versionCodes": {
+                "ARM64_V8A": 711201400,
+                "ARMEABI_V7A": 711201400,
+                "X86_64": 711201400,
+                "X86": 711201400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2284,6 +2519,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.77",
+              "versionCodes": {
+                "ARM64_V8A": 677,
+                "ARMEABI_V7A": 677,
+                "X86_64": 677,
+                "X86": 677
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2606,7 +2853,7 @@
           "title": "Sun amount",
           "description": "How much sun you have during a level.",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 99999,
           "values": {
             "99,999": 99999,
@@ -2649,7 +2896,7 @@
           "title": "Damage 20",
           "description": "Damage for standard shooter projectiles.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 20,
           "values": null
         },
@@ -2658,7 +2905,7 @@
           "title": "Damage 40",
           "description": "Damage for Chomper.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 40,
           "values": null
         },
@@ -2667,7 +2914,7 @@
           "title": "Damage 60",
           "description": "Damage for Potato Mine.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 60,
           "values": null
         },
@@ -2676,7 +2923,7 @@
           "title": "Damage 115",
           "description": "Damage for Cherry Bomb.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 115,
           "values": null
         }
@@ -2746,7 +2993,7 @@
           "title": "Cloned package name",
           "description": "Must match the package name you used when cloning (e.g., com.miui.notes.morphe).",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.miui.notes.morphe",
           "values": null
         }
@@ -2759,7 +3006,8 @@
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -2774,6 +3022,40 @@
               "version": "457.0.0.56.73",
               "versionCodes": {
                 "ARM64_V8A": 45801171
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep account BAN on device ",
+      "description": "Prevents the server from disconnecting you if your account is banned, by keeping your local account on the device in offline mode.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.ctncardoso.ctncar",
+          "name": "Drivvo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "14.3",
+              "versionCodes": {
+                "ARM64_V8A": 269,
+                "ARMEABI_V7A": 269,
+                "X86_64": 269,
+                "X86": 269
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3094,7 +3376,7 @@
               },
               "isExperimental": false,
               "minSdk": 36,
-              "description": null
+              "description": "Android 16 (API 36) only. Android 15 and 17 have official Pixel Launcher builds."
             }
           ]
         }
@@ -3131,7 +3413,7 @@
     },
     {
       "name": "Remove Ads",
-      "description": "Removes all ads from the app. Works only on version 3.40.1.",
+      "description": "Removes all ads from the app. Works only on version 3.43.1.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3146,9 +3428,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.40.1",
+              "version": "3.43.1",
               "versionCodes": {
-                "ARM64_V8A": 1034001
+                "ARM64_V8A": 1034301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3222,7 +3504,7 @@
     },
     {
       "name": "Remove Sticker Watermark",
-      "description": "Removes the watermark added to saved stickers. Works only on version 3.40.1.",
+      "description": "Removes the watermark added to saved stickers. Works only on version 3.43.1.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3235,9 +3517,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.40.1",
+              "version": "3.43.1",
               "versionCodes": {
-                "ARM64_V8A": 1034001
+                "ARM64_V8A": 1034301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3507,6 +3789,34 @@
               "version": "4.2.18",
               "versionCodes": {
                 "ARM64_V8A": 191
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Skips interstitials, rewarded videos and banners; the game follows its own no-ad flow.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.taptaptales.hellokittyandfriends",
+          "name": "Hello Kitty World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.7",
+              "versionCodes": {
+                "ARM64_V8A": 233
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3958,9 +4268,9 @@
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
-          "name": null,
+          "name": "Pinterest",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
           "targets": [
@@ -4074,12 +4384,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.5.2.0029",
+              "version": "3.6.1.0001",
               "versionCodes": {
-                "ARM64_V8A": 26111003,
-                "ARMEABI_V7A": 26111003,
-                "X86_64": 26111003,
-                "X86": 26111003
+                "ARM64_V8A": 26121004,
+                "ARMEABI_V7A": 26121004,
+                "X86_64": 26121004,
+                "X86": 26121004
               },
               "isExperimental": false,
               "minSdk": 33,
@@ -5567,7 +5877,7 @@
           "title": "Language",
           "description": "\"auto\" follows the phone language. Or force one of: pt-BR, es, ru, de, hi, fr, it, tr, ja, ko, zh-CN, ar.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "auto",
           "values": null
         }
@@ -5606,7 +5916,7 @@
     },
     {
       "name": "Unlock Plus",
-      "description": "Unlocks all Sticker.ly Plus features. Works only on version 3.40.1.",
+      "description": "Unlocks all Sticker.ly Plus features. Works only on version 3.43.1.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5619,9 +5929,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.40.1",
+              "version": "3.43.1",
               "versionCodes": {
-                "ARM64_V8A": 1034001
+                "ARM64_V8A": 1034301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5954,6 +6264,39 @@
       "options": []
     },
     {
+      "name": "Unlock Purchased",
+      "description": "Marks the unlimited-coins and remove-ads purchases as owned.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "net.apex_designs.pb3",
+          "name": "Payback 3",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock SVIP",
       "description": "Unlocks SVIP features and removes ads and purchase pop-ups.",
       "default": true,
@@ -6069,12 +6412,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.5.2.0029",
+              "version": "3.6.1.0001",
               "versionCodes": {
-                "ARM64_V8A": 26111003,
-                "ARMEABI_V7A": 26111003,
-                "X86_64": 26111003,
-                "X86": 26111003
+                "ARM64_V8A": 26121004,
+                "ARMEABI_V7A": 26121004,
+                "X86_64": 26121004,
+                "X86": 26121004
               },
               "isExperimental": false,
               "minSdk": 33,
@@ -6174,6 +6517,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.77",
+              "versionCodes": {
+                "ARM64_V8A": 677,
+                "ARMEABI_V7A": 677,
+                "X86_64": 677,
+                "X86": 677
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6216,10 +6571,11 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks premium features so paid tools and filters are available for free.\n\nNOTE: \"Recommended Presets\" tab shows \"Service unavailable\" because Adobe's server detects the modified app and returns empty list. Morphe patches cannot strip libpairipcore.so like regular mod APKs.",
+      "description": "12.0.11 ONLY (APKMirror/Play build).\nUnlocks premium features so paid tools and filters are available for free.\n\nNOTE: \"Recommended Presets\" tab shows \"Service unavailable\" & \"Generative edits (Remove tool)\" crash on save because Adobe's server detects the modified app.",
       "default": true,
       "dependencies": [
-        "BytecodePatch"
+        "BytecodePatch",
+        "RawResourcePatch"
       ],
       "compatiblePackages": [
         {
@@ -6376,6 +6732,39 @@
       "options": []
     },
     {
+      "name": "Unlock premium (Samsung Store 12.1.02)",
+      "description": "Samsung Galaxy Store build ONLY (12.1.02, Adobe-signed, no PairIP). Unlocks premium features so paid tools and filters are available for free.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adobe.lrmobile",
+          "name": "Lightroom",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.1.02",
+              "versionCodes": {
+                "ARM64_V8A": 711201400,
+                "ARMEABI_V7A": 711201400,
+                "X86_64": 711201400,
+                "X86": 711201400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium features",
       "description": "Turns on the premium options inside the app. Limits set by your MediaFire account still apply.",
       "default": true,
@@ -6485,18 +6874,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6516,18 +6905,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6548,18 +6937,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6579,18 +6968,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6610,18 +6999,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6641,18 +7030,18 @@
           "packageName": "video.downloader.videodownloader",
           "name": "Video Downloader",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#E53935",
           "signatures": null,
           "targets": [
             {
-              "version": "2.7.9",
+              "version": "2.8.0",
               "versionCodes": {
-                "ARMEABI_V7A": 179,
-                "ARM64_V8A": 179
+                "ARMEABI_V7A": 180,
+                "ARM64_V8A": 180
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6704,7 +7093,7 @@
       "description": "Keeps a local history of the stories, posts, reels and profiles you open, without ads. Opened from the story \"...\" menu, or from the gear menu when that patch is also applied.",
       "default": false,
       "dependencies": [
-        "ResourcePatch",
+        "Patch",
         "BytecodePatch"
       ],
       "compatiblePackages": [

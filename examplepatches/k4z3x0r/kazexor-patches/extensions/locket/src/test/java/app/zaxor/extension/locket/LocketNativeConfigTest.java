@@ -12,6 +12,123 @@ import static org.junit.Assert.*;
 public class LocketNativeConfigTest {
     @Before public void reset() { LocketSettings.resetAllForTests(); }
 
+    @Test public void additionalOptionsRequireLabAndRoundTripIndependently() {
+        LocketPatchFeature lab = LocketPatchFeature.FLAG_LAB;
+        for (String key : new String[]{"android_privacy_choices_setting_enabled",
+                "android_upload_failure_notification_enabled", "android_username_suggestions_enabled",
+                "android_username_tip_enabled", "android_history_ads_enabled", "android_subscribe_gold_button_enabled"}) {
+            LocketSettings.resetAllForTests();
+            LocketSettings.setRemoteFlagOverride(key, "true");
+            LocketSettings.setEnabled(lab, true);
+            assertNull(LocketHooks.resolveUiFlag(key, null));
+            LocketSettings.markApplied(lab.id);
+            assertEquals("true", LocketHooks.resolveUiFlag(key, "false"));
+            LocketSettings.setRemoteFlagOverride(key, "false");
+            String profile = LocketSettings.exportProfileJson();
+            LocketSettings.setRemoteFlagOverride(key, null);
+            assertNull(LocketHooks.resolveUiFlag(key, null));
+            assertTrue(LocketSettings.importProfileJson(profile));
+            assertEquals("false", LocketHooks.resolveUiFlag(key, "true"));
+            assertEquals(1, LocketSettings.getRemoteFlagOverrides().size());
+            LocketSettings.setRemoteFlagOverride(key, "invalid");
+            assertNull(LocketHooks.resolveUiFlag(key, null));
+            LocketSettings.setRemoteFlagOverride(key, "true");
+            LocketSettings.setEnabled(lab, false);
+            assertEquals("false", LocketHooks.resolveUiFlag(key, "false"));
+        }
+    }
+
+    @Test public void numericPresetsAreOptInBoundedAndReversible() {
+        String[][] cases = {
+                {"local_review_off", "android_store_review_send", "5", "0"},
+                {"local_fresh_cache", "android_friends_cache_threshold_ms", "86400000", "3600000"},
+                {"local_fresh_cache", "android_profile_cache_max_stale_ms", "604800000", "21600000"},
+                {"local_history_size", "android_history_manager_v4_page_size", "24", "36"},
+                {"local_history_size", "android_history_manager_max_window_size", "500", "750"},
+                {"local_thumbnail_quality", "android_upload_thumbnail_image_quality", "0.83", "0.95"}
+        };
+        LocketPatchFeature lab = LocketPatchFeature.FLAG_LAB;
+        for (String[] row : cases) {
+            LocketSettings.resetAllForTests();
+            String preset = row[0], key = row[1], stock = row[2], expected = row[3];
+            LocketSettings.setRemoteFlagOverride(preset, "true");
+            LocketSettings.setEnabled(lab, true);
+            assertEquals(stock, LocketHooks.resolveUiFlag(key, stock));
+            LocketSettings.markApplied(lab.id);
+            assertEquals(expected, LocketHooks.resolveUiFlag(key, stock));
+            assertEquals(expected, LocketHooks.resolveUiFlag(key, null));
+            assertEquals(stock, LocketHooks.resolveUiFlag(preset, stock));
+            assertEquals(stock, LocketHooks.resolveUiFlag(key + "_other", stock));
+            String profile = LocketSettings.exportProfileJson();
+            LocketSettings.setRemoteFlagOverride(preset, null);
+            assertEquals(stock, LocketHooks.resolveUiFlag(key, stock));
+            assertTrue(LocketSettings.importProfileJson(profile));
+            assertEquals(expected, LocketHooks.resolveUiFlag(key, stock));
+            LocketSettings.setMasterPaused(true);
+            assertEquals(stock, LocketHooks.resolveUiFlag(key, stock));
+            LocketSettings.setMasterPaused(false);
+            LocketSettings.setRemoteFlagOverride(preset, "false");
+            assertEquals(stock, LocketHooks.resolveUiFlag(key, stock));
+            LocketSettings.setRemoteFlagOverride(preset, "true");
+            LocketSettings.setEnabled(lab, false);
+            assertEquals(stock, LocketHooks.resolveUiFlag(key, stock));
+        }
+    }
+
+    @Test public void numericPresetsPreserveBetterHostValuesAndIgnoreInvalidInput() {
+        LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
+        LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);
+        for (String preset : new String[]{"local_thumbnail_quality", "local_history_size", "local_fresh_cache"}) {
+            LocketSettings.setRemoteFlagOverride(preset, "true");
+        }
+        assertEquals("0.99", LocketHooks.resolveUiFlag("android_upload_thumbnail_image_quality", "0.99"));
+        assertEquals("60", LocketHooks.resolveUiFlag("android_history_manager_v4_page_size", "60"));
+        assertEquals("900", LocketHooks.resolveUiFlag("android_history_manager_max_window_size", "900"));
+        assertEquals("0", LocketHooks.resolveUiFlag("android_friends_cache_threshold_ms", "0"));
+        assertEquals("60000", LocketHooks.resolveUiFlag("android_profile_cache_max_stale_ms", "60000"));
+        for (String value : new String[]{"", "NaN", "Infinity", "bad", "-3", "1.2"}) {
+            assertEquals(value, LocketHooks.resolveUiFlag("android_upload_thumbnail_image_quality", value));
+        }
+        assertEquals("true", LocketHooks.resolveUiFlag("android_upload_use_webp_thumbnail", "true"));
+    }
+
+    @Test public void widgetIntervalRespectsBoundsAndPerWidgetTiming() {
+        LocketSettings.markApplied(LocketPatchFeature.WIDGET_BATTERY.id);
+        LocketSettings.setWidgetIntervalMinutes(1);
+        assertEquals(15, LocketSettings.getWidgetIntervalMinutes());
+        LocketSettings.setWidgetIntervalMinutes(241);
+        assertEquals(240, LocketSettings.getWidgetIntervalMinutes());
+        LocketSettings.setWidgetIntervalMinutes(42);
+        assertFalse(LocketHooks.throttleWidget(78, true, 0));
+        LocketSettings.setEnabled(LocketPatchFeature.WIDGET_BATTERY, true);
+        assertFalse(LocketHooks.throttleWidget(78, true, 1));
+        assertTrue(LocketHooks.throttleWidget(78, true, 42 * 60000L));
+        assertFalse(LocketHooks.throttleWidget(79, true, 42 * 60000L));
+        assertFalse(LocketHooks.throttleWidget(78, true, 42 * 60000L + 1));
+        assertFalse(LocketHooks.throttleWidget(78, false, 42 * 60000L + 2));
+    }
+
+    @Test public void explicitFlagChoiceWinsUntilClearedOrPaused() {
+        LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
+        for (LocketPatchFeature feature : new LocketPatchFeature[]{
+                LocketPatchFeature.LANDSCAPE_POCKET, LocketPatchFeature.CATCHUP_REWIND}) {
+            String key = feature == LocketPatchFeature.LANDSCAPE_POCKET
+                    ? "android_orientation_rotation_enabled" : "android_catch_up_enabled";
+            LocketSettings.markApplied(feature.id);
+            LocketSettings.setEnabled(feature, true);
+            LocketSettings.setRemoteFlagOverride(key, "false");
+            LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, false);
+            assertEquals("true", LocketHooks.resolveUiFlag(key, null));
+            LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);
+            assertEquals("false", LocketHooks.resolveUiFlag(key, "true"));
+            LocketSettings.setMasterPaused(true);
+            assertNull(LocketHooks.resolveUiFlag(key, null));
+            LocketSettings.setMasterPaused(false);
+            LocketSettings.setRemoteFlagOverride(key, null);
+            assertEquals("true", LocketHooks.resolveUiFlag(key, null));
+        }
+    }
+
     @Test public void nativeOptionsAreIndependentAndReversible() {
         verify(LocketPatchFeature.FAST_SHUTTER, "android_camera_settle_wait", "false");
         verify(LocketPatchFeature.LANDSCAPE_POCKET, "android_orientation_rotation_enabled", "true");

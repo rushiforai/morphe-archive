@@ -140,7 +140,14 @@ final class CrashGuard {
         } else if (freshStreak || (!hadRecord && !hadStreak)) write(streakFile, "0");
         write(record, Process.myPid() + " " + System.currentTimeMillis());
         installCrashMark();
-        new Handler(Looper.getMainLooper()).postDelayed(CrashGuard::survivedTheStart, WINDOW_MS);
+        new Handler(Looper.getMainLooper()).postDelayed(CrashGuard::survivedTheStartLater, WINDOW_MS);
+    }
+
+    /** The minute is timed on the main looper, but the file writes it ends with run on their own thread, off the UI. */
+    static void survivedTheStartLater() {
+        Thread survived = new Thread(CrashGuard::survivedTheStart, "HushCrashGuard");
+        survived.setDaemon(true);
+        survived.start();
     }
 
     static synchronized void survivedTheStart() {
@@ -281,8 +288,13 @@ final class CrashGuard {
             File candidate = staging;
             if (!candidate.exists()) candidate = file;
             try (FileInputStream verify = stagedInput.open(candidate)) {
-                for (byte value : encoded) if (verify.read() != (value & 255)) throw new IOException("Invalid staged record");
-                if (verify.read() != -1) throw new IOException("Invalid staged record size");
+                // One read for the whole record and a byte past it, not a call per byte, since this runs as Messenger starts.
+                byte[] staged = new byte[encoded.length + 1];
+                int length = 0;
+                for (int count; length < staged.length && (count = verify.read(staged, length, staged.length - length)) > 0; ) length += count;
+                if (length != encoded.length) throw new IOException("Invalid staged record size");
+                for (int index = 0; index < encoded.length; index++)
+                    if (staged[index] != encoded[index]) throw new IOException("Invalid staged record");
             }
             finishing = true;
             atomic.finishWrite(out);

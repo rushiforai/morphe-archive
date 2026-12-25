@@ -1,5 +1,5 @@
 {
-  "current_version": "4.27.0",
+  "current_version": "4.27.2",
   "gboard_base_version": "18.8.3.1022711984",
   "ui": {
     "en": {
@@ -867,635 +867,402 @@
   },
   "current": {
     "highlights": {
-      "en": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "ru": "Ключевое обновление 4.27.0: AMOLED Black теперь отлично сочетается с эффектами клавиш Keys Cafe, кастомные звуки получили естественную громкость и проверку прямо в настройках, а ещё я добавил экран «Лог» для быстрой диагностики сбоев и снимка настроек.",
-      "uk": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "es": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "pt": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "de": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "fr": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "it": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "pl": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "tr": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "ar": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "fa": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "hi": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "zh": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "ja": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "ko": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "id": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "vi": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "nl": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly.",
-      "sw": "Key update in 4.27.0: AMOLED Black now pairs seamlessly with Keys Cafe key effects, custom key sounds got natural volume scaling and instant preview, and I added a dedicated Diagnostic Log screen to catch crashes and settings snapshots quickly."
+      "en": "Important maintenance update focused on battery life, smoother Liquid Glass performance, and stability fixes for Android 15 and devices without system blur.",
+      "ru": "Важное обновление с фокусом на экономию заряда батареи, более плавную работу режима «Жидкое стекло» и исправления стабильности на Android 15 и устройствах без системного размытия.",
+      "uk": "Важливе оновлення з фокусом на економію заряду батареї, плавнішу роботу режиму «Рідке скло» та виправлення стабільності на Android 15 і пристроях без системного розмиття.",
+      "es": "Actualización importante centrada en el ahorro de batería, un rendimiento más fluido de Liquid Glass y correcciones de estabilidad en Android 15 y dispositivos sin desenfoque del sistema.",
+      "pt": "Atualização importante focada em economia de bateria, desempenho mais fluido no Liquid Glass e correções de estabilidade no Android 15 e em dispositivos sem desfoque do sistema.",
+      "de": "Wichtiges Wartungsupdate mit Fokus auf Akkulaufzeit, flüssigere Liquid-Glass-Leistung und Stabilitätskorrekturen für Android 15 sowie Geräte ohne System-Unschärfe.",
+      "fr": "Mise à jour importante axée sur l'autonomie de la batterie, une meilleure fluidité de Liquid Glass et des correctifs de stabilité sur Android 15 et les appareils sans flou système.",
+      "it": "Aggiornamento importante incentrato sulla durata della batteria, maggiore fluidità di Liquid Glass e correzioni di stabilità su Android 15 e dispositivi senza sfocatura di sistema.",
+      "pl": "Ważna aktualizacja skupiona na oszczędzaniu baterii, płynniejszym działaniu Liquid Glass oraz poprawkach stabilności na Androidzie 15 i urządzeniach bez systemowego rozmycia.",
+      "tr": "Pil ömrüne, daha akıcı Liquid Glass performansına ve Android 15 ile sistem bulanıklığı olmayan cihazlardaki kararlılık düzeltmelerine odaklanan önemli güncelleme.",
+      "ar": "تحديث مهم يركز على توفير طاقة البطارية وأداء أكثر سلاسة لوضع Liquid Glass وإصلاحات الاستقرار على Android 15 والأجهزة التي لا تدعم التمويه النظامي.",
+      "fa": "به‌روزرسانی مهم با تمرکز بر کاهش مصرف باتری، عملکرد روان‌تر حالت Liquid Glass و رفع مشکلات پایداری در اندروید 15 و دستگاه‌های بدون تارشدگی سیستمی.",
+      "hi": "बैटरी बचत, अधिक स्मूथ Liquid Glass प्रदर्शन, और Android 15 व बिना सिस्टम ब्लर वाले उपकरणों के लिए स्थिरता सुधारों पर केंद्रित महत्वपूर्ण अपडेट।",
+      "zh": "专注于续航优化、Liquid Glass 更流畅体验以及 Android 15 和不支持系统模糊设备的稳定性修复的重要更新。",
+      "ja": "バッテリー持ちの改善、Liquid Glass のさらなる滑らかさ、および Android 15 やシステムぼかし非対応端末向けの安定性修正に重点を置いた重要なアップデートです。",
+      "ko": "배터리 절약, 더욱 부드러운 Liquid Glass 성능, 그리고 Android 15 및 시스템 블러 미지원 기기의 안정성 수정에 집중한 중요한 업데이트입니다.",
+      "id": "Pembaruan penting yang berfokus pada penghematan baterai, performa Liquid Glass yang lebih halus, serta perbaikan stabilitas di Android 15 dan perangkat tanpa blur sistem.",
+      "vi": "Bản cập nhật quan trọng tập trung vào tiết kiệm pin, hiệu năng Liquid Glass mượt mà hơn và sửa lỗi ổn định trên Android 15 cùng các thiết bị không hỗ trợ làm mờ hệ thống.",
+      "nl": "Belangrijke onderhoudsupdate gericht op accuduur, soepelere Liquid Glass-prestaties en stabiliteitsoplossingen voor Android 15 en apparaten zonder systeemvervaging.",
+      "sw": "Sasisho muhimu linalolenga kuokoa betri, utendaji laini zaidi wa Liquid Glass, na marekebisho ya uthabiti kwenye Android 15 na vifaa visivyo na ukungu wa mfumo."
     },
     "features": {
-      "en": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "ru": [
-        "AMOLED Black + Keys Cafe: полная поддержка цветных эффектов клавиш на чистом чёрном AMOLED-фоне.",
-        "Экран «Лог»: подробная запись событий, буфер сбоев (crash buffer), снимок всех актуальных настроек и сохранение/отправка отчёта в один тап.",
-        "Плотность подсказок клавиш в «Жидком стекле» (#88): отдельный тумблер (выключен по умолчанию, чтобы сохранить прежний вид) и ползунок (0-100%) для настройки подложки подсказок.",
-        "Доработка кастомных звуков клавиш: естественная кривая громкости (50% по умолчанию звучат как клавиатура Samsung), кнопка «Проверить выбранный набор» (клавиша, удаление, спецклавиша) и мгновенное прослушивание при выборе пака.",
-        "Виброотклик Samsung One UI: портирован виброотклик из клавиатуры Samsung, а также полностью переработана настройка «Вибрация и тактильный отклик» - 3 понятных режима (Стандартная Gboard, Samsung One UI, Своя длительность) и мягкий отклик Samsung без жёсткой вибрации на Delete и его удержании.",
-        "Виброотклик при движении курсора: портирован из клавиатуры Samsung. Короткий мягкий отклик срабатывает на каждом шаге перемещения курсора по пробелу и автоматически останавливается на начале и конце текста."
-      ],
-      "uk": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "es": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "pt": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "de": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "fr": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "it": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "pl": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "tr": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "ar": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "fa": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "hi": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "zh": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "ja": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "ko": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "id": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "vi": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "nl": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ],
-      "sw": [
-        "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
-        "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
-        "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
-        "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
-        "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
-        "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text."
-      ]
+      "ar": [],
+      "de": [],
+      "en": [],
+      "es": [],
+      "fa": [],
+      "fr": [],
+      "hi": [],
+      "id": [],
+      "it": [],
+      "ja": [],
+      "ko": [],
+      "nl": [],
+      "pl": [],
+      "pt": [],
+      "ru": [],
+      "sw": [],
+      "tr": [],
+      "uk": [],
+      "vi": [],
+      "zh": []
     },
     "fixes": {
       "en": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Battery & Performance Optimization:** Polished Liquid Glass mode and fixed excessive battery drain, including when Liquid Glass is used together with the Second Toolbar, as well as background drain after closing the keyboard or minimizing the settings screen. Tilt reflections and visual effects now pause immediately when the keyboard is hidden.",
+        "**AMOLED Black on Android 15:** Fixed a crash that could occur on some Android 15 devices (including TECNO) when using AMOLED Black mode.",
+        "**Liquid Glass Bottom Bar:** Fixed the navigation bar strip turning semi-transparent on devices that don't support system blur (such as some Infinix models)."
       ],
       "ru": [
-        "Смена регистра клавишей Shift (#89, #96): теперь выключена по умолчанию с одноразовым автоотключением при обновлении (включить вручную можно в «Ввод и утилиты»), устранён рассинхрон стрелки Shift/Caps Lock и добавлен переключатель «Только для выделенного текста».",
-        "Оптимизация энергопотребления «Жидкого стекла»: раньше при включённых бликах от наклона телефона датчик мог многократно перезапускаться во время работы и создавать лишнюю нагрузку. Теперь он включается ровно один раз при открытии клавиатуры, полностью отключается при её сворачивании и не держит систему в фоне. Благодаря этому «Жидкое стекло» и блики больше не тратят заряд батареи впустую.",
-        "Перенесён переключатель «Повтор вибрации при удержании Delete» из раздела «Кастомные звуки клавиш» в «Вибрация и тактильный отклик», чтобы все настройки тактильного отклика находились в одном логичном месте.",
-        "Исправлено отсутствие звука на первом нажатии клавиши после выхода из беззвучного режима с кастомными звуками (#95).",
-        "Исправлено распознавание удаления и спецклавиш (пробел, Enter, Shift и др.) для кастомных звуков, удержания Delete и вибрации на не-EN/RU раскладках, включая арабскую (#94).",
-        "Улучшена стабильность AMOLED на Android 15 (включая TECNO): клавиатура корректно открывается и работает без сбоев при включённой тёмной теме системы.",
-        "Улучшено отображение второй панели инструментов в «Жидком стекле»: подложка больше не пропадает и не меняет прозрачность во время набора текста.",
-        "Исправлен возврат стоковой темы Gboard при выключении тумблера «Свои темы».",
-        "Исправлено скрытие локализованных цифр в верхнем ряду на арабской, персидской и других раскладках с ровным выравниванием букв по центру.",
-        "О GboardSamsung: плавная прокрутка длинного имени пакета и копирование по нажатию.",
-        "Взаимоисключение 3 визуальных режимов: «Жидкое стекло», «Матовое стекло» и AMOLED теперь всегда автоматически отключают друг друга при переключении.",
-        "Добавлен нижний отступ прокрутки во всех подразделах настроек и поиске: плавающая кнопка клавиатуры больше не перекрывает последний пункт.",
-        "«Круглые подложки значков тулбара» теперь автоматически становятся неактивными при включённом «Жидком стекле»."
+        "**Оптимизация заряда батареи и плавности:** отполировали режим «Жидкое стекло» и исправили повышенный расход батареи, в том числе при совместной работе «Жидкого стекла» со второй панелью инструментов, а также в фоне после закрытия клавиатуры или сворачивания настроек. Блики от наклона и визуальные эффекты теперь мгновенно останавливаются, как только клавиатура скрывается.",
+        "**AMOLED Black на Android 15:** исправили вылет клавиатуры на некоторых устройствах с Android 15 (включая TECNO) при включённом режиме AMOLED Black.",
+        "**Нижняя панель в «Жидком стекле»:** исправили полупрозрачную полосу навигации на устройствах без поддержки системного размытия (например, на некоторых моделях Infinix)."
       ],
       "uk": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Оптимізація заряду батареї та плавності:** відполірували режим «Рідке скло» та виправили підвищену витрату батареї, зокрема під час спільної роботи «Рідкого скла» з другою панеллю інструментів, а також у фоні після закриття клавіатури чи згортання налаштувань. Відблиски від нахилу та візуальні ефекти тепер миттєво зупиняються, щойно клавіатура ховається.",
+        "**AMOLED Black на Android 15:** виправили виліт клавіатури на деяких пристроях з Android 15 (включно з TECNO) у режимі AMOLED Black.",
+        "**Нижня панель у «Рідкому склі»:** виправили напівпрозору смугу навігації на пристроях без підтримки системного розмиття (наприклад, на деяких моделях Infinix)."
       ],
       "es": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Optimización de batería y rendimiento:** se pulió el modo Liquid Glass y se corrigió el consumo excesivo de batería, incluso al usarlo junto con la segunda barra de herramientas y en segundo plano tras cerrar el teclado o minimizar los ajustes. Los reflejos por inclinación y los efectos visuales ahora se pausan al instante al ocultar el teclado.",
+        "**AMOLED Black en Android 15:** se corrigió un cierre inesperado en algunos dispositivos con Android 15 (incluidos TECNO) al usar AMOLED Black.",
+        "**Barra inferior de Liquid Glass:** se corrigió la franja de navegación semitransparente en dispositivos sin desenfoque del sistema (como algunos modelos Infinix)."
       ],
       "pt": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Otimização de bateria e desempenho:** polimos o modo Liquid Glass e corrigimos o consumo excessivo de bateria, inclusive ao usá-lo junto com a segunda barra de ferramentas e em segundo plano após fechar o teclado ou minimizar as configurações. Reflexos por inclinação e efeitos visuais agora pausam imediatamente quando o teclado é ocultado.",
+        "**AMOLED Black no Android 15:** corrigimos um travamento que podia ocorrer em alguns dispositivos com Android 15 (incluindo TECNO) ao usar o AMOLED Black.",
+        "**Barra inferior do Liquid Glass:** corrigimos a barra de navegação ficando semitransparente em dispositivos sem suporte a desfoque do sistema (como alguns modelos Infinix)."
       ],
       "de": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Akku- und Leistungsoptimierung:** Liquid Glass wurde weiter verfeinert und übermäßiger Akkuverbrauch behoben, auch bei gleichzeitiger Nutzung mit der zweiten Symbolleiste sowie im Hintergrund nach dem Schließen der Tastatur oder Minimieren der Einstellungen. Neigungsreflexionen und visuelle Effekte pausieren jetzt sofort beim Ausblenden der Tastatur.",
+        "**AMOLED Black unter Android 15:** Ein Absturz auf einigen Android-15-Geräten (einschließlich TECNO) im AMOLED-Black-Modus wurde behoben.",
+        "**Untere Leiste bei Liquid Glass:** Ein Problem wurde behoben, bei dem die Navigationsleiste auf Geräten ohne System-Unschärfe (z. B. einigen Infinix-Modellen) halbtransparent wurde."
       ],
       "fr": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Optimisation de la batterie et des performances :** peaufinage du mode Liquid Glass et correction de la consommation excessive de batterie, y compris avec la deuxième barre d'outils ainsi qu'en arrière-plan après la fermeture du clavier ou la réduction des paramètres. Les reflets d'inclinaison et effets visuels se mettent désormais en pause dès que le clavier est masqué.",
+        "**AMOLED Black sur Android 15 :** correction d'un plantage pouvant survenir sur certains appareils Android 15 (dont TECNO) avec le mode AMOLED Black.",
+        "**Barre inférieure Liquid Glass :** correction de la barre de navigation qui devenait semi-transparente sur les appareils ne prenant pas en charge le flou système (comme certains modèles Infinix)."
       ],
       "it": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Ottimizzazione batteria e prestazioni:** rifinito il modo Liquid Glass e risolto il consumo eccessivo di batteria, anche in combinazione con la seconda barra degli strumenti e in background dopo la chiusura della tastiera o la riduzione a icona delle impostazioni. Riflessi d'inclinazione ed effetti visivi ora si fermano subito quando la tastiera viene nascosta.",
+        "**AMOLED Black su Android 15:** risolto un arresto anomalo su alcuni dispositivi Android 15 (inclusi TECNO) con la modalità AMOLED Black.",
+        "**Barra inferiore Liquid Glass:** risolta la barra di navigazione semitrasparente sui dispositivi senza supporto alla sfocatura di sistema (come alcuni modelli Infinix)."
       ],
       "pl": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Optymalizacja baterii i płynności:** dopracowano tryb Liquid Glass i naprawiono nadmierne zużycie baterii, także podczas korzystania z drugiego paska narzędzi oraz w tle po zamknięciu klawiatury lub zminimalizowaniu ustawień. Refleksy od przechylenia i efekty wizualne zatrzymują się teraz natychmiast po ukryciu klawiatury.",
+        "**AMOLED Black na Androidzie 15:** naprawiono błąd powodujący zamykanie klawiatury na części urządzeń z Androidem 15 (w tym TECNO) w trybie AMOLED Black.",
+        "**Dolny pasek w Liquid Glass:** naprawiono półprzezroczysty pasek nawigacji na urządzeniach bez obsługi systemowego rozmycia (np. niektórych modelach Infinix)."
       ],
       "tr": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Pil ve Performans Optimizasyonu:** Liquid Glass modu iyileştirildi ve aşırı pil tüketimi giderildi; buna ikinci araç çubuğuyla birlikte kullanım ve klavye kapatıldıktan veya ayarlar arka plana alındıktan sonraki arka plan tüketimi de dahil. Eğim yansımaları ve görsel efektler artık klavye gizlendiği anda duraklatılıyor.",
+        "**Android 15'te AMOLED Black:** AMOLED Black modu kullanılırken bazı Android 15 cihazlarda (TECNO dahil) oluşabilen çökme giderildi.",
+        "**Liquid Glass Alt Çubuğu:** Sistem bulanıklığını desteklemeyen cihazlarda (örneğin bazı Infinix modellerinde) gezinme çubuğunun yarı saydam görünmesi düzeltildi."
       ],
       "ar": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**تحسين البطارية والأداء:** تم صقل وضع Liquid Glass وإصلاح استنزاف البطارية المرتفع، بما في ذلك عند استخدامه مع شريط الأدوات الثاني وكذلك في الخلفية بعد إغلاق لوحة المفاتيح أو تصغير شاشة الإعدادات. تتوقف انعكاسات الإمالة والمؤثرات البصرية الآن فورا عند إخفاء لوحة المفاتيح.",
+        "**AMOLED Black على Android 15:** إصلاح تعطل كان قد يحدث على بعض أجهزة Android 15 (بما في ذلك TECNO) عند استخدام وضع AMOLED Black.",
+        "**الشريط السفلي في Liquid Glass:** إصلاح تحول شريط التنقل إلى شبه شفاف على الأجهزة التي لا تدعم التمويه النظامي (مثل بعض طرازات Infinix)."
       ],
       "fa": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**بهینه سازی باتری و عملکرد:** حالت Liquid Glass صیقل داده شد و مصرف بیش از حد باتری برطرف گردید، از جمله هنگام استفاده همزمان با نوار ابزار دوم و همچنین در پس زمینه پس از بستن کیبورد یا کوچک کردن صفحه تنظیمات. بازتاب های کج شدن و افکت های بصری اکنون به محض پنهان شدن کیبورد متوقف می شوند.",
+        "**AMOLED Black در اندروید 15:** رفع کرش کیبورد در برخی دستگاه های اندروید 15 (از جمله TECNO) هنگام استفاده از حالت AMOLED Black.",
+        "**نوار پایین در Liquid Glass:** رفع نیمه شفاف شدن نوار ناوبری در دستگاه هایی که از تارشدگی سیستمی پشتیبانی نمی کنند (مانند برخی مدل های Infinix)."
       ],
       "hi": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**बैटरी और प्रदर्शन अनुकूलन:** Liquid Glass मोड को बेहतर बनाया गया और अत्यधिक बैटरी खपत ठीक की गई, जिसमें सेकंड टूलबार के साथ उपयोग और कीबोर्ड बंद करने या सेटिंग्स मिनिमाइज करने के बाद बैकग्राउंड खपत शामिल है। कीबोर्ड छिपते ही टिल्ट रिफ्लेक्शन और विजुअल इफेक्ट्स तुरंत रुक जाते हैं।",
+        "**Android 15 पर AMOLED Black:** कुछ Android 15 उपकरणों (TECNO सहित) पर AMOLED Black मोड के दौरान होने वाले क्रैश को ठीक किया गया।",
+        "**Liquid Glass निचली पट्टी:** जिन उपकरणों में सिस्टम ब्लर सपोर्ट नहीं है (जैसे कुछ Infinix मॉडल), उनमें नेविगेशन बार के अर्ध-पारदर्शी होने की समस्या ठीक की गई।"
       ],
       "zh": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**续航与性能优化：** 打磨了 Liquid Glass 模式并修复了异常耗电问题，包括与第二工具栏同时使用时的耗电，以及关闭键盘或将设置切到后台后的耗电。隐藏键盘时，倾斜反光和视觉效果现在会立即暂停。",
+        "**Android 15 上的 AMOLED Black：** 修复了在部分 Android 15 设备（包括 TECNO）上使用 AMOLED Black 模式时可能闪退的问题。",
+        "**Liquid Glass 底部导航栏：** 修复了在不支持系统模糊的设备（如部分 Infinix 机型）上底部导航条变为半透明的问题。"
       ],
       "ja": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**バッテリーとパフォーマンスの最適化:** Liquid Glass モードを磨き上げ、セカンドツールバー併用時やキーボード終了後・設定画面のバックグラウンド時における過度なバッテリー消費を修正しました。キーボードを閉じると傾き反射や視覚効果が即座に停止します。",
+        "**Android 15 での AMOLED Black:** 一部の Android 15 端末（TECNO を含む）で AMOLED Black モード使用時に発生していたクラッシュを修正しました。",
+        "**Liquid Glass 下部バー:** システムぼかし非対応の端末（一部の Infinix 機種など）でナビゲーションバーが半透明になる不具合を修正しました。"
       ],
       "ko": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**배터리 및 성능 최적화:** Liquid Glass 모드를 다듬고, 보조 툴바와 함께 사용할 때와 키보드를 닫거나 설정 화면을 백그라운드로 보낸 뒤 발생하던 과도한 배터리 소모를 수정했습니다. 이제 키보드가 숨겨지면 기울기 반사와 시각 효과가 즉시 멈춥니다.",
+        "**Android 15의 AMOLED Black:** 일부 Android 15 기기(TECNO 포함)에서 AMOLED Black 모드 사용 시 발생하던 강제 종료 문제를 수정했습니다.",
+        "**Liquid Glass 하단 바:** 시스템 블러를 지원하지 않는 기기(예: 일부 Infinix 모델)에서 하단 내비게이션 바가 반투명하게 보이던 문제를 수정했습니다."
       ],
       "id": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Optimasi Baterai & Performa:** Menyempurnakan mode Liquid Glass dan memperbaiki konsumsi baterai berlebih, termasuk saat digunakan bersama Second Toolbar serta konsumsi latar belakang setelah menutup keyboard atau meminimalkan pengaturan. Pantulan kemiringan dan efek visual kini langsung berhenti saat keyboard disembunyikan.",
+        "**AMOLED Black di Android 15:** Memperbaiki crash yang dapat terjadi pada beberapa perangkat Android 15 (termasuk TECNO) saat menggunakan mode AMOLED Black.",
+        "**Bilah Bawah Liquid Glass:** Memperbaiki bilah navigasi yang menjadi semi-transparan pada perangkat yang tidak mendukung blur sistem (seperti beberapa model Infinix)."
       ],
       "vi": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Tối ưu pin và hiệu năng:** Tinh chỉnh chế độ Liquid Glass và khắc phục tình trạng hao pin bất thường, bao gồm khi dùng cùng thanh công cụ thứ hai cũng như hao pin nền sau khi đóng bàn phím hoặc thu nhỏ màn hình cài đặt. Hiệu ứng ánh sáng nghiêng và hiệu ứng hình ảnh giờ đây dừng ngay lập tức khi ẩn bàn phím.",
+        "**AMOLED Black trên Android 15:** Khắc phục lỗi văng ứng dụng có thể xảy ra trên một số thiết bị Android 15 (bao gồm TECNO) khi bật chế độ AMOLED Black.",
+        "**Thanh điều hướng dưới ở Liquid Glass:** Khắc phục lỗi dải thanh điều hướng bị bán trong suốt trên các thiết bị không hỗ trợ làm mờ hệ thống (như một số mẫu Infinix)."
       ],
       "nl": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Batterij- en prestatieoptimalisatie:** Liquid Glass is verder verfijnd en overmatig batterijverbruik is verholpen, ook bij gebruik samen met de tweede werkbalk en op de achtergrond na het sluiten van het toetsenbord of minimaliseren van de instellingen. Kantelreflecties en visuele effecten pauzeren nu direct zodra het toetsenbord verdwijnt.",
+        "**AMOLED Black op Android 15:** Een crash op sommige Android 15-apparaten (waaronder TECNO) bij gebruik van AMOLED Black is opgelost.",
+        "**Liquid Glass-onderbalk:** Opgelost dat de navigatiebalk halftransparant werd op apparaten zonder ondersteuning voor systeemvervaging (zoals sommige Infinix-modellen)."
       ],
       "sw": [
-        "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
-        "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery.",
-        "Moved the \"Repeat haptic while holding Delete\" toggle from Custom key sounds into Vibration & haptics so all tactile feedback settings live in one place.",
-        "Fixed missing sound on the first keypress after leaving silent mode with custom sound packs (#95).",
-        "Fixed Backspace and special key recognition (Space, Enter, Shift, etc.) for custom sounds, Delete hold repeat, and haptics across non-EN/RU layouts including Arabic (#94).",
-        "Improved AMOLED stability on Android 15 (including TECNO): the keyboard now opens and works reliably when system dark mode is enabled.",
-        "Improved the second toolbar appearance in Liquid Glass: the background no longer disappears or changes transparency while typing.",
-        "Fixed turning off Custom Themes so Gboard properly reverts to its stock theme.",
-        "Fixed hiding localized top-row digit hints on Arabic, Persian, and other non-Latin layouts so letters stay evenly centered.",
-        "About GboardSamsung: smooth marquee scrolling for long package names and single-tap copy to clipboard.",
-        "3-way visual mode exclusivity: Liquid Glass, Frosted Glass, and AMOLED now automatically disable each other when switched.",
-        "Added bottom scroll padding across settings screens and search so the floating keyboard button no longer overlaps the last item.",
-        "Toolbar round chips are now automatically disabled while Liquid Glass is active."
+        "**Uboreshaji wa Betri na Utendaji:** Hali ya Liquid Glass imeboreshwa na matumizi makubwa ya betri yamerekebishwa, ikiwemo inapotumika pamoja na upau wa pili wa zana pamoja na matumizi ya nyuma baada ya kufunga kibodi au kupunguza mipangilio. Mwangaza wa mwinamo na athari za kuona sasa husimama mara moja kibodi ikifichwa.",
+        "**AMOLED Black kwenye Android 15:** Imerekebisha hitilafu ya kufungika ghafla kwenye baadhi ya vifaa vya Android 15 (ikiwemo TECNO) unapotumia hali ya AMOLED Black.",
+        "**Upau wa Chini wa Liquid Glass:** Imerekebisha upau wa urambazaji kuwa nusu-uwazi kwenye vifaa visivyotumia ukungu wa mfumo (kama baadhi ya simu za Infinix)."
       ]
     },
     "issues": {
-      "en": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "ru": [
-        "#88: Ползунок плотности подсказок в «Жидком стекле»",
-        "#89: Отключение Shift Case Cycling по умолчанию и фикс рассинхрона",
-        "#94: Звуки и вибрация удаления и спецклавиш на всех раскладках",
-        "#95: Звук первого нажатия после беззвучного режима",
-        "#96: Режим «Только для выделенного текста» для Shift Case Cycling"
-      ],
-      "uk": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "es": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "pt": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "de": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "fr": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "it": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "pl": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "tr": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "ar": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "fa": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "hi": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "zh": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "ja": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "ko": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "id": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "vi": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "nl": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ],
-      "sw": [
-        "#88: Key popup opacity slider in Liquid Glass",
-        "#89: Shift Case Cycling default OFF and arrow desync fix",
-        "#94: Delete and special key sounds/haptics on all layouts",
-        "#95: First-press sound after silent mode",
-        "#96: Selected-text-only option for Shift Case Cycling"
-      ]
+      "ar": [],
+      "de": [],
+      "en": [],
+      "es": [],
+      "fa": [],
+      "fr": [],
+      "hi": [],
+      "id": [],
+      "it": [],
+      "ja": [],
+      "ko": [],
+      "nl": [],
+      "pl": [],
+      "pt": [],
+      "ru": [],
+      "sw": [],
+      "tr": [],
+      "uk": [],
+      "vi": [],
+      "zh": []
     }
   },
   "history": [
+    {
+      "version": "4.27.0",
+      "title": {
+        "en": "AMOLED + Keys Cafe, Samsung Haptics, Diagnostic Log",
+        "ru": "AMOLED + Keys Cafe, виброотклик Samsung, экран логов",
+        "uk": "AMOLED + Keys Cafe, вібровідгук Samsung, екран логів",
+        "es": "AMOLED + Keys Cafe, háptica de Samsung, registro de diagnóstico",
+        "pt": "AMOLED + Keys Cafe, háptica da Samsung, registo de diagnóstico",
+        "de": "AMOLED + Keys Cafe, Samsung-Haptik, Diagnoseprotokoll",
+        "fr": "AMOLED + Keys Cafe, haptique Samsung, journal de diagnostic",
+        "it": "AMOLED + Keys Cafe, feedback aptico Samsung, registro diagnostico",
+        "pl": "AMOLED + Keys Cafe, haptyka Samsung, dziennik diagnostyczny",
+        "tr": "AMOLED + Keys Cafe, Samsung titreşimi, tanılama günlüğü",
+        "ar": "AMOLED + Keys Cafe واهتزاز Samsung وسجل التشخيص",
+        "fa": "AMOLED + Keys Cafe، لرزش سامسونگ و گزارش عیب یابی",
+        "hi": "AMOLED + Keys Cafe, Samsung हैप्टिक्स, डायग्नोस्टिक लॉग",
+        "zh": "AMOLED + Keys Cafe、三星触感反馈与诊断日志",
+        "ja": "AMOLED + Keys Cafe、Samsung触覚フィードバック、診断ログ",
+        "ko": "AMOLED + Keys Cafe, 삼성 햅틱, 진단 로그",
+        "id": "AMOLED + Keys Cafe, haptik Samsung, log diagnostik",
+        "vi": "AMOLED + Keys Cafe, phản hồi rung Samsung, nhật ký chẩn đoán",
+        "nl": "AMOLED + Keys Cafe, Samsung-haptiek, diagnoselogboek",
+        "sw": "AMOLED + Keys Cafe, mtetemo wa Samsung, kumbukumbu ya uchunguzi"
+      },
+      "items": {
+        "ar": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "de": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "en": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "es": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "fa": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "fr": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "hi": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "id": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "it": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "ja": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "ko": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "nl": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "pl": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "pt": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "ru": [
+          "AMOLED Black + Keys Cafe: полная поддержка цветных эффектов клавиш на чистом чёрном AMOLED-фоне.",
+          "Экран «Лог»: подробная запись событий, буфер сбоев (crash buffer), снимок всех актуальных настроек и сохранение/отправка отчёта в один тап.",
+          "Плотность подсказок клавиш в «Жидком стекле» (#88): отдельный тумблер (выключен по умолчанию, чтобы сохранить прежний вид) и ползунок (0-100%) для настройки подложки подсказок.",
+          "Доработка кастомных звуков клавиш: естественная кривая громкости (50% по умолчанию звучат как клавиатура Samsung), кнопка «Проверить выбранный набор» (клавиша, удаление, спецклавиша) и мгновенное прослушивание при выборе пака.",
+          "Виброотклик Samsung One UI: портирован виброотклик из клавиатуры Samsung, а также полностью переработана настройка «Вибрация и тактильный отклик» - 3 понятных режима (Стандартная Gboard, Samsung One UI, Своя длительность) и мягкий отклик Samsung без жёсткой вибрации на Delete и его удержании.",
+          "Виброотклик при движении курсора: портирован из клавиатуры Samsung. Короткий мягкий отклик срабатывает на каждом шаге перемещения курсора по пробелу и автоматически останавливается на начале и конце текста.",
+          "Смена регистра клавишей Shift (#89, #96): теперь выключена по умолчанию с одноразовым автоотключением при обновлении (включить вручную можно в «Ввод и утилиты»), устранён рассинхрон стрелки Shift/Caps Lock и добавлен переключатель «Только для выделенного текста».",
+          "Оптимизация энергопотребления «Жидкого стекла»: раньше при включённых бликах от наклона телефона датчик мог многократно перезапускаться во время работы и создавать лишнюю нагрузку. Теперь он включается ровно один раз при открытии клавиатуры, полностью отключается при её сворачивании и не держит систему в фоне. Благодаря этому «Жидкое стекло» и блики больше не тратят заряд батареи впустую."
+        ],
+        "sw": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "tr": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "uk": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "vi": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ],
+        "zh": [
+          "AMOLED Black + Keys Cafe: full support for colorful key effects on pure black AMOLED backgrounds.",
+          "Diagnostic Log screen: enable verbose logging, inspect the crash buffer and full active settings snapshot, and save/share reports in one tap.",
+          "Liquid Glass key popup density (#88): new optional toggle (OFF by default to keep the previous look) and slider (0-100%) to adjust popup background opacity.",
+          "Custom key sounds overhaul: natural volume curve (50% default matches Samsung Keyboard), new Preview button playing key, backspace, and function sounds, and instant preview on pack selection.",
+          "Samsung One UI haptics: ported vibration feedback from Samsung Keyboard and completely redesigned Vibration & haptics with 3 clear modes (Stock Gboard, Samsung One UI, Custom duration) and a softer Samsung feel with no harsh vibration on Delete or Delete hold.",
+          "Cursor swipe vibration: ported from Samsung Keyboard. Plays a short, crisp tick on each cursor step along the spacebar and automatically stops at the beginning and end of the text.",
+          "Shift Case Cycling (#89, #96): now OFF by default with a one-time auto-disable notice for upgraders (re-enable manually in Typing & Utilities), fixed Shift/Caps Lock arrow desync, and added an optional \"Selected text only\" toggle.",
+          "Liquid Glass battery optimization: previously, when tilt reflections were enabled, the tilt sensor could repeatedly restart during use and cause unnecessary load. Now it turns on exactly once when the keyboard opens, shuts off completely when you close it, and stays inactive in the background. As a result, Liquid Glass and tilt reflections no longer drain your battery."
+        ]
+      }
+    },
     {
       "version": "4.26.0",
       "title": {

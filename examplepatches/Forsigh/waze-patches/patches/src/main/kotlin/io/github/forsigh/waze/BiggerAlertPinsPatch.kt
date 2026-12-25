@@ -257,7 +257,7 @@ private val biggerPinsResourcePatch: Patch = resourcePatch {
     execute {
         val chosen = (biggerAlertPinsPatch.options["size"]!!.value as String).trim()
         if (chosen.equals("stock", ignoreCase = true)) {
-            println("biggerAlertPinsPatch: stock size kept, the pack is untouched")
+            patchLog("biggerAlertPinsPatch: stock size kept, the pack is untouched")
             return@execute
         }
         val factor = chosen.removeSuffix("x").removeSuffix("X").toFloatOrNull()
@@ -269,7 +269,7 @@ private val biggerPinsResourcePatch: Patch = resourcePatch {
         val scaled = scalePins(data, factor)
         pack.writeBytes(data)
         if (pack.length() != before) throw PatchException("$SCENES_PACK changed size")
-        println("biggerAlertPinsPatch: $scaled pin scale key(s) x$factor in ${SCENES_PACK.substringAfterLast('/')}")
+        patchLog("biggerAlertPinsPatch: $scaled pin scale key(s) x$factor in ${SCENES_PACK.substringAfterLast('/')}")
     }
 }
 

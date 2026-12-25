@@ -1,6 +1,5 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
@@ -222,10 +221,10 @@ class ExpandedControlsTest {
         }
     }
 
-    @Test fun compatReportTakesAndRefusesTheSameWideGates() {
-        fun takenBy(text: String): Pair<Boolean, Boolean> {
+    @Test fun theWideGateCheckTakesAndRefusesTheSameGates() {
+        fun takenBy(text: String): Boolean {
             val gate = method("Lfixture/Gate;", "gate", WIDE_GATE_REGISTERS, "Z", text)
-            return runCatching { gate.validatePluginGate() }.isSuccess to CompatMirror.pluginGate(gate)
+            return runCatching { gate.validatePluginGate() }.isSuccess
         }
         val body = widePluginBody("anchor")
         // Each case's find text is in the body once, so no case runs on the body unchanged.
@@ -233,7 +232,7 @@ class ExpandedControlsTest {
             assertEquals(1, body.split(old).size - 1, old)
             return body.replace(old, new)
         }
-        assertEquals(true to true, takenBy(body))
+        assertTrue(takenBy(body))
         for (case in listOf(
             changed("move-object/from16 v0, v21", "move-object/from16 v0, v20"),
             changed("move-object/from16 v0, v21", "move-object/from16 v2, v21"),
@@ -243,7 +242,7 @@ class ExpandedControlsTest {
             changed("throw v1", "throw v2"),
             changed("return v6", "return v7"),
             changed("const/4 v6, 0x0", "const/4 v6, 0x1"),
-        )) assertEquals(false to false, takenBy(case), case)
+        )) assertFalse(takenBy(case), case)
     }
 
     @Test fun pluginGateLatchRejectsAChangedGateBeforeEditing() {
@@ -276,8 +275,8 @@ class ExpandedControlsTest {
         }
     }
 
-    @Test fun compatReportRefusesEveryPluginGateThePatchRefuses() {
-        // CompatReport checks the gates' shape where it reads their sentinel, so a refused gate fails the profile there.
+    @Test fun thePluginGateCheckRefusesEveryChangedGate() {
+        // The gate check reads the sentinel, and CompatTool records the sentinel only through that check.
         val body = """
             iget-object v0, p0, Lfixture/Gate;->cache:Ljava/lang/Object;
             const/4 v6, 0x1
@@ -289,11 +288,11 @@ class ExpandedControlsTest {
             :disabled
             return v5
         """.trimIndent()
-        fun takenBy(text: String): Pair<Boolean, Boolean> {
+        fun takenBy(text: String): Boolean {
             val gate = method("Lfixture/Gate;", "gate", 8, "Z", text)
-            return runCatching { gate.validatePluginGate() }.isSuccess to CompatMirror.pluginGate(gate)
+            return runCatching { gate.validatePluginGate() }.isSuccess
         }
-        assertEquals(true to true, takenBy(body))
+        assertTrue(takenBy(body))
         for (changed in listOf(
             body.replace("if-eq", "if-ne"),
             body.replace("return v5", "return v6"),
@@ -303,17 +302,17 @@ class ExpandedControlsTest {
             body.replace("v6, 0x1", "v6, 0x0").replace("v5, 0x0", "v5, 0x1"),
             body.replace("iget-object v1, p0, Lfixture/Gate;->cache", "iget-object v1, p0, Lfixture/Gate;->other"),
             body.replace("iget-object v0, p0", "iget-object v2, p0"),
-        )) assertEquals(false to false, takenBy(changed), changed)
+        )) assertFalse(takenBy(changed), changed)
 
         // 584.1 reuses the false register in a systrace handler that only rethrows; one that can reach a return can't.
         val handled = body.replace("iget-object v1", "goto :check\nmove-exception v5\nthrow v5\n:check\niget-object v1")
-        assertEquals(true to true, takenBy(handled))
+        assertTrue(takenBy(handled))
         for (changed in listOf(
             handled.replace("throw v5", "throw v1"),
             handled.replace("throw v5", "return v5"),
             handled.replace("throw v5", "const/4 v5, 0x1\nthrow v5"),
             handled.replace("throw v5", "if-eqz v5, :disabled\nthrow v5"),
-        )) assertEquals(false to false, takenBy(changed), changed)
+        )) assertFalse(takenBy(changed), changed)
     }
 
     @Test fun rethrowOnlyHandlersAreTheOnlyWritesTheGateCheckSkips() {
@@ -325,22 +324,22 @@ class ExpandedControlsTest {
             invoke-static {}, LX/0Ap;->A00()V
             throw v5
         """.trimIndent()
-        fun skipped(text: String, tries: Boolean = false): Pair<Set<Int>, Set<Int>> {
+        fun skipped(text: String, tries: Boolean = false): Set<Int> {
             val code = method("Lfixture/Gate;", "gate", 8, "Z", text).implementation!!.instructions.toList()
             val start = code.take(2).sumOf { it.codeUnits }
             val blocks = if (tries) listOf(ImmutableTryBlock(start, code[2].codeUnits + code[3].codeUnits,
                 listOf(ImmutableExceptionHandler(null, 0)))) else emptyList()
-            return rethrowOnlyWrites(code, blocks) to CompatMirror.rethrowOnlyWrites(code, blocks)
+            return rethrowOnlyWrites(code, blocks)
         }
-        assertEquals(setOf(2) to setOf(2), skipped(handler))
+        assertEquals(setOf(2), skipped(handler))
         for (changed in listOf(
             handler.replace("throw v5", "throw v1"),
             handler.replace("throw v5", "return v5\nthrow v5"),
             handler.replace("invoke-static {}, LX/0Ap;->A00()V", "if-eqz v5, :handler"),
             handler.replace("const/4 v1", ":out\nconst/4 v1").replace("invoke-static {}, LX/0Ap;->A00()V", "goto :out"),
             handler.replace("invoke-static {}, LX/0Ap;->A00()V", "const/4 v5, 0x0"),
-        )) assertEquals(emptySet<Int>() to emptySet(), skipped(changed), changed)
-        assertEquals(emptySet<Int>() to emptySet(), skipped(handler, tries = true), "a handler inside a try block can be caught again")
+        )) assertEquals(emptySet(), skipped(changed), changed)
+        assertEquals(emptySet(), skipped(handler, tries = true), "a handler inside a try block can be caught again")
     }
 
     // Modelled on the drawer case of Messenger's merged click listener, where the row lands in a high register.

@@ -3,8 +3,8 @@
 Morphe patches for **Pdb: Personality & Friends** — the MBTI / Enneagram pen-pal
 social app.
 
-Verified targets: **2.143.0** (versionCode **2785**) and **2.135.1**
-(versionCode **2709**). See *2.143.0 re-anchor* below for the anchor audit.
+Verified targets: **2.144.0** (versionCode **2793**), **2.143.0** (versionCode **2785**) and **2.135.1**
+(versionCode **2709**). See *2.143.0 re-anchor* below for the anchor audit; 2.144.0 moves the app-scoped base activity to `Lje1;`.
 
 ## Patches
 

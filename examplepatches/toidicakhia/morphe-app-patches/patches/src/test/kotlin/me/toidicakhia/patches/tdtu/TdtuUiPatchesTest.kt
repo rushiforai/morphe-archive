@@ -18,7 +18,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
+import me.toidicakhia.patches.tdtu.ui.HOME_WIDGET_RESOURCES
 import me.toidicakhia.patches.tdtu.ui.addNoOpSetRequestedOrientation
+import me.toidicakhia.patches.tdtu.ui.applyHomeWidgetsManifest
 import me.toidicakhia.patches.tdtu.ui.applyRotationAndMultiWindowManifest
 import me.toidicakhia.patches.tdtu.ui.applySettingsTileManifest
 import me.toidicakhia.patches.tdtu.ui.hookExtraEntryOnNewIntent
@@ -29,6 +31,7 @@ import me.toidicakhia.patches.tdtu.ui.tdtuRotationPatch
 import me.toidicakhia.patches.tdtu.ui.tdtuSettingsMenuPatch
 import me.toidicakhia.patches.tdtu.ui.tdtuSettingsTileResourcePatch
 import org.w3c.dom.Element
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -300,6 +303,71 @@ class TdtuUiPatchesTest {
         assertFailsWith<PatchException> {
             applySettingsTileManifest(missingAppDoc)
         }
+    }
+
+    @Test
+    fun `applyHomeWidgetsManifest adds unexported widget components idempotently for NS-aware and non-NS-aware manifests`() {
+        val xml = """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tdtu.edu.vn.apptdtsinhvien">
+                <application android:label="TDTU Student" />
+            </manifest>
+        """.trimIndent()
+        val pkg = "me.toidicakhia.extension.tdtu.widget"
+
+        fun actions(component: Element) = directChildElements(component, "intent-filter")
+            .flatMap { directChildElements(it, "action") }
+            .map { it.androidAttr("name") }
+
+        for (nsAware in listOf(false, true)) {
+            val doc = parseXml(xml, namespaceAware = nsAware)
+            applyHomeWidgetsManifest(doc)
+            applyHomeWidgetsManifest(doc)
+
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            val receivers = directChildElements(app, "receiver")
+            assertEquals(
+                listOf("Agenda", "Month", "Today", "Week", "Countdown").map { "$pkg.TdtuWidgetProvider$$it" },
+                receivers.map { it.androidAttr("name") },
+            )
+            for (receiver in receivers) {
+                val key = receiver.androidAttr("name").substringAfter('$').lowercase()
+                assertEquals("false", receiver.androidAttr("exported"))
+                assertEquals("@string/tdtu_w_${key}_label", receiver.androidAttr("label"))
+                val expectedActions = listOf("android.appwidget.action.APPWIDGET_UPDATE") +
+                    if (key == "agenda") listOf("android.intent.action.TIME_SET") else emptyList()
+                assertEquals(expectedActions, actions(receiver))
+                val metaData = directChildElements(receiver, "meta-data").single()
+                assertEquals("android.appwidget.provider", metaData.androidAttr("name"))
+                assertEquals("@xml/tdtu_w_info_$key", metaData.androidAttr("resource"))
+            }
+
+            val service = directChildElements(app, "service").single()
+            assertEquals("$pkg.TdtuWidgetListService", service.androidAttr("name"))
+            assertEquals("android.permission.BIND_REMOTEVIEWS", service.androidAttr("permission"))
+            assertEquals("false", service.androidAttr("exported"))
+
+            val activity = directChildElements(app, "activity").single()
+            assertEquals("$pkg.TdtuWidgetConfigActivity", activity.androidAttr("name"))
+            assertEquals("false", activity.androidAttr("exported"))
+            assertEquals("true", activity.androidAttr("excludeFromRecents"))
+            assertEquals(
+                "@android:style/Theme.DeviceDefault.Wallpaper.NoTitleBar",
+                activity.androidAttr("theme"),
+            )
+            assertEquals(listOf("android.appwidget.action.APPWIDGET_CONFIGURE"), actions(activity))
+        }
+
+        val missingAppDoc = parseXml("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" />")
+        assertFailsWith<PatchException> {
+            applyHomeWidgetsManifest(missingAppDoc)
+        }
+    }
+
+    @Test
+    fun `home widget resource list matches the bundled files exactly`() {
+        val root = File(assertNotNull(javaClass.getResource("/tdtu/widgets")).toURI())
+        val bundled = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }
+        assertEquals(bundled.sorted().toList(), HOME_WIDGET_RESOURCES.sorted())
     }
 
     @Test

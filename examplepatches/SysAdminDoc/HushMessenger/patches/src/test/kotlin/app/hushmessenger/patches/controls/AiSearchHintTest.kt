@@ -103,7 +103,7 @@ class AiSearchHintTest {
 
     @Test fun theMetaAiCheckGoesThroughTheExtensionBeforeTheHintIsPicked() {
         val method = searchBar()
-        val found = mirroredControls(searchBarFixture())
+        val found = findControls(searchBarFixture())
         assertEquals(listOf(SYNTHETIC_SEARCH_BAR), found.getValue(AI_SEARCH_HINT).map { it.hookId() })
         validateControls(found, setOf(AI_SEARCH_HINT))
         val before = method.code()
@@ -137,7 +137,7 @@ class AiSearchHintTest {
 
     @Test fun theSearchScreenAsksTheSameExtensionAsTheBar() {
         val method = searchScreen()
-        val found = mirroredControls(searchBarFixture() + searchScreenFixture())
+        val found = findControls(searchBarFixture() + searchScreenFixture())
         assertEquals(listOf(SYNTHETIC_SEARCH_SCREEN), found.getValue(AI_SEARCH_SCREEN_HINT).map { it.hookId() })
         validateControls(found, setOf(AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT))
         val before = method.code()

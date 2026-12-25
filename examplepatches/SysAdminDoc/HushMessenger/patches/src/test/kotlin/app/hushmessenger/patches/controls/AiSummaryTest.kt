@@ -1,7 +1,6 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
-import app.hushmessenger.patches.CompatMirror
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -20,6 +19,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import app.hushmessenger.patches.StockFixtureCache
+import app.hushmessenger.tools.recordableHooks
 
 private const val SUMMARY_CHECKS = "LX/5lp;"
 private const val PILL_HANDLER = "LX/AMT;"
@@ -66,11 +66,11 @@ class AiSummaryTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(AI_SUMMARY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(AI_SUMMARY).map { it.hookId() }.toSet()
 
     @Test fun theCheckThePillHandlerAsksIsFound() {
         assertEquals(setOf(SYNTHETIC_AI_SUMMARY), found(aiSummaryFixture()))
-        validateControls(mirroredControls(aiSummaryFixture()), setOf(AI_SUMMARY))
+        validateControls(findControls(aiSummaryFixture()), setOf(AI_SUMMARY))
     }
 
     @Test fun theMappingHooksTheEligibilityCheck() {
@@ -97,17 +97,17 @@ class AiSummaryTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(AI_SUMMARY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(AI_SUMMARY)) }
         }
     }
 
-    @Test fun aCheckWithNoLocalRegisterIsFoundButCompatReportRefusesItToo() {
+    @Test fun aCheckWithNoLocalRegisterIsFoundButCompatToolRefusesItToo() {
         // Seven words: the receiver, the chat, its capabilities, the timestamp pair and the two states. Nothing is left for v0,
-        // so the patch refuses it at injection, and CompatReport has to fail the build up front.
+        // so the patch refuses it at injection, and CompatTool doesn't record it for a build.
         val classes = aiSummaryFixture(summaryCheck(registers = 7))
         assertEquals(setOf(SYNTHETIC_AI_SUMMARY), found(classes))
-        assertTrue(CompatMirror.controls(classes)[AI_SUMMARY].orEmpty().isEmpty())
-        assertEquals(listOf(SYNTHETIC_AI_SUMMARY), CompatMirror.controls(aiSummaryFixture())[AI_SUMMARY])
+        assertTrue(recordableHooks(classes, AI_SUMMARY).isEmpty())
+        assertEquals(setOf(SYNTHETIC_AI_SUMMARY), recordableHooks(aiSummaryFixture(), AI_SUMMARY))
     }
 
     @Test fun theSwitchAnswersNoBeforeTheCheckRuns() {

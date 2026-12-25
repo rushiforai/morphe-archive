@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
 
 import dev.materialtidal.extension.tidal.player.ExpressivePlayerView;
+import dev.materialtidal.extension.tidal.player.PlayerDesktopLayoutSolver;
 
 /**
  * Full-screen interactive expansion overlay mounted in {@code MainActivity}'s root
@@ -42,6 +43,14 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
     private final RectF startArtRect = new RectF();
     private final int[] tempLocMini = new int[2];
     private final int[] tempLocRoot = new int[2];
+    private final int[] tempLocOverlay = new int[2];
+    private final int[] tempLocOverlayRoot = new int[2];
+    private final float[] tempResolvedInsets = new float[4];
+
+    private float lockedTargetOffX = 0f;
+    private float lockedTargetOffY = 0f;
+    private int lockedTargetW = 0;
+    private int lockedTargetH = 0;
 
     private WeakReference<ViewGroup> rootRef = new WeakReference<>(null);
     private WeakReference<View> coordinatorRef = new WeakReference<>(null);
@@ -215,29 +224,84 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         this.sourceMiniRef = new WeakReference<>(miniPlayer);
         bringToFront();
 
-        // Sync WindowInsets from last real player layout if available, else from root,
-        // so previewPlayer layout matches real FullPlayer 1:1 with zero cover snap.
-        if (ExpressivePlayerView.hasLastRealLayout()) {
-            previewPlayer.setWindowInsetsPx(
-                    ExpressivePlayerView.getLastRealLeftInset(),
-                    ExpressivePlayerView.getLastRealTopInset(),
-                    ExpressivePlayerView.getLastRealRightInset(),
-                    ExpressivePlayerView.getLastRealBottomInset()
-            );
-        } else {
+        // Lock target geometry and insets once per gesture so previewPlayer and
+        // drawInteractiveExpansion stay consistent throughout drag and handoff.
+        int overlayW = root.getWidth();
+        int overlayH = root.getHeight();
+        View overlayRootView = root.getRootView();
+        int overlayRootW = overlayRootView != null && overlayRootView.getWidth() > 0
+                ? overlayRootView.getWidth() : overlayW;
+        int overlayRootH = overlayRootView != null && overlayRootView.getHeight() > 0
+                ? overlayRootView.getHeight() : overlayH;
+        int overlayOriginInRootX = 0;
+        int overlayOriginInRootY = 0;
+        if (overlayRootView != null) {
+            root.getLocationInWindow(tempLocOverlay);
+            overlayRootView.getLocationInWindow(tempLocOverlayRoot);
+            overlayOriginInRootX = tempLocOverlay[0] - tempLocOverlayRoot[0];
+            overlayOriginInRootY = tempLocOverlay[1] - tempLocOverlayRoot[1];
+        }
+
+        boolean usedLastReal = false;
+        if (ExpressivePlayerView.hasLastRealLayoutForRoot(overlayRootW, overlayRootH)) {
+            int rw = ExpressivePlayerView.getLastRealWidth();
+            int rh = ExpressivePlayerView.getLastRealHeight();
+            int rRelX = ExpressivePlayerView.getLastRealRelX();
+            int rRelY = ExpressivePlayerView.getLastRealRelY();
+            if (rw > 0 && rh > 0 && rw <= overlayRootW && rh <= overlayRootH) {
+                lockedTargetOffX = rRelX - overlayOriginInRootX;
+                lockedTargetOffY = rRelY - overlayOriginInRootY;
+                lockedTargetW = rw;
+                lockedTargetH = rh;
+                float lIn = ExpressivePlayerView.getLastRealLeftInset();
+                float tIn = ExpressivePlayerView.getLastRealTopInset();
+                float rIn = ExpressivePlayerView.getLastRealRightInset();
+                float bIn = ExpressivePlayerView.getLastRealBottomInset();
+                previewPlayer.setExactWindowInsetsPx(lIn, tIn, rIn, bIn);
+                float winL = Math.max(0, rRelX) + lIn;
+                float winT = Math.max(0, rRelY) + tIn;
+                float winR = Math.max(0, overlayRootW - (rRelX + rw)) + rIn;
+                float winB = Math.max(0, overlayRootH - (rRelY + rh)) + bIn;
+                previewPlayer.setPreviewWindowOriginInsets(winL, winT, winR, winB);
+                usedLastReal = true;
+            }
+        }
+        if (!usedLastReal) {
+            lockedTargetOffX = 0f;
+            lockedTargetOffY = 0f;
+            lockedTargetW = overlayW;
+            lockedTargetH = overlayH;
+            float winL = 0f;
+            float winT = 32f * density;
+            float winR = 0f;
+            float winB = 18f * density;
             WindowInsets insets = root.getRootWindowInsets();
             if (insets != null) {
                 Insets topBars = insets.getInsetsIgnoringVisibility(
                         WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
                 Insets navBars = insets.getInsetsIgnoringVisibility(
                         WindowInsets.Type.navigationBars());
-                previewPlayer.setWindowInsetsPx(
-                        Math.max(topBars.left, navBars.left),
-                        topBars.top,
-                        Math.max(topBars.right, navBars.right),
-                        navBars.bottom
-                );
+                winL = Math.max(topBars.left, navBars.left);
+                winT = topBars.top;
+                winR = Math.max(topBars.right, navBars.right);
+                winB = navBars.bottom;
             }
+            PlayerDesktopLayoutSolver.resolveEffectiveInsets(
+                    overlayOriginInRootX, overlayOriginInRootY,
+                    overlayW, overlayH, overlayRootW, overlayRootH, density,
+                    winL, winT, winR, winB,
+                    tempResolvedInsets
+            );
+            previewPlayer.setExactWindowInsetsPx(
+                    tempResolvedInsets[0], tempResolvedInsets[1],
+                    tempResolvedInsets[2], tempResolvedInsets[3]
+            );
+            previewPlayer.setPreviewWindowOriginInsets(
+                    Math.max(0f, winL),
+                    Math.max(20f * density, winT),
+                    Math.max(0f, winR),
+                    Math.max(14f * density, winB)
+            );
         }
 
         previewPlayer.syncPreviewFromMiniPlayer(
@@ -492,6 +556,10 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         settleStartUptimeMs = 0L;
         handoffStartUptimeMs = 0L;
         lastFrameNanos = 0L;
+        lockedTargetOffX = 0f;
+        lockedTargetOffY = 0f;
+        lockedTargetW = 0;
+        lockedTargetH = 0;
 
         resetBackdropDepth();
         ExpressiveMiniPlayerView mp = sourceMiniRef.get();
@@ -515,20 +583,10 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         if (w <= 0 || h <= 0) {
             return;
         }
-        float targetOffX = 0f;
-        float targetOffY = 0f;
-        int targetW = w;
-        int targetH = h;
-        if (ExpressivePlayerView.hasLastRealLayout()) {
-            int rw = ExpressivePlayerView.getLastRealWidth();
-            int rh = ExpressivePlayerView.getLastRealHeight();
-            if (rw > 0 && rh > 0 && rw <= w && rh <= h) {
-                targetOffX = Math.max(0f, Math.min(w * 0.25f, ExpressivePlayerView.getLastRealRelX()));
-                targetOffY = Math.max(0f, Math.min(h * 0.25f, ExpressivePlayerView.getLastRealRelY()));
-                targetW = rw;
-                targetH = rh;
-            }
-        }
+        float targetOffX = lockedTargetOffX;
+        float targetOffY = lockedTargetOffY;
+        int targetW = lockedTargetW > 0 ? lockedTargetW : w;
+        int targetH = lockedTargetH > 0 ? lockedTargetH : h;
         previewPlayer.drawInteractiveExpansion(
                 canvas,
                 w,

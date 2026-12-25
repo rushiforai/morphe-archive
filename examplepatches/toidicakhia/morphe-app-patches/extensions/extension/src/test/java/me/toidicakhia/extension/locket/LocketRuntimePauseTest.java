@@ -31,8 +31,13 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
+import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketRuntimePauseTest {
@@ -184,41 +189,111 @@ class LocketRuntimePauseTest {
     }
 
     @Test
-    void presetCaptionsSectionIsNotDuplicatedWhenCalledTwice() {
-        LocketSettings.markPresetCaptionsPatchApplied();
-        LocketSettings.setPausedForTest(false);
-        try {
+    void emptyCatalogKeepsGeneralFirst() throws Throwable {
+        withCaptionFeatures(() -> {
+            LocketSettings.markPresetCaptionsPatchApplied();
+            for (String original : new String[] {null, "", "  ", "[]"}) {
+                Map<String, String> values = new HashMap<>();
+                if (original != null) values.put("overlay_items", original);
+                LocketRuntime.addOverlayItemsConfigConstant(values);
+                LocketRuntime.addOverlayItemsConfigConstant(values);
+                JSONArray catalog = new JSONArray(values.get("overlay_items"));
+                assertStockGeneral(catalog.getJSONObject(0));
+                assertEquals(2, catalog.length());
+                JSONObject ideas = catalog.getJSONObject(1);
+                assertEquals("✨ Ideas", ideas.getString("section"));
+                assertEquals("caption:fit_check", ideas.getJSONArray("items").getJSONObject(0)
+                        .getString("overlay_id"));
+            }
+        });
+    }
+
+    @Test
+    void customOnlyKeepsGeneralFirst() throws Throwable {
+        withCaptionFeatures(() -> {
+            LocketSettings.markCustomCaptionsStudioPatchApplied();
+            LocketSettings.CUSTOM_CAPTIONS_SPEC.set(LocketPreferences.get(), "👍|Check|#112233|#445566");
             Map<String, String> values = new HashMap<>();
-            values.put("overlay_items", "[]");
             LocketRuntime.addOverlayItemsConfigConstant(values);
-            LocketRuntime.addOverlayItemsConfigConstant(values);
-            String json = values.get("overlay_items");
-            assertEquals(1, json.split("✨ Ideas", -1).length - 1);
-            assertTrue(json.contains("\"overlay_id\":\"caption:fit_check\""));
-        } finally {
-            LocketSettings.setPausedForTest(null);
+            JSONArray catalog = new JSONArray(values.get("overlay_items"));
+            assertStockGeneral(catalog.getJSONObject(0));
+            assertEquals(2, catalog.length());
+            JSONObject custom = catalog.getJSONObject(1);
+            assertEquals(LocketCaptionPresets.CUSTOM_SECTION_TITLE, custom.getString("section"));
+            assertEquals("Check", custom.getJSONArray("items").getJSONObject(0).getJSONObject("caption")
+                    .getString("text"));
+        });
+    }
+
+    private static void assertStockGeneral(JSONObject general) throws JSONException {
+        assertEquals("General", general.getString("section"));
+        JSONArray items = general.getJSONArray("items");
+        assertEquals(2, items.length());
+        for (int i = 0; i < items.length(); i++) {
+            String type = i == 0 ? "standard" : "time";
+            JSONObject item = items.getJSONObject(i);
+            assertEquals("caption:" + type, item.getString("overlay_id"));
+            assertEquals("local", item.getString("source"));
+            assertEquals(type, item.getJSONObject("caption").getString("type"));
         }
     }
 
     @Test
-    void keepHolidayCaptionsStripsDateFieldsAndPreservesOtherFields() {
-        LocketSettings.markKeepHolidayCaptionsPatchApplied();
-        LocketSettings.markPresetCaptionsPatchApplied();
+    void doesNotSynthesizeWithoutAnAddition() throws Throwable {
+        withCaptionFeatures(() -> {
+            Map<String, String> values = new HashMap<>();
+            LocketSettings.markKeepHolidayCaptionsPatchApplied();
+            LocketRuntime.addOverlayItemsConfigConstant(values);
+            assertFalse(values.containsKey("overlay_items"));
+
+            LocketSettings.markPresetCaptionsPatchApplied();
+            values.put("overlay_items", "{");
+            LocketRuntime.addOverlayItemsConfigConstant(values);
+            assertEquals("{", values.get("overlay_items"));
+        });
+    }
+
+    @Test
+    void keepHolidayCaptionsStripsDateFieldsAndPreservesOtherFields() throws Throwable {
+        withCaptionFeatures(() -> {
+            LocketSettings.markKeepHolidayCaptionsPatchApplied();
+            LocketSettings.markPresetCaptionsPatchApplied();
+            Map<String, String> values = new HashMap<>();
+            values.put("overlay_items", "[{\"section\":\"Holiday\",\"items\":[{\"overlay_id\":\"holiday_1\","
+                    + "\"startDate\":\"2026-01-01\",\"endAt\":12345,\"active\":true}]}]");
+            LocketRuntime.addOverlayItemsConfigConstant(values);
+            LocketRuntime.addOverlayItemsConfigConstant(values);
+            JSONArray catalog = new JSONArray(values.get("overlay_items"));
+            JSONObject holiday = catalog.getJSONObject(0);
+            assertEquals("Holiday", holiday.getString("section"));
+            JSONObject item = holiday.getJSONArray("items").getJSONObject(0);
+            assertEquals("holiday_1", item.getString("overlay_id"));
+            assertTrue(item.getBoolean("active"));
+            assertFalse(item.has("startDate"));
+            assertFalse(item.has("endAt"));
+            assertEquals("✨ Ideas", catalog.getJSONObject(1).getString("section"));
+            assertEquals(2, catalog.length());
+        });
+    }
+
+    private static void withCaptionFeatures(Executable test) throws Throwable {
+        String[] ids = {"presetCaptions", "keepHolidayCaptions", "customCaptionsStudio"};
+        Set<String> previous = new HashSet<>();
+        for (String id : ids) {
+            if (LocketSettings.isApplied(id)) previous.add(id);
+            LocketSettings.unmarkApplied(id);
+        }
+        Field preferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        preferences.setAccessible(true);
+        Object oldPreferences = preferences.get(null);
+        preferences.set(null, new InMemorySharedPreferences());
         LocketSettings.setPausedForTest(false);
         try {
-            Map<String, String> values = new HashMap<>();
-            values.put(
-                    "overlay_items",
-                    "[{\"section\":\"Holiday\",\"items\":[{\"overlay_id\":\"holiday_1\","
-                            + "\"startDate\":\"2026-01-01\",\"endAt\":12345,\"active\":true}]}]");
-            LocketRuntime.addOverlayItemsConfigConstant(values);
-            String json = values.get("overlay_items");
-            assertFalse(json.contains("startDate"));
-            assertFalse(json.contains("endAt"));
-            assertTrue(json.contains("\"overlay_id\":\"holiday_1\""));
-            assertTrue(json.contains("\"active\":true"));
-            assertEquals(1, json.split("✨ Ideas", -1).length - 1);
+            test.execute();
         } finally {
+            for (String id : ids) LocketSettings.unmarkApplied(id);
+            for (String id : previous) LocketSettings.markApplied(id);
+            preferences.set(null, oldPreferences);
             LocketSettings.setPausedForTest(null);
         }
     }

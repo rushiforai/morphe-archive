@@ -2,7 +2,7 @@ package app.morphe.patches.autotransfer
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 
 // No Lite, k2.i.e() ("é premium?") só retorna true quando o módulo dinâmico "Premium Module"
 // (interface p043i2.a, carregado por ServiceLoader em k2.i.c()) está instalado e confirma a compra.

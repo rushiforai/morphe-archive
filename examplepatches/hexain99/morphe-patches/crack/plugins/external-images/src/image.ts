@@ -1,5 +1,5 @@
 // Crack's own image component, the one its CommonImage draws chat images with: `Image` of Crack's
-// build of expo-image (module 2030), backed by its native WrtnImageView. It loads,
+// build of expo-image (module 1923), backed by its native WrtnImageView. It loads,
 // decodes, and caches as Crack's own images do, so the gallery keeps no cache and downloads nothing
 // itself. React Native also exports an `Image`; Crack's is the one that carries the cache's static
 // methods, which this never calls.

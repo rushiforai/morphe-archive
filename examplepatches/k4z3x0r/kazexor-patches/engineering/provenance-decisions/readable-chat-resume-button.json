@@ -1,0 +1,18 @@
+{
+  "patch": "Readable Chat Resume Button",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "aapt2 confirmed the verified Play build 261201901 uses a 36 dp label in chat_btn_jump_where_left.xml under the native WhereLeftJumpFloatingView."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Adds a 48 dp minimum footprint and a wrap-content label in the native resume layout. Preserves the native localized label, IDs, listeners and behavior. Uses Morphe's supported XML resource transformation without extensions.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

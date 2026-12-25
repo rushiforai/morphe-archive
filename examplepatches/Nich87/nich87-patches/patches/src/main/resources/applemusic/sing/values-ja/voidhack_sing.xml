@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="voidhack_sing_title">ボーカル分離</string>
+    <string name="voidhack_sing_settings_title">ボーカル分離の CPU スレッド数</string>
+    <string name="voidhack_sing_automatic">自動（推奨）</string>
+    <string name="voidhack_sing_adaptive">可変</string>
+    <string name="voidhack_sing_fixed_1">1 スレッドに固定</string>
+    <string name="voidhack_sing_fixed_2">2 スレッドに固定</string>
+    <string name="voidhack_sing_fixed_3">3 スレッドに固定</string>
+    <string name="voidhack_sing_fixed_4">4 スレッドに固定（従来の高速設定）</string>
+    <string name="voidhack_sing_threads_hint">「自動」は端末の処理性能を測定して CPU スレッド数を決めます。「可変」は再生中に 1〜4 スレッドの範囲で調整します。使用する CPU コアは Android が選びます。</string>
     <string name="voidhack_sing_mix">ボーカルと伴奏のバランス</string>
     <string name="voidhack_sing_original">元の音</string>
     <string name="voidhack_sing_reduce_vocals">ボーカルを %1$d%% 抑える</string>

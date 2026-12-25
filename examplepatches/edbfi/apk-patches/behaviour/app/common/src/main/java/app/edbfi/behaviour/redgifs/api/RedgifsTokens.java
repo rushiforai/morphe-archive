@@ -46,31 +46,21 @@ public final class RedgifsTokens {
         }
 
         /**
-         * The session for a lookup. {@code previousStatus} is the HTTP status of the lookup's previous try, 0 for none:
-         * the apps try again only when Redgifs rejected the token, so any other value means the cached one is spent and
-         * is dropped before a new one is asked for. Throws when no session could be had, to every lookup that was
-         * waiting by then: each would otherwise wait out a failure of its own, one after another.
+         * The session for a lookup. {@code rejected} is the token Redgifs rejected in the lookup's previous try, or
+         * null on its first: that token is dropped and a new one asked for, unless another lookup has renewed it
+         * already. Throws when no session could be had, to every lookup that was waiting by then: each would otherwise
+         * wait out a failure of its own, one after another.
          */
-        public Session get(int previousStatus, long now) throws Exception {
-            return get(previousStatus, null, now);
-        }
-
-        /**
-         * {@link #get(int, long)} for a lookup that knows the token it sent: when another lookup has already renewed
-         * that token since, the renewed session is returned rather than asked for again.
-         */
-        public Session get(int previousStatus, String rejected, long now) throws Exception {
+        public Session get(String rejected, long now) throws Exception {
             // Read before the wait for the lock: another one after it means a request failed meanwhile.
             Exception earlier = failure;
             synchronized (this) {
-                return get(previousStatus, rejected, now, earlier);
+                return get(rejected, now, earlier);
             }
         }
 
-        private Session get(int previousStatus, String rejected, long now, Exception earlier) throws Exception {
-            boolean renewedSince = rejected != null && session != null && !session.token.equals(rejected);
-            if (previousStatus != 0 && renewedSince && now < renewAt) return session;
-            if (previousStatus != 0 || session == null || now >= renewAt) {
+        private Session get(String rejected, long now, Exception earlier) throws Exception {
+            if (session == null || session.token.equals(rejected) || now >= renewAt) {
                 session = null;
                 if (failure != null && failure != earlier) throw failure;
                 Session fresh = issue();

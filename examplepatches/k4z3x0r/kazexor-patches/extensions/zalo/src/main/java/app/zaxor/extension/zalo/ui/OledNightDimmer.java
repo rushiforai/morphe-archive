@@ -216,6 +216,7 @@ public final class OledNightDimmer {
             if (!(decor instanceof ViewGroup)) return;
             ViewGroup root = (ViewGroup) decor;
 
+            LiveBlack.update(activity, ZaxorPrefs.bool(activity, ZaxorPrefs.LIVE_BLACK, false));
             boolean enabled = isEnabled(activity);
             int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
             int color = computeOverlayColor(
@@ -269,6 +270,7 @@ public final class OledNightDimmer {
 
     private static void removeOverlay(Activity activity) {
         if (activity == null) return;
+        LiveBlack.update(activity, false);
         View old;
         synchronized (LOCK) {
             old = OVERLAYS.remove(activity);

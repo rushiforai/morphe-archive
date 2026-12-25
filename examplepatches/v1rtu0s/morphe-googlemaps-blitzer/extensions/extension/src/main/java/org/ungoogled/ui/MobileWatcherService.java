@@ -99,12 +99,15 @@ public final class MobileWatcherService extends Service {
 
     private static String currentStatusSubtitle() {
         if (MobileSpeedCameras.isWatcherSleeping()) {
-            return "Standing by (stationary)";
+            return I18n.tr("Standing by (stationary)", "Bereitschaft (station\u00E4r)");
         }
         int cachedCount = MobileSpeedCameras.cachedCount();
-        return cachedCount > 0
-                ? ("Road-matched guard active \u00B7 " + cachedCount + " traps loaded")
-                : "Road-matched guard active";
+        if (cachedCount > 0) {
+            return I18n.isGerman()
+                    ? ("Stra\u00DFenbezogener Schutz aktiv \u00B7 " + cachedCount + " Blitzer geladen")
+                    : ("Road-matched guard active \u00B7 " + cachedCount + " traps loaded");
+        }
+        return I18n.tr("Road-matched guard active", "Stra\u00DFenbezogener Schutz aktiv");
     }
 
     static void refreshNotificationIfRunning() {
@@ -211,9 +214,9 @@ public final class MobileWatcherService extends Service {
 
             StringBuilder body = new StringBuilder();
             if (roundedDist > 0) {
-                body.append(roundedDist).append(" m ahead");
+                body.append(roundedDist).append(I18n.tr(" m ahead", " m voraus"));
             } else {
-                body.append("Ahead now");
+                body.append(I18n.tr("Ahead now", "Jetzt voraus"));
             }
             if (!cam.street.isEmpty()) {
                 body.append(" \u00B7 ").append(cam.street);
@@ -256,7 +259,7 @@ public final class MobileWatcherService extends Service {
             noUiExtras.putBoolean("android.support.action.showsUserInterface", false);
 
             Notification.Action markReadAction = new Notification.Action.Builder(
-                    null, "Dismiss", markReadPi)
+                    null, I18n.tr("Dismiss", "Verwerfen"), markReadPi)
                     .setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ)
                     .addExtras(noUiExtras)
                     .build();
@@ -269,7 +272,7 @@ public final class MobileWatcherService extends Service {
                     .build();
 
             Person me = new Person.Builder()
-                    .setName("Driver")
+                    .setName(I18n.tr("Driver", "Fahrer"))
                     .setKey("ua_driver")
                     .build();
             Person trapSender = new Person.Builder()
@@ -345,17 +348,17 @@ public final class MobileWatcherService extends Service {
     private static String trapTypeTitle(int kind) {
         switch (kind) {
             case MobileSpeedCameras.KIND_TRAILER:
-                return "Enforcement trailer";
+                return I18n.tr("Enforcement trailer", "Blitzer-Anh\u00E4nger");
             case MobileSpeedCameras.KIND_MOBILE_REDLIGHT:
-                return "Red-light camera";
+                return I18n.tr("Red-light camera", "Ampelblitzer");
             case MobileSpeedCameras.KIND_MOBILE_DISTANCE:
-                return "Distance check";
+                return I18n.tr("Distance check", "Abstandsmessung");
             case MobileSpeedCameras.KIND_POLICE:
-                return "Police checkpoint";
+                return I18n.tr("Police checkpoint", "Polizeikontrolle");
             case MobileSpeedCameras.KIND_FIXED_SPEED:
-                return "Fixed speed camera";
+                return I18n.tr("Fixed speed camera", "Fester Blitzer");
             default:
-                return "Mobile speed trap";
+                return I18n.tr("Mobile speed trap", "Mobiler Blitzer");
         }
     }
 
@@ -422,8 +425,12 @@ public final class MobileWatcherService extends Service {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             NotificationChannel status = new NotificationChannel(
-                    CHANNEL_STATUS, "Background watcher service", NotificationManager.IMPORTANCE_MIN);
-            status.setDescription("Silent foreground location anchor for road-matched Watcher mode");
+                    CHANNEL_STATUS,
+                    I18n.tr("Background watcher service", "Hintergrund-W\u00E4chterdienst"),
+                    NotificationManager.IMPORTANCE_MIN);
+            status.setDescription(I18n.tr(
+                    "Silent foreground location anchor for road-matched Watcher mode",
+                    "Stiller Vordergrund-Standortdienst f\u00FCr den stra\u00DFenbezogenen W\u00E4chter-Modus"));
             status.setShowBadge(false);
             status.setSound(null, null);
             status.enableVibration(false);
@@ -431,8 +438,12 @@ public final class MobileWatcherService extends Service {
             nm.createNotificationChannel(status);
 
             NotificationChannel aaAlerts = new NotificationChannel(
-                    CHANNEL_AA_ALERTS, "Android Auto speed trap alerts", NotificationManager.IMPORTANCE_HIGH);
-            aaAlerts.setDescription("Visual speed trap alert cards shown on Android Auto (audio comes from Alert sound)");
+                    CHANNEL_AA_ALERTS,
+                    I18n.tr("Android Auto speed trap alerts", "Android-Auto-Blitzerwarnungen"),
+                    NotificationManager.IMPORTANCE_HIGH);
+            aaAlerts.setDescription(I18n.tr(
+                    "Visual speed trap alert cards shown on Android Auto (audio comes from Alert sound)",
+                    "Visuelle Blitzerwarnkarten f\u00FCr Android Auto (Ton kommt \u00FCber Warnton)"));
             aaAlerts.setShowBadge(true);
             aaAlerts.setSound(null, null);
             aaAlerts.enableVibration(false);
@@ -458,13 +469,13 @@ public final class MobileWatcherService extends Service {
                 ? new Notification.Builder(c, CHANNEL_STATUS)
                 : new Notification.Builder(c);
         nb.setSmallIcon(resolveAppIcon(c))
-                .setContentTitle("Speed trap watcher")
+                .setContentTitle(I18n.tr("Speed trap watcher", "Blitzer-W\u00E4chter"))
                 .setContentText(sub)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_SECRET)
                 .setContentIntent(openPi)
-                .addAction(new Notification.Action.Builder(null, "Stop", stopPi).build());
+                .addAction(new Notification.Action.Builder(null, I18n.tr("Stop", "Stopp"), stopPi).build());
         if (Build.VERSION.SDK_INT < 26) {
             nb.setPriority(Notification.PRIORITY_MIN);
         }

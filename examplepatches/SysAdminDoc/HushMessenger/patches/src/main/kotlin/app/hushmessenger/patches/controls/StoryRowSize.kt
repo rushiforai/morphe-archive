@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 internal const val STORY_ROW_SIZE = "story_row_size"
 internal const val STORY_ROW_SIZE_CALL = "Lapp/hushmessenger/extension/StoryRowSize;->resumed(Landroid/app/Activity;)V"
 
-/** The method STORY_ROW_SIZE hooks, the one [findRefreshRate] finds. scripts/compat/Controls.java reuses refreshRate for it. */
+/** The method STORY_ROW_SIZE hooks, the one [findRefreshRate] finds. */
 internal fun findStoryRowSize(classes: Iterable<ClassDef>): List<Method> = findRefreshRate(classes)
 
 /** Checks the hook's stock shape before anything is changed. */

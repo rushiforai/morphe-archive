@@ -4,6 +4,7 @@
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-24
  * Written by lavinhoque33, 2026-11-23
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.youtube.patches.queue;
 
@@ -35,6 +36,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWith
 import app.morphe.extension.youtube.patches.CommandRouterPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.patches.utils.PlaylistPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -59,6 +61,7 @@ public final class ThumbnailQueuePatch {
             ByteTrieSearch.convertStringsToBytes(CLASSIC, CLASSIC_WITHOUT_ATTACHMENT, LOCKUP));
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final int VIDEO_CONTENT_TYPE = 1;
+    private static final int LIVE_BADGE_STYLE = 2;
 
     private enum Queue { LOCAL, YOUTUBE, RVX, UNAVAILABLE }
 
@@ -129,6 +132,37 @@ public final class ThumbnailQueuePatch {
         }
     }
 
+    /** Read the final model, not a title match. RenderNext has no View content description for this label. */
+    @Nullable
+    public static NativeFeedCard.Model nativeModel(@Nullable byte[] bytes) {
+        if (bytes == null || !VIDEO_ELEMENTS.matches(bytes)) return null;
+        try {
+            var component = Element.parseFrom(bytes).getType().getComponentType();
+            if (!isVideoTemplateUri(component.getTemplateConfig().getUriTemplateConfig().getUri())) return null;
+            var model = component.getModel();
+            String id;
+            String label;
+            if (model.hasVideoWithContextModel()) {
+                var data = model.getVideoWithContextModel().getData();
+                var thumb = data.getVideoData().getThumbnail();
+                if (data.getCompact() || data.getHorizontal() || thumb.getIsPlaylist() || thumb.getIsMix()) return null;
+                label = data.getAccessibilityText();
+                Binding binding = binding(label);
+                id = binding == null ? classicVideoId(data) : binding.videoId();
+            } else if (model.hasLockupModel()) {
+                var video = model.getLockupModel().getViewModel().getLockupViewModel();
+                if (video.getContentType() != VIDEO_CONTENT_TYPE) return null;
+                id = video.getContentId();
+                label = video.getRendererContext().getAccessibilityContext().getLabel();
+            } else {
+                return null;
+            }
+            return VIDEO_ID.matcher(id).matches() ? new NativeFeedCard.Model(id, label) : null;
+        } catch (InvalidProtocolBufferException ex) {
+            return null;
+        }
+    }
+
     private static boolean isVideoTemplateUri(String uri) {
         return ElementTemplates.isTemplateUri(uri, CLASSIC)
                 || ElementTemplates.isTemplateUri(uri, CLASSIC_WITHOUT_ATTACHMENT)
@@ -142,7 +176,8 @@ public final class ThumbnailQueuePatch {
         var data = classic.getData();
         var thumbnail = data.getVideoData().getThumbnail();
         if (data.getCompact() || data.getHorizontal() || thumbnail.getIsPlaylist() || thumbnail.getIsMix()
-                || data.getCollectionStack() != 0 || !data.getAttachment().isEmpty() || thumbnail.getImage().isEmpty()
+                || data.getCollectionStack() != 0 || thumbnail.getImage().isEmpty()
+                || (!data.getAttachment().isEmpty() && thumbnail.getBadgeStyle() != LIVE_BADGE_STYLE)
                 || hasNativeQueueButton(thumbnail.getOverlaysList())) {
             return component;
         }

@@ -1,3 +1,21 @@
+## [1.3.0](https://github.com/VoidPanther0/Morphe-Patches/compare/v1.2.0...v1.3.0) (2026-12-25)
+
+### ✨ New Features
+
+* **patches:** add telemetry and pinning patches for five Nepal apps ([77a0b45](https://github.com/VoidPanther0/Morphe-Patches/commit/77a0b45eae3ab932efdd3743454ee3ac44ab8232))
+
+## [1.2.0](https://github.com/VoidPanther0/Morphe-Patches/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+### ✨ New Features
+
+* initialize Morphe Patcher repository structure, documentation, and tooling ([f6b5366](https://github.com/VoidPanther0/Morphe-Patches/commit/f6b5366fa2ee0acb8e29baa8aab37dc149f28697))
+
+## [1.1.0](https://github.com/VoidPanther0/Morphe-Patches/compare/v1.0.0...v1.1.0) (2026-12-24)
+
+### ✨ New Features
+
+* add steering documentation, agents, and Aptoide ad-blocking and security bypass patches ([135f870](https://github.com/VoidPanther0/Morphe-Patches/commit/135f870584c394227212188abd25aeb4b26f0607))
+
 ## 1.0.0 (2026-12-23)
 
 ### ✨ New Features

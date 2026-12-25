@@ -24,7 +24,7 @@
 | 🤖 **AI Work Flagger** | 依据 `illustAiType` 字段识别 AI 作品：缩略图变暗加 `[AI]` 角标或直接隐藏、详情页横幅与标题标签、可自动屏蔽 AI 作者或按标签黑名单过滤。显示选项可在 Pixiv-Patched 页调整。 |
 | 🚫 **Adblocker** | 隐藏底栏横幅广告、AppLovin 插屏、评分弹窗，以及信息流和插画详情页的推广作品。 |
 | 📥 **Downloader** | 详情页加保存按钮，原图下载到 `Pictures/Pixiv`，文件名含作品 ID、标题、作者；多页作品可选页。动图作品存官方帧包 zip 到 `Download/Pixiv`。Android 9 及以下存到 App 私有目录（存储路径会显示在提示里）。 |
-| ⭐ **Premium Features** | 模拟客户端会员状态，解除屏蔽标签数量上限。 |
+| ⭐ **Premium Features** | 模拟客户端会员状态。在原生屏蔽页新增的标签和作者按账号保存在本机，不同步到其他设备。 |
 | 🕘 **Browsing History** | 在本机记录打开过的插画、漫画和小说，并接管 Pixiv 的浏览记录页（漫画/小说分两页）。 |
 | 🏠 **Drawer Entry** | 侧边栏增加「Pixiv-Patched」入口。页面里放着 AI 显示设置、热门搜索排序和收藏数门槛三项可调项，另显示各补丁状态和本地浏览记录。 |
 | 🔥 **Popular Search Trial** | 锁定试用期的 7 天倒计时，试用账号一直留在热门标签页。无试用资格的免费账号不受影响。 |
@@ -44,7 +44,7 @@
 ## 补丁列表
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.3](https://github.com/Piracola/Pixiv-Patched/releases/tag/v1.9.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
+> **[v1.9.4](https://github.com/Piracola/Pixiv-Patched/releases/tag/v1.9.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
 <details open>
 <summary>📦 Pixiv&nbsp;&nbsp;•&nbsp;&nbsp;13 patches</summary>
 <br>
@@ -68,7 +68,7 @@
 | [Pixiv OLED Dark Theme](#pixiv-oled-dark-theme) | Overrides the dark theme's surface and background colours with pure black (#ff000000). |  |
 | [Pixiv Popular Search Trial](#pixiv-popular-search-trial) | Pins the 7-day popular-search trial countdown so a trial account keeps getting the trial version of the popular tab instead of falling back to the preview/paywall. Does not change what Pixiv returns for accounts without the trial. |  |
 | [Pixiv Popular Search Unlock](#pixiv-popular-search-unlock) | Fakes the premium flag in the search pager so the app asks for popular_desc. Pixiv still answers a free account with date order. |  |
-| [Pixiv Premium Features](#pixiv-premium-features) | Emulates client-side Pixiv Premium membership status and removes the mute list limits. |  |
+| [Pixiv Premium Features](#pixiv-premium-features) | Emulates Premium in the app. New tag and artist mutes are saved per account on this device and do not sync to other devices. |  |
 | [Pixiv Search Ranking](#pixiv-search-ranking) | Fills the Popular search tab on a free account with Pixiv's free popularity preview (about 30 illusts or novels), for both illust and novel search. Adjustable in the Pixiv-Patched page. |  |
 | [Pixiv-Patched Drawer Entry](#pixiv-patched-drawer-entry) | Adds a Pixiv-Patched item to Pixiv's home drawer. The page it opens holds the AI work display settings, the popular-search ranking and the bookmark threshold, shows the state of the other patches, and lists the browsing history kept on this device. |  |
 
@@ -81,6 +81,7 @@
 ## 已知限制
 
 - **Premium Features 是纯客户端的**，服务端权益（会员专属下载、更高分辨率等）不受影响。
+- **本地屏蔽**在重启后仍生效，清除应用数据或卸载后会丢失。原有的云端屏蔽项仍会显示，取消这些项目会同步到 Pixiv。
 - **热度排序由服务端决定**：免费账号的 `popular_desc` 会被忽略。Search Ranking 换成 Pixiv 自己的免费热度预览接口，只有约 30 条、不能翻页；
 - **Adblocker 是界面层隐藏**，广告 SDK 仍在运行，仍可能发出请求。
 - **Browsing History** 分漫画/小说两个标签页，背后是同一份本地列表，共保留最近 200 条。

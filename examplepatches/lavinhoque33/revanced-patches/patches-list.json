@@ -1,5 +1,5 @@
 {
-  "version": "v1.73.0",
+  "version": "v1.75.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -1910,6 +1910,7 @@
         "ResourcePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -2287,6 +2288,7 @@
           "default": "app.revanced",
           "values": {
             "ReVanced MicroG": "app.revanced",
+            "Morphe MicroG (8 or newer)": "app.morphe",
             "Original MicroG": "com.google",
             "Vanced MicroG": "com.mgoogle",
             "Reseam GmsCore": "app.reseam"
@@ -2373,6 +2375,7 @@
           "default": "app.revanced",
           "values": {
             "ReVanced MicroG": "app.revanced",
+            "Morphe MicroG (8 or newer)": "app.morphe",
             "Original MicroG": "com.google",
             "Vanced MicroG": "com.mgoogle",
             "Reseam GmsCore": "app.reseam"
@@ -2636,6 +2639,8 @@
         "BytecodePatch",
         "ResourcePatch",
         "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -3496,6 +3501,29 @@
       ]
     },
     {
+      "name": "Player view count",
+      "description": "Adds an option to show the view count of the song or video before the like button of the player.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Playlist improvements",
       "description": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
       "use": true,
@@ -3505,6 +3533,31 @@
         "ResourcePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Playlist search",
+      "description": "Adds options to search the videos of a playlist from its page, and to find a playlist by its name in the Save to playlist menu.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
         "ResourcePatch"
       ],
       "compatiblePackages": {
@@ -3750,6 +3803,32 @@
       "options": []
     },
     {
+      "name": "Restore home feed",
+      "description": "Adds an option to show an undo button after the Home feed is refreshed, which brings back the feed the refresh replaced.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Restore old style library shelf",
       "description": "Adds an option to return the Library tab to the old style.",
       "use": true,
@@ -3919,6 +3998,29 @@
           "21.39.525",
           "21.13.164",
           "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Save start time",
+      "description": "Adds an option to set a custom start time for each song, which is used whenever the song plays again.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
         ]
       },
       "options": []
@@ -4261,6 +4363,28 @@
       "options": []
     },
     {
+      "name": "Share links of other music services",
+      "description": "Adds a button to the system share sheet of songs that copies the Spotify, Apple Music, Deezer or TIDAL link of the song. The title and artist are sent to Apple Music or Deezer to find their link, and to ListenBrainz to find the Spotify link.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Shorts components",
       "description": "Adds options to hide or change components related to YouTube Shorts.",
       "use": true,
@@ -4269,6 +4393,7 @@
         "BytecodePatch",
         "ResourcePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -4875,6 +5000,34 @@
           "8.30.54",
           "8.28.54",
           "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Transcript tools",
+      "description": "Adds options to search the transcript of a video, and to copy it or save it to a file.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
         ]
       },
       "options": []

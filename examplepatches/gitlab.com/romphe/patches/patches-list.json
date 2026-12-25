@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when a release is built. Manually editing this file can break your releases and break third party tools that use this file. Regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Dark mode",
@@ -607,6 +607,38 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Enable SCRL's local premium state. Does not grant server-side entitlements.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.appostrophe.scrl",
+          "name": "SCRL",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EFC67A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.1",
+              "versionCodes": {
+                "ARM64_V8A": 324,
+                "ARMEABI_V7A": 324,
+                "X86_64": 324,
+                "X86": 324
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

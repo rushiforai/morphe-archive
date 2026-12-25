@@ -268,7 +268,7 @@ class GalleryToChatTest {
         galleryChatRoute = null
     }
 
-    private fun found(classes: List<ClassDef>) = mirroredControls(classes).getValue(GALLERY_TO_CHAT)
+    private fun found(classes: List<ClassDef>) = findControls(classes).getValue(GALLERY_TO_CHAT)
 
     @Test fun thePhotoHandlerAndItsCoroutineAreFoundWithTheChatsDispatcherAndTrayGate() {
         val found = found(chatClasses())
@@ -588,7 +588,7 @@ class GalleryToChatTest {
             assertEquals(null, galleryChatRoute, case)
         }
         // The same handler is still Open your gallery app's.
-        assertTrue(mirroredControls(chatClasses(resultEventClass())).getValue(EXTERNAL_GALLERY).isNotEmpty())
+        assertTrue(findControls(chatClasses(resultEventClass())).getValue(EXTERNAL_GALLERY).isNotEmpty())
     }
 
     @Test fun aMovedEditorRefusesBeforeAnyEdit() {
@@ -608,12 +608,33 @@ class GalleryToChatTest {
         assertEquals(before, crowded.code())
     }
 
+    @Test fun aTrayHushMessengerAddedLeavesTheGallerysPicksToTheGallery() {
+        val id = "LX/Pql;->A02(LX/755;${GALLERY_SELECTION_EVENT}IIJZ)V"
+        val mirror = fixtureMethod(id, "move-object/from16 v1, p1\nreturn-void", registers = 26, flags = PUBLIC_STATIC)
+        fun plugin(vararg calls: String) = fixtureClass(TRAY_PLUGIN, trayPluginClass().methods.toList() + fixtureMethod("$TRAY_PLUGIN->EAQ($COMPOSER_EVENT)V",
+            (calls.toList() + "return-void").joinToString("\n"), registers = 16))
+        val call = "invoke-static/range {v0 .. v6}, $id"
+        val helper = fixtureClass("LX/Pql;", listOf(mirror))
+        // The same helper called twice is still one helper.
+        assertEquals(id, findTrayMirror(listOf(plugin(call, call), helper))?.hookId())
+        assertEquals(null, findTrayMirror(listOf(plugin(), helper)))
+        val stock = mirror.code()
+        mirror.injectTrayMirror()
+        val code = mirror.code()
+        assertEquals(TRAY_MIRRORS_GALLERY_CALL, code[0].reference())
+        assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.RETURN_VOID), code.take(4).map { it.opcode })
+        assertEquals(4, code.branchTarget(2), "a yes goes on to Messenger's own first instruction")
+        assertStockKept(stock, code.drop(4), "tray mirror")
+    }
+
     @Tag("native") @Test fun everySupportedBuildPutsGalleryPicksInTheChat() {
         val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val classes = StockFixtureCache.classes(apk)
+            // #280: and has one helper that copies a pick in Messenger's own gallery into the tray.
+            assertEquals(TRAY_MIRRORS_GALLERY_CALL, MutableMethod(findTrayMirror(classes)!!).apply { injectTrayMirror() }.code()[0].reference(), code)
             val found = findGalleryToChat(classes)
             assertEquals(activeProfile.hooks.getValue(GALLERY_TO_CHAT), found.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(GALLERY_TO_CHAT to found), setOf(GALLERY_TO_CHAT))

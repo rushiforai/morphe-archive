@@ -170,7 +170,8 @@ final class ProblemReport {
             this.controlsOn = Collections.unmodifiableList(titles);
             // Only fixed categories are included. Provider URIs and exception text never enter a report.
             this.galleryOutcome = galleryCategory(galleryOutcome);
-            // Class names and code frames only, as LastCrash saved them. Cleaned again so nothing else can ride along.
+            // Class names, code frames and Android's own words, as LastCrash saved them. Cleaned again so nothing else
+            // can ride along.
             this.lastCrash = LastCrash.clean(lastCrash);
             this.notifications = clean(notifications, MAX_NOTIFICATIONS);
             List<String> failed = new ArrayList<>();

@@ -7,9 +7,9 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.patch.patch
 
 internal val messageShieldPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // Both hooks operate on local view hierarchies.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

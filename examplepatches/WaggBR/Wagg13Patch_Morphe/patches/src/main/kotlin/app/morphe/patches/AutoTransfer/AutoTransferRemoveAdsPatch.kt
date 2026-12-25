@@ -5,7 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 import org.w3c.dom.Element
 
 // O app só tem anúncio de banner (Audience Network, com AdMob de reserva), desenhado pela

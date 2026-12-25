@@ -24,6 +24,6 @@ val trafficMeterPatch = bytecodePatch(
     execute {
     markPresent("traffic-meter")
         recordBoolean("tm", true, "CONFIG_VALUE_CAR_LIB_TRAFFIC_METER_FEATURE_ENABLED")
-        println("trafficMeterPatch: car traffic meter forced on")
+        patchLog("trafficMeterPatch: car traffic meter forced on")
     }
 }

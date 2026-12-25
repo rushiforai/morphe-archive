@@ -1,0 +1,39 @@
+name: "Báo sai hoặc thiếu ghi công / Attribution correction"
+description: "Bổ sung nguồn mã, tác giả hoặc giấy phép cho một bản vá hay bản phát hành."
+title: "attribution: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gửi đường dẫn công khai hoặc tham chiếu chính xác tới bằng chứng. / Share public links or precise evidence references.
+
+  - type: input
+    id: component
+    attributes:
+      label: "Ứng dụng và bản vá hoặc tệp / App and patch or file"
+    validations:
+      required: true
+
+  - type: input
+    id: release_or_revision
+    attributes:
+      label: "Tag, commit hoặc link bản phát hành / Tag, commit, or release URL"
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_record
+    attributes:
+      label: "Ghi công hiện tại và điểm cần sửa / Current credit and requested correction"
+      description: "Dẫn tới dòng README, NOTICE, header hoặc bảng ghi công liên quan. / Link to the relevant README, NOTICE, header, or credit row."
+    validations:
+      required: true
+
+  - type: textarea
+    id: source_evidence
+    attributes:
+      label: "Nguồn và bằng chứng / Source and evidence"
+      description: "Tên tác giả, repo, commit, tệp hoặc dòng mã, phần dùng lại và link giấy phép nếu có. / Include the author, repository, commit, file or lines, reused material, and any license link."
+    validations:
+      required: true

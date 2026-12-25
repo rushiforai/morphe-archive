@@ -3,6 +3,7 @@ package app.patchlab.obsidian;
 import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
@@ -30,8 +31,13 @@ public final class PatchLabPrefs {
 
     private static JSONObject loadCompiledFeatures(Context ctx) {
         try (InputStream in = ctx.getAssets().open("patchlab/features.json")) {
-            byte[] data = in.readAllBytes();
-            return new JSONObject(new String(data, StandardCharsets.UTF_8));
+            ByteArrayOutputStream bos = new ByteArrayOutputStream(1024);
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                bos.write(buf, 0, n);
+            }
+            return new JSONObject(new String(bos.toByteArray(), StandardCharsets.UTF_8));
         } catch (Throwable t) {
             return new JSONObject();
         }

@@ -96,6 +96,8 @@ public final class PlayerOverlay {
                     BookmarkFloat.install(v);
                     BottomButtons.install(v);
                     SkipButton.install(v);
+                    FullScreenChat.install(v);
+                    CommentTimestamps.install(v);
                 }
 
                 @Override
@@ -111,6 +113,8 @@ public final class PlayerOverlay {
                 BookmarkFloat.install(player);
                 BottomButtons.install(player);
                 SkipButton.install(player);
+                FullScreenChat.install(player);
+                CommentTimestamps.install(player);
             }
         } catch (Throwable ex) {
             Utils.logException("Player overlay: track failure", ex);
@@ -238,6 +242,17 @@ public final class PlayerOverlay {
         private long portraitCheckedAt;
         private String portraitHidReason;
         private static final long PORTRAIT_RECHECK_MS = 300;
+        /** Space between the episode list and the column; less when the page has no more room. */
+        private static final int PORTRAIT_GAP_DP = 12;
+        private static final int PORTRAIT_MIN_GAP_DP = 4;
+        /** Window y of the portrait column's top, from the last {@link #portraitFit} that succeeded. */
+        private int portraitTop;
+        /** {@link #portraitRecheck} is posted. */
+        private boolean portraitRecheckPosted;
+        private final Runnable portraitRecheck = () -> {
+            portraitRecheckPosted = false;
+            if (portraitWatch) update();
+        };
         /**
          * The page found is the tablet side-by-side layout: {@link #portraitList} and
          * {@link #portraitScroll} are then the episode pane and {@link #sideInfo} the info column.
@@ -254,6 +269,14 @@ public final class PlayerOverlay {
         private boolean pageDarkFromText;
         /** Window y of the strip's top, from the last {@link #sideFit}. */
         private int sideTop;
+        /**
+         * The episode pane given extra bottom padding as tall as the strip ({@link #padPane}), so
+         * that its last row scrolls up above the strip; null when none. With its own bottom
+         * padding and clipToPadding from before, restored when the strip goes away for good.
+         */
+        private WeakReference<View> paddedPane = new WeakReference<>(null);
+        private int paneOwnPadBottom;
+        private boolean paneOwnClip;
 
         /** The player that the buttons act on, while they are shown. */
         private WeakReference<View> activePlayer = new WeakReference<>(null);
@@ -387,6 +410,9 @@ public final class PlayerOverlay {
         /** Detaches the listeners and the layer when the content view was replaced or removed. */
         private void dispose() {
             hide();
+            padPane(null, 0);
+            layer.removeCallbacks(portraitRecheck);
+            portraitRecheckPosted = false;
             ViewTreeObserver observer = root.getViewTreeObserver();
             observer.removeOnGlobalLayoutListener(this);
             observer.removeOnPreDrawListener(this);
@@ -456,6 +482,11 @@ public final class PlayerOverlay {
                     long now = android.os.SystemClock.uptimeMillis();
                     if (portraitGeometry() != portraitGeometry || now - portraitCheckedAt >= PORTRAIT_RECHECK_MS) {
                         update();
+                    } else if (!portraitRecheckPosted) {
+                        // This may be the last frame of a closing sheet: with a paused video nothing
+                        // else would be drawn, and the row stayed hidden (cmt-2 T6).
+                        portraitRecheckPosted = true;
+                        layer.postDelayed(portraitRecheck, PORTRAIT_RECHECK_MS - (now - portraitCheckedAt));
                     }
                     return true;
                 }
@@ -923,7 +954,10 @@ public final class PlayerOverlay {
         private boolean updatePortrait() {
             portraitWatch = false;
             portraitCheckedAt = android.os.SystemClock.uptimeMillis();
-            if (portraitRow.getChildCount() == 0 && bookmarkBar == null) return false;
+            if (portraitRow.getChildCount() == 0 && bookmarkBar == null) {
+                padPane(null, 0); // Both turned off: no strip any more.
+                return false;
+            }
             View player = portraitPlayer();
             if (player == null) return false;
             portraitWatch = true;
@@ -934,6 +968,9 @@ public final class PlayerOverlay {
                 list = side ? findSideList(player) : findPortraitList(player);
             }
             portraitGeometry = portraitGeometry();
+            // The phone page: the row sits below the list, nothing covered (review #2: also when
+            // its list is not found yet after a switch from the tablet layout).
+            if (!side) padPane(null, 0);
             if (list == null) {
                 return portraitHidden(side ? "no episode pane beside the player" : "no episode list on the portrait page");
             }
@@ -965,7 +1002,7 @@ public final class PlayerOverlay {
             scroll.getLocationInWindow(scrollAt);
 
             int left = titleAt[0];
-            int top = listAt[1] + list.getHeight() + dp(12);
+            int listBottom = listAt[1] + list.getHeight();
             int visibleTop = Math.max(scrollAt[1], playerAt[1] + player.getHeight());
             int visibleBottom = Math.min(scrollAt[1] + scroll.getHeight(), root.getHeight() - bottomInset());
             String why;
@@ -977,15 +1014,16 @@ public final class PlayerOverlay {
                 labelKey = key;
                 // As wide as its content, at most to the page's right margin; scrolls sideways beyond.
                 bookmarkBar.bind(player, root.getWidth() - 2 * left, label);
-                if (bookmarkBar.getVisibility() != View.VISIBLE) bookmarkBar.setVisibility(View.VISIBLE);
-                why = portraitFit(scroll, list, left, top, visibleTop, visibleBottom);
+                boolean bar = true;
+                why = portraitFit(scroll, list, left, listBottom, visibleTop, visibleBottom, true);
                 if (why != null && portraitRow.getChildCount() > 0) {
                     // The seek row alone may still fit: the bookmarks go first (review #2).
-                    bookmarkBar.setVisibility(View.GONE);
-                    why = portraitFit(scroll, list, left, top, visibleTop, visibleBottom);
+                    bar = false;
+                    why = portraitFit(scroll, list, left, listBottom, visibleTop, visibleBottom, false);
                 }
+                if (why == null) showBar(bar);
             } else {
-                why = portraitFit(scroll, list, left, top, visibleTop, visibleBottom);
+                why = portraitFit(scroll, list, left, listBottom, visibleTop, visibleBottom, false);
             }
             if (why != null) return portraitHidden(why.isEmpty() ? null : why);
 
@@ -998,7 +1036,7 @@ public final class PlayerOverlay {
             if (needsFront(content, layer)) layer.bringToFront();
             if (portraitColumn.getVisibility() != View.VISIBLE) portraitColumn.setVisibility(View.VISIBLE);
             portraitColumn.setTranslationX(left - layerAt[0]);
-            portraitColumn.setTranslationY(top - layerAt[1]);
+            portraitColumn.setTranslationY(portraitTop - layerAt[1]);
             layer.setAlpha(1f);
             if (layer.getVisibility() != View.VISIBLE) {
                 layer.setVisibility(View.VISIBLE);
@@ -1012,15 +1050,45 @@ public final class PlayerOverlay {
         private String labelKey;
 
         /**
-         * Whether the portrait column, as its children are shown now, fits at (left, top): null if
-         * it does, else why not ("" when it is only scrolled out of view).
+         * Shows or hides the bookmark bar, only once it is known whether it fits: every change
+         * requests a layout, which runs update() again. Showing it to measure it and hiding it when
+         * it did not fit would repeat that on every frame while the row is shown without the bar.
          */
-        private String portraitFit(View scroll, View list, int left, int top, int visibleTop, int visibleBottom) {
-            measure(portraitColumn);
+        private void showBar(boolean show) {
+            int visibility = show ? View.VISIBLE : View.GONE;
+            if (bookmarkBar.getVisibility() != visibility) bookmarkBar.setVisibility(visibility);
+        }
+
+        /** The height of the portrait column with or without the bookmark bar, whatever is shown now. */
+        private int columnHeight(boolean bar) {
+            int height = portraitColumn.getPaddingTop() + portraitColumn.getPaddingBottom();
+            if (portraitRow.getChildCount() > 0) {
+                measure(portraitRow);
+                height += portraitRow.getMeasuredHeight();
+            }
+            if (bar) {
+                bookmarkBar.measure(View.MeasureSpec.makeMeasureSpec(bookmarkBar.fixedWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                height += bookmarkBar.getMeasuredHeight()
+                        + ((ViewGroup.MarginLayoutParams) bookmarkBar.getLayoutParams()).topMargin;
+            }
+            return height;
+        }
+
+        /**
+         * Whether the portrait column, with or without the bookmark bar, fits below the list: null if
+         * it does ({@link #portraitTop} is set), else why not ("" when there is no room in view, now
+         * or at this scroll position).
+         */
+        private String portraitFit(View scroll, View list, int left, int listBottom, int visibleTop,
+                                   int visibleBottom, boolean bar) {
             int width = Math.max(portraitRow.getChildCount() > 0 ? contentWidth(portraitRow) : 0,
-                    bookmarkBar != null && bookmarkBar.getVisibility() == View.VISIBLE ? bookmarkBar.fixedWidth() : 0);
-            int height = portraitColumn.getMeasuredHeight();
+                    bar ? bookmarkBar.fixedWidth() : 0);
+            int height = columnHeight(bar);
             int right = left + width;
+            // 16:9 phones: 117 px below the list, the row and the full gap take 122 (cmt-old).
+            int gap = Math.max(dp(PORTRAIT_MIN_GAP_DP), Math.min(dp(PORTRAIT_GAP_DP), visibleBottom - listBottom - height));
+            int top = listBottom + gap;
             int bottom = top + height;
             if (width == 0) return "nothing to show below the episode list";
             if (right > root.getWidth() - dp(4)) return "row wider than the page";
@@ -1032,6 +1100,7 @@ public final class PlayerOverlay {
             for (int x : xs) {
                 if (isCovered(scroll, x, centerY)) return "room below the episode list is covered";
             }
+            portraitTop = top;
             return null;
         }
 
@@ -1041,11 +1110,14 @@ public final class PlayerOverlay {
          * Tablet player page (landscape window): the video on the left, the "에피소드" list in a
          * pane to its right, the titles and comments below the video (tab-4 09). Neither column
          * has empty room (the info column ends ~47 px above the window bottom, the list fills the
-         * pane), so the column is a strip pinned to the bottom of the episode pane, over the end
-         * of the list (user decision 2026-12-17). It takes the touches it covers.
+         * pane), so the column is a strip pinned to the bottom of the episode pane (user decision
+         * 2026-12-17). It takes the touches it covers. The pane gets bottom padding as tall as the
+         * strip, so the end of the list scrolls up above it instead of staying under it
+         * ({@link #padPane}).
          */
         private boolean updateSide(View player, View pane, View title) {
-            // The moment editor may open beside the pane without covering it (review #5).
+            // The moment editor may open beside the pane without covering it (review #5). It is
+            // closed again soon (3.124.0 only): the pane keeps its padding, as for a cover.
             if (app.laftel.extension.moment.MomentTrim.hasEditorPreview(root)) return portraitHidden("moment editor is open");
             int[] layerAt = new int[2];
             layer.getLocationInWindow(layerAt);
@@ -1057,7 +1129,10 @@ public final class PlayerOverlay {
             // (tab-7: 463 px inside the list margins was too narrow at 1.7x).
             int margin = 0;
             int inner = pane.getWidth() - 2 * sidePadding();
-            if (inner <= dp(80)) return portraitHidden("episode pane too narrow");
+            if (inner <= dp(80)) {
+                padPane(null, 0);
+                return portraitHidden("episode pane too narrow");
+            }
             // setMinimumWidth always requests a layout, which runs update() again (review #1).
             int minWidth = pane.getWidth();
             if (portraitColumn.getMinimumWidth() != minWidth) portraitColumn.setMinimumWidth(minWidth);
@@ -1072,16 +1147,22 @@ public final class PlayerOverlay {
                     labelKey = key;
                 }
                 bookmarkBar.bind(player, inner, label);
-                if (bookmarkBar.getVisibility() != View.VISIBLE) bookmarkBar.setVisibility(View.VISIBLE);
-                why = sideFit(pane, paneAt, title, titleAt, margin, inner);
+                boolean bar = true;
+                why = sideFit(pane, paneAt, title, titleAt, margin, inner, true);
                 if (why != null && portraitRow.getChildCount() > 0) {
-                    bookmarkBar.setVisibility(View.GONE);
-                    why = sideFit(pane, paneAt, title, titleAt, margin, inner);
+                    bar = false;
+                    why = sideFit(pane, paneAt, title, titleAt, margin, inner, false);
                 }
+                if (why == null) showBar(bar);
             } else {
-                why = sideFit(pane, paneAt, title, titleAt, margin, inner);
+                why = sideFit(pane, paneAt, title, titleAt, margin, inner, false);
             }
-            if (why != null) return portraitHidden(why);
+            if (why != null) {
+                // A covered pane gets its strip back soon: keep the padding (no jump of the list).
+                if (!SIDE_COVERED.equals(why)) padPane(null, 0);
+                return portraitHidden(why);
+            }
+            padPane(pane, paneAt[1] + pane.getHeight() - sideTop);
 
             bottomLeft.setVisibility(View.GONE);
             bottomRight.setVisibility(View.GONE);
@@ -1108,7 +1189,8 @@ public final class PlayerOverlay {
         }
 
         /** Whether the strip fits at the bottom of the pane; sets {@link #sideTop}. Null if it does, else why not. */
-        private String sideFit(View pane, int[] paneAt, View title, int[] titleAt, int margin, int inner) {
+        private String sideFit(View pane, int[] paneAt, View title, int[] titleAt, int margin, int inner,
+                               boolean bar) {
             // The pane runs under the gesture area: the strip's background goes down to the pane's
             // bottom (no list row peeking out below it, tab-8), its buttons stay above that area.
             int paneBottom = paneAt[1] + pane.getHeight();
@@ -1117,12 +1199,10 @@ public final class PlayerOverlay {
             if (portraitColumn.getPaddingBottom() != padBottom) {
                 portraitColumn.setPadding(sidePadding(), dp(8), sidePadding(), padBottom);
             }
-            measure(portraitColumn);
             int rowWidth = portraitRow.getChildCount() > 0 ? contentWidth(portraitRow) : 0;
-            boolean bar = bookmarkBar != null && bookmarkBar.getVisibility() == View.VISIBLE;
             if (rowWidth == 0 && !bar) return "nothing to show in the episode pane";
             if (rowWidth > inner) return "row wider than the episode pane";
-            int height = portraitColumn.getMeasuredHeight();
+            int height = columnHeight(bar);
             int top = paneBottom - height;
             // Keep at least about one episode row of the list in view.
             if (top < titleAt[1] + title.getHeight() + dp(120)) return "episode pane too short";
@@ -1131,10 +1211,54 @@ public final class PlayerOverlay {
             int right = paneAt[0] + pane.getWidth() - margin - dp(8);
             int[] xs = {left + dp(8), (left + right) / 2, right - dp(8)};
             for (int x : xs) {
-                if (isCovered(pane, x, centerY)) return "episode pane is covered";
+                if (isCovered(pane, x, centerY)) return SIDE_COVERED;
             }
             sideTop = top;
             return null;
+        }
+
+        private static final String SIDE_COVERED = "episode pane is covered";
+
+        /**
+         * Gives the episode pane (a React Native scroll view) extra bottom padding of pad px, so its
+         * scroll range ends with the last row above the strip; pane null or pad 0 restores the
+         * padded pane. React Native's scroll view counts the padding in its scroll range
+         * (getMaxScrollY: content height - (height - paddingTop - paddingBottom), 3.126.0 and
+         * 3.124.0) and its view manager never sets padding (ViewManager.setPadding is empty), so
+         * the padding stays. clipToPadding is turned off: the rows still draw down to the pane's
+         * bottom, under the strip, as before. Compares with the pane's real padding (React Native
+         * sets its own only with view culling, off in both versions: setReactScrollViewScrollState)
+         * and changes it only when it differs: setPadding requests a layout, which runs update()
+         * again.
+         * <p>
+         * The padding is not taken away when the pane is detached: a screen pushed over the player
+         * page detaches it for a while, and the scroll position at the end of the list would be
+         * clamped on the way back. React Native does not recycle scroll views in these versions
+         * (enableViewRecyclingForScrollView false), so an unmounted pane is not reused elsewhere;
+         * check this on a version bump.
+         */
+        private void padPane(View pane, int pad) {
+            View old = paddedPane.get();
+            if (old != null && (old != pane || pad <= 0)) {
+                old.setPadding(old.getPaddingLeft(), old.getPaddingTop(), old.getPaddingRight(), paneOwnPadBottom);
+                if (old instanceof ViewGroup) ((ViewGroup) old).setClipToPadding(paneOwnClip);
+                Utils.logDebug("Player overlay: episode pane padding removed");
+                old = null;
+            }
+            if (old == null) paddedPane = new WeakReference<>(null);
+            if (pane == null || pad <= 0) return;
+            if (old == null) {
+                paneOwnPadBottom = pane.getPaddingBottom();
+                paneOwnClip = !(pane instanceof ViewGroup) || ((ViewGroup) pane).getClipToPadding();
+                paddedPane = new WeakReference<>(pane);
+            }
+            if (pane instanceof ViewGroup && ((ViewGroup) pane).getClipToPadding()) {
+                ((ViewGroup) pane).setClipToPadding(false);
+            }
+            if (pane.getPaddingBottom() != paneOwnPadBottom + pad) {
+                pane.setPadding(pane.getPaddingLeft(), pane.getPaddingTop(), pane.getPaddingRight(), paneOwnPadBottom + pad);
+                Utils.logDebug("Player overlay: episode pane bottom padding " + pad + " px");
+            }
         }
 
         /**
@@ -1512,8 +1636,25 @@ public final class PlayerOverlay {
             return isCovered(scroll, width / 4, y) || isCovered(scroll, width * 3 / 4, y);
         }
 
+        /**
+         * Whether something (the ⋮ sheet or drawer, their dim, a dialog) is drawn over most of the view.
+         * Static: the overlay itself exists only with the patches that add something to it.
+         */
+        static boolean isViewCovered(View root, View view) {
+            if (!view.isAttachedToWindow() || view.getWidth() == 0) return false;
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            int y = at[1] + view.getHeight() / 2;
+            return isCovered(root, view, at[0] + view.getWidth() / 4, y)
+                    && isCovered(root, view, at[0] + view.getWidth() * 3 / 4, y);
+        }
+
         private boolean isCovered(View page, int x, int y) {
-            View hit = hitTest(root, x, y, 0, 0);
+            return isCovered(root, page, x, y);
+        }
+
+        private static boolean isCovered(View root, View page, int x, int y) {
+            View hit = hitTest(root, root, x, y, 0, 0);
             if (hit == null || isDescendant(hit, page) || isDescendant(page, hit)) return false;
             // Lowest common ancestor and the two branches below it.
             View pageBranch = page;
@@ -1580,8 +1721,9 @@ public final class PlayerOverlay {
         }
 
         /** The topmost view that paints something at window (x, y); (parentX, parentY) as in occupies. */
-        private View hitTest(View view, int x, int y, float parentX, float parentY) {
-            if (view == layer || view.getTag() instanceof BookmarkFloat.Host
+        private static View hitTest(View root, View view, int x, int y, float parentX, float parentY) {
+            if (view.getTag() instanceof Host || view.getTag() instanceof BookmarkFloat.Host || view.getTag() instanceof FullScreenChat.Host
+                    || view.getTag() instanceof CommentTimestamps.Host
                     || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.01f) return null;
             float left = view == root ? 0 : parentX + view.getLeft() + view.getTranslationX();
             float top = view == root ? 0 : parentY + view.getTop() + view.getTranslationY();
@@ -1592,7 +1734,7 @@ public final class PlayerOverlay {
                 float childY = top - view.getScrollY();
                 int[] order = drawingOrder(group);
                 for (int position = order.length - 1; position >= 0; position--) {
-                    View hit = hitTest(group.getChildAt(order[position]), x, y, childX, childY);
+                    View hit = hitTest(root, group.getChildAt(order[position]), x, y, childX, childY);
                     if (hit != null) return hit;
                 }
             }

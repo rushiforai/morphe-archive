@@ -1,9 +1,9 @@
 // A template drafted by a writing model from the author's notes, their comment and the replies they
 // left under it, and the story's pages, or taken from a preview link in the notes. And the check of
 // it that needs no model: which of the addresses in the notes and the openings the draft makes,
-// which it makes that the notes do not hold, and which codes it took from nowhere.
+// and which codes it took from nowhere.
 import type { AuthorNotes } from './comments.ts';
-import { DRAFT_INSTRUCTION } from './prompts.ts';
+import { DRAFT_INSTRUCTION, USER_INSTRUCTIONS } from './prompts.ts';
 import type { StoryInfo } from './story.ts';
 import { expand, readSetup, syncParams, templatesOf } from './template.ts';
 import type { Param, Setup } from './template.ts';
@@ -23,13 +23,14 @@ export function storyParts(story: StoryInfo): Array<[name: string, text: string]
 }
 
 /**
- * What the model is sent: the instruction, the author's comment and replies, the addresses found in
- * them, and the names of the story's pages, which it reads with a tool (agent.ts). Nothing of the
- * chat.
+ * What the model is sent: the instruction, what the user added to it, the author's comment and
+ * replies, the addresses found in them, and the names of the story's pages, which it reads with a
+ * tool (agent.ts). Nothing of the chat.
  */
 export function draftPrompt(
   { comment, replies, urls }: Pick<AuthorNotes, 'comment' | 'replies' | 'urls'>,
   story: StoryInfo | null,
+  instructions: string,
 ): string {
   const notes = [
     `--- comment ---\n${comment.content}`,
@@ -37,6 +38,7 @@ export function draftPrompt(
   ].join('\n\n');
   const parts = [
     DRAFT_INSTRUCTION,
+    ...(instructions.trim() ? [`${USER_INSTRUCTIONS}\n\n${instructions.trim()}`] : []),
     `AUTHOR'S NOTES\n\n${notes}`,
     `IMAGE ADDRESSES\n\n${urls.join('\n') || '(none found)'}`,
   ];
@@ -114,17 +116,16 @@ export interface DraftCheck {
   unfilled: Array<string>;
   /** How many images the draft makes. */
   count: number;
-  /** How many of the notes' addresses it makes. */
-  reproduced: number;
   /** The notes' addresses it does not make. */
   missing: Array<string>;
-  /** The addresses it makes that the notes do not hold. */
-  extra: Array<string>;
   /** The openings' addresses under the template's fixed start, which it should make. */
   examples: Array<string>;
   /** Those it does not make. */
   examplesMissing: Array<string>;
-  /** List codes in neither the notes, the story's pages, nor an address a probe found: made up. */
+  /**
+   * List codes in neither the notes, the story's pages, the user's instructions, nor an address a
+   * probe found: made up.
+   */
   unsourced: Array<string>;
   /**
    * List codes with a space in them though no opening's address has one: names written out in full
@@ -167,9 +168,7 @@ export function checkDraft(
         setup,
         unfilled,
         count: 0,
-        reproduced: 0,
         missing: [...urls],
-        extra: [],
         examplesMissing: examples,
         ...known,
       },
@@ -186,16 +185,13 @@ export function checkDraft(
   const made = new Set(
     expansion.gallery.groups.flatMap((group) => group.images.map((image) => image.url)),
   );
-  const listed = new Set(urls);
   return {
     ok: true,
     check: {
       setup,
       unfilled,
       count: expansion.gallery.count,
-      reproduced: urls.filter((url) => made.has(url)).length,
       missing: urls.filter((url) => !made.has(url)),
-      extra: Array.from(made).filter((url) => !listed.has(url)),
       examplesMissing: examples.filter((url) => !made.has(url)),
       ...known,
     },

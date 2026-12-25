@@ -61,6 +61,10 @@ public final class RamblerEnhancementsActivity extends Activity {
 
     private static RamblerUiFactory.ChoiceOption opt(String v, String b, String rs, String t, String d) { return RamblerUiFactory.opt(v, b, rs, t, d); }
 
+    private static final RamblerUiFactory.ChoiceOption[] OPT_STANDARD_DELIVERY = {
+            opt(RamblerEnhancementsSettings.STANDARD_DELIVERY_LIVE, "Live dictation", "Stream words as you speak (stock Standard behavior; mixed Bangla+English auto-cleaned).", "Live dictation (Default)", "Stream words as you speak; finalized Bangla & mixed Bangla+English phrases are cleaned automatically."),
+            opt(RamblerEnhancementsSettings.STANDARD_DELIVERY_ON_STOP, "Insert on stop", "Dictate freely, then insert the full polished text once dictation stops.", "Insert on stop (Buffered)", "Hold speech in memory while dictating, then insert the full polished transcript atomically when you stop.")
+    };
     private static final RamblerUiFactory.ChoiceOption[] OPT_AUTO_PUNCT = {
             opt(RamblerEnhancementsSettings.AUTO_PUNCTUATION_MODE_SMART, "Smart", "Smart punctuation: adds Bengali dari (।) for statements and (?) for questions.", "Smart (Recommended)\nAdds Bengali dari (।) for statements and question marks (?) for Bengali/English questions.", null),
             opt(RamblerEnhancementsSettings.AUTO_PUNCTUATION_MODE_DARI_ONLY, "Dari only (।)", "Adds Bengali dari (।) at sentence endings without auto question marks.", "Dari only (।)\nOnly adds trailing Bengali dari (।) without adding question or exclamation marks.", null),
@@ -157,12 +161,14 @@ public final class RamblerEnhancementsActivity extends Activity {
             se("Spoken Bangla ITN (numbers, currency & dates)", "Normalize spoken Bengali number phrases, taka amounts, percentages, and dates.", SECTION_BANGLA, "itn inverse text normalization numbers taka currency dates percentage"),
             se("Auto-punctuation (smart dari & questions)", "Restore Bengali dari (।) or question marks (?) when dictated sentences finish.", SECTION_BANGLA, "punctuation autopunct auto-punctuation dari question mark smart"),
             se("Also mix Bangla on English (US) keyboard", "Optional layout pairing to allow Bangla conversion on the English (US) keyboard.", SECTION_BANGLA, "mix english us layout pair banglish keyboard"),
+            se("Per-language voice mode (opt-in)", "Optionally route বাংলা, abc→বাংলা, or English (US) to Standard, Rambler+, or Offline instead of your global mode.", SECTION_BANGLA, "per language voice mode routing override standard rambler offline bangla mixed english opt in"),
             se("Optional Cloud AI (API Key)", "Plug in your own Gemini or OpenAI/Whisper API key for BYOK cleanup or Direct ASR.", SECTION_AI_ENGINE, "cloud ai gemini openai whisper api key byok direct asr cleanup"),
             se("Live Dictation Playground", "Test Pure Bangla, Mixed abc→বাংলা & English live with stage trace and 1-tap Fix & Learn.", SECTION_PLAYGROUND, "playground test live trace debug fix learn simulator"),
             se("Voice animations", "56 live styles: Full-Area Matrix, Plasma, 3D Spheres, AI Themes & Classic visualizers.", SECTION_WAVEFORM, "voice animations waveform hex dot scope android wave liquid ribbon spectrum bars aurora filament particle perplexity sonar liquid claude spark gemini starlight aurora siri apple intelligence liquid glass matrix plasma sphere comet orbit prism shimmer color glow full bar halo listening processing"),
             se("Floating Voice Toolbar & Orb", "Movable pill, circular orb, radial wheel, settings destination, dim slider, button reorder, full-bar glow & live voice commands.", SECTION_VOICE_ORB, "floating voice toolbar orb radial wheel horizontal vertical shrink drag reorder arrange settings button destination gboard enhancements language add languages dim level slider opacity full bar glow waveform border backspace chip enter auto hide quick actions undo live voice commands seamless"),
             se("Instructions, per-app & language rules", "Default custom instructions, per-app rules, per-language locale rules, and disabled apps.", SECTION_CUSTOM_INSTRUCTIONS, "custom instructions prompt rules per app language locale tone formatting disabled"),
             se("Append-only dictation & Cursor-aware editing", "Insert speech at the cursor, selected-text spoken edits, and post-edit reselection.", SECTION_BEHAVIOR, "append only cursor aware editing reselect spacing"),
+            se("Standard mode delivery (Live vs Insert on stop)", "Choose live streaming dictation or buffered insert-on-stop in Standard Mode.", SECTION_BEHAVIOR, "standard mode live dictation buffered insert on stop mixed"),
             se("App context & Strip trailing period", "Share active app context or remove trailing periods on casual dictations.", SECTION_BEHAVIOR, "app context strip trailing period punctuation casual"),
             se("Dictation haptics & sounds", "Tactile haptics and optional Start/Commit audio cues with stock beep suppression.", SECTION_BEHAVIOR, "haptics vibration sounds audio cue tone click tick soft wood thock classic headphones"),
             se("Session reliability, auto-stop & retry", "Auto parallel retry on flaky networks, max dictation duration, and silence auto-stop.", SECTION_BEHAVIOR, "auto stop silence timeout max duration parallel retry flaky network reliability"),
@@ -379,6 +385,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         RamblerAutoUpdater.checkForUpdateAsync(this, false, (latest, newer, err) -> { if (RamblerUiFactory.isUsable(this) && latest != null && newer) { availableUpdateInfo = latest; refreshUi(); } });
     }
     private void triggerManualUpdateCheck() {
+        if (RamblerDynamicConfig.OFFLINE_VOICE_DEV_BUILD) { showToast("Dev builds update separately. Install the next Dev APK from GitHub."); return; }
         if (checkingForUpdates) { showToast("Already checking GitHub for updates..."); return; }
         checkingForUpdates = true; refreshUi();
         RamblerAutoUpdater.checkForUpdateAsync(this, true, (latest, newer, err) -> {
@@ -653,7 +660,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
         if (isSectionAvailable(SECTION_VOICE_TRANSLATE)) {
             RamblerVoiceTranslateSettings.Snapshot vt = RamblerVoiceTranslateSettings.snapshot(this);
-            boolean off = RamblerEnhancementsSettings.isOfflineVoiceMode(this);
+            boolean off = RamblerEnhancementsSettings.isOfflineVoiceAvailable(this) && RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(RamblerEnhancementsSettings.readVoiceTypingMode(this));
             String vtBadge = !vt.enabled ? "Off" : (RamblerVoiceTranslateSettings.formatCompactBadge(this) + " \u00B7 "
                     + RamblerVoiceTranslateSettings.displayEngineName(RamblerVoiceTranslateSettings.effectiveEngine(this, off), off));
             addNavRow("Auto Translation", "Translate voice dictation across Rambler+, Standard & Offline", vtBadge, SECTION_VOICE_TRANSLATE);
@@ -756,6 +763,21 @@ public final class RamblerEnhancementsActivity extends Activity {
             RamblerEnhancementsSettings.writeAutoPunctuationMode(this, chosen); RamblerEnhancementsSettings.writeAutoPunctuationEnabled(this, !RamblerEnhancementsSettings.AUTO_PUNCTUATION_MODE_OFF.equals(chosen)); showToast("Auto-punctuation: " + RamblerUiFactory.findOpt(OPT_AUTO_PUNCT, chosen).badge);
         });
         addBool("Also mix Bangla on English (US) keyboard", "Off by default so English (US) stays 100% English / phonetic Latin even when you speak Bangla. Turn ON only if you want English (US) to also convert Bangla into Bengali script.", GboardRamblerLayoutPair::isToggleOn, GboardRamblerLayoutPair::setToggleOn);
+        addSectionHeader("Per-language voice mode (opt-in)");
+        boolean offAvail = RamblerEnhancementsSettings.isOfflineVoiceAvailable(this);
+        RamblerUiFactory.ChoiceOption[] perLangOpts = voiceModeOverrideOptions(offAvail);
+        addOptRow("\u09AC\u09BE\u0982\u09B2\u09BE keyboard voice mode", perLangOpts, RamblerEnhancementsSettings.readVoiceModeOverrideBangla(this),
+                "\u09AC\u09BE\u0982\u09B2\u09BE voice mode", "Default follows your global Gboard voice mode. Choose another engine only if you want per-language routing.", false,
+                chosen -> { RamblerEnhancementsSettings.writeVoiceModeOverrideBangla(this, chosen); showToast("\u09AC\u09BE\u0982\u09B2\u09BE voice: " + RamblerUiFactory.findOpt(perLangOpts, chosen).badge); });
+        addOptRow("abc \u2192 \u09AC\u09BE\u0982\u09B2\u09BE keyboard voice mode", perLangOpts, RamblerEnhancementsSettings.readVoiceModeOverrideMixed(this),
+                "abc \u2192 \u09AC\u09BE\u0982\u09B2\u09BE voice mode", "Default follows your global Gboard voice mode. Choose another engine only if you want per-language routing.", false,
+                chosen -> { RamblerEnhancementsSettings.writeVoiceModeOverrideMixed(this, chosen); showToast("Mixed voice: " + RamblerUiFactory.findOpt(perLangOpts, chosen).badge); });
+        addOptRow("English keyboard voice mode", perLangOpts, RamblerEnhancementsSettings.readVoiceModeOverrideEnglish(this),
+                "English voice mode", "Default follows your global Gboard voice mode. Choose another engine only if you want per-language routing.", false,
+                chosen -> { RamblerEnhancementsSettings.writeVoiceModeOverrideEnglish(this, chosen); showToast("English voice: " + RamblerUiFactory.findOpt(perLangOpts, chosen).badge); });
+        if (RamblerEnhancementsSettings.readBanglaKeyboardStandardVoice(this)) {
+            addBool("Legacy: Standard voice on Bangla keyboards", "Deprecated shortcut from an earlier preview. Turn off and use the per-language pickers above instead.", RamblerEnhancementsSettings::readBanglaKeyboardStandardVoice, RamblerEnhancementsSettings::writeBanglaKeyboardStandardVoice);
+        }
         addSectionHeader("Status");
         String layers = "Active mode: " + GboardRamblerScriptFix.activeModeSummary() + "\n"
                 + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT ? "Lite prompt policy: ACTIVE\n" : "Lite prompt policy: not patched\n")
@@ -764,6 +786,22 @@ public final class RamblerEnhancementsActivity extends Activity {
         addRow("Active Bangla layers", layers, enabled ? "Active" : "Paused", false, null);
         boolean cloudOn = RamblerEnhancementsSettings.readByokCleanupEnabled(this) || RamblerEnhancementsSettings.readDirectAsrEnabled(this);
         addNavRow("Optional Cloud AI (API Key)", "Not needed for offline Bangla. Only open this if you want to plug in your own Gemini or OpenAI/Whisper API key.", cloudOn ? "Active" : "Off", SECTION_AI_ENGINE);
+    }
+
+    private static RamblerUiFactory.ChoiceOption[] voiceModeOverrideOptions(boolean offlineAvail) {
+        if (offlineAvail) {
+            return new RamblerUiFactory.ChoiceOption[]{
+                    opt(RamblerEnhancementsSettings.VOICE_MODE_OVERRIDE_DEFAULT, "Default", "Follow global voice typing mode (Default).", "Default (Global mode)", "Uses whichever voice mode you selected in Gboard Voice Typing settings."),
+                    opt(RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS, "Rambler+", "Always use Rambler+ on this keyboard.", "Rambler+", "Uses Rambler+ whenever this keyboard is active."),
+                    opt(RamblerEnhancementsSettings.VOICE_MODE_STANDARD, "Standard", "Always use Gboard Standard voice on this keyboard.", "Standard", "Uses Google Standard voice typing whenever this keyboard is active."),
+                    opt(RamblerEnhancementsSettings.VOICE_MODE_OFFLINE, "Offline", "Always use Offline Voice (Beta) on this keyboard.", "Offline (Beta)", "Uses on-device Offline Voice whenever this keyboard is active.")
+            };
+        }
+        return new RamblerUiFactory.ChoiceOption[]{
+                opt(RamblerEnhancementsSettings.VOICE_MODE_OVERRIDE_DEFAULT, "Default", "Follow global voice typing mode (Default).", "Default (Global mode)", "Uses whichever voice mode you selected in Gboard Voice Typing settings."),
+                opt(RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS, "Rambler+", "Always use Rambler+ on this keyboard.", "Rambler+", "Uses Rambler+ whenever this keyboard is active."),
+                opt(RamblerEnhancementsSettings.VOICE_MODE_STANDARD, "Standard", "Always use Gboard Standard voice on this keyboard.", "Standard", "Uses Google Standard voice typing whenever this keyboard is active.")
+        };
     }
 
     private void buildAiEngineSection() {
@@ -830,6 +868,11 @@ public final class RamblerEnhancementsActivity extends Activity {
 
     private void buildDictationBehaviorSection() {
         addSectionHeader("Dictation behavior");
+        addOptRow("Standard mode delivery", OPT_STANDARD_DELIVERY, RamblerEnhancementsSettings.readStandardVoiceDeliveryMode(this),
+                "Standard mode delivery", null, false, chosen -> {
+                    RamblerEnhancementsSettings.writeStandardVoiceDeliveryMode(this, chosen);
+                    showToast("Standard delivery: " + RamblerUiFactory.findOpt(OPT_STANDARD_DELIVERY, chosen).badge);
+                });
         if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
             addBool("Append-only dictation", "Insert new speech purely at the cursor (with clean spacing) instead of rewriting earlier words. Selecting text still edits normally.", RamblerEnhancementsSettings::readAppendOnly, RamblerEnhancementsSettings::writeAppendOnly);
             addBool("Cursor-aware editing", "Send text after the cursor too and enable selected-text-only spoken edits.", RamblerEnhancementsSettings::readCursorEditingEnabled, RamblerEnhancementsSettings::writeCursorEditingEnabled);
@@ -1158,18 +1201,14 @@ public final class RamblerEnhancementsActivity extends Activity {
         String effEngine = (engine != null && !engine.trim().isEmpty()) ? engine.trim() : cfg.engine;
         String rawLang = lang == null ? "" : lang.trim();
         boolean overrideKb = "bn-mix".equalsIgnoreCase(rawLang) || "bn-dual".equalsIgnoreCase(rawLang);
-        boolean hadExplicitKb = overrideKb && com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.hasExplicitActiveKeyboard();
+        int layout = overrideKb ? ("bn-mix".equalsIgnoreCase(rawLang) ? 2 : 1)
+                : com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3();
         String effLang = overrideKb ? "bn" : (!rawLang.isEmpty() ? HexOfflineSettings.normalizeLanguage(rawLang) : cfg.language);
         JSONObject ping = new JSONObject();
         String packId = "", rawTranscript = "", formattedTranscript = "", translatedText = "", errMsg = "";
         int sampleCount = 0; long asrMs = 0L, translateMs = 0L; boolean ok = false;
         File outFile = null;
         try {
-            if ("bn-mix".equalsIgnoreCase(rawLang)) {
-                com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "bengali_transliteration");
-            } else if ("bn-dual".equalsIgnoreCase(rawLang)) {
-                com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "bengali_bangladesh");
-            }
             if (appCtx == null) throw new IllegalStateException("Context is null.");
             File filesDir = appCtx.getFilesDir();
             String safeOut = (outRel == null || outRel.trim().isEmpty()) ? "offline-selftest-result.json" : outRel;
@@ -1189,17 +1228,12 @@ public final class RamblerEnhancementsActivity extends Activity {
                 RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerOfflineModelCatalog.resolveInstalledPackFor(appCtx, effEngine, effLang);
                 if (pack != null) packId = pack.id;
                 long t0 = SystemClock.uptimeMillis();
-                String raw = RamblerOfflineVoiceBackendClient.getInstance().transcribeFinal(appCtx, pcm, pcm.length, effEngine, effLang);
+                String raw = RamblerOfflineVoiceBackendClient.getInstance().transcribeFinal(appCtx, pcm, pcm.length, effEngine, effLang, layout);
                 asrMs = Math.max(0L, SystemClock.uptimeMillis() - t0);
                 rawTranscript = raw == null ? "" : raw;
                 boolean explicitTranslate = trDst != null && !trDst.trim().isEmpty();
-                HexOfflineSettings.Snapshot effCfg = effLang.equals(cfg.language) ? cfg : new HexOfflineSettings.Snapshot(
-                        cfg.style, effLang, cfg.recentLanguages, cfg.engine, cfg.removeFillers, cfg.hedgeMode,
-                        cfg.smartLists, cfg.spokenNumbers, cfg.punctuationCommands, cfg.voiceEditCommands,
-                        cfg.sentenceEnds, cfg.letterCase, cfg.frenchSpacing, cfg.signature, cfg.vadStreaming,
-                        cfg.vadPauseMs, cfg.silenceAutoStopMs, cfg.voiceOnlyBar, cfg.soundsEnabled, cfg.learnFromFixes);
                 formattedTranscript = rawTranscript.isEmpty() ? "" : RamblerOfflineVoiceController
-                        .formatOfflineTranscript(appCtx, null, effCfg, effLang, rawTranscript, !explicitTranslate).formattedText;
+                        .formatOfflineTranscript(appCtx, null, cfg, effLang, rawTranscript, !explicitTranslate, layout).formattedText;
                 if (explicitTranslate) {
                     String src = (trSrc != null && !trSrc.trim().isEmpty()) ? trSrc.trim() : effLang;
                     String trIn = !formattedTranscript.isEmpty() ? formattedTranscript : rawTranscript;
@@ -1215,10 +1249,6 @@ public final class RamblerEnhancementsActivity extends Activity {
         } catch (Throwable err) {
             errMsg = errMsg.isEmpty() ? safeSelfTestError(err) : (errMsg + "; " + safeSelfTestError(err));
             ok = false;
-        } finally {
-            if (overrideKb && !hadExplicitKb) {
-                com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
-            }
         }
         JSONObject result = new JSONObject();
         try {

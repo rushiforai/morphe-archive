@@ -16,7 +16,7 @@ import com.laurencedawson.reddit_sync.RedditApplication;
  * and Sync are called by their R8 names in Sync 23033, which the patches check before they change anything.
  */
 public final class MlKitSheets {
-    /** Sync's sheets, through the calls the patches give each edition's extension. */
+    /** Sync's sheets, through the facade's calls that the patches fill in. */
     public interface Sheets {
         /** Whether Sync's sheet still shows in a live activity. */
         boolean isLive(Object sheet);

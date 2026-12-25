@@ -104,6 +104,7 @@ palace.plugin({
       contribute: (pluginId, contributor) => coordinator.contribute(pluginId, contributor),
       onSend: (listener) => coordinator.onSend(listener),
       onEvent: (listener) => hooks.onEvent(listener),
+      hold: (room, until) => hooks.hold(room, until),
       enabled: (pluginId, room) => coordinator.enabled(pluginId, room),
       onChange: (listener) => coordinator.onChange(listener),
       holds: (room, messageId, content) => messages.holds(room, messageId, content),

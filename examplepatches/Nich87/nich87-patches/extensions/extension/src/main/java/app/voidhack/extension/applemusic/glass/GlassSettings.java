@@ -1,6 +1,7 @@
 package app.voidhack.extension.applemusic.glass;
 
 import static app.voidhack.extension.applemusic.library.PatchSettings.label;
+import static app.voidhack.extension.applemusic.library.PatchSettings.usesNavigationDrawer;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
@@ -28,9 +29,8 @@ public final class GlassSettings extends SettingsPage {
         GlassAppearance current = GlassPreferences.load(activity);
         Configuration config = activity.getResources().getConfiguration();
         percent = NumberFormat.getPercentInstance(config.getLocales().get(0));
-        boolean tablet = config.screenWidthDp >= 600;
-        boolean split = tablet && config.screenHeightDp < 540;
-        preview = new GlassPreview(this, tablet, split);
+        boolean split = config.screenWidthDp >= 600 && config.screenHeightDp < 540;
+        preview = new GlassPreview(this, usesNavigationDrawer(activity), split);
         LinearLayout body = layoutControls(config, split);
 
         TextView hint = text(label(activity, "glass_preview_hint"), 13, false, secondary);

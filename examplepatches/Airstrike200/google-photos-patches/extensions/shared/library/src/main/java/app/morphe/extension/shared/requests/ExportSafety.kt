@@ -23,6 +23,8 @@ object ExportSafety {
             "image/heif" to listOf("heif", "heic"),
             "image/avif" to listOf("avif"),
         )
+    private val HEIF_MIMES = setOf("image/heic", "image/heif")
+    private val HEIF_EXTENSIONS = setOf("heic", "heif")
     private val UNSAFE_NAME_CHARS = Regex("""[\p{Cntrl}/\\]""")
     private val LEADING_DOTS = Regex("""^\.+""")
 
@@ -118,6 +120,16 @@ object ExportSafety {
         val dot = filename.lastIndexOf('.')
         val base = if (dot > 0) filename.substring(0, dot) else filename
         return base + "." + allowed.first()
+    }
+
+    /**
+     * [mime] as [filename]'s extension puts it, for the two names HEIC goes by: MediaStore takes a
+     * `.heic` file typed image/heif for a mismatch and saves it as `.heic.heif`.
+     */
+    @JvmStatic
+    fun mimeForName(filename: String, mime: String): String {
+        val extension = extensionOf(filename)
+        return if (mime in HEIF_MIMES && extension in HEIF_EXTENSIONS) "image/$extension" else mime
     }
 
     private fun brandMime(brand: String): String? =

@@ -1,13 +1,13 @@
-Piko IG Lite
+Piko IG Minimal
 Copyright (C) 2026 crimera
-https://github.com/crimera/piko-ig-lite
+https://github.com/piko-org/ig-minimal-patches
 
 =============
 
 This patch bundle is a lean, Instagram-only fork of piko. It builds on:
 
     Piko Patches Library
-    https://github.com/crimera/piko-patches-library
+    https://github.com/piko-org/piko-patches-library
     Copyright (C) 2026 crimera
     Licensed under GPL-3.0-or-later.
 
@@ -17,7 +17,7 @@ This patch bundle is a lean, Instagram-only fork of piko. It builds on:
     Licensed under GPL-3.0 with additional terms.
 
     morphe-bytecode
-    https://github.com/crimera/morphe-bytecode
+    https://github.com/piko-org/morphe-bytecode
     Copyright (C) 2026 crimera
     Licensed under GPL-3.0-or-later.
 
@@ -56,7 +56,7 @@ adapted from morphe-patches. The notice that project requires derivative works t
     to use the name "Morphe" or any of the Program's trade names, trademarks,
     service marks, or logos.
 
-Piko IG Lite is an independent project. It is not part of, endorsed by, or affiliated with Morphe, Instagram
+Piko IG Minimal is an independent project. It is not part of, endorsed by, or affiliated with Morphe, Instagram
 or Meta; "Instagram" and "Meta" are trademarks of their respective owners. The classes under
 extensions/instagram/stub only declare the signatures of the Instagram app that the extension compiles
 against; they contain no Instagram code and are not packaged into the patched app.

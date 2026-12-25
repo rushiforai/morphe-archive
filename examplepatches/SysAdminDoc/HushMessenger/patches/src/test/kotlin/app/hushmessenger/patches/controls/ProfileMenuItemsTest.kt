@@ -99,7 +99,7 @@ class ProfileMenuItemsTest {
     @BeforeTest @AfterTest fun synthetic() { activeProfile = SYNTHETIC_PROFILE }
 
     @Test fun theFinderAndItsMirrorTakeTheBuilderAndBothCallRows() {
-        val found = mirroredControls(profileMenuItemsFixture())
+        val found = findControls(profileMenuItemsFixture())
         assertEquals(listOf(SYNTHETIC_PROFILE_MENU_ITEMS), found.getValue(PROFILE_MENU_ITEMS).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_PROFILE_AUDIO_ROW, SYNTHETIC_PROFILE_VIDEO_ROW), found.getValue(PROFILE_MENU_CALL).map { it.hookId() })
         validateControls(found, keys)
@@ -130,13 +130,13 @@ class ProfileMenuItemsTest {
             const/4 v0, 0x1
             return v0
         """.trimIndent()
-        val found = mirroredControls(pmClasses(audio = pmAudio(built(PM_AUDIO_FLAG)), video = pmVideo(built(PM_VIDEO_FLAG))))
+        val found = findControls(pmClasses(audio = pmAudio(built(PM_AUDIO_FLAG)), video = pmVideo(built(PM_VIDEO_FLAG))))
         assertEquals(listOf(SYNTHETIC_PROFILE_AUDIO_ROW, SYNTHETIC_PROFILE_VIDEO_ROW), found.getValue(PROFILE_MENU_CALL).map { it.hookId() })
         assertEquals(false, pmAudio(built(PM_AUDIO_FLAG)).profileCallVideo())
         assertEquals(true, pmVideo(built(PM_VIDEO_FLAG)).profileCallVideo())
         val method = built(PM_VIDEO_FLAG, "invoke-direct/range {v1 .. v6}, LX/GF2;->A00(${PM_CONTEXT}LX/6h1;JZ)V")
         assertEquals(null, pmVideo(method).profileCallVideo(), "a private method of the task is not its constructor")
-        assertFailsWith<PatchException> { validateControls(mirroredControls(pmClasses(video = pmVideo(method))), keys) }
+        assertFailsWith<PatchException> { validateControls(findControls(pmClasses(video = pmVideo(method))), keys) }
     }
 
     @Test fun lookalikesAreNotFound() {
@@ -161,7 +161,7 @@ class ProfileMenuItemsTest {
             "too few registers to borrow" to pmClasses(audio = pmAudio(registers = 8)),
         )
         for ((case, classes) in cases) {
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), keys) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), keys) }
         }
     }
 

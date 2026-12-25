@@ -13,6 +13,7 @@ import app.morphe.util.addInstructions
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import app.morphe.util.keepViewHidden
+import app.morphe.util.requireLocalRegisters
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
@@ -39,7 +40,7 @@ private object CastToolbarSetupFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
     filters = listOf(
-        methodCall(definingClass = "Lcom/univision/descarga/app/base/e0;", name = "u2"),
+        methodCall(returnType = "Landroidx/viewbinding/b;", parameters = emptyList()),
         methodCall(definingClass = "Lcom/google/android/gms/cast/framework/b;", name = "d"),
     ),
 )
@@ -130,10 +131,15 @@ val hideCastButtonPatch = patch(
                 ref?.definingClass == "Lcom/google/android/gms/cast/framework/b;" && ref.name == "d"
             }
             if (castSetupIdx < 0) continue
+            val viewBindingGetterRef = insns.firstNotNullOfOrNull { insn ->
+                val ref = insn.getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
+                if (ref.returnType == "Landroidx/viewbinding/b;" && ref.parameterTypes.isEmpty()) ref else null
+            } ?: throw PatchException("ViewBinding getter not found in ${method.definingClass}->${method.name}")
+            method.requireLocalRegisters(2)
             method.addInstructions(
                 castSetupIdx + 1,
                 """
-                    invoke-virtual/range { p0 .. p0 }, Lcom/univision/descarga/app/base/e0;->u2()Landroidx/viewbinding/b;
+                    invoke-virtual/range { p0 .. p0 }, $viewBindingGetterRef
                     move-result-object v0
                     check-cast v0, ${containerField.definingClass}
                     iget-object v0, v0, $containerField

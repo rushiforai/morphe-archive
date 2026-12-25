@@ -12,7 +12,8 @@ import type { Usage } from './generate.ts';
  * - `timeout`: no answer within the call's time limit.
  * - `cancelled`: the caller's signal aborted the call.
  * - `network`: the request did not reach the provider.
- * - `invalid-response`: an answer that could not be read, or lacks what was asked for, such as a text.
+ * - `invalid-response`: an answer that could not be read, lacks what was asked for, such as a text,
+ *   or was refused, filtered, or broken off by a provider's error, also when it has a text by then.
  * - `provider`: any other failure the provider answered with.
  */
 export type AiErrorCode =
@@ -30,7 +31,7 @@ export interface AiError {
   code: AiErrorCode;
   /**
    * For the user to read. Holds no key or token and nothing a provider wrote, apart from the one
-   * word it gives as the reason an answer has no text. The `ai` plugin's log has what it wrote.
+   * word it gives as the reason an answer cannot be used. The `ai` plugin's log has what it wrote.
    */
   message: string;
   /** The HTTP status of the provider's last answer, when it gave one. */
@@ -53,6 +54,8 @@ export interface AiGeneration {
   text: string;
   /** Why the model stopped, as its provider names it. */
   finishReason?: string;
+  /** Set when a length limit cut the text off, whatever the provider calls that. */
+  cutOff?: true;
 }
 
 /** What a decision model answered: the probability that each question's statement is true, by question ID. */

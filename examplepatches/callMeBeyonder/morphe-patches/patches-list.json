@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.44.0",
+  "version": "1.46.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -122,6 +122,49 @@
           "required": false,
           "type": "kotlin.Int",
           "default": 300,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Disable Crashlytics",
+      "description": "Adds firebase_crashlytics_collection_enabled=false to the manifest so Crashlytics does not collect crash reports even when Firebase is initialized for push messaging. The keepCrashlytics option (default off) skips the manifest edit so stock Crashlytics collection stays enabled. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xiaomi.wearable",
+          "name": "Mi Fitness",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF5B2C",
+          "signatures": [
+            "3fb18466b99ce7dcf5b85d4c326d88b04e076671a01259a143969905d54e0f1a"
+          ],
+          "targets": [
+            {
+              "version": "3.60.0i",
+              "versionCodes": {
+                "ARM64_V8A": 360000,
+                "ARMEABI_V7A": 360000,
+                "X86_64": 360000,
+                "X86": 360000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keepCrashlytics",
+          "title": "Keep Firebase Crashlytics",
+          "description": "Skip the manifest edit so Crashlytics collects crash reports as stock whenever FirebaseApp is initialized (including for FCM push). Privacy: crash and ANR reports are uploaded to Firebase Crashlytics. Off by default, which adds firebase_crashlytics_collection_enabled=false.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]
@@ -396,6 +439,39 @@
       "options": []
     },
     {
+      "name": "Fix device connection (local core)",
+      "description": "Forces the app's bundled local wear-core instead of the remote com.xiaomi.mi_connect_service system service, which rejects the re-signed build's signature and leaves the Device tab Connect button a silent no-op. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xiaomi.wearable",
+          "name": "Mi Fitness",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF5B2C",
+          "signatures": [
+            "3fb18466b99ce7dcf5b85d4c326d88b04e076671a01259a143969905d54e0f1a"
+          ],
+          "targets": [
+            {
+              "version": "3.60.0i",
+              "versionCodes": {
+                "ARM64_V8A": 360000,
+                "ARMEABI_V7A": 360000,
+                "X86_64": 360000,
+                "X86": 360000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix next/previous channel buttons",
       "description": "Makes the player's on-screen next/previous buttons and the TV remote's channel up/down keys switch through every channel of the list in order, instead of cycling a shuffled subset or not switching at all.",
       "default": true,
@@ -542,6 +618,67 @@
           "key": "blockHmeAnalytics",
           "title": "Block first-party HME analytics",
           "description": "Also disables the app's own analytics uploads to analytics.healthifyme.com by forcing the hme_analytics_enabled preference check off. Off by default to keep existing behaviour.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove analytics and telemetry",
+      "description": "Stops the app's Firebase Analytics event and user-property reporting, disables the Xiaomi OneTrack SDK and DFX log upload pipeline, skips the MiWearTrack wrapper init (local hardening), and skips Sentry initialization. Firebase is still initialized for FCM push; Crashlytics is handled by the separate Disable Crashlytics patch. Options keepFirebaseAnalytics, keepOneTrack and keepSentry independently skip each group to keep the stock behavior (all off by default). For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xiaomi.wearable",
+          "name": "Mi Fitness",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF5B2C",
+          "signatures": [
+            "3fb18466b99ce7dcf5b85d4c326d88b04e076671a01259a143969905d54e0f1a"
+          ],
+          "targets": [
+            {
+              "version": "3.60.0i",
+              "versionCodes": {
+                "ARM64_V8A": 360000,
+                "ARMEABI_V7A": 360000,
+                "X86_64": 360000,
+                "X86": 360000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keepFirebaseAnalytics",
+          "title": "Keep Firebase Analytics",
+          "description": "Skip the Firebase Analytics facade patches (report, init, setCommonProperty) so the app's Firebase Analytics event and user-property reporting stays stock. FCM push still works; Crashlytics is still governed by the separate Disable Crashlytics patch. Privacy: sends app usage events and health/demographic user properties to Google.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "keepOneTrack",
+          "title": "Keep Xiaomi OneTrack and DFX telemetry",
+          "description": "Skip forcing OneTrack.isDisable, the DfxTrack.initOneTrack early return and the MiWearTrack.init early return, restoring stock OneTrack event tracking and DFX/FDS log uploads. Privacy: sends device and health events plus DFX logs to Xiaomi.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "keepSentry",
+          "title": "Keep Sentry crash reporting",
+          "description": "Skip the ExceptionCapture.initExceptionMonitor early return so Sentry initializes manually as stock (auto-init remains off via manifest io.sentry.auto-init=false). Privacy: sends exception/ANR reports with sendDefaultPii=true to Xiaomi's cn/sg Sentry DSNs.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
@@ -895,6 +1032,39 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Health Tick Premium",
+      "description": "Unlocks Health Tick Premium by forcing the Dart AOT payment status (libapp.so) to onGoingPlan at every verified status write site. Also disables Shorebird OTA auto-updates in shorebird.yaml so an update cannot replace the patched snapshot. arm64-v8a only; build-id and stock words are verified before patching.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.yoboshu.yoboshu",
+          "name": "Health Tick",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#8AC746",
+          "signatures": [
+            "c06a491a767a2b3b91fb4bdc1e8bdbd3c46194745d599281189717008d4a39e5"
+          ],
+          "targets": [
+            {
+              "version": "5.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 574,
+                "ARMEABI_V7A": 574,
+                "X86_64": 574,
+                "X86": 574
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1657,6 +1827,39 @@
       "options": []
     },
     {
+      "name": "Unlock membership (client-side)",
+      "description": "Forces the client-side membership entitlement checks (VipInfo.getActive() to true and MembershipHelperImpl.getVipInfo to a synthetic active VipInfo) so local VIP gates treat the account as an active member. Client-side gate bypass only: server-side memberships, paid watch faces, VIP courses and ECG/AI entitlements are not unlocked. For standard non-root re-signed installs only (unavailable on root mount installs); signature-gated Xiaomi account and system services remain unavailable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xiaomi.wearable",
+          "name": "Mi Fitness",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF5B2C",
+          "signatures": [
+            "3fb18466b99ce7dcf5b85d4c326d88b04e076671a01259a143969905d54e0f1a"
+          ],
+          "targets": [
+            {
+              "version": "3.60.0i",
+              "versionCodes": {
+                "ARM64_V8A": 360000,
+                "ARMEABI_V7A": 360000,
+                "X86_64": 360000,
+                "X86": 360000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium workouts",
       "description": "Unlocks the client-side premium workout locks: workout categories, workout sets, workout details, and the workout set detail response are always treated as unlocked, so lock badges and paywall overlays are removed. Media playback and workout content may still be gated by the server.",
       "default": true,
@@ -1673,6 +1876,39 @@
             {
               "version": "v32.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use app-local Xiaomi account (non-root login)",
+      "description": "Switches the app from the system Xiaomi account service to its bundled app-local Xiaomi account stack and login UI (Xiaomi ID/password, phone/OTP, SNS over HTTPS), because standard non-root re-signed builds are refused a system service token (ERROR_APP_PERMISSION_FORBIDDEN). Verified on device (3.60.0i) to restore the login token, profile nickname/avatar and cloud sync; requires signing in again once after patching. Local band sync and health data keep working. For standard non-root re-signed installs only (unavailable on root mount installs).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xiaomi.wearable",
+          "name": "Mi Fitness",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF5B2C",
+          "signatures": [
+            "3fb18466b99ce7dcf5b85d4c326d88b04e076671a01259a143969905d54e0f1a"
+          ],
+          "targets": [
+            {
+              "version": "3.60.0i",
+              "versionCodes": {
+                "ARM64_V8A": 360000,
+                "ARMEABI_V7A": 360000,
+                "X86_64": 360000,
+                "X86": 360000
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

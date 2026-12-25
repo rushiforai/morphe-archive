@@ -1,3 +1,10 @@
+## [0.7.4](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.3...v0.7.4) (2026-12-24)
+
+### 🚀 Updated App Support
+
+* support Bare 2.3.0
+
+
 ## [0.7.3](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.2...v0.7.3) (2026-12-23)
 
 ### 🚀 Updated App Support

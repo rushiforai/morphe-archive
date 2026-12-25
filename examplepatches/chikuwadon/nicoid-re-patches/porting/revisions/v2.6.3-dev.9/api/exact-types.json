@@ -1,0 +1,22 @@
+{
+  "DownloadUi115": {
+    "beforeSHA256": "9a4d425aadcf8934c5f39fd82275218eb28234cc0cb8837a89580de7474d1c42",
+    "afterSHA256": "42ac7ef53e0da9d533aabe61def3f5bb4843164bab61df05c54bbfa510a13788",
+    "provider": "nicoid/helpers.mpe"
+  },
+  "PlayerActions281$OpenPicker": {
+    "beforeSHA256": "ae80eebf95e6eea778ba8040b348dd8ab7e9f488e8dc90f95b9d61a248591e5a",
+    "afterSHA256": "b5c9160a16bd44a0daa5d3f2965625e13936aadd5d84fea831fa48f2bf8b5484",
+    "provider": "nicoid/cast-sdk.zip/sdk-3.dex"
+  },
+  "Mp4Transfer115": {
+    "beforeSHA256": "3c22d71624cf16e7677a5776fa3f252d222d724a3c42fcd5197047bae844dcf3",
+    "afterSHA256": "8bc9df78f8fc523ecb3d5fc8ce5a10dbe0ea534e022875e9b6d466757136311a",
+    "provider": "nicoid/helpers.mpe"
+  },
+  "Mp3Audio214": {
+    "beforeSHA256": "bfe956bc621fb23becbc91230997394f3197843ff9681c347eea3d724d39d2ce",
+    "afterSHA256": "55fe4e823d2296ba28695e268888c4a2371dad230a51405653b15f7c2481d8d0",
+    "provider": "nicoid/helpers.mpe"
+  }
+}

@@ -8,7 +8,8 @@ internal const val USER_RESPONSE =
 internal const val ACCOUNT_TIER =
     "Lcom/microsoft/copilotnative/foundation/usersettings/api/AccountTier;"
 
-// Verified against Bing / Copilot 34.7.441217022 (441217022).
+// Verified against Bing / Copilot 34.7.441217022 (441217022) and
+// 34.7.441218006 (441218006).
 internal val userSettingsSuccessMapper = Fingerprint(
     definingClass = "Lq4x;",
     name = "invokeSuspend",

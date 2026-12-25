@@ -45,7 +45,7 @@ internal val modSettingsPatch = bytecodePatch {
 
     execute {
         if (!hasPartnerModel529()) {
-            println("modSettingsPatch: not Waze 5.29 - no Mod settings entry")
+            patchLog("modSettingsPatch: not Waze 5.29 - no Mod settings entry")
             return@execute
         }
         val extension = mutableClassDefBy(ALERT_DISTANCES_EXT)
@@ -55,7 +55,7 @@ internal val modSettingsPatch = bytecodePatch {
         // No group-constructor hook: the sheet is opened from the Forsigh Patches panel, whose own
         // entry (forsighSettingsPatch) is the one row this bundle adds to Waze's settings page.
         hookNodeView(ALERT_DISTANCES_EXT)
-        println("modSettingsPatch: alert-distances sheet wired (no separate settings entry)")
+        patchLog("modSettingsPatch: alert-distances sheet wired (no separate settings entry)")
     }
 }
 

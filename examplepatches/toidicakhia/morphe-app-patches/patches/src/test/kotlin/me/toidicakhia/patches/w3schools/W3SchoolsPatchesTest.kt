@@ -9,6 +9,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import javax.xml.parsers.DocumentBuilderFactory
@@ -29,10 +30,7 @@ import me.toidicakhia.patches.w3schools.misc.debug.enableDeveloperToolsPatch
 import me.toidicakhia.patches.w3schools.misc.gms.microGRESupportPatch
 import me.toidicakhia.patches.w3schools.misc.notifications.DISABLE_PUSH_PROMPTS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.notifications.disablePushPromptsPatch
-import me.toidicakhia.patches.w3schools.misc.privacy.DisableTelemetryResourceSession
-import me.toidicakhia.patches.w3schools.misc.privacy.applyAdServicesOptOut
-import me.toidicakhia.patches.w3schools.misc.privacy.applyMetaOptOutToManifest
-import me.toidicakhia.patches.w3schools.misc.privacy.disableTelemetryPatch
+import me.toidicakhia.patches.w3schools.misc.privacy.*
 import me.toidicakhia.patches.w3schools.misc.seasonal.UNLOCK_ADVENT_CALENDAR_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.seasonal.unlockAdventCalendarPatch
 import me.toidicakhia.patches.w3schools.misc.settings.w3schoolsPatchesSettingsPatch
@@ -812,6 +810,96 @@ class W3SchoolsPatchesTest {
                 "-0x${(-v).toString(16)}"
             }
             assertEquals(expected, v.toSmaliHex(), "Mismatch for value $v")
+        }
+    }
+
+    @Test
+    fun `disableTelemetryPatch fingerprints match W3Schools 1_0_12 access flags`() {
+        val publicFinal = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        val privateFinal = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
+        val publicStaticFinal = publicFinal or AccessFlags.STATIC.value
+        val publicStaticFinalSync = publicStaticFinal or AccessFlags.DECLARED_SYNCHRONIZED.value
+        val publicFinalSync = publicFinal or AccessFlags.DECLARED_SYNCHRONIZED.value
+
+        val cases = listOf(
+            listOf(FacebookAutoLogAppEventsEnabledFingerprint, "Lcom/facebook/FacebookSdk;", "getAutoLogAppEventsEnabled", emptyList<String>(), "Z", publicStaticFinal),
+            listOf(FacebookAdvertiserIdCollectionEnabledFingerprint, "Lcom/facebook/FacebookSdk;", "getAdvertiserIDCollectionEnabled", emptyList<String>(), "Z", publicStaticFinal),
+            listOf(FacebookCodelessSetupEnabledFingerprint, "Lcom/facebook/FacebookSdk;", "getCodelessSetupEnabled", emptyList<String>(), "Z", publicStaticFinal),
+            listOf(FacebookPublishInstallAsyncFingerprint, "Lcom/facebook/FacebookSdk;", "publishInstallAsync", listOf("Landroid/content/Context;", "Ljava/lang/String;"), "V", publicStaticFinal),
+            listOf(FacebookAppEventsManagerStartFingerprint, "Lcom/facebook/appevents/AppEventsManager;", "start", emptyList<String>(), "V", publicStaticFinal),
+            listOf(FacebookLogActivateAppEventFingerprint, "Lcom/facebook/appevents/internal/AutomaticAnalyticsLogger;", "logActivateAppEvent", emptyList<String>(), "V", publicStaticFinal),
+            listOf(FacebookImplicitPurchaseLoggingEnabledFingerprint, "Lcom/facebook/appevents/internal/AutomaticAnalyticsLogger;", "isImplicitPurchaseLoggingEnabled", emptyList<String>(), "Z", publicStaticFinal),
+            listOf(FacebookStartIapLoggingFingerprint, "Lcom/facebook/appevents/iap/InAppPurchaseAutoLogger;", "startIapLogging", listOf("Landroid/content/Context;", "Lcom/facebook/appevents/iap/InAppPurchaseUtils\$BillingClientVersion;"), "V", publicStaticFinalSync),
+            listOf(FacebookGpsAraEnableFingerprint, "Lcom/facebook/appevents/gps/ara/GpsAraTriggersManager;", "enable", emptyList<String>(), "V", publicStaticFinal),
+            listOf(FacebookGpsPaEnableFingerprint, "Lcom/facebook/appevents/gps/pa/PACustomAudienceClient;", "enable", emptyList<String>(), "V", publicStaticFinal),
+            listOf(FacebookGpsTopicsEnableFingerprint, "Lcom/facebook/appevents/gps/topics/GpsTopicsManager;", "enableTopicsObservation", emptyList<String>(), "V", publicStaticFinal),
+            listOf(FacebookInstallReferrerTryUpdateFingerprint, "Lcom/facebook/internal/InstallReferrerUtil;", "tryUpdateReferrerInfo", listOf("Lcom/facebook/internal/InstallReferrerUtil\$Callback;"), "V", publicStaticFinal),
+            listOf(FacebookAndroidIdViaReflectionFingerprint, "Lcom/facebook/internal/AttributionIdentifiers\$Companion;", "getAndroidIdViaReflection", listOf("Landroid/content/Context;"), "Lcom/facebook/internal/AttributionIdentifiers;", privateFinal),
+            listOf(FacebookAndroidIdViaServiceFingerprint, "Lcom/facebook/internal/AttributionIdentifiers\$Companion;", "getAndroidIdViaService", listOf("Landroid/content/Context;"), "Lcom/facebook/internal/AttributionIdentifiers;", privateFinal),
+            listOf(RevenueCatDiagnosticsTrackEntryFingerprint, "Lcom/revenuecat/purchases/common/diagnostics/DiagnosticsTracker;", "trackEvent", listOf("Lcom/revenuecat/purchases/common/diagnostics/DiagnosticsEntry;"), "V", publicFinal),
+            listOf(RevenueCatDiagnosticsTrackNameMapFingerprint, "Lcom/revenuecat/purchases/common/diagnostics/DiagnosticsTracker;", "trackEvent", listOf("Lcom/revenuecat/purchases/common/diagnostics/DiagnosticsEntryName;", "Ljava/util/Map;"), "V", privateFinal),
+            listOf(RevenueCatEventsTrackFingerprint, "Lcom/revenuecat/purchases/common/events/EventsManager;", "track", listOf("Lcom/revenuecat/purchases/common/events/FeatureEvent;"), "V", publicFinalSync),
+            listOf(RevenueCatEventsFlushFingerprint, "Lcom/revenuecat/purchases/common/events/EventsManager;", "flushEvents", listOf("Lcom/revenuecat/purchases/common/Delay;"), "V", publicFinalSync),
+        )
+
+        // Negative case: non-static method must not match a static Meta SDK fingerprint.
+        val nonStaticMethod = ImmutableMethod(
+            "Lcom/facebook/FacebookSdk;",
+            "getAutoLogAppEventsEnabled",
+            emptyList(),
+            "Z",
+            publicFinal,
+            null,
+            null,
+            null,
+        )
+        val nonStaticClass = ImmutableClassDef(
+            "Lcom/facebook/FacebookSdk;",
+            publicFinal,
+            "Ljava/lang/Object;",
+            null,
+            null,
+            null,
+            null,
+            listOf(nonStaticMethod),
+        )
+        try {
+            assertNull(
+                FacebookAutoLogAppEventsEnabledFingerprint.matchOrNull(nonStaticMethod, nonStaticClass),
+                "Non-static method must not match FacebookAutoLogAppEventsEnabledFingerprint",
+            )
+        } finally {
+            FacebookAutoLogAppEventsEnabledFingerprint.clearMatch()
+        }
+
+        for (case in cases) {
+            val fp = case[0] as app.morphe.patcher.Fingerprint
+            val definingClass = case[1] as String
+            val name = case[2] as String
+            @Suppress("UNCHECKED_CAST")
+            val params = (case[3] as List<String>).map { ImmutableMethodParameter(it, null, null) }
+            val returnType = case[4] as String
+            val accessFlags = case[5] as Int
+
+            val method = ImmutableMethod(definingClass, name, params, returnType, accessFlags, null, null, null)
+            val classDef = ImmutableClassDef(
+                definingClass,
+                publicFinal,
+                "Ljava/lang/Object;",
+                null,
+                null,
+                null,
+                null,
+                listOf(method),
+            )
+            try {
+                assertNotNull(
+                    fp.matchOrNull(method, classDef),
+                    "Expected ${fp::class.simpleName} to match $definingClass->$name with flags 0x${accessFlags.toString(16)}",
+                )
+            } finally {
+                fp.clearMatch()
+            }
         }
     }
 }

@@ -16,7 +16,7 @@ private const val RETURN_FALSE = """
 // dependsOn(Unlock Premium) de propósito: sem o estado "comprado" o app mostra o diálogo
 // de "assista um vídeo para desbloquear" e esse fluxo dependeria de anúncio que não carrega.
 //
-// v0 é local nos dois (E: .registers 8, ins 2; F: .registers 6, ins 3).
+// v0 é local nos dois (F: .registers 8, ins 2; G: .registers 6, ins 3 — conferido no 2.8.0).
 @Suppress("unused")
 val videoDownloaderRemoveAdsPatch = bytecodePatch(
     name = "Video Downloader Remove Ads",

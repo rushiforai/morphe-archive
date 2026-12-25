@@ -20,7 +20,7 @@ internal fun Method.isScreenResume() = definingClass == FB_FRAGMENT_ACTIVITY && 
     parameterTypes.isEmpty() && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags) &&
     !AccessFlags.ABSTRACT.isSet(accessFlags) && implementation != null
 
-/** The methods REFRESH_RATE hooks, by their shape on the stock builds. scripts/compat/Looks.java's refreshRate mirrors it. */
+/** The methods REFRESH_RATE hooks, by their shape on the stock builds. */
 internal fun findRefreshRate(classes: Iterable<ClassDef>): List<Method> {
     val found = classes.filter { it.type == FB_FRAGMENT_ACTIVITY }.flatMap { it.methods }.filter { it.isScreenResume() }
     return if (found.size == 1) found else emptyList()

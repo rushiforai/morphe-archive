@@ -1,3 +1,6 @@
+/*
+ * Copyright (C) 2026 HaiGH-Space
+ */
 extension {
     name = "extensions/pairip-vm.mpe"
 }

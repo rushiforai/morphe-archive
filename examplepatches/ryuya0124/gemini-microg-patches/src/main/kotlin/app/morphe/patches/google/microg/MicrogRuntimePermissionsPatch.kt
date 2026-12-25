@@ -13,13 +13,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 /** Request microG account access when installed outside the ADB helper. */
 val microgRuntimePermissionsPatch = bytecodePatch(
     name = "MicroG Account Permissions",
-    description = "Checks microG RE setup and updates, explains account access and refreshes permitted accounts when returning to Gemini.",
+    description = "Checks the selected microG setup and updates, explains account access and refreshes permitted accounts when returning to Gemini.",
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox"))
     dependsOn(googleAppManifestPatch)
     extendWith(java.util.function.Supplier {
-        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/microg-permissions.bin")) {
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream(microgExtension("microg-permissions.bin"))) {
             "Missing microG permission runtime extension"
         }
     })

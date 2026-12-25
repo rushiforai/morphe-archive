@@ -140,6 +140,10 @@ public class ImgurLinksTest {
         assertTrue(ImgurLinks.isPage("https://m.imgur.com/a/AbC1234"));
         assertTrue(ImgurLinks.isPage("https://M.Imgur.com/t/cats/AbC1234"));
         assertTrue(ImgurLinks.isPage("https://i.imgur.com/AbC1234.jpg"));
+        assertTrue(ImgurLinks.isPage("https://IMGUR.COM"));
+        assertFalse(ImgurLinks.isPage("https://i.redd.it/AbC1234.jpg"));
+        assertFalse(ImgurLinks.isPage("https://example.org/?url=https://imgur.com/a/AbC1234"));
+        assertFalse(ImgurLinks.isPage(""));
         assertFalse(ImgurLinks.isPage("https://imgur.com.invalid/a/AbC1234"));
         assertFalse(ImgurLinks.isPage("https://imgur.com:8443/a/AbC1234"));
         assertFalse(ImgurLinks.isPage("https://user@imgur.com/a/AbC1234"));

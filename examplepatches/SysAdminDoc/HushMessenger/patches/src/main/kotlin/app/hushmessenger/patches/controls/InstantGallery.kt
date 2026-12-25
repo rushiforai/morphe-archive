@@ -29,7 +29,8 @@ internal const val INSTANT_PHOTO_COPY = "photo_copy"
 
 private const val INSTANT_BITMAP = "Landroid/graphics/Bitmap;"
 private const val INSTANT_EXCEPTION = "Ljava/lang/Exception;"
-private const val INSTANT_CAPTURE_CALL = "Lapp/hushmessenger/extension/InstantGallery;->capture(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)I"
+private const val INSTANT_SHUTTER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->shutter(Ljava/lang/Object;Ljava/lang/Object;)I"
+private const val INSTANT_ANSWER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->answer(Ljava/lang/Object;)I"
 private const val INSTANT_FRAME_CALL = "Lapp/hushmessenger/extension/InstantGallery;->frame(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"
 private val INSTANT_STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val INSTANT_INSTANCE_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
@@ -49,8 +50,7 @@ private fun Method.instantParams() = parameterTypes.map { it.toString() }
 /**
  * The capture callback's call into its helper. 589's Instants camera hands its result to an instance method, void and
  * taking that one object, which hands the result and itself on to a static helper of its own class, (result, owner,
- * boolean). 590 drops the boolean. The callback is where the gallery asks first, and what the extension runs again once
- * something is picked.
+ * boolean). 590 drops the boolean. The callback's class is the capture listener the shutter and the sender build.
  */
 internal fun Method.instantHelperCall(): MethodReference? {
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.size != 1) return null
@@ -141,26 +141,72 @@ internal val instantCaptures = methodCheck { cls, method ->
     method.instantHelperCall()?.toString()?.let { helper -> cls.methods.any { it.hookId() == helper && it.instantBuilderCall() != null } } == true
 }
 
+/** Instance methods shaped like the Instants sender, (Bitmap, object) answering a boolean. Read only by their shape here. */
+internal val instantSenderShapes = methodCheck { _, method ->
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.implementation != null &&
+        method.instantParams().let { it.size == 2 && it[0] == INSTANT_BITMAP && it[1].startsWith("L") }
+}
+
+private fun Method.buildsInstantListener(listener: String) = implementation?.instructions?.any {
+    it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == listener
+} == true
+
+private fun Method.callsInstantHelper(helper: String) = implementation?.instructions?.any {
+    it.opcode in INSTANT_STATIC_CALLS && ((it as ReferenceInstruction).reference as? MethodReference)?.toString() == helper
+} == true
+
 /**
- * The capture callbacks and the frame builder their helpers call. Nothing when a builder isn't in [classes]: the
- * gallery needs both ends, the ask at the callback and the swap at the read.
+ * #375: the sender, the one method that builds a capture listener and hands a Bitmap and a photo operation straight to
+ * the listener's helper. Messenger runs it to answer a waiting photo with a frame of the camera's preview when the camera
+ * closes, and the extension runs it with the pick. The shutter is the one other method of its class that builds a
+ * listener, takes that operation and returns nothing: it starts the camera's capture, and never calls the helper itself.
+ */
+internal fun findInstantSites(classes: Iterable<ClassDef>, listener: String, helper: String): Pair<Method, Method>? {
+    val sender = instantSenderShapes.sites(classes).map { it.second }
+        .filter { it.definingClass != listener && it.buildsInstantListener(listener) && it.callsInstantHelper(helper) }.singleOrNull() ?: return null
+    val operation = sender.instantParams()[1]
+    val shutter = classes.classesByType()[sender.definingClass]?.methods?.toList().orEmpty().filter {
+        it !== sender && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && operation in it.instantParams() &&
+            it.buildsInstantListener(listener) && !it.callsInstantHelper(helper)
+    }.singleOrNull() ?: return null
+    return shutter to sender
+}
+
+/**
+ * The shutter, the sender and the frame builder their listener's helper calls. Nothing unless every capture callback
+ * names one listener and all three are in [classes]: the gallery needs the hold at the shutter, the gate at the sender
+ * and the drop at the photo read.
  */
 internal fun findInstantGallery(classes: Iterable<ClassDef>): List<Method> {
     val captures = instantCaptures.sites(classes)
     if (captures.isEmpty()) return emptyList()
-    val builders = captures.map { (cls, capture) ->
-        val helper = capture.instantHelperCall().toString()
-        cls.methods.first { it.hookId() == helper }.instantBuilderCall().toString()
-    }.distinct()
-    val owners = builders.map { it.substringBefore("->") }.toSet()
-    val found = classes.filter { it.type in owners }.flatMap { it.methods }.filter { it.hookId() in builders }
-    return if (found.size == builders.size) captures.map { it.second } + found else emptyList()
+    val (listener, helper) = captures.map { (cls, capture) -> cls.type to capture.instantHelperCall().toString() }.distinct().singleOrNull()
+        ?: return emptyList()
+    val builder = captures.first().first.methods.first { it.hookId() == helper }.instantBuilderCall().toString()
+    val frame = classes.classesByType()[builder.substringBefore("->")]?.methods?.singleOrNull { it.hookId() == builder }
+        ?: return emptyList()
+    val (shutter, sender) = findInstantSites(classes, listener, helper) ?: return emptyList()
+    return listOf(shutter, sender, frame)
+}
+
+/** The sender's shape: an instance method taking a Bitmap and the photo operation and answering a boolean. */
+private fun Method.isInstantSender() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" &&
+    instantParams().let { it.size == 2 && it[0] == INSTANT_BITMAP && it[1].startsWith("L") }
+
+/** The register word of the first parameter of type [type], counting `this` as p0, or null when there's none. */
+private fun Method.instantParameterWord(type: String): Int? {
+    var word = 1
+    for (param in instantParams()) {
+        if (param == type) return word
+        word += if (param == "J" || param == "D") 2 else 1
+    }
+    return null
 }
 
 /**
- * The callback takes the entry check: three locals it hasn't used yet when it starts, and nothing landing on its first
- * instruction. The frame builder takes a swap after each of its 1 to 4 photo reads, none of them a landing. Each read
- * is a frame builder's (the static hook) and is returned; the callback returns none.
+ * The shutter and the sender take an entry check: two locals neither has used yet when it starts, and nothing landing
+ * on its first instruction. The frame builder takes a check after each of its 1 to 4 photo reads, none of them a
+ * landing. Each read is a frame builder's (the static hook) and is returned. The other two return none.
  */
 internal fun MutableMethod.validateInstantGallery(): List<InstantFrameRead> {
     if (AccessFlags.STATIC.isSet(accessFlags)) {
@@ -171,21 +217,24 @@ internal fun MutableMethod.validateInstantGallery(): List<InstantFrameRead> {
         for (read in reads) if (read.at in landings || read.at >= size) instantChanged("a branch to a photo read in ${hookId()}")
         return reads
     }
-    if (instantHelperCall() == null) instantChanged("${hookId()} isn't the capture callback")
+    if (!isInstantSender() && (returnType != "V" || instantParams().none { it.startsWith("L") })) instantChanged("${hookId()} isn't the shutter or the sender")
     validateScratch()
-    // Three locals for the entry check, which runs before the method has put anything in them.
-    if (implementation!!.registerCount - 2 < 3) instantChanged("too few registers in ${hookId()}")
+    val words = instantParams().sumOf { if (it == "J" || it == "D") 2 else 1 } + 1
+    // Two locals for the entry check, which runs before the method has put anything in them.
+    if (implementation!!.registerCount - words < 2) instantChanged("too few registers in ${hookId()}")
     if (0 in jumpTargets()) instantChanged("a branch to the start of ${hookId()}")
     return emptyList()
 }
 
 /**
- * With the switch on, a capture first asks the extension, which holds it and opens the gallery, then runs the callback
- * again once something is picked. Each photo read in the frame builder then goes through the extension, which hands
- * back the pick on the first read of that run (and throws on a back-out, into the helper's own drop). Off, Pause, safe
- * mode and every other thread run as Messenger wrote it, and every read hands back the camera's own photo.
+ * With the switch on, the shutter first asks the extension, which holds the photo operation and opens the gallery
+ * before the camera takes anything, then hands the pick to the sender. The sender first asks the extension too, which
+ * keeps the held operation from the frame of the camera's preview Messenger answers it with as the camera closes. Each
+ * photo read in the frame builder goes through the extension, which throws on a back-out, into the helper's own drop.
+ * Off, Pause, safe mode and every other operation run as Messenger wrote them. [siblings] are the control's other hooks,
+ * where the shutter finds the sender's operation type.
  */
-internal fun MutableMethod.injectInstantGallery() {
+internal fun MutableMethod.injectInstantGallery(siblings: List<Method>) {
     val reads = validateInstantGallery()
     if (AccessFlags.STATIC.isSet(accessFlags)) {
         // Bottom up, so the earlier indexes stay where they were read.
@@ -197,11 +246,23 @@ internal fun MutableMethod.injectInstantGallery() {
         }
         return
     }
+    if (isInstantSender()) {
+        addInstructionsWithLabels(0, """
+            move-object/from16 v0, p${instantParameterWord(instantParams()[1])}
+            invoke-static {v0}, $INSTANT_ANSWER_CALL
+            move-result v0
+            if-eqz v0, :stock_send
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(), ExternalLabel("stock_send", getInstruction(0)))
+        return
+    }
+    val operation = siblings.singleOrNull { it.isInstantSender() }?.instantParams()?.get(1)
+    val word = operation?.let { instantParameterWord(it) } ?: instantChanged("${hookId()} takes no photo operation")
     addInstructionsWithLabels(0, """
         move-object/from16 v0, p0
-        move-object/from16 v1, p1
-        const-string v2, "$name"
-        invoke-static {v0, v1, v2}, $INSTANT_CAPTURE_CALL
+        move-object/from16 v1, p$word
+        invoke-static {v0, v1}, $INSTANT_SHUTTER_CALL
         move-result v0
         if-eqz v0, :stock_capture
         return-void

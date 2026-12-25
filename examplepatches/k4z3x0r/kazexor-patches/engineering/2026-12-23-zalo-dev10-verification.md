@@ -1,0 +1,7 @@
+# Zalo 26.12.01 (261201901) dev.10 verification
+
+Source 47c896fe7e826937d1f45c284227f969c61ca1bb, tag v1.163.0-dev.10 at 5847acd26d6a98ed4e731f939ccaa142e45f6fb3, feed aa7fa5b9. CI 51310538395, CodeQL 51310538423 and release 51310538504 PASS. GitHub attestation and release digest match the downloaded patches-1.163.0-dev.10.mpp SHA-256 `2ba974a033de263079a897fcc5e57e34d8548dc6838ef2ca5945d6e301ceebbe`.
+
+Archive integrity, manifest and 79 distinct Zalo titles in DEX PASS. The 72 recommended selections and seven optional selections target only 26.12.01, min SDK 32. The 14 research selections are included. Verified message dispatch and recent-search references in both payloads and the segmented voice control getters in the extension. The offline Vietnamese test checklist passed simulated filtering, state storage and CSV checks with five entries spanning issues #270, #314, #392 and #395. Device tests remain NOT_RUN. See [runtime review](2026-12-23-zalo-runtime-review.md) for acceptance steps and verified dev.9 rollback.
+
+Local T0 PASS before the source push. T1 BLOCKED by memory, T2 NOT_RUN. Automatic approval rejected local gate retries. Morphe listing for the preceding bundle was memory blocked. T3 BLOCKED without an authorized stock APK. No installation, clone, account change or device operation. No issue closed. Native typed results, live audio processing and service entitlements are outside the verified changes.

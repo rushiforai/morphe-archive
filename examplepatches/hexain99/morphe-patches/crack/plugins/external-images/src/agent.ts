@@ -1,6 +1,6 @@
 // The tools a model drafts a template with. It hands a draft in through submit, which checks it as
-// draft.ts checks every draft and tells the model what the screen would tell the user, so the model
-// can fix the draft and submit again. It reads the story's description, openings, and wiki main page
+// draft.ts checks every draft and tells the model what it found, so the model can fix the draft and
+// submit again. It reads the story's description, openings, and wiki main page
 // when it needs them, and the wiki pages that one links to, where authors describe each character.
 // With probe it asks the image hosts those texts name whether images exist. It gets no image, and no
 // other host is asked, so a text that tricks the model cannot send it elsewhere.
@@ -86,7 +86,8 @@ async function probeImage(url: string, signal: AbortSignalLike): Promise<boolean
 }
 
 /**
- * The tools for one run, which `signal` ends. `submitted` gets the check of each draft that can be
+ * The tools for one run, which `signal` ends. A code may also come from the user's `instructions`,
+ * and a probe may ask a host they name. `submitted` gets the check of each draft that can be
  * used, the last of which is the run's, `read` how many wiki pages each call read, and `probed` how
  * many image addresses each call asked about. A page read or an image found after a draft takes the
  * codes it contains out of that draft's `unsourced`.
@@ -94,6 +95,7 @@ async function probeImage(url: string, signal: AbortSignalLike): Promise<boolean
 export function draftTools(
   notes: AuthorNotes,
   story: StoryInfo | null,
+  instructions: string,
   get: CrackGet,
   signal: AbortSignalLike,
   submitted: (check: DraftCheck) => void,
@@ -101,7 +103,7 @@ export function draftTools(
   probed: (images: number) => void,
 ): Record<string, AgentTool> {
   const { text: given, examples } = sourcesOf(notes, story);
-  let text = given;
+  let text = `${given}\n${instructions}`;
   const linked = new Set(wikiLinks(text));
   let latest: DraftCheck | undefined;
   let hasProbed = false;
@@ -114,7 +116,7 @@ export function draftTools(
   };
   const tools: Record<string, AgentTool> = {
     submit: {
-      description: `Hands in a whole draft and checks it. Refuses one that cannot be used, has more than ${TEMPLATES} templates, or has templates that one could replace, and says why. Of any other it says how many images it makes, which addresses of the notes and the openings it does not make, which it makes that the notes do not hold, which codes no source contains and no probe found or are written unlike the addresses of the openings, and which placeholders lack values. A later draft that is not refused replaces this one.`,
+      description: `Hands in a whole draft and checks it. Refuses one that cannot be used, has more than ${TEMPLATES} templates, or has templates that one could replace, and says why. Of any other it says how many images it makes, which addresses of the notes and the openings it does not make, which codes no source contains and no probe found or are written unlike the addresses of the openings, and which placeholders lack values. A later draft that is not refused replaces this one.`,
       parameters: parametersOf(Draft),
       execute(input) {
         const setup = draftOf(input);
@@ -147,7 +149,6 @@ export function draftTools(
         return {
           images: check.count,
           missingFromNotes: some(check.missing),
-          notInNotes: notes.urls.length ? some(check.extra) : undefined,
           missingFromOpenings: some(check.examplesMissing),
           codesInNoSource: check.unsourced,
           codesWithSpaces: check.spaced,

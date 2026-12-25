@@ -52,7 +52,6 @@ public class SetupSummaryTest {
             SettingsActivity activity = screen.get();
             ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
             View root = activity.getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             assertFalse(clipboard.hasPrimaryClip());
             root.findViewWithTag("copy_setup").performClick();
             var clip = clipboard.getPrimaryClip();
@@ -113,7 +112,6 @@ public class SetupSummaryTest {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             assertNull(root.findViewWithTag("stories"));
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("copy_setup").performClick();
             String text = screen.get().getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString();
             assertTrue(text.contains("stories: installed=false, selected=true, active=false,"));
@@ -128,7 +126,6 @@ public class SetupSummaryTest {
             boolean menuRow = features.length > 1, logo = features.length > 2;
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 String text = ((android.widget.TextView) root.findViewWithTag("access_help")).getText().toString();
                 assertEquals(menuRow, text.contains("Messenger's Menu"));
                 // The logo's long press comes with the same patch, recorded only where its handler was found.
@@ -164,7 +161,6 @@ public class SetupSummaryTest {
     }
 
     private String copiedSetup(View root) {
-        root.findViewWithTag("tab_app").performClick();
         root.findViewWithTag("copy_setup").performClick();
         return RuntimeEnvironment.getApplication().getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString();
     }
@@ -235,7 +231,7 @@ public class SetupSummaryTest {
         Settings.hookFailed("menu_row", "test", new IllegalStateException("private-chat-text"));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals("Stopped with an error just now. Copy setup on the App tab has details.", ((android.widget.TextView) root.findViewWithTag("active_avatar_stickers")).getText().toString());
+            assertEquals("Stopped with an error just now. Copy setup in Your choices has details.", ((android.widget.TextView) root.findViewWithTag("active_avatar_stickers")).getText().toString());
             assertEquals("Used just now", ((android.widget.TextView) root.findViewWithTag("active_people")).getText().toString());
             String text = copiedSetup(root);
             String time = ", \\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ\n";
@@ -398,7 +394,6 @@ public class SetupSummaryTest {
         Shadows.shadowOf(packages).addActivityIfNotPresent(alias);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             android.widget.Switch hide = root.findViewWithTag("hide_drawer_icon");
             assertFalse(hide.isChecked());
             assertNotEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, packages.getComponentEnabledSetting(alias));
@@ -426,7 +421,6 @@ public class SetupSummaryTest {
             HostScreensTest.answerControlsShortcut(true);
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 android.widget.Switch hide = root.findViewWithTag("hide_menu_row");
                 assertFalse(hide.isEnabled());
                 String reason = new SettingsText(screen.get()).format("menu_row_needs_shortcut");
@@ -443,7 +437,6 @@ public class SetupSummaryTest {
             }
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 android.widget.Switch hide = root.findViewWithTag("hide_menu_row");
                 assertTrue(hide.isEnabled());
                 hide.setChecked(true);
@@ -458,7 +451,6 @@ public class SetupSummaryTest {
             // With the row gone, the App tab stops pointing at it.
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 assertEquals(new SettingsText(screen.get()).get("access_help_missing_logo"),
                     ((android.widget.TextView) root.findViewWithTag("access_help")).getText().toString());
             }
@@ -466,7 +458,6 @@ public class SetupSummaryTest {
             installedFeatures("people", "menu_row");
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 SettingsText words = new SettingsText(screen.get());
                 android.widget.TextView help = root.findViewWithTag("access_help");
                 assertEquals(words.get("access_help_missing"), help.getText().toString());
@@ -499,7 +490,7 @@ public class SetupSummaryTest {
         }
     }
 
-    @Test public void aMissingAliasExplainsItsAbsenceAndSearchOpensTheAppPage() throws Exception {
+    @Test public void aMissingAliasExplainsItsAbsenceAndSearchOpensTheQuickAccessPage() throws Exception {
         installedFeatures("people", "menu_row");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
@@ -511,9 +502,8 @@ public class SetupSummaryTest {
             View link = root.findViewWithTag("find_drawer_icon");
             assertEquals(View.VISIBLE, link.getVisibility());
             link.performClick();
-            assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
+            assertEquals("Quick access", ((android.widget.TextView) root.findViewWithTag("page_hero_title")).getText().toString());
             assertTrue(root.findViewWithTag("drawer_help").isShown());
-            root.findViewWithTag("tab_controls").performClick();
             search.setText("stickers");
             assertEquals(View.GONE, link.getVisibility());
         }
@@ -533,7 +523,6 @@ public class SetupSummaryTest {
             assertNotEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, packages.getComponentEnabledSetting(alias));
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 assertNull(root.findViewWithTag("hide_drawer_icon"));
                 assertTrue(((android.widget.TextView) root.findViewWithTag("drawer_help")).getText().toString().contains("patch in Open settings from menu first"));
             }
@@ -548,7 +537,6 @@ public class SetupSummaryTest {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             ClipboardManager clipboard = screen.get().getSystemService(ClipboardManager.class);
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("copy_setup").performClick();
             String paused = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
             assertTrue(paused.contains("\nPaused: true\nSafe mode: false\n"));

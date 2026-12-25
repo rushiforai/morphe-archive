@@ -8,6 +8,7 @@ val google178416Ve = google178219Ve.copy(
     inputSha256 = mapOf("google-base.apk" to "9a5941714db0491ee600ec32c5488dd702569a7bd6c3837c5ba3e7659cccab3f"),
     validation = listOf("Standalone arm64-v8a APK, API 30. DEX compared with 17.82.19.ve.arm64."),
     hooks = google178219Ve.hooks + mapOf(
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laoqk;"),
         HookId.GEMINI_DRIVE_SELECTION to google178219Ve.hooks.getValue(HookId.GEMINI_DRIVE_SELECTION).copy(
             className = "Lentt;",
         ),

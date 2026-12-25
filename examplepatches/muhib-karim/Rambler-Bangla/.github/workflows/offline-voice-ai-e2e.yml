@@ -286,6 +286,10 @@ jobs:
           if not synth_gtts(mix_text, "bn", mix_mp3):
               raise RuntimeError("gTTS synthesis failed for Mix BN+EN test audio (mix_test.wav)")
           to_wav(mix_mp3, mix_wav)
+          switch_wav = "e2e-audio/switch_test.wav"
+          if not synth_gtts("আমি আজকে office এ যাবো তারপর online meeting করবো।", "bn", mix_mp3):
+              raise RuntimeError("gTTS synthesis failed for second mixed test")
+          to_wav(mix_mp3, switch_wav)
 
           es_mp3 = "e2e-audio/es_raw.mp3"
           es_wav = "e2e-audio/es_test.wav"
@@ -296,7 +300,7 @@ jobs:
               subprocess.run(["espeak-ng", "-v", "es", "-s", "140", "-w", es_espeak, es_text], check=True)
               to_wav(es_espeak, es_wav)
 
-          for path in (en_wav, bn_wav, mix_wav, es_wav):
+          for path in (en_wav, bn_wav, mix_wav, switch_wav, es_wav):
               with wave.open(path, "rb") as wf:
                   ch, sr, sw, n = wf.getnchannels(), wf.getframerate(), wf.getsampwidth(), wf.getnframes()
                   raw = wf.readframes(n)
@@ -310,7 +314,7 @@ jobs:
               assert rms > 0.03, f"{path}: RMS {rms:.4f} <= 0.03"
           PY
           rm -f e2e-audio/*_raw.mp3 e2e-audio/*_espeak.wav
-          cp e2e-audio/en_test.wav e2e-audio/bn_test.wav e2e-audio/mix_test.wav e2e-audio/es_test.wav offline-voice-ai-artifacts/
+          cp e2e-audio/*_test.wav offline-voice-ai-artifacts/
 
       - name: Enable KVM
         shell: bash
@@ -342,6 +346,7 @@ jobs:
             grep -F -q "Success" offline-voice-ai-artifacts/install.txt
             adb shell cmd package compile -m verify -f "$PACKAGE_NAME" | tee offline-voice-ai-artifacts/art-verify.txt
             grep -F -q "Success" offline-voice-ai-artifacts/art-verify.txt
+            if [ -n "$MAIN_RELEASE_TAG" ] && [ "$PACKAGE_NAME" = com.aidev2024.ramblerbangla.dev ]; then adb install --no-streaming -r -t "$MAIN_APK_PATH" && adb shell pm path com.aidev2024.ramblerbangla && adb shell pm path "$PACKAGE_NAME"; fi
             python3 -c 'import os, subprocess, sys; cmd = [sys.executable, "scripts/offline_voice_ai_e2e.py", "--out-dir", "offline-voice-ai-artifacts", "--package", os.environ["PACKAGE_NAME"], "--audio-dir", "e2e-audio"]; os.environ.get("VERIFY_ALL_ENGINES") == "true" and cmd.append("--verify-all-engines"); os.environ.get("VERIFY_BANGLA_LLM") == "true" and cmd.extend(["--verify-bangla-llm", "--apk-path", os.environ["APK_PATH"]]); os.environ.get("MAIN_RELEASE_TAG") and os.path.isfile(os.environ.get("MAIN_APK_PATH", "")) and cmd.extend(["--coexist-main-apk", os.environ["MAIN_APK_PATH"], "--coexist-main-tag", os.environ["MAIN_RELEASE_TAG"]]); raise SystemExit(subprocess.call(cmd))'
 
       - name: Host diagnostics on failure

@@ -103,9 +103,15 @@ public final class QuietMode {
     /**
      * A message notification on its way up. While quiet mode is on it comes back on HushMessenger's own low channel, so
      * it waits in the shade without a sound. A message from a special contact, and every message with quiet mode off,
-     * comes back as it was.
+     * comes back as it was. Open the chat list from notifications shares this hook and goes first, then the picked
+     * new-message sound (#393), and Group chat notifications goes last, so a quiet copy is grouped too, each behind its
+     * own switch. Lock chosen chats goes before all of them, so a locked chat's words never reach the rest (#372).
      */
     public static Notification message(Notification notification) {
+        return ChatGroups.apply(quiet(MessageSound.apply(NotificationChatList.apply(ChatLock.notification(notification)))));
+    }
+
+    private static Notification quiet(Notification notification) {
         if (notification == null) return notification;
         try {
             if (!quietNow()) return notification;

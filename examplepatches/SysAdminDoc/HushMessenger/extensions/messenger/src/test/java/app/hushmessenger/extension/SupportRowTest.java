@@ -26,6 +26,8 @@ public class SupportRowTest {
     @Before public void reset() {
         Settings.initialize(RuntimeEnvironment.getApplication());
         Settings.preferences.edit().clear().commit();
+        // The report lists every hook error on record, so one an earlier class left in this JVM mustn't count here.
+        Settings.hookErrors.clear();
     }
 
     /** Activity hands every launch to this hidden method, and a launch Android refuses throws SecurityException from it. */
@@ -54,11 +56,10 @@ public class SupportRowTest {
     @Test public void theSupportRowOpensKoFiInTheBrowser() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             View support = root.findViewWithTag("support");
             // The row is its title alone, with no line of text under it.
             assertEquals("Support HushMessenger", support.getContentDescription().toString());
-            assertEquals(1, ((android.view.ViewGroup) support).getChildCount());
+            assertSame(support, CategoryRows.title((android.widget.LinearLayout) support).getParent());
             assertTrue(support.isFocusable());
             support.performClick();
             Intent opened = Shadows.shadowOf(screen.get()).getNextStartedActivity();
@@ -68,7 +69,7 @@ public class SupportRowTest {
         }
     }
 
-    @Test public void reportAProblemSitsJustAboveSupportAndOpensAFilledReport() throws Exception {
+    @Test public void reportAProblemOpensTheBottomRowsAndAFilledReport() throws Exception {
         Settings.preferences.edit().putBoolean("people", true).putBoolean("stories", true).putBoolean("typing", true).commit();
         // #241: People has been used, Stories hasn't yet, and Typing's hook failed with nothing working since.
         long now = System.currentTimeMillis();
@@ -76,15 +77,16 @@ public class SupportRowTest {
         Settings.hookErrors.put("typing", "java.lang.IllegalStateException at TypingIndicator.hide:7|" + now);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             View report = root.findViewWithTag("report_problem");
             View support = root.findViewWithTag("support");
-            android.view.ViewGroup page = (android.view.ViewGroup) support.getParent();
-            assertSame(page, report.getParent());
-            assertEquals(page.indexOfChild(support) - 1, page.indexOfChild(report));
+            // HushGram's order: Report a problem opens the main page's bottom rows and Ko-fi ends them.
+            android.view.ViewGroup bottom = root.findViewWithTag("home_bottom");
+            assertSame(bottom.getChildAt(0), report.getParent());
+            int supportCard = bottom.indexOfChild((View) support.getParent());
+            assertTrue(supportCard > 0);
             // Ko-fi is the last row; only the license lines follow it.
-            for (int i = page.indexOfChild(support) + 1; i < page.getChildCount(); i++)
-                assertTrue(page.getChildAt(i) instanceof android.widget.TextView && !page.getChildAt(i).isClickable());
+            for (int i = supportCard + 1; i < bottom.getChildCount(); i++)
+                assertTrue(bottom.getChildAt(i) instanceof android.widget.TextView && !bottom.getChildAt(i).isClickable());
             assertEquals("Report a problem. Opens a public GitHub report with your versions and the controls you have on filled in."
                 + " Look it over and add what happened.", report.getContentDescription().toString());
             report.performClick();
@@ -120,7 +122,6 @@ public class SupportRowTest {
         Settings.activeAt.put(HomeHeader.KEY, now);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("report_problem").performClick();
             Intent opened = Shadows.shadowOf(screen.get()).getNextStartedActivity();
             String prefix = ProblemReport.NEW_ISSUE + "?title=&body=";
@@ -139,7 +140,6 @@ public class SupportRowTest {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("support").performClick();
             assertNull(Shadows.shadowOf(screen.get()).getNextStartedActivity());
             assertEquals("No web browser found on this phone", ShadowToast.getTextOfLatestToast());
@@ -151,7 +151,6 @@ public class SupportRowTest {
         ShadowLog.clear();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             Runnable undo = denyLaunches(screen.get());
             try {
                 for (String tag : new String[] {"report_problem", "support"}) {

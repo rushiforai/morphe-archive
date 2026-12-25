@@ -508,6 +508,48 @@ public final class MozkeyBridge {
 
     private static native void nativeRequestDrop(boolean on);
 
+    /**
+     * The next cursor move Gboard reports puts the open sentence aside, segment [index] being the
+     * one a word is registered from (-1: not after all). False when this libmozkey.so cannot.
+     */
+    static boolean requestStash(int index) {
+        if (!bound) return false;
+        try {
+            nativeRequestStash(index);
+            return true;
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    private static native void nativeRequestStash(int index);
+
+    /** A sentence is put aside. */
+    static boolean stashed() {
+        if (!bound) return false;
+        try {
+            return nativeStashed();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    private static native boolean nativeStashed();
+
+    /**
+     * The next cursor move Gboard reports opens the sentence again, its segment as [spec] says
+     * (WordPlace.spec; "": as it was). Null: it stays in the editor, fixed.
+     */
+    static void requestRestore(String spec) {
+        if (!bound) return;
+        try {
+            nativeRequestRestore(spec == null ? null : spec.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeRequestRestore(byte[] spec);
+
     /** The registered words changed (WordStore): the engine reads them again. */
     static void reloadWords() {
         if (!bound) return;

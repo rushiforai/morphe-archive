@@ -1,4 +1,12 @@
-// Filters for palace.modules' finders.
+// Finding what Crack's modules export, on top of palace.modules' finders.
+
+/** What Crack exports under `name` from a module that has loaded, or undefined. `Value` is what Crack exports there. */
+export function crackExport<Value>(name: string): Value | undefined {
+  const [exports] = palace.modules.lookupModule(
+    palace.modules.withProps<Record<string, Value | undefined>>(name),
+  );
+  return exports?.[name] ?? undefined;
+}
 
 /**
  * Matches the module that itself defines every export in `checks`, each a value its check accepts.

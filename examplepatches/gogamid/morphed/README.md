@@ -33,12 +33,13 @@ Or manually add **https://github.com/gogamid/morphed** as a patch source in Morp
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.2.1](https://github.com/gogamid/morphed/releases/tag/v1.2.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.1](https://github.com/gogamid/morphed/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 3 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
 | 2 | [**Rossmann**](PATCHES.md#rossmann-derossmannappandroid) | 1 | `5.11.1` | [`de.rossmann.app.android`](https://play.google.com/store/apps/details?id=de.rossmann.app.android) |
+| 3 | [**Speexx**](PATCHES.md#speexx-comspeexxspeexxapp) | 1 | `45.12.0` | [`com.speexx.speexxapp`](https://play.google.com/store/apps/details?id=com.speexx.speexxapp) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development

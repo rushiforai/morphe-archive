@@ -39,6 +39,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +63,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eQrScannerScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eTodayScreen;
+import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
 
 /**
  * Activity host coordinator attaching the native Material 3 Expressive shell directly over
@@ -74,6 +76,8 @@ public final class TdtuM3eHost {
 
     public static final String ROOT_TAG = "tdtu_m3e_root";
     public static final String EXTRA_OPEN_TAB = "tdtu_m3e_open_tab";
+    public static final String EXTRA_OPEN_DATE = "tdtu_m3e_open_date";
+    public static final String EXTRA_OPEN_EXAMS = "tdtu_m3e_open_exams";
 
     public static final int TAB_TODAY = 0; // Home
     public static final int TAB_SCHEDULE = 1;
@@ -179,6 +183,11 @@ public final class TdtuM3eHost {
         if (state != null) {
             state.onHostPaused();
         }
+        // The home screen only shows once the app has paused, so this covers every change made in it.
+        if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) != 0) {
+            TdtuWidgets.refresh(activity.getApplicationContext(),
+                    EnumSet.allOf(TdtuWidgets.Kind.class), false, false, null);
+        }
     }
 
     public static void onDestroy(Activity activity) {
@@ -218,6 +227,33 @@ public final class TdtuM3eHost {
         } catch (RuntimeException ignored) {
         }
         return -1;
+    }
+
+    /** Call after opening {@code tab}. Any app can send these extras, so the screen validates the date. */
+    private static void consumeOpenDateExtras(HostState state, Intent intent, int tab) {
+        if (state == null || intent == null) {
+            return;
+        }
+        String date = null;
+        boolean exams = false;
+        try {
+            date = intent.getStringExtra(EXTRA_OPEN_DATE);
+            exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            intent.removeExtra(EXTRA_OPEN_DATE);
+            intent.removeExtra(EXTRA_OPEN_EXAMS);
+        } catch (RuntimeException ignored) {
+        }
+        // Relaunching from recents delivers the original intent again, extras included.
+        if (date == null || tab != TAB_SCHEDULE
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        TdtuExtraEntry.dismissForActivity(state.activityRef.get());
+        state.closeQrScannerImmediate();
+        state.scheduleScreen.openDate(date, exams);
+        if (!state.expressiveVisible) { // Cold start with "Start in Expressive UI" off.
+            state.setExpressiveVisible(true, false);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -324,9 +360,17 @@ public final class TdtuM3eHost {
                     return;
                 }
                 int tab = consumeOpenTabExtra(intent);
+                // After process death this runs before attachOrSync, which must not then
+                // go back to the date of the older launch intent.
+                consumeOpenTabExtra(a.getIntent());
                 if (tab >= 0) {
+                    // This can create the state, which remembers the account it starts with.
+                    TdtuPreferences.init(a);
+                    syncPrefs(a);
+                    TdtuM3eSession.init(a);
                     openTabOnMain(a, tab);
                 }
+                consumeOpenDateExtras(getState(a), intent, tab);
             }
         });
     }
@@ -487,6 +531,7 @@ public final class TdtuM3eHost {
         if (tab >= 0) {
             state.navigateToTab(tab);
         }
+        consumeOpenDateExtras(state, activity.getIntent(), tab);
         replayPendingQrResults(state);
         state.onHostResumedInternal();
     }
@@ -716,7 +761,7 @@ public final class TdtuM3eHost {
         private OnBackInvokedCallback callback;
         private boolean registered = false;
 
-        void sync(Activity activity, boolean shouldIntercept, final Runnable handler) {
+        void sync(Activity activity, boolean shouldIntercept, HostState host) {
             if (activity == null) {
                 return;
             }
@@ -727,15 +772,11 @@ public final class TdtuM3eHost {
                 }
                 if (shouldIntercept && !registered) {
                     if (callback == null) {
-                        callback = new OnBackInvokedCallback() {
-                            @Override
-                            public void onBackInvoked() {
-                                handler.run();
-                            }
-                        };
+                        callback = Build.VERSION.SDK_INT >= 34
+                                ? Api34Back.create(host) : host::handleBack;
                     }
                     dispatcher.registerOnBackInvokedCallback(
-                            OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+                            OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
                     registered = true;
                 } else if (!shouldIntercept && registered && callback != null) {
                     dispatcher.unregisterOnBackInvokedCallback(callback);
@@ -747,6 +788,41 @@ public final class TdtuM3eHost {
     }
 
     // -------------------------------------------------------------------------
+    @TargetApi(34)
+    private static final class Api34Back {
+        static OnBackInvokedCallback create(HostState host) {
+            return new android.window.OnBackAnimationCallback() {
+                @Override
+                public void onBackStarted(android.window.BackEvent event) {
+                    host.resetBackPreview(false);
+                    host.previewingBack = !host.isAnyFabMenuOpen() && !host.isQrScannerOpen()
+                            && M3eMotion.areAnimationsEnabled();
+                }
+
+                @Override
+                public void onBackProgressed(android.window.BackEvent event) {
+                    if (!host.previewingBack) return;
+                    float progress = event.getProgress();
+                    float scale = 1f - 0.06f * progress;
+                    float direction = event.getSwipeEdge() == android.window.BackEvent.EDGE_RIGHT ? -1f : 1f;
+                    host.screenHost.setScaleX(scale);
+                    host.screenHost.setScaleY(scale);
+                    host.screenHost.setTranslationX(direction * host.screenHost.getWidth() * 0.04f * progress);
+                }
+
+                @Override
+                public void onBackCancelled() {
+                    host.resetBackPreview(true);
+                }
+
+                @Override
+                public void onBackInvoked() {
+                    host.handleBack();
+                }
+            };
+        }
+    }
+
     // Per-Activity HostState
     // -------------------------------------------------------------------------
 
@@ -830,6 +906,7 @@ public final class TdtuM3eHost {
         private boolean expressiveVisible = true;
         private boolean loginVisible = false;
         private int currentTab = TAB_TODAY;
+        private final TabHistory history = new TabHistory();
         private int topInsetPx = 0;
         private int leftInsetPx = 0;
         private int rightInsetPx = 0;
@@ -857,6 +934,8 @@ public final class TdtuM3eHost {
         private long lastAutoRefreshMs = System.currentTimeMillis();
         private Runnable autoRefreshRunnable;
         private Object predictiveBackHelper;
+        private boolean previewingBack;
+        private boolean imeVisible;
         private String lastLanguage;
         private String lastDefaultSemester;
         private String lastAccountScope;
@@ -1185,7 +1264,7 @@ public final class TdtuM3eHost {
             rootView.addOnLayoutChangeListener(rootLayoutChangeListener);
 
             setupInsetsListener();
-            selectTabInternal(TAB_TODAY, false);
+            selectTabInternal(TAB_TODAY, false, false);
             setExpressiveVisible(expressiveVisible, false);
             updateUnreadBadge();
         }
@@ -1224,6 +1303,11 @@ public final class TdtuM3eHost {
                         rightInsetPx = Math.max(0, right);
                         systemBottomInsetPx = Math.max(0, sysBottom);
                         rawBottomInsetPx = Math.max(0, rawBottom);
+                        boolean keyboard = Build.VERSION.SDK_INT >= 33 && insets.isVisible(WindowInsets.Type.ime());
+                        if (imeVisible != keyboard) {
+                            imeVisible = keyboard;
+                            updatePredictiveBackRegistration();
+                        }
                         propagateInsets(false);
                     }
                     return insets;
@@ -1338,6 +1422,8 @@ public final class TdtuM3eHost {
         }
 
         private void resetAllScreensForAccountChange() {
+            history.clear();
+            selectTabInternal(TAB_TODAY, false, false);
             for (M3eScreen s : screens) {
                 if (s != null) {
                     s.resetForAccountChange();
@@ -1549,6 +1635,7 @@ public final class TdtuM3eHost {
         }
 
         private void onHostPaused() {
+            resetBackPreview(false);
             if (launchRefreshRunnable != null) {
                 didLaunchForceRefresh = false;
             }
@@ -2159,10 +2246,9 @@ public final class TdtuM3eHost {
             return false;
         }
 
-        private void selectTabInternal(int index, boolean animate) {
-            int clamped = Math.max(TAB_TODAY, Math.min(TAB_ME, index));
+        private void selectTabInternal(int clamped, boolean animate, boolean back) {
             int previousIndex = currentTab;
-            if (clamped != TAB_ME) {
+            if (previousIndex == TAB_ME && clamped != TAB_ME && campusScreen.isInSubScreen()) {
                 campusScreen.releaseTransientState();
             }
             if (clamped != TAB_SCHEDULE) {
@@ -2203,7 +2289,7 @@ public final class TdtuM3eHost {
                     incoming.setAlpha(1f);
                 }
             } else {
-                int dir = clamped > previousIndex ? 1 : -1;
+                int dir = !back && clamped > previousIndex ? 1 : -1;
                 M3eMotion.animateSharedAxisX(incoming, outgoing, dir, 260L);
             }
             navBar.setSelectedIndex(clamped, !usingNavRail && animate);
@@ -2230,7 +2316,22 @@ public final class TdtuM3eHost {
             updatePredictiveBackRegistration();
         }
 
-        private boolean handleBack() {
+        private void resetBackPreview(boolean animate) {
+            previewingBack = false;
+            screenHost.animate().cancel();
+            if (animate && screenHost.getScaleX() != 1f && M3eMotion.areAnimationsEnabled()) {
+                screenHost.animate().scaleX(1f).scaleY(1f).translationX(0f)
+                        .setDuration(160L).setInterpolator(M3eMotion.defaultEffects()).start();
+            } else {
+                screenHost.setScaleX(1f);
+                screenHost.setScaleY(1f);
+                screenHost.setTranslationX(0f);
+            }
+        }
+
+        @Override
+        public boolean handleBack() {
+            resetBackPreview(true);
             if (!expressiveVisible) {
                 return false;
             }
@@ -2252,16 +2353,21 @@ public final class TdtuM3eHost {
                 updatePredictiveBackRegistration();
                 return true;
             }
-            M3eScreen active = screens[currentTab];
-            if (active != null && active.onBackPressed()) {
-                updatePredictiveBackRegistration();
-                return true;
+            if (screens[currentTab].onBackPressed()) {
+                // Only pop a shortcut after the last nested screen (e.g. Skills → course) closes.
+                if (!history.fromShortcut() || isDetailOpen()) {
+                    updatePredictiveBackRegistration();
+                    return true;
+                }
             }
-            if (currentTab != TAB_TODAY) {
-                selectTabInternal(TAB_TODAY, true);
-                return true;
-            }
-            return false;
+            if (!history.canPop()) return false;
+            selectTabInternal(history.pop(), true, true);
+            return true;
+        }
+
+        private boolean isDetailOpen() {
+            return (currentTab == TAB_ME && campusScreen.isInSubScreen())
+                    || (currentTab == TAB_NOTICES && noticesScreen.isReaderOpen());
         }
 
         private void updatePredictiveBackRegistration() {
@@ -2272,20 +2378,16 @@ public final class TdtuM3eHost {
             if (a == null) {
                 return;
             }
-            boolean shouldIntercept = expressiveVisible && !loginVisible && (
+            // The native shell sits above Flutter's default callback, but not above the keyboard.
+            boolean shouldIntercept = expressiveVisible && !loginVisible && !imeVisible && (
                     isQrScannerOpen()
                             || isAnyFabMenuOpen()
-                            || currentTab != TAB_TODAY
-                            || campusScreen.isInSubScreen()
-                            || noticesScreen.isReaderOpen()
+                            || history.canPop()
+                            || isDetailOpen()
                             || (currentTab == TAB_SCHEDULE && scheduleScreen.isGridFullscreen())
             );
-            ((Api33PredictiveBack) predictiveBackHelper).sync(a, shouldIntercept, new Runnable() {
-                @Override
-                public void run() {
-                    handleBack();
-                }
-            });
+            if (!shouldIntercept && previewingBack) resetBackPreview(false);
+            ((Api33PredictiveBack) predictiveBackHelper).sync(a, shouldIntercept, this);
         }
 
         private void handleFabAction(String id) {
@@ -2333,9 +2435,16 @@ public final class TdtuM3eHost {
 
         @Override
         public void navigateToTab(int tabIndex) {
+            navigate(tabIndex, false);
+        }
+
+        private void navigate(int tabIndex, boolean shortcut) {
+            if (previewingBack) resetBackPreview(false);
             navBar.closeFabMenu(false);
             navRail.closeFabMenu(false);
-            selectTabInternal(tabIndex, true);
+            int tab = Math.max(TAB_TODAY, Math.min(TAB_ME, tabIndex));
+            history.visit(currentTab, tab, shortcut);
+            selectTabInternal(tab, true, false);
             if (expressiveVisible && !destroyed) {
                 syncCoveredAccessibility(true);
             }
@@ -2344,42 +2453,42 @@ public final class TdtuM3eHost {
 
         @Override
         public void openStudentIdPass() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openStudentIdPass();
             updatePredictiveBackRegistration();
         }
 
         @Override
         public void openTuition() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openTuition();
             updatePredictiveBackRegistration();
         }
 
         @Override
         public void openDrl() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openDrl();
             updatePredictiveBackRegistration();
         }
 
         @Override
         public void openFullProfile() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openFullProfile();
             updatePredictiveBackRegistration();
         }
 
         @Override
         public void openSkillsLms() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openSkills();
             updatePredictiveBackRegistration();
         }
 
         @Override
         public void openHandbook() {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openHandbook();
             updatePredictiveBackRegistration();
         }
@@ -2525,7 +2634,7 @@ public final class TdtuM3eHost {
 
         @Override
         public void openPortalWebView(String title, String url) {
-            navigateToTab(TAB_CAMPUS);
+            navigate(TAB_CAMPUS, true);
             campusScreen.openPortalWebView(title, url);
             updatePredictiveBackRegistration();
         }
@@ -2622,7 +2731,7 @@ public final class TdtuM3eHost {
 
         @Override
         public void openNoticeItem(TdtuM3eModels.NoticeItem item) {
-            navigateToTab(TAB_NOTICES);
+            navigate(TAB_NOTICES, item != null);
             if (item != null) {
                 noticesScreen.openNotice(item);
             } else {
@@ -2636,7 +2745,7 @@ public final class TdtuM3eHost {
             if (!TdtuRuntimeConfig.m3eShowNews) {
                 return;
             }
-            navigateToTab(TAB_NOTICES);
+            navigate(TAB_NOTICES, item != null);
             if (item != null) {
                 noticesScreen.openNews(item);
             } else {

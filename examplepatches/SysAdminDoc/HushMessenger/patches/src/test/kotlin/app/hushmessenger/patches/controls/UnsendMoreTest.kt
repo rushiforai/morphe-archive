@@ -412,7 +412,7 @@ class UnsendMoreTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheDialogItsMiddleButtonAndTheUnsendsAnswer() {
-        val found = mirroredControls(umClasses())
+        val found = findControls(umClasses())
         assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
         validateControls(found, setOf(UNSEND_MORE))
     }
@@ -437,7 +437,7 @@ class UnsendMoreTest {
             .end packed-switch
         """.trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         fun pooled(key: Int) = changed(UM_CONFIRM_BODY, "const-string v3, \"isCutoverThread\"", "const/16 v3, $key\ninvoke-static {v3}, $keys\nmove-result-object v3")
-        val found = mirroredControls(umClasses(unsendMoreFixture(confirm = pooled(0x6c1))) + table)
+        val found = findControls(umClasses(unsendMoreFixture(confirm = pooled(0x6c1))) + table)
         assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
         validateControls(found, setOf(UNSEND_MORE))
         // Another key, or no table to read it in, isn't the cutover flag.
@@ -445,7 +445,7 @@ class UnsendMoreTest {
             "another key" to umClasses(unsendMoreFixture(confirm = pooled(0x6c0))) + table,
             "no table" to umClasses(unsendMoreFixture(confirm = pooled(0x6c1))),
         )
-        for ((case, classes) in cases) assertEquals(emptyList(), mirroredControls(classes).getValue(UNSEND_MORE).map { it.hookId() }, case)
+        for ((case, classes) in cases) assertEquals(emptyList(), findControls(classes).getValue(UNSEND_MORE).map { it.hookId() }, case)
     }
 
     @Test fun a497BuildsFactoryListenerAndSenderIdHelperResolveTheSame() {
@@ -456,7 +456,7 @@ class UnsendMoreTest {
             "both" to unsendMoreFixture(builder = umFactoryBuilder(), check = umHelperCheck()),
         )
         for ((shape, fixture) in shapes) {
-            val found = mirroredControls(umClasses(fixture))
+            val found = findControls(umClasses(fixture))
             assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet(), shape)
             val sender = assertNotNull(resolveUnsendMore(umClasses(fixture)), shape).sender
             assertEquals(listOf(inline.refused, inline.allowed, inline.serverId, inline.preferred, inline.fallback, inline.userKey, inline.userId),
@@ -493,7 +493,7 @@ class UnsendMoreTest {
 
     @Test fun theMergedMiddleButtonAsksTheExtensionAndKeepsItsOwnBranches() {
         val classes = umClasses(unsendMoreFixture(pick = UM_MERGED_PICK_BODY, pickRegisters = 2))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
         validateControls(found, setOf(UNSEND_MORE))
         val sites = UM_SITES.map { umSite(classes, it) }
@@ -562,7 +562,7 @@ class UnsendMoreTest {
             val classes = umClasses(fixture)
             assertEquals(emptyList(), findUnsendMore(classes).map { it.hookId() }, case)
             assertNull(unsendMoreRecipe, case)
-            assertEquals(emptyList(), mirroredControls(classes).getValue(UNSEND_MORE).map { it.hookId() }, case)
+            assertEquals(emptyList(), findControls(classes).getValue(UNSEND_MORE).map { it.hookId() }, case)
         }
         // Without the message log's contract there's no text to list the messages by.
         assertNull(resolveUnsendMore(umClasses(), log = null))

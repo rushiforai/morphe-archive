@@ -32,6 +32,12 @@ export type ChatEvent = Readonly<
     /** Crack entered the chat, before any message is sent in it. */
     (
       | { kind: 'entered' }
+      /**
+       * The player asks for something that writes on in the chat: a message, a reroll, an autoPlay,
+       * a continuation, an epilogue, or a story event. Told in the call that asks, before it waits
+       * for a `hold` or for any contributor.
+       */
+      | { kind: 'leaving' }
       /** Crack's server refused the message the player sent. */
       | { kind: 'refused' }
       /** Crack stored a message the player sent, as `content`. */
@@ -167,6 +173,11 @@ export interface Chat {
   onSend: (listener: (draft: Draft) => void) => () => void;
   /** Calls back with what happens in the chats on Crack's socket, so no other plugin hooks it. Returns the undo. */
   onEvent: (listener: (event: ChatEvent) => void) => () => void;
+  /**
+   * Keeps what 'leaving' tells of in the room from reaching Crack's server until the promise
+   * settles, for work the server must be done with first. It must settle soon: the player waits.
+   */
+  hold: (room: Room, until: Promise<unknown>) => void;
   /**
    * Whether the plugin's contributor is switched on in the room: as its player set the switch, or
    * else as the contributor's `defaultOn` says. A plugin asks before it adds to a message by any

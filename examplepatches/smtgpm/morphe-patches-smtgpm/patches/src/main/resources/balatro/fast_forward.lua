@@ -10,7 +10,7 @@ do
     local base_mousepressed, base_mousereleased = love.mousepressed, love.mousereleased
 
     local function scoring()
-        return started and G and G.STATES and G.STATE == G.STATES.HAND_PLAYED
+        return started and G.FUNCS.morphe_enabled('scoring') and G.STATES and G.STATE == G.STATES.HAND_PLAYED
             and G.STAGE == G.STAGES.RUN and not (G.SETTINGS and G.SETTINGS.paused)
     end
 
@@ -36,8 +36,31 @@ do
         if not scoring() then stop() end
     end
 
+    local minute, clock
+    local function draw_clock()
+        if not started or G.STAGE ~= G.STAGES.RUN or G.SETTINGS.paused
+            or not G.FUNCS.morphe_enabled('clock') then return end
+        local current = math.floor(os.time() / 60)
+        if current ~= minute then
+            minute, clock = current, os.date('%H:%M')
+        end
+        local w, h = love.graphics.getDimensions()
+        love.graphics.push('all')
+        love.graphics.setCanvas()
+        love.graphics.origin()
+        local font = love.graphics.getFont()
+        local scale = h * 0.037 / font:getHeight()
+        local width = font:getWidth(clock) * scale
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle('fill', w - width - h * 0.05, h * 0.02, width + h * 0.03, h * 0.05)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.print(clock, w - width - h * 0.035, h * 0.026, 0, scale, scale)
+        love.graphics.pop()
+    end
+
     function love.draw()
         base_draw()
+        draw_clock()
         if not scoring() or ff.active then ff.rect = nil; return end
 
         local w, h = love.graphics.getDimensions()

@@ -14,7 +14,7 @@ import tomllib
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from catalog import LABELS, ROOT, CatalogError, Option, apps, require
+from catalog import LABELS, OPTION_FIELDS, ROOT, CatalogError, Option, apps, require
 
 MORPHE_TYPES = {"kotlin.String": "string", "kotlin.Boolean": "boolean", "kotlin.Int": "int"}
 
@@ -29,7 +29,7 @@ def morphe(export: Path) -> dict[str, dict[str, dict]]:
     by_package: dict[str, dict[str, dict]] = {}
     for patch in json.loads(export.read_text())["patches"]:
         options = {
-            option["key"]: Option("", option["key"], option["title"] or option["key"],
+            option["key"]: Option("", option["key"], option["title"] or option["key"], option["description"],
                                   MORPHE_TYPES.get(option["type"], option["type"]), option["default"], option["required"])
             for option in patch["options"]
         }
@@ -55,7 +55,7 @@ def reseam(bundle: Path) -> dict[str, dict[str, dict]]:
         options = {}
         for option in patch["options"]:
             default = option.get("default_value")
-            options[option["key"]] = Option("", option["key"], option["title"], option["option_type"],
+            options[option["key"]] = Option("", option["key"], option["title"], option["description"], option["option_type"],
                                             None if default is None else default["value"], option["required"])
         for target in compatibility["packages"]:
             by_package.setdefault(target["package"], {})[patch["id"]] = bundle_patch(
@@ -95,7 +95,7 @@ def compare(ecosystem: str, bundle: dict[str, dict[str, dict]]) -> dict[str, int
                     f"{where}: options {sorted(actual['options'])}, catalog {sorted(options)}")
             for option_key, option in options.items():
                 got = actual["options"][option_key]
-                for field in ("title", "type", "default", "required"):
+                for field in OPTION_FIELDS:
                     require(getattr(got, field) == getattr(option, field),
                             f"{where}: option {option_key!r} {field} is {getattr(got, field)!r} in the bundle, "
                             f"{getattr(option, field)!r} in the catalog")

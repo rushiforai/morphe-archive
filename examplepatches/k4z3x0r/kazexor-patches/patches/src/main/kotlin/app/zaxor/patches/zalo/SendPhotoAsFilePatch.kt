@@ -270,14 +270,25 @@ internal val sendPhotoAsFilePatch = patch {
                         p[6] == "I" && p[7] == "J"
                 }
         }
-        // Static 9-arg method with one J param occupies 10 parameter registers; require >= 1 free local (v0).
-        check(camSendMethod.implementation!!.registerCount >= 11) {
-            "Camera send helper lacks free local register v0: regs=${camSendMethod.implementation!!.registerCount}"
+        // Static 9-arg method with one J param occupies 10 parameter registers; reserve v0 and v1 for the local policy.
+        check(camSendMethod.implementation!!.registerCount >= 12) {
+            "Camera send helper requires free locals v0 and v1: regs=${camSendMethod.implementation!!.registerCount}"
         }
+        val policy = "Lapp/zaxor/extension/zalo/settings/ChatPhotoPolicy;"
         val camSendFirst = camSendMethod.implementation!!.instructions.first()
         camSendMethod.addInstructionsWithLabels(
             0,
             """
+                move-object/from16 v0, p0
+                move-object/from16 v1, p5
+                invoke-static {v0, v1}, $policy->camera(Ljava/lang/String;Ljava/lang/String;)I
+                move-result v0
+                if-eqz v0, :camera_inherit
+                const/4 v1, 0x1
+                if-eq v0, v1, :zaxor_cam_send_orig
+                const/16 p2, 0x1
+                goto :zaxor_cam_send_orig
+                :camera_inherit
                 invoke-static/range {p5 .. p5}, $CHAT_OPTIONS->shouldForceHdCameraPhoto(Ljava/lang/String;)Z
                 move-result v0
                 if-eqz v0, :zaxor_cam_send_orig
@@ -293,14 +304,36 @@ internal val sendPhotoAsFilePatch = patch {
         // Clipboard-pasted photo send (10-arg sendImg with src == 50): force isHd=true (and isOriginal=true in original mode).
         check(SendImageClipboardPasteFingerprint.matchAll(1..1).size == 1)
         val pasteSend = SendImageClipboardPasteFingerprint.method
-        // Non-static 10-arg method occupies 11 parameter registers; require >= 1 free local (v0).
-        check(pasteSend.implementation!!.registerCount >= 12) {
-            "Clipboard paste send helper lacks free local register v0: regs=${pasteSend.implementation!!.registerCount}"
+        // Non-static 10-arg method occupies 11 parameter registers; reserve v0 and v1 for the local policy.
+        check(pasteSend.implementation!!.registerCount >= 13) {
+            "Clipboard paste send helper requires free locals v0 and v1: regs=${pasteSend.implementation!!.registerCount}"
         }
+        // The first String can be empty. Read the sender's own ChatView, never the last active chat.
+        val pasteCode = pasteSend.implementation!!.instructions.toList()
+        val receiver = pasteSend.implementation!!.registerCount - 11
+        val viewField = pasteCode.zipWithNext().mapNotNull { (load, cast) ->
+            if (load.opcode != Opcode.IGET_OBJECT || cast.opcode != Opcode.CHECK_CAST ||
+                (cast as? ReferenceInstruction)?.reference.toString() != ZALO_CHAT_VIEW ||
+                (load as TwoRegisterInstruction).registerB != receiver ||
+                load.registerA != (cast as OneRegisterInstruction).registerA
+            ) return@mapNotNull null
+            (load as ReferenceInstruction).reference as? FieldReference
+        }.distinct().single()
         val pasteSendFirst = pasteSend.implementation!!.instructions.first()
         pasteSend.addInstructionsWithLabels(
             0,
             """
+                move-object/from16 v0, p0
+                iget-object v0, v0, $viewField
+                move/from16 v1, p8
+                invoke-static {v0, v1}, $policy->paste(Ljava/lang/Object;I)I
+                move-result v0
+                if-eqz v0, :paste_inherit
+                const/4 v1, 0x1
+                if-eq v0, v1, :zaxor_paste_send_orig
+                const/16 p3, 0x1
+                goto :zaxor_paste_send_orig
+                :paste_inherit
                 invoke-static/range {p8 .. p8}, $CHAT_OPTIONS->shouldForceHdClipboardPhoto(I)Z
                 move-result v0
                 if-eqz v0, :zaxor_paste_send_orig

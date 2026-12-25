@@ -41,12 +41,23 @@ val nicoidBaksmali = configurations.create("nicoidBaksmali")
 val nicoidTestJson = configurations.create("nicoidTestJson")
 
 dependencies {
-    add(nicoidTestJson.name, "org.json:json:20260814")
+    add(nicoidTestJson.name, "org.json:json:20261213")
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
-    add(nicoidD8.name, "com.android.tools:r8:9.5.33")
-    add(nicoidSmali.name, "org.smali:smali:2.5.2")
-    add(nicoidBaksmali.name, "org.smali:baksmali:2.5.2")
+    add(nicoidD8.name, "com.android.tools:r8:9.6.3")
+    add(nicoidSmali.name, "com.android.tools.smali:smali:3.0.10")
+    add(nicoidBaksmali.name, "com.android.tools.smali:smali-baksmali:3.0.10")
+
+    // Scope compatible upgrades to the explicitly owned host tools and compile-only
+    // Gson API annotations. Do not alter Morphe Patcher's supplied runtime graph.
+    constraints {
+        add(nicoidSmali.name, "org.antlr:ST4:4.3.4")
+        add(nicoidBaksmali.name, "org.antlr:ST4:4.3.4")
+        add(nicoidSmali.name, "com.google.errorprone:error_prone_annotations:2.54.0")
+        add(nicoidBaksmali.name, "com.google.errorprone:error_prone_annotations:2.54.0")
+        add("compileOnly", "com.google.errorprone:error_prone_annotations:2.54.0")
+        add(patchListGeneratorClasspath.name, "com.google.errorprone:error_prone_annotations:2.54.0")
+    }
 }
 
 val androidJar = providers.provider {
@@ -240,7 +251,7 @@ val prepareNicoidSmali = tasks.register("prepareNicoidSmali") {
 val assembleNicoidSmali = tasks.register<JavaExec>("assembleNicoidSmali") {
     dependsOn(prepareNicoidSmali)
     classpath = nicoidSmali
-    mainClass.set("org.jf.smali.Main")
+    mainClass.set("com.android.tools.smali.smali.Main")
     val output = layout.buildDirectory.file("nicoid/overrides.dex")
     inputs.dir(layout.buildDirectory.dir("nicoid/override-smali"))
     outputs.file(output)
@@ -429,7 +440,7 @@ val dev111Dex = tasks.register<JavaExec>("dev111Dex") {
 val dev111Smali = tasks.register<JavaExec>("dev111Smali") {
     dependsOn(dev111Dex)
     classpath = nicoidBaksmali
-    mainClass.set("org.jf.baksmali.Main")
+    mainClass.set("com.android.tools.smali.baksmali.Main")
     val output = layout.buildDirectory.dir("nicoid/dev111/smali")
     doFirst {
         output.get().asFile.deleteRecursively()

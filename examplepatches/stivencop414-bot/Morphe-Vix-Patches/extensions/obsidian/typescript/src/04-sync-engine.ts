@@ -31,7 +31,7 @@ namespace PatchLab.Sync {
 
   const SYNC_STATE_KEY = "patchlab_sync_state_v1";
 
-  function loadSyncState(): Record<string, { hash: string; mtime: number; baseContent?: string }> {
+  function loadSyncState(): Record<string, { hash: string; remoteHash?: string; remoteEtag?: string; remoteMtime?: number; mtime: number; baseContent?: string }> {
     try { return JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || "{}"); } catch { return {}; }
   }
   function saveSyncState(st: Record<string, any>): void {
@@ -351,12 +351,18 @@ namespace PatchLab.Sync {
       if (r.status < 200 || r.status >= 300) throw new Error(`WebDAV PROPFIND failed (${r.status})`);
       const out: RemoteFileMeta[] = [];
       const doc = new DOMParser().parseFromString(r.body || "", "application/xml");
-      doc.querySelectorAll("response, D\\:response, d\\:response").forEach((node) => {
-        const href = node.querySelector("href, D\\:href, d\\:href")?.textContent?.trim() || "";
-        const etag = node.querySelector("getetag, D\\:getetag, d\\:getetag")?.textContent?.trim() || "";
-        const name = decodeURIComponent(href.split("/").filter(Boolean).pop() || "");
+      const responses = Array.from(doc.getElementsByTagNameNS("*", "response"));
+      for (const node of responses) {
+        const hrefEl = node.getElementsByTagNameNS("*", "href")[0];
+        const etagEl = node.getElementsByTagNameNS("*", "getetag")[0];
+        const href = hrefEl?.textContent?.trim() || "";
+        if (!href || href.endsWith("/")) continue;
+        const etag = etagEl?.textContent?.trim() || "";
+        const rawSeg = href.split("/").filter(Boolean).pop() || "";
+        let name = rawSeg;
+        try { name = decodeURIComponent(rawSeg); } catch {}
         if (name && name.endsWith(".md")) out.push({ path: name, etag });
-      });
+      }
       return out;
     }
 
@@ -401,7 +407,14 @@ namespace PatchLab.Sync {
   export class GitHubSyncProvider implements SyncProvider {
     id = "github";
     name = "GitHub Repository";
-    private repo(): string { return PatchLab.getPref("sync_github_repo", ""); }
+    private repo(): string { return PatchLab.getPref("sync_github_repo", "").trim().replace(/^\/+|\/+$/g, ""); }
+    private repoEncoded(): string {
+      const r = this.repo();
+      if (!r || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)) {
+        throw new Error("Invalid GitHub repository format (expected owner/repo)");
+      }
+      return PatchLab.encodePathSegments(r);
+    }
     private branch(): string { return PatchLab.getPref("sync_github_branch", "main"); }
     private headers(): Record<string, string> {
       return {
@@ -443,7 +456,7 @@ namespace PatchLab.Sync {
       const repo = this.repo();
       if (!repo) throw new Error("Configure GitHub owner/repo");
       const r = await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(this.branch())}?recursive=1`,
+        url: `https://api.github.com/repos/${this.repoEncoded()}/git/trees/${encodeURIComponent(this.branch())}?recursive=1`,
         headers: this.headers()
       });
       if (!r.ok) throw new Error(`GitHub tree failed (${r.status})`);
@@ -455,7 +468,7 @@ namespace PatchLab.Sync {
 
     async download(meta: RemoteFileMeta): Promise<string> {
       const r = await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(meta.path)}?ref=${encodeURIComponent(this.branch())}`,
+        url: `https://api.github.com/repos/${this.repoEncoded()}/contents/${PatchLab.encodePathSegments(meta.path)}?ref=${encodeURIComponent(this.branch())}`,
         headers: this.headers()
       });
       if (!r.ok) throw new Error(`GitHub download failed (${r.status})`);
@@ -472,7 +485,7 @@ namespace PatchLab.Sync {
       };
       if (prev && prev.id) payload.sha = prev.id;
       const r = await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(path)}`,
+        url: `https://api.github.com/repos/${this.repoEncoded()}/contents/${PatchLab.encodePathSegments(path)}`,
         method: "PUT",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -483,7 +496,7 @@ namespace PatchLab.Sync {
     async remove(meta: RemoteFileMeta): Promise<void> {
       if (!meta.id) return;
       await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(meta.path)}`,
+        url: `https://api.github.com/repos/${this.repoEncoded()}/contents/${PatchLab.encodePathSegments(meta.path)}`,
         method: "DELETE",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify({ message: `PatchLab sync: remove ${meta.path}`, sha: meta.id, branch: this.branch() })
@@ -842,15 +855,35 @@ namespace PatchLab.Sync {
           await provider.upload(f.path, content);
           state[f.path] = { hash: h, mtime: Date.now(), baseContent: content };
           uploaded++;
-        } else if (!prev || prev.hash !== h) {
-          const remoteContent = await provider.download(rem);
-          const remHash = PatchLab.Storage.simpleHash(remoteContent);
-          if (prev && remHash !== prev.hash && remHash !== h) {
-            conflicts.push({ path: f.path, localContent: content, remoteContent, baseContent: prev.baseContent || "" });
-          } else if (remHash !== h) {
-            await provider.upload(f.path, content, rem);
-            state[f.path] = { hash: h, mtime: Date.now(), baseContent: content };
-            uploaded++;
+        } else {
+          const remoteChanged =
+            (rem.hash && prev?.remoteHash && rem.hash !== prev.remoteHash) ||
+            (rem.etag && prev?.remoteEtag && rem.etag !== prev.remoteEtag) ||
+            (rem.mtime && prev?.remoteMtime && rem.mtime > prev.remoteMtime) ||
+            (!prev?.remoteHash && !prev?.remoteEtag && !prev?.remoteMtime && (rem.hash || rem.etag || rem.mtime));
+
+          if (!prev || prev.hash !== h) {
+            const remoteContent = await provider.download(rem);
+            const remHash = PatchLab.Storage.simpleHash(remoteContent);
+            if (prev && remHash !== prev.hash && remHash !== h) {
+              conflicts.push({ path: f.path, localContent: content, remoteContent, baseContent: prev.baseContent || "" });
+            } else if (remHash !== h) {
+              await provider.upload(f.path, content, rem);
+              state[f.path] = { hash: h, remoteHash: rem.hash, remoteEtag: rem.etag, remoteMtime: rem.mtime, mtime: Date.now(), baseContent: content };
+              uploaded++;
+            } else {
+              state[f.path] = { hash: h, remoteHash: rem.hash, remoteEtag: rem.etag, remoteMtime: rem.mtime, mtime: Date.now(), baseContent: content };
+            }
+          } else if (remoteChanged) {
+            // Local unchanged, remote updated: pull remote update safely (snapshot old local first)
+            const remoteContent = await provider.download(rem);
+            const remHash = PatchLab.Storage.simpleHash(remoteContent);
+            if (remHash !== h) {
+              PatchLab.Storage.saveSnapshot(f.path, content);
+              await app.vault.modify(f, remoteContent);
+              downloaded++;
+            }
+            state[f.path] = { hash: remHash, remoteHash: rem.hash, remoteEtag: rem.etag, remoteMtime: rem.mtime, mtime: Date.now(), baseContent: remoteContent };
           }
         }
       }
@@ -862,7 +895,14 @@ namespace PatchLab.Sync {
           const parentDir = rpath.includes("/") ? rpath.slice(0, rpath.lastIndexOf("/")) : "";
           await PatchLab.ensureFolder(app, parentDir);
           await app.vault.create(rpath, remoteContent);
-          state[rpath] = { hash: PatchLab.Storage.simpleHash(remoteContent), mtime: Date.now(), baseContent: remoteContent };
+          state[rpath] = {
+            hash: PatchLab.Storage.simpleHash(remoteContent),
+            remoteHash: rmeta.hash,
+            remoteEtag: rmeta.etag,
+            remoteMtime: rmeta.mtime,
+            mtime: Date.now(),
+            baseContent: remoteContent
+          };
           downloaded++;
         }
       }
@@ -886,47 +926,70 @@ namespace PatchLab.Sync {
 
   export function openConflictResolverModal(conflicts: SyncConflict[]): void {
     const tr = PatchLab.tr;
-    const c = conflicts[0];
-    if (!c) return;
-    const backdrop = document.createElement("div");
-    backdrop.className = "pl-modal-backdrop";
-    const diff = PatchLab.Storage.computeLineDiff(c.localContent, c.remoteContent)
-      .slice(0, 80)
-      .map((d) => `<div class="${d.type === "add" ? "pl-diff-add" : d.type === "del" ? "pl-diff-del" : ""}">${d.type === "add" ? "+ " : d.type === "del" ? "- " : "  "}${escapeHtml(d.line)}</div>`)
-      .join("");
-    backdrop.innerHTML = `<div class="pl-modal">
-      <div class="pl-modal-header"><h2>${tr("Smart Conflict Resolution", "Resolución inteligente de conflictos")}: ${escapeHtml(c.path)}</h2><button class="pl-btn-sec" id="pl-cf-close">${tr("Close", "Cerrar")}</button></div>
-      <div class="pl-content">
-        <div class="pl-card"><h3>${tr("3-Way Diff (Local vs Remote)", "Diferencias 3 vías (Local vs Remoto)")}</h3><div style="max-height:42vh;overflow:auto">${diff}</div></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="pl-btn" id="pl-cf-local">${tr("Keep Local (Save Remote Backup)", "Conservar local (Guardar copia remota)")}</button>
-          <button class="pl-btn-sec" id="pl-cf-remote">${tr("Keep Remote (Save Local Backup)", "Conservar remoto (Guardar copia local)")}</button>
-          <button class="pl-btn-sec" id="pl-cf-both">${tr("Merge Both", "Combinar ambos")}</button>
+    if (!conflicts || conflicts.length === 0) return;
+    const queue = conflicts.slice();
+    const showNext = () => {
+      const c = queue.shift();
+      if (!c) return;
+      const backdrop = document.createElement("div");
+      backdrop.className = "pl-modal-backdrop";
+      const diff = PatchLab.Storage.computeLineDiff(c.localContent, c.remoteContent)
+        .slice(0, 80)
+        .map((d) => `<div class="${d.type === "add" ? "pl-diff-add" : d.type === "del" ? "pl-diff-del" : ""}">${d.type === "add" ? "+ " : d.type === "del" ? "- " : "  "}${escapeHtml(d.line)}</div>`)
+        .join("");
+      const remainingLabel = queue.length > 0 ? ` (${queue.length + 1} ${tr("remaining", "pendientes")})` : "";
+      backdrop.innerHTML = `<div class="pl-modal">
+        <div class="pl-modal-header"><h2>${tr("Smart Conflict Resolution", "Resolución inteligente de conflictos")}: ${escapeHtml(c.path)}${remainingLabel}</h2><button class="pl-btn-sec" id="pl-cf-close">${tr("Close", "Cerrar")}</button></div>
+        <div class="pl-content">
+          <div class="pl-card"><h3>${tr("3-Way Diff (Local vs Remote)", "Diferencias 3 vías (Local vs Remoto)")}</h3><div style="max-height:42vh;overflow:auto">${diff}</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="pl-btn" id="pl-cf-local">${tr("Keep Local (Save Remote Backup)", "Conservar local (Guardar copia remota)")}</button>
+            <button class="pl-btn-sec" id="pl-cf-remote">${tr("Keep Remote (Save Local Backup)", "Conservar remoto (Guardar copia local)")}</button>
+            <button class="pl-btn-sec" id="pl-cf-both">${tr("Merge Both", "Combinar ambos")}</button>
+          </div>
         </div>
-      </div>
-    </div>`;
-    document.body.appendChild(backdrop);
-    const app = PatchLab.getApp();
-    backdrop.querySelector("#pl-cf-close")!.addEventListener("click", () => backdrop.remove());
-    backdrop.querySelector("#pl-cf-local")!.addEventListener("click", async () => {
-      await app.vault.create(c.path + `.remote-${Date.now()}.md`, c.remoteContent);
-      PatchLab.notify(tr("Kept local; remote saved as backup copy.", "Local conservado; copia remota respaldada."));
-      backdrop.remove();
-    });
-    backdrop.querySelector("#pl-cf-remote")!.addEventListener("click", async () => {
-      await app.vault.create(c.path + `.local-${Date.now()}.md`, c.localContent);
-      const f = app.vault.getAbstractFileByPath(c.path);
-      if (f) await app.vault.modify(f, c.remoteContent);
-      PatchLab.notify(tr("Applied remote; local saved as backup copy.", "Remoto aplicado; copia local respaldada."));
-      backdrop.remove();
-    });
-    backdrop.querySelector("#pl-cf-both")!.addEventListener("click", async () => {
-      const merged = `${c.localContent}\n\n---\n<!-- PatchLab Conflict Merge -->\n\n${c.remoteContent}`;
-      const f = app.vault.getAbstractFileByPath(c.path);
-      if (f) await app.vault.modify(f, merged);
-      PatchLab.notify(tr("Merged both versions safely.", "Ambas versiones combinadas con seguridad."));
-      backdrop.remove();
-    });
+      </div>`;
+      document.body.appendChild(backdrop);
+      const app = PatchLab.getApp();
+      const closeAndContinue = () => {
+        window.removeEventListener("keydown", onEsc);
+        backdrop.remove();
+        showNext();
+      };
+      const onEsc = (ev: KeyboardEvent) => { if (ev.key === "Escape") { window.removeEventListener("keydown", onEsc); backdrop.remove(); } };
+      window.addEventListener("keydown", onEsc);
+      backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) { window.removeEventListener("keydown", onEsc); backdrop.remove(); } });
+      backdrop.querySelector("#pl-cf-close")!.addEventListener("click", () => { window.removeEventListener("keydown", onEsc); backdrop.remove(); });
+      backdrop.querySelector("#pl-cf-local")!.addEventListener("click", async () => {
+        await app.vault.create(c.path + `.remote-${Date.now()}.md`, c.remoteContent);
+        const st = loadSyncState();
+        st[c.path] = { hash: PatchLab.Storage.simpleHash(c.localContent), mtime: Date.now(), baseContent: c.localContent };
+        saveSyncState(st);
+        PatchLab.notify(tr("Kept local; remote saved as backup copy.", "Local conservado; copia remota respaldada."));
+        closeAndContinue();
+      });
+      backdrop.querySelector("#pl-cf-remote")!.addEventListener("click", async () => {
+        await app.vault.create(c.path + `.local-${Date.now()}.md`, c.localContent);
+        const f = app.vault.getAbstractFileByPath(c.path);
+        if (f) await app.vault.modify(f, c.remoteContent);
+        const st = loadSyncState();
+        st[c.path] = { hash: PatchLab.Storage.simpleHash(c.remoteContent), mtime: Date.now(), baseContent: c.remoteContent };
+        saveSyncState(st);
+        PatchLab.notify(tr("Applied remote; local saved as backup copy.", "Remoto aplicado; copia local respaldada."));
+        closeAndContinue();
+      });
+      backdrop.querySelector("#pl-cf-both")!.addEventListener("click", async () => {
+        const merged = `${c.localContent}\n\n---\n<!-- PatchLab Conflict Merge -->\n\n${c.remoteContent}`;
+        const f = app.vault.getAbstractFileByPath(c.path);
+        if (f) await app.vault.modify(f, merged);
+        const st = loadSyncState();
+        st[c.path] = { hash: PatchLab.Storage.simpleHash(merged), mtime: Date.now(), baseContent: merged };
+        saveSyncState(st);
+        PatchLab.notify(tr("Merged both versions safely.", "Ambas versiones combinadas con seguridad."));
+        closeAndContinue();
+      });
+    };
+    showNext();
   }
 
   // Self-Hosted Publish (Static HTML / Quartz / MkDocs / Hugo exporter with explicit confirmation)

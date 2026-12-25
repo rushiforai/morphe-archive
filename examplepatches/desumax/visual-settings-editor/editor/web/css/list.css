@@ -10,11 +10,11 @@
 .gtitle svg { width: 14px; height: 14px; fill: currentColor; }
 .row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
 /* The selected card's tint fades in fast and fades out when another card takes the selection (it popped
-   in and out). Every design's selected look is drawn at strength --sel: a fresh card starts from its other state
-   (@starting-style), and a card that loses the selection keeps the look (.selout, list.js selOut) while it fades. */
+   in and out). Every design's selected look is drawn at strength --sel, and a card that loses the selection keeps the
+   look (.selout, list.js selOut) while it fades. A card drawn anew has its look at once: with a @starting-style, the
+   selected card's tint went out and came back at every tap on its own toggle. */
 @property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
 .row.sel { --sel: 1; }
-@starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
 /* the swipe zones' preview: a button under the zones (Dec 11, Max: "a normal button ... a nice glass effect on press") */
 .row.zprev { justify-content: center; padding-top: 6px; padding-bottom: 14px; border-top: 0 !important; }
 .row.zprev > .txt { flex: none; }
@@ -31,7 +31,7 @@
 .shared > .shead { padding: 12px 16px 0; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); letter-spacing: .02em; }
 .shared > .shead + .row { padding-top: 6px; }
 .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
-@media (hover: hover) { .row:hover { background: rgba(227,226,230,.04); } }
+.row:hover { background: rgba(227,226,230,.04); }
 .row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
 .row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
 .row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .sw { opacity: var(--disabled); }
@@ -83,7 +83,7 @@ html .goto:active:not(.touchwait) { transform: scale(.96); }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* a number or colour box sits on the right of the card, where a toggle would be: no extra line */
 .row .txt:has(> .ctl.side) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
-.row .txt:has(> .ctl.side) > :not(.ctl) { grid-column: 1; }
+.row .txt > :not(.ctl) { grid-column: 1; } /* (no :has here: ending in "any part", it had every part of a card styled again at each change in it, Dec 24) */
 .row .ctl.side { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-self: center; }
 /* the card is only as tall as its text: the side box takes no line of its own */
 .row:has(> .txt > .ctl.side) { min-height: 0; }
@@ -166,7 +166,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .lchip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; min-width: 0; height: 30px; padding: 0 2px 0 8px; border-radius: 15px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; overflow: hidden; }
 .lchip .lx { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .lchip .lx svg { width: 14px; height: 14px; fill: var(--m-on-var); }
-@media (hover: hover) { .lchip .lx:hover { background: rgba(255,255,255,.08); } }
+.lchip .lx:hover { background: rgba(255,255,255,.08); }
 .ladd { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); display: inline-flex; align-items: center; height: 30px; border-radius: 15px; border: 1px dashed var(--m-outline); padding: 0 2px 0 11px; }
 .ctl .ladd input.lin { width: 92px; border: 0; background: transparent; padding: 0; height: 28px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); outline: none; }
 .ladd .lplus { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--m-secondary-c); display: grid; place-items: center; cursor: pointer; padding: 0; }
@@ -176,7 +176,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ttlrow { display: flex; align-items: flex-start; gap: 8px; }
 .ttlrow > .ttl { flex: 1; min-width: 0; }
 .resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
-@media (hover: hover) { .resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); } }
+.resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
 .resetbtn.lreset:disabled { background: var(--m-c-highest); }
 /* a sole list's Reset under its switch's toggle (soleList in list-render.js): closed it takes no room (its margin
    cancels the column's gap); it opens with the drop-down's own timing (.kids in workbench.css) while the
@@ -289,7 +289,7 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .tut .steps button i { display: block; width: 26px; height: 5px; border-radius: 3px; background: var(--m-c-highest); transition: background var(--dur), transform var(--dur-short); }
 .tut .steps button.done i { background: rgba(164,201,255,.4); }
 .tut .steps button.on i { background: var(--m-primary); transform: scaleY(1.3); }
-@media (hover: hover) { .tut .steps button:hover i { background: rgba(164,201,255,.7); } }
+.tut .steps button:hover i { background: rgba(164,201,255,.7); }
 .tut .tlist { position: relative; width: 300px; max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-l); background: #2a2c31; overflow: hidden; }
 .tut .tlist.sel { background: var(--m-secondary-c); }
 .tut .tlist .lt7 { pointer-events: none; height: 26px; font-size: calc(11px * var(--tx, 1)); }
@@ -420,9 +420,14 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .wheel.off { opacity: .45; cursor: default; }
 .wheel:focus-visible { box-shadow: 0 0 0 2px var(--m-primary); }
 .wheel .wlens { position: absolute; left: 4px; right: 4px; top: 50%; height: 22px; translate: 0 -50%; border-radius: 8px; background: var(--m-secondary-c); }
+/* (one layer for all of a wheel's numbers: a layer and a blur each came to 33 on the Ambient mode tab, all blurred anew
+   in every frame of its opening card, Dec 24) */
 .wheel .wtrack { position: absolute; inset: 0; }
+/* (only while it turns: at rest each wheel was four layers with the cards around it, made anew with every tap that draws
+   the group again, and the graphics chip took a frame or more to make them all) */
+.wheel.turning .wtrack { will-change: transform; }
 .wheel .wi { position: absolute; left: 0; right: 0; top: 50%; margin-top: -9px; height: 18px; line-height: 18px; text-align: center; font-size: calc(14px * var(--tx, 1)); font-variant-numeric: tabular-nums; white-space: nowrap;
-  color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); will-change: transform, opacity; }
+  color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); }
 .wheel .wi.gone { display: none; }
 .theme-yt .wheel { background: #272727; }
 .theme-yt .wheel .wlens { background: #3f3f3f; }

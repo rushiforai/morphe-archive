@@ -16,6 +16,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.trakt.shared.Constants.TRAKT
 import dev.hyzor.patches.trakt.shared.Constants.USER
 import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
@@ -60,6 +61,7 @@ val unlockVipPatch = patch(
     default = true,
 ) {
     compatibleWith(TRAKT)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         forceVipStore(UserConstructorFingerprint.method)

@@ -1,0 +1,5 @@
+# 26.12.01 live AMOLED surfaces
+
+Provide an independent, off-by-default switch under the existing OLED night comfort selection. Apply in dark main windows only, to large non-interactive containers with four specific neutral opaque ColorDrawable fills. Do not theme pictures, text, selected states, tinted views or gradient backgrounds. A bounded global layout walk examines at most 256 children. Restore only the replacement still owned by the extension. The switch cannot undo the optional static XML patch or guarantee every dark screen is covered. Backup, reset and master pause use the existing OLED refresh path.
+
+99 focused Java and 78 Robolectric tests PASS. API 32 and 35 fixtures include night and day activity windows, observer removal, master pause, exact drawable restoration, external recoloring, tint and detached children. Device acceptance NOT_RUN. Check scrolling, custom wallpapers, theme transitions and pause on stock-derived 261201901. Revert this commit for dev.25 behavior. No changes to host resources or signing keys.

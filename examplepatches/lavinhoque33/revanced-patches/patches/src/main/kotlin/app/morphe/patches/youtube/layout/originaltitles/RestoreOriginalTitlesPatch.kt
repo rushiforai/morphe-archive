@@ -41,7 +41,7 @@ private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/originaltitles/RestoreOriginalTitlesPatch;"
 
 context(context: BytecodePatchContext)
-internal fun hookNativeVideoTitles(callback: String) {
+internal fun hookNativeVideoTitles(callback: String, panelCallback: String? = null) {
     // The playlist panel on the watch page does not use Litho.
     PlaylistPanelVideoBindFingerprint.clearMatch()
     PlaylistPanelVideoBindFingerprint.matchAll().forEach {
@@ -53,13 +53,17 @@ internal fun hookNativeVideoTitles(callback: String) {
             val videoIdInstruction = getInstruction<TwoRegisterInstruction>(videoIdIndex)
             val videoIdRegister = videoIdInstruction.registerA
             val viewHolderRegister = videoIdInstruction.registerB
-            val titleViewRegister = findFreeRegister(insertIndex, videoIdRegister, viewHolderRegister)
-
+            // Read the row renderer before its video ID load can reuse the same register.
+            val read = getInstruction<TwoRegisterInstruction>(videoIdIndex - 1)
+            val panel = panelCallback != null
+            val index = if (panel) videoIdIndex - 1 else insertIndex
+            val value = if (panel) read.registerB else videoIdRegister
+            val title = findFreeRegister(index, value, viewHolderRegister)
             addInstructions(
-                insertIndex,
+                index,
                 """
-                    iget-object v$titleViewRegister, v$viewHolderRegister, $titleViewField
-                    invoke-static { v$titleViewRegister, v$videoIdRegister }, $callback
+                    iget-object v$title, v$viewHolderRegister, $titleViewField
+                    invoke-static { v$title, v$value }, ${panelCallback ?: callback}
                 """
             )
         }

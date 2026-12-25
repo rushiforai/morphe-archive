@@ -14,6 +14,12 @@ Google Photonest continues GPhotos Ultimate from its `v1.2.2`. Releases below we
 | `v1.4.1` | Fix: the Toolkit failed to open (NullPointerException in 16 margin call sites inherited from the `c429834` consolidation). Found on a real phone via logcat. |
 | `v1.4.2` | Fixes: Morphe Settings opened from Toolkit/Queue no longer draws under the camera cut-out; AI model seeding works with custom package names of any length; GmsCore map killswitch hook is safe with several matches per method and registers above `v15`. |
 | `v1.4.3` | Fixes: the runtime "Decouple DCIM folders" switch is back under Backup & Storage (present in Morphe Google Photos, lost in an earlier merge); Backup Storage Profile, Upload photos only and the two creation save-status resets are hidden when their patch or patch option is not included. |
+| `v1.5.0` | Backup Health "Not backed up" list and retry via the Toolkit's manual backup scheduler, `8.3.0` scheduler binding and DCIM folder check, DCIM decoupling applied to indexed items, retry result notice, and excluding already-uploaded items from the list. |
+| `v1.6.0` | Export and import Morphe settings and flag overrides; Toolkit layout tidy-up with gear icon; fixes for clipped action buttons and storage figures / selection badge fitting on narrow screens. |
+| `v1.6.1` | Switched settings export/import from the clipboard to a file; kept Toolkit action buttons inside their row. |
+| `v1.6.2` | Fixed settings export to save as a JSON file. |
+| `v1.6.3` | Moved the "Not backed up" cross-table diagnostic probe to report generation only (cached column lists, batched queries, single-pass filename check) and moved saving `not_backed_up_report.txt` off the UI thread. |
+| `v1.6.4` | Switched the timeline folder filter's `remote_media` / `local_media` `IN` / `NOT IN` checks to keyed `EXISTS` / `NOT EXISTS` lookups on `dedup_key` to avoid slowing down Collections after cold start. Reverted the experimental album/collection query bypass (`2b06fb4`) so the filter remains active there. |
 
 ### Verification for this repository
 

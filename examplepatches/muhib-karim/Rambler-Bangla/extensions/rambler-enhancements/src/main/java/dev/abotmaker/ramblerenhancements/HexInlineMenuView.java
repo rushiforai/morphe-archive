@@ -112,6 +112,7 @@ public final class HexInlineMenuView {
                 {"Smart lists", HexOfflineSettings.PREF_KEY_SMART_LISTS, hex.smartLists, false},
                 {"Spoken numbers", HexOfflineSettings.PREF_KEY_SPOKEN_NUMBERS, hex.spokenNumbers, false},
                 {"Punctuation cmds", HexOfflineSettings.PREF_KEY_PUNCTUATION_COMMANDS, hex.punctuationCommands, false},
+                {"Live preview", HexOfflineSettings.PREF_KEY_VAD_STREAMING, hex.vadStreaming, false},
                 {"Voice-only bar", HexOfflineSettings.PREF_KEY_VOICE_ONLY_BAR, hex.voiceOnlyBar, true},
                 {"Sounds", HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, hex.soundsEnabled, false}};
         for (Object[] t : toggles) {

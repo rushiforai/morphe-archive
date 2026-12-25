@@ -1,0 +1,18 @@
+{
+  "patch": "CapCut Isolated Workspace",
+  "package": "com.lemon.lvoverseas",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "CapCut Android 20.7.0 and 20.8.0 stock manifest and DEX. See engineering/2026-12-23-capcut-207-discovery.md and engineering/capcut-208/hooks.json."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "third_party_source_viewed": false,
+    "basis": "Inspecting the installed manifest identified 21 providers including external namespaces. The transform isolates package names and declared permissions, preserving component paths and external queries."
+  },
+  "upstream": []
+}

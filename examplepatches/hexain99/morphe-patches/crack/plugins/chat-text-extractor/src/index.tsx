@@ -11,16 +11,16 @@
 // event's direction and entry messages are no replies: they belong to the turn of the reply after them.
 //
 // In Crack:
-//   - EpisodeChatSettingScreen (module 7802) is a story chat's settings screen. Its rows are
-//     ChatRoomSettingItemMenu elements (module 7849) under ChatRoomSettingTitle headings (module
-//     7848), the children of one VStack, which also holds `false` or `null` in place of each row a
+//   - EpisodeChatSettingScreen (module 7798) is a story chat's settings screen. Its rows are
+//     ChatRoomSettingItemMenu elements (module 7845) under ChatRoomSettingTitle headings (module
+//     7844), the children of one VStack, which also holds `false` or `null` in place of each row a
 //     chat lacks, such as "이벤트 발생" and "미디어 자동 재생" in a story without Plot events. A chat
 //     with update information has a second VStack after it, whose row is not such an element.
 //   - The screen's route params hold chatId and characterInfo, which the row passes on to the
 //     extractor's screen.
-//   - useGetEpisodeChat(chatId) (module 7103) answers { chat } from react-query's cache; the screen
+//   - useGetEpisodeChat(chatId) (module 7094) answers { chat } from react-query's cache; the screen
 //     shows chat.title, or characterInfo.characterName for a chat without a title.
-//   - getChatMessageList (module 4653) fetches one page of /v3/chats/<chatId>/messages:
+//   - getChatMessageList (module 4986) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
 //     A message has role ("user" or "assistant"), content, and parentTurnId, which a reply shares
 //     with its regenerations and the opening message lacks.
@@ -28,10 +28,10 @@
 //     message has kind "eventEntry". A direction message's content is markdown, in which the event's
 //     video and sound are image links titled "::event-video::" and "::event-audio::". When the
 //     content is empty, Crack shows event.direction.markdown instead (getEventDirectionBlocks,
-//     module 8117).
+//     module 8113).
 //   - A message can hold its direction message as directionMessage. Crack's message list shows one
 //     that is not a message of the list itself right after the message that holds it
-//     (expandDirectionGroups, module 8043).
+//     (expandDirectionGroups, module 8039).
 import {
   childrenOf,
   h,
@@ -44,9 +44,10 @@ import {
   withChildren,
 } from '../../lib/react.ts';
 import type { ScrollView } from 'react-native';
-import type { Component, Element, Node, Style } from '../../lib/react.ts';
+import type { Component, Element, Node } from '../../lib/react.ts';
 import { markdownOf } from '../../lib/crack-chat.ts';
-import { findDesignSystem } from '../../lib/crack.ts';
+import { crack, findDesignSystem } from '../../lib/crack.ts';
+import { crackExport } from '../../lib/modules.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
 import { cursorTrail, isRecord, sleep } from '../../lib/util.ts';
@@ -77,72 +78,8 @@ type GetChatMessageList = (params: {
   sortOrder: 'desc';
 }) => Promise<MessagePage | null | undefined>;
 
-type Color = 'background' | 'secondary' | 'primary' | 'lineGray2' | 'mutedForeground';
-
-/** Crack's design system, as far as the extractor's screen uses it. */
-interface DesignSystem {
-  View: Component<{
-    row?: boolean;
-    flex?: boolean;
-    gap?: number;
-    p?: number;
-    ph?: number;
-    pt?: number;
-    bg?: Color;
-    rounded?: number;
-    style?: Style;
-    children?: Node;
-  }>;
-  Typo: Component<{
-    size: 'xs' | 'sm';
-    weight?: 'medium';
-    leading: 'paragraph' | 'none';
-    fontColor: Color;
-    children?: Node;
-  }>;
-  Button: Component<{
-    label: string;
-    variant?: 'primary' | 'outline';
-    size?: 'default';
-    flex?: number;
-    fullWidth?: boolean;
-    disabled?: boolean;
-    /** Shows a spinner in place of the label. */
-    loading?: boolean;
-    onPress(): void;
-  }>;
-  /** A single-line box. `label` shows at the end of the box, which suits a unit. */
-  Input: Component<{
-    value: string;
-    onChangeText(text: string): void;
-    keyboardType: 'number-pad';
-    clearable: boolean;
-    label: string;
-    state: 'enabled' | 'disabled';
-  }>;
-  Switch: Component<{
-    label: string;
-    value: boolean;
-    disabled: boolean;
-    onValueChange(value: boolean): void;
-  }>;
-  Divider: Component<object>;
-}
-
-/** The theme export tells the design system's full index from a smaller one that lacks it. */
-const DESIGN_SYSTEM = [
-  'useColors',
-  'View',
-  'Typo',
-  'Button',
-  'Input',
-  'Switch',
-  'Divider',
-  'NavigationHeader',
-] as const;
-
-/** What the row and the extractor's screen are made of, all Crack's own. */
-interface Crack extends DesignSystem {
+/** What the row and the extractor's screen use of Crack's chat code, besides its design system. */
+interface ChatParts {
   ChatRoomSettingTitle: Component<{ title: string }>;
   /** A row of a chat's settings screen. An "arrow" row leads somewhere. */
   ChatRoomSettingItemMenu: Component<{ title: string; type: 'arrow'; onPress(): void }>;
@@ -150,46 +87,39 @@ interface Crack extends DesignSystem {
   getChatMessageList: GetChatMessageList;
 }
 
-let crack: Crack | undefined;
+let chatParts: ChatParts | undefined;
 
 /**
- * Crack's code that the plugin uses, or undefined while some of it has not loaded: Crack loads most
- * modules on first use. What each export takes cannot be checked; the types say what they take in
- * Crack's bundle.
+ * Crack's chat code that the plugin uses, or undefined while some of it or the design system has not
+ * loaded: Crack loads most modules on first use. What each export takes cannot be checked; the types
+ * say what they take in Crack's bundle.
  */
-function findCrack(): Crack | undefined {
-  if (crack) {
-    return crack;
+function findChatParts(): ChatParts | undefined {
+  if (chatParts) {
+    return chatParts;
   }
-  const { lookupModule, withProps } = palace.modules;
-  const [designSystem] = lookupModule(withProps<DesignSystem>(...DESIGN_SYSTEM));
-  const [title] = lookupModule(
-    withProps<Pick<Crack, 'ChatRoomSettingTitle'>>('ChatRoomSettingTitle'),
-  );
-  const [row] = lookupModule(
-    withProps<Pick<Crack, 'ChatRoomSettingItemMenu'>>('ChatRoomSettingItemMenu'),
-  );
-  const [chat] = lookupModule(withProps<Pick<Crack, 'useGetEpisodeChat'>>('useGetEpisodeChat'));
-  const [messages] = lookupModule(
-    withProps<Pick<Crack, 'getChatMessageList'>>('getChatMessageList'),
-  );
-  // The screen's header and layout come from the shared design system, which needs a few more parts.
-  if (!designSystem || !findDesignSystem() || !title || !row || !chat || !messages) {
+  const ChatRoomSettingTitle =
+    crackExport<ChatParts['ChatRoomSettingTitle']>('ChatRoomSettingTitle');
+  const ChatRoomSettingItemMenu =
+    crackExport<ChatParts['ChatRoomSettingItemMenu']>('ChatRoomSettingItemMenu');
+  const useGetEpisodeChat = crackExport<ChatParts['useGetEpisodeChat']>('useGetEpisodeChat');
+  const getChatMessageList = crackExport<GetChatMessageList>('getChatMessageList');
+  if (
+    !findDesignSystem() ||
+    !ChatRoomSettingTitle ||
+    !ChatRoomSettingItemMenu ||
+    !useGetEpisodeChat ||
+    !getChatMessageList
+  ) {
     return undefined;
   }
-  crack = {
-    View: designSystem.View,
-    Typo: designSystem.Typo,
-    Button: designSystem.Button,
-    Input: designSystem.Input,
-    Switch: designSystem.Switch,
-    Divider: designSystem.Divider,
-    ChatRoomSettingTitle: title.ChatRoomSettingTitle,
-    ChatRoomSettingItemMenu: row.ChatRoomSettingItemMenu,
-    useGetEpisodeChat: chat.useGetEpisodeChat,
-    getChatMessageList: messages.getChatMessageList,
+  chatParts = {
+    ChatRoomSettingTitle,
+    ChatRoomSettingItemMenu,
+    useGetEpisodeChat,
+    getChatMessageList,
   };
-  return crack;
+  return chatParts;
 }
 
 // Extraction.
@@ -493,20 +423,22 @@ interface ChatParams {
 }
 
 /** What Crack's settings screen shows as the chat's name: its title, or the story's character. */
-function useTitle(crack: Crack, params: ChatParams): string {
-  const answer = crack.useGetEpisodeChat(params.chatId);
+function useTitle(parts: ChatParts, params: ChatParams): string {
+  const answer = parts.useGetEpisodeChat(params.chatId);
   const chat = isRecord(answer) && isRecord(answer.chat) ? answer.chat : {};
   const character = isRecord(params.characterInfo) ? params.characterInfo.characterName : undefined;
   const title = [chat.title, character].find((name) => typeof name === 'string' && !!name);
   return typeof title === 'string' ? title : params.chatId;
 }
 
-function ExtractorScreen(props: ScreenProps<ChatParams> & { crack: Crack; logger: PalaceLogger }) {
-  const { crack } = props;
+function ExtractorScreen(
+  props: ScreenProps<ChatParams> & { parts: ChatParts; logger: PalaceLogger },
+) {
+  const { parts } = props;
   const { Keyboard } = native();
-  const { View, Typo, Button, Input, Switch, Divider } = crack;
+  const { View, Typo, Button, Input, Switch, Divider } = crack();
   const { chatId } = props.route.params;
-  const title = useTitle(crack, props.route.params);
+  const title = useTitle(parts, props.route.params);
 
   const [settings, setSettings] = useState(DEFAULTS);
   const [lines, setLines] = useState<Array<string>>([]);
@@ -544,7 +476,7 @@ function ExtractorScreen(props: ScreenProps<ChatParams> & { crack: Crack; logger
     job.current = started;
     setLines([]);
     setRunning(true);
-    void extract(crack.getChatMessageList, chatId, title, settings, started, props.logger).then(
+    void extract(parts.getChatMessageList, chatId, title, settings, started, props.logger).then(
       () => {
         if (!started.cancelled) {
           setRunning(false);
@@ -669,8 +601,8 @@ palace.plugin({
   init({ onCleanup, logger }) {
     // Looked up when it renders: the screen opens only from the row, which shows only once it is found.
     const extractor = defineScreen<ChatParams>('chat-text-extractor/extract', (props) => {
-      const crack = findCrack();
-      return crack ? <ExtractorScreen {...props} crack={crack} logger={logger} /> : null;
+      const parts = findChatParts();
+      return parts ? <ExtractorScreen {...props} parts={parts} logger={logger} /> : null;
     });
     onCleanup(extractor.register());
     onCleanup(
@@ -682,13 +614,13 @@ palace.plugin({
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);
           // Without everything the row and its screen are made of, Crack's screen stays as it is.
-          const crack = findCrack();
+          const parts = findChatParts();
           const params = props.route && isRecord(props.route.params) ? props.route.params : {};
-          if (!crack || typeof params.chatId !== 'string' || !params.chatId) {
+          if (!parts || typeof params.chatId !== 'string' || !params.chatId) {
             return screen;
           }
           const chat: ChatParams = { chatId: params.chatId, characterInfo: params.characterInfo };
-          const { ChatRoomSettingTitle: Title, ChatRoomSettingItemMenu: Row } = crack;
+          const { ChatRoomSettingTitle: Title, ChatRoomSettingItemMenu: Row } = parts;
           const rows = [
             <Title key="chat-text-extractor-title" title="내보내기" />,
             <Row

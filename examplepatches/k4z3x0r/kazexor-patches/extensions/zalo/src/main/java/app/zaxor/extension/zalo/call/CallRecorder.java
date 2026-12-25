@@ -74,6 +74,7 @@ public final class CallRecorder {
     private static boolean nextOutgoing;
     /** The current call already had its one auto-start chance (or was recorded by hand). */
     private static boolean autoHandled;
+    private static volatile long callGeneration;
 
     /** Delay before the auto-start check, so vsv.onCallState has refreshed the call model. */
     private static final long AUTO_START_DELAY_MS = 300;
@@ -104,7 +105,9 @@ public final class CallRecorder {
         if (state == 6 || state == 5) {
             SmartCallShield.onCallTerminatedOrAnswered();
         }
+        if (state == 5) CallMute.connected(MAIN);
         if (state == 6) {
+            CallMute.reset(false);
             stop();
             resetAuto();
             RecordingProgressUi.onCallEnded();
@@ -180,6 +183,7 @@ public final class CallRecorder {
     }
 
     private static synchronized void resetAuto() {
+        callGeneration++;
         autoHandled = false;
         MAIN.removeCallbacks(AUTO_START);
     }
@@ -190,6 +194,7 @@ public final class CallRecorder {
      */
     private static void newCallStarting() {
         if (isRecording() || connectedStrict()) return;
+        CallMute.reset(true);
         resetAuto();
     }
 
@@ -209,6 +214,34 @@ public final class CallRecorder {
             synchronized (CallRecorder.class) {
                 if (autoHandled || recording) return;
                 autoHandled = true;
+            }
+            if (app.zaxor.extension.zalo.settings.Wave901.installed("call-automation")
+                    && ZaxorPrefs.of(context).getBoolean(ZaxorPrefs.CALL_AUTOMATION_ENABLED, false)) {
+                long generation = callGeneration;
+                long uid = callPeerUid();
+                android.app.Activity screen = CallScreen.currentActivity();
+                if (uid <= 0 || screen == null || !CallScreen.isForeground(context)
+                        || !ZaloCallAutomation.shouldAutoRecord(context, Long.toString(uid))) return;
+                app.zaxor.extension.zalo.buglog.Hits.callAutomation();
+                new android.app.AlertDialog.Builder(screen)
+                    .setTitle(text("Ghi âm cuộc gọi này?", "Record this call?"))
+                    .setMessage(text("Chỉ tiếp tục khi mọi người đã đồng ý ghi âm hoặc ghi hình.",
+                            "Continue only after everyone has agreed to audio or video recording."))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(text("Đã đồng ý", "Everyone agreed"), (dialog, which) -> {
+                        try {
+                            if (generation != callGeneration || screen != CallScreen.currentActivity()
+                                    || !CallScreen.isForeground(context) || GroupCallRecorder.inGroupCall()
+                                    || !connectedStrict() || isRecording() || uid != callPeerUid()
+                                    || !ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO, false)
+                                    || !autoRecordsThisCallType(context)
+                                    || !ZaloCallAutomation.shouldAutoRecord(context, Long.toString(uid))) return;
+                            start(context);
+                        } catch (RuntimeException | LinkageError failure) {
+                            ZaxorLog.swallowedOnce(Patch.CALL_AUTOMATION, TAG, "record confirmation failed", failure);
+                        }
+                    }).show();
+                return;
             }
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "auto-record start");
             start(context);
@@ -231,7 +264,7 @@ public final class CallRecorder {
     }
 
     /** ums.v(): the call is (or was switched to) a video call; null when the model cannot be read. */
-    private static Boolean isVideoCall() {
+    static Boolean isVideoCall() {
         try {
             Object model = callModel();
             if (model == null) return null;
@@ -452,7 +485,7 @@ public final class CallRecorder {
 
     // ---- Zalo bridge (reflection) ----
 
-    private static Object peerHandle() {
+    static Object peerHandle() {
         try {
             Object holder = Class.forName(bakedPeerHolderClass()).getMethod(bakedPeerHolderGetter()).invoke(null);
             if (holder == null) return null;
@@ -464,7 +497,7 @@ public final class CallRecorder {
         }
     }
 
-    private static Object callModel() throws Exception {
+    static Object callModel() throws ReflectiveOperationException {
         Object callback = Class.forName(bakedCallCallbackClass()).getMethod("d").invoke(null);
         return callback == null ? null : callback.getClass().getMethod("c").invoke(callback);
     }
@@ -480,7 +513,7 @@ public final class CallRecorder {
     }
 
     /** Like {@link #isConnected()} but false when the model cannot be read (auto-record must not guess). */
-    private static boolean connectedStrict() {
+    static boolean connectedStrict() {
         try {
             Object model = callModel();
             return model != null && (Boolean) model.getClass().getMethod(CALL_MODEL_CONNECTED).invoke(model);

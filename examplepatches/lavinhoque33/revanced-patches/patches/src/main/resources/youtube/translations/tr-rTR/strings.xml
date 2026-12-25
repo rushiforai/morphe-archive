@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="accessibility_settings_edu_opt_in_text">Video oynatıcı için erişilebilirlik kontrolleri açılsın mı ?</string>
     <string name="accessibility_settings_edu_opt_out_text">Bir erişilebilirlik hizmeti açık olduğundan kontrolleriniz değiştirildi</string>
@@ -4295,9 +4296,8 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="morphe_settings_new_indicator_clear_summary">Tüm yeni ayar ve seçeneklerden noktayı kaldır</string>
     <string name="morphe_settings_new_indicator_clear_title">Tüm ayarları görüldü olarak işaretle</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"GmsCore tarafından<!--
-    --> kontrol edilir
-
-Cihaz kodu ile oturum açmayı kullanmak için \'Google uygulamalarında oturum aç\' seçeneğini kapatın"</string>
+    --> kontrol edilir\n\nCihaz kodu ile oturum açmayı kullanmak için \'Google uygulamalarında oturum aç\'<!--
+    --> seçeneğini kapatın"</string>
     <string name="revanced_custom_font_failed_to_load">Özel yazı tipi yüklenemedi, bu nedenle uygulama yazı tipi<!--
     --> kullanılıyor</string>
     <string name="revanced_custom_font_file_invalid">Seçilen dosya kullanılabilecek bir TTF veya OTF yazı tipi<!--
@@ -4318,15 +4318,12 @@ Cihaz kodu ile oturum açmayı kullanmak için \'Google uygulamalarında oturum 
     <string name="revanced_font_source_title">Yazı tipi</string>
     <string name="revanced_shorts_view_count_summary_off">İzlenme sayısı Shorts düğmelerinde gösterilmez</string>
     <string name="revanced_shorts_view_count_summary_on">"Shorts videosunun izlenme sayısı Beğenme düğmesinin<!--
-    --> üzerinde gösterilir
-
-İzlenme sayısı olmayan bir Shorts için gösterilmez"</string>
+    --> üzerinde gösterilir\n\nİzlenme sayısı olmayan bir Shorts için gösterilmez"</string>
     <string name="revanced_shorts_view_count_title">İzlenme sayısını göster</string>
-    <string name="morphe_local_queue_autoplay_summary">"Bir video bittiğinde sıradaki kuyruk videosunu başlatır
-
-Kapalıyken oynatma, kuyruğun başlattığı bir videonun sonunda durur ve kuyruğun geri kalanı korunur. Sıradaki,<!--
-    --> Sonrakini oynat, yeniden sıralama ve kuyruktan video seçme çalışmaya devam eder. YouTube\'un kendi otomatik<!--
-    --> oynatması ancak o zaman iptal edilir"</string>
+    <string name="morphe_local_queue_autoplay_summary">"Bir video bittiğinde sıradaki kuyruk videosunu<!--
+    --> başlatır\n\nKapalıyken oynatma, kuyruğun başlattığı bir videonun sonunda durur ve kuyruğun geri kalanı<!--
+    --> korunur. Sıradaki, Sonrakini oynat, yeniden sıralama ve kuyruktan video seçme çalışmaya devam eder.<!--
+    --> YouTube\'un kendi otomatik oynatması ancak o zaman iptal edilir"</string>
     <string name="morphe_local_queue_autoplay_title">Sıradaki kuyruk videosunu otomatik oynat</string>
     <string name="morphe_video_codec_button_flyout_title">Video kodek menüsünü göster</string>
     <string name="morphe_video_codec_entry_automatic">Otomatik</string>

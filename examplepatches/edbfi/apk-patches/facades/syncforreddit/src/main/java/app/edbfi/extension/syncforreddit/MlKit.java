@@ -8,8 +8,22 @@ import app.reseam.runtime.Export;
 import com.google.android.gms.tasks.OnSuccessListener;
 
 /**
- * The messages Sync shows when Google's ML Kit fails it, which {@link MlKitSheets} makes. This passes it the calls
- * to Sync's sheets that the patch writes.
+ * Translate and Extract text run Google's ML Kit on the device; detecting a language and recognizing text need Google
+ * Play services. Enable Sync Ultra keeps Sync's own code and fixes where it fails without them, or late:
+ *
+ * <ul>
+ *   <li>Translations end in plain "Translated by Google": Sync's badge was an image on its server.
+ *   <li>A failed language detection names its cause and opens Sync's "Translate from" picker, as Sync does when it
+ *       detects no language, instead of ending in "Error detecting language". Neither happens once the sheet is gone.
+ *   <li>A translation that finishes after its sheet closed, or was recreated on rotation, is saved without closing the
+ *       sheet, which crashed.
+ *   <li>Translate all ends with "Translation complete" only when it translated something, else with why it didn't.
+ *   <li>Extract text names why recognition failed, closes with "Error extracting text" when the image fails to load
+ *       instead of spinning, and drops an image or result that arrives after its sheet closed or was recreated on
+ *       rotation, which crashed. It closes once the sheet has settled, which an image held in memory doesn't wait for.
+ * </ul>
+ *
+ * {@link MlKitSheets} makes the messages. This passes it the calls to Sync's sheets that the patch writes.
  */
 public final class MlKit {
     private static final MlKitSheets.Sheets SHEETS = new MlKitSheets.Sheets() {

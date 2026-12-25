@@ -1,6 +1,6 @@
 // Opens story and character pages in the older of Crack's two layouts.
 //
-// In Crack, StoryInfo (module 7495) and CharacterInfo (module 7738) draw the redesigned page
+// In Crack, StoryInfo (module 7494) and CharacterInfo (module 7734) draw the redesigned page
 // when useFrozenExperimentArm (module 1851) answers 'B' for the experiment 26-11-story-detail-renewal,
 // and the older one when it answers 'A'. The hook picks the group the server assigned from the
 // experiment's `groups`, or 'A' when that is not among them, and keeps its answer while the page is

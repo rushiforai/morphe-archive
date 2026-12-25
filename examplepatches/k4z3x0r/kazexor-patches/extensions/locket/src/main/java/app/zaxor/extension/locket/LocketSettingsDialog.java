@@ -8,6 +8,7 @@
 package app.zaxor.extension.locket;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -45,6 +46,8 @@ import app.zaxor.aurora.AuroraThemeStudioDialog;
 import app.zaxor.aurora.AuroraTokens;
 
 public final class LocketSettingsDialog {
+    private static final java.util.concurrent.ExecutorService CACHE_CLEANUP =
+            java.util.concurrent.Executors.newSingleThreadExecutor(task -> new Thread(task, "LocketCacheCleanup"));
 
     private static final int LOCKET_GOLD = 0xFFFFB800;
     private static final int LOCKET_AMBER = 0xFFFF7A00;
@@ -275,7 +278,9 @@ public final class LocketSettingsDialog {
                 activity, p,
                 AuroraGraphics.Icon.SHIELD,
                 pausedNow ? p.warning : p.success,
-                vi ? "Tạm dừng mọi bản vá" : "Pause all patches",
+                LocketSettings.isActive(LocketPatchFeature.APP_LOCK)
+                        ? AuroraI18n.localize("Pause patches except PIN lock", "Tạm dừng, vẫn giữ khóa PIN")
+                        : AuroraI18n.localize("Pause all patches", "Tạm dừng mọi bản vá"),
                 vi ? "Chế độ An toàn" : "Safe Mode",
                 pausedNow ? "ON" : "OFF",
                 v -> {
@@ -333,7 +338,7 @@ public final class LocketSettingsDialog {
         ));
 
         if (LocketSettings.isApplied(LocketPatchFeature.APP_LOCK)) {
-            boolean hasPin = !LocketSettings.getLockPin().isEmpty();
+            boolean hasPin = LocketSettings.hasLockPin();
             bentoTiles.add(AuroraComponents.makeBentoTile(
                     activity, p,
                     AuroraGraphics.Icon.LOCK,
@@ -350,16 +355,82 @@ public final class LocketSettingsDialog {
                     activity, p,
                     AuroraGraphics.Icon.RESET,
                     0xFF10B981,
-                    vi ? "Giải phóng dung lượng" : "Free temp cache",
+                    vi ? "Tệp giải nén tạm quá 24 giờ" : "Archive temp files older than 24 h",
                     vi ? "Dọn Cache Ngay" : "Clean Cache Now",
                     "CLEAN",
                     v -> {
-                        long kb = Math.max(0L, LocketRuntime.cleanCacheNow(activity) / 1024L);
-                        Toast.makeText(activity,
-                                vi ? ("Đã dọn " + kb + " KB bộ nhớ đệm!") : ("Cleared " + kb + " KB of cache!"),
-                                Toast.LENGTH_SHORT).show();
+                        v.setEnabled(false);
+                        android.content.Context app = activity.getApplicationContext();
+                        CACHE_CLEANUP.execute(() -> {
+                            long bytes = LocketRuntime.cleanCacheNow(app);
+                            activity.runOnUiThread(() -> {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                v.setEnabled(true);
+                                String message = bytes < 0
+                                        ? AuroraI18n.localize("Cleanup incomplete", "Dọn tệp chưa hoàn tất")
+                                        : android.text.format.Formatter.formatFileSize(activity, bytes)
+                                                + AuroraI18n.localize(" cleared", " đã dọn");
+                                Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+                            });
+                        });
                     }
             ));
+        }
+
+        if (LocketSettings.isActive(LocketPatchFeature.ZOOM_TAP_STOPS)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.SLIDERS,
+                    0xFF38BDF8,
+                    AuroraI18n.localize("Set the ratios used by the zoom button", "Đặt các mức cho nút thu phóng"),
+                    LocketPatchFeature.ZOOM_TAP_STOPS.getTitle(),
+                    "›", v -> LocketStudioSheets.showZoomStops(activity, rebuildAll)));
+        }
+
+        if (LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.LAYERS,
+                    0xFF38BDF8,
+                    AuroraI18n.localize("Camera framing guide", "Khung căn ảnh camera"),
+                    AuroraI18n.localize("Guide ratio", "Tỷ lệ khung"),
+                    LocketViewfinderOverlay.currentGuide().label,
+                    v -> {
+                        LocketViewfinderOverlay.Guide[] guides = LocketViewfinderOverlay.Guide.values();
+                        String[] labels = new String[guides.length];
+                        for (int i = 0; i < guides.length; ++i) labels[i] = guides[i].label;
+                        new AlertDialog.Builder(activity)
+                                .setTitle(AuroraI18n.localize("Guide ratio", "Tỷ lệ khung"))
+                                .setSingleChoiceItems(labels, LocketViewfinderOverlay.currentGuide().ordinal(), (chooser, which) -> {
+                                    if (LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
+                                        LocketViewfinderOverlay.chooseGuide(guides[which]);
+                                        LocketViewfinderOverlay.syncForActivity(activity);
+                                        rebuildAll.run();
+                                    }
+                                    chooser.dismiss();
+                                })
+                                .setNegativeButton(android.R.string.cancel, null).show();
+                    }));
+        }
+
+        if (LocketSettings.isActive(LocketPatchFeature.WIDGET_IMAGE_STYLE)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.LAYERS,
+                    0xFF34D399,
+                    AuroraI18n.localize("Applies on the next widget update", "Có hiệu lực ở lần cập nhật tiện ích tiếp theo"),
+                    LocketPatchFeature.WIDGET_IMAGE_STYLE.getTitle(),
+                    "›", v -> LocketStudioSheets.showWidgetImageStyle(activity, rebuildAll)));
+        }
+
+        if (LocketSettings.isActive(LocketPatchFeature.WIDGET_IMAGE_STYLE)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.LAYERS,
+                    0xFF34D399,
+                    AuroraI18n.localize("Use a PNG with a transparent center", "Dùng PNG có vùng giữa trong suốt"),
+                    AuroraI18n.localize("Widget photo frames", "Khung ảnh tiện ích"),
+                    "›", v -> activity.startActivity(new android.content.Intent(activity, LocketStudioActivity.class)
+                            .putExtra(LocketStudioActivity.WIDGET_FRAMES, true))));
+        }
+
+        if (LocketLauncherShortcut.available(activity)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.LAYERS, p.accent,
+                    AuroraI18n.localize("Pin a separate shortcut", "Ghim một lối tắt riêng"),
+                    AuroraI18n.localize("Home screen shortcut icon", "Biểu tượng lối tắt màn hình chính"),
+                    "›", v -> LocketLauncherShortcut.show(activity)));
         }
 
         if (LocketSettings.hasProTuning()) {
@@ -376,21 +447,37 @@ public final class LocketSettingsDialog {
         }
 
         if (LocketSettings.isApplied(LocketPatchFeature.FLAG_LAB)) {
-            bentoTiles.add(AuroraComponents.makeBentoTile(
-                    activity, p,
-                    AuroraGraphics.Icon.BOLT,
-                    0xFFEC4899,
-                    vi ? "Tùy chọn giao diện" : "Display settings",
-                    vi ? "9 tùy chọn thử nghiệm" : "Live Flag Lab",
-                    String.valueOf(LocketSettings.getRemoteFlagOverrides().keySet().stream().filter(LocketSettings::supportsUiFlag).count()),
-                    v -> LocketStudioSheets.showFlagLabDialog(activity)
-            ));
+            java.util.Map<String, String> overrides = LocketSettings.getRemoteFlagOverrides();
+            for (boolean additional : new boolean[]{false, true}) {
+                LocketSettings.UiFlag[] group = LocketSettings.UiFlag.group(additional);
+                int count = 0;
+                for (LocketSettings.UiFlag flag : group) {
+                    String value = overrides.get(flag.key);
+                    if ("true".equals(value) || (!flag.isPreset() && "false".equals(value))) count++;
+                }
+                bentoTiles.add(AuroraComponents.makeBentoTile(
+                        activity, p, AuroraGraphics.Icon.BOLT, 0xFFEC4899,
+                        AuroraI18n.localize("Live Flag Lab", "Phòng thí nghiệm cờ cấu hình"),
+                        additional ? AuroraI18n.localize("Additional options", "Tùy chọn bổ sung")
+                                : AuroraI18n.localize("Display settings", "Tùy chọn giao diện"),
+                        count + "/" + group.length,
+                        v -> LocketStudioSheets.showFlagLabDialog(activity, additional, rebuildAll)
+                ));
+            }
         }
 
         if (LocketSettings.isActive(LocketPatchFeature.CLEAN_SAVE)) {
             bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.RESET, p.accent,
                     vi ? "Ảnh và video từ ZIP" : "Photos and videos from ZIP", vi ? "Lưu hàng loạt" : "Bulk save",
                     "›", v -> activity.startActivity(new android.content.Intent(activity, LocketArchiveActivity.class))));
+        }
+        if (LocketSettings.isActive(LocketPatchFeature.MONTHLY_ZIP)) {
+            LocketPatchFeature archive = LocketPatchFeature.MONTHLY_ZIP;
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.RESET, p.accent,
+                    archive.getTitle(), archive.getDescription(), "›", v -> {
+                        if (LocketSettings.isActive(archive)) activity.startActivity(
+                                new android.content.Intent(activity, LocketMonthlyZipActivity.class));
+                    }));
         }
         if (LocketStudioActivity.available()) {
             bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.SLIDERS, p.accent,
@@ -401,6 +488,11 @@ public final class LocketSettingsDialog {
             bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.CHAT, p.accent,
                     LocketSettings.getQuickReactions().replace(",", " "), vi ? "Biểu cảm" : "Reactions",
                     "›", v -> LocketStudioSheets.editReactions(activity, rebuildAll)));
+        }
+        if (LocketSettings.isActive(LocketPatchFeature.CAPTION_PHRASES)) {
+            LocketPatchFeature phrases = LocketPatchFeature.CAPTION_PHRASES;
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.CHAT, p.accent,
+                    phrases.getTitle(), phrases.getDescription(), "›", v -> LocketCaptionPhrases.show(activity, null, null)));
         }
         boolean captions = LocketSettings.isActive(LocketPatchFeature.CAPTION_PACKS);
         boolean stamps = LocketSettings.isActive(LocketPatchFeature.TIMESTAMPS_COPY);
@@ -570,8 +662,7 @@ public final class LocketSettingsDialog {
                 card.addView(badge);
 
                 card.setOnClickListener(v -> {
-                    if (f == LocketPatchFeature.APP_LOCK && !LocketSettings.isEnabled(f)
-                            && LocketSettings.getLockPin().isEmpty()) {
+                    if (f == LocketPatchFeature.APP_LOCK) {
                         LocketAppLock.promptSetPin(activity, rebuildAll);
                         return;
                     }

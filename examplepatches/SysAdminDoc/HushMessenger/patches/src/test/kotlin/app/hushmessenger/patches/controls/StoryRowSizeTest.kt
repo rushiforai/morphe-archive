@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 /** #240: the smaller stories row hears about every screen from the same onResume refresh_rate hooks. */
 class StoryRowSizeTest {
     @Test fun theFinderAndItsMirrorTakeTheScreensResume() {
-        assertEquals(setOf(SYNTHETIC_REFRESH_RATE), mirroredControls(refreshRateFixture()).getValue(STORY_ROW_SIZE).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_REFRESH_RATE), findControls(refreshRateFixture()).getValue(STORY_ROW_SIZE).map { it.hookId() }.toSet())
         assertEquals(listOf(SYNTHETIC_REFRESH_RATE), findStoryRowSize(refreshRateFixture()).map { it.hookId() })
     }
 

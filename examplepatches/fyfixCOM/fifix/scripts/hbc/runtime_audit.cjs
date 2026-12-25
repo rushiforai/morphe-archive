@@ -276,7 +276,7 @@ if (fs.existsSync(ACORN_PATH)) {
 
 // Component deep render smoke test (OFF and ON states) + permanent contract gates
 const compNames = [...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner))\s*\(/gm)].map(m => m[1]);
-const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, defaultSettings, hideUpsellComponent, adoptReact: function (R) { React = R; }, adoptRN: function (M) { RN = M; }};\n';
+const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, PAGE_SWITCHES, defaultSettings, hideUpsellComponent, adoptReact: function (R) { React = R; }, adoptRN: function (M) { RN = M; }};\n';
 let testSrc = src.replace('global.__fifixPatches = Object.freeze(', hookLine + 'global.__fifixPatches = Object.freeze(');
 
 // Static contract check 1: ui.simpleSheet must only be called via openSimpleSheet (key + header:{title} + IconComponent + isDestructive)
@@ -403,7 +403,7 @@ if (ctx.__bcAudit) {
     for (const k of Object.keys(defs)) {
         if (CORE_SETTINGS.has(k)) continue;
         const owner = ctx.__bcAudit.featureFor(k);
-        if (!icons[owner]) errors.push(`featureFor("${k}") resolved to unknown feature "${owner}" (switch would silently fail to toggle)`);
+        if (!icons[owner] && !ctx.__bcAudit.PAGE_SWITCHES.includes(owner)) errors.push(`featureFor("${k}") resolved to unknown feature "${owner}" (switch would silently fail to toggle)`);
     }
 }
 

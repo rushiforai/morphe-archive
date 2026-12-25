@@ -62,6 +62,10 @@ class HookInjectionReplayTest {
                     if (key == PINNED_BAR) pinnedBarBuilders(pinnedBarRecipe ?: error("no pinned list recipe")) { id -> pinnedBarStub(id) }
                     // Unsend several messages also builds the extension's four stubs from this build's unsend.
                     if (key == UNSEND_MORE) unsendMoreBuilders(unsendMoreRecipe ?: error("no unsend recipe")) { id -> unsendMoreStub(id) }
+                    // And Delete messages' Select all builds its two from this build's circle tap.
+                    if (key == UNSEND_MORE) unsendPickingBuilders(unsendPickingRecipe ?: error("no picking recipe")) { id -> pinnedBarStub(id) }
+                    // Forward several messages also builds the extension's six stubs from this build's forward.
+                    if (key == FORWARD_SEVERAL) forwardSeveralBuilders(forwardSeveralRecipe ?: error("no forward recipe")) { id -> forwardSeveralStub(id) }
                     // Auto reply also builds the extension's picture send from this build's media factory.
                     if (key == AUTO_REPLY) {
                         val recipe = autoReplyPictureRecipe ?: error("no picture recipe")

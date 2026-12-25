@@ -5,14 +5,17 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.DisplayMetrics;
 import android.util.Log;
 
 import io.github.forsigh.waze.extension.audioapps.radars.RadarApi;
+import io.github.forsigh.waze.extension.audioapps.settings.CarMapZoom;
 import io.github.forsigh.waze.extension.audioapps.settings.ForsighSettings;
 
 import java.lang.ref.WeakReference;
@@ -69,6 +72,7 @@ public final class ZoneBarLive {
     private static volatile Snapshot snapshot;
     private static volatile Context carContext;
     private static volatile boolean carNight = true;
+    private static volatile int carAreaW; // the car map's stable area, 0 until Android Auto says
     private static volatile int carPillWraps;
     // The car's widget renderer with the widgets Waze last gave it, to draw them again as our data changes
     private static WeakReference<Object> carRenderer = new WeakReference<>(null);
@@ -340,6 +344,19 @@ public final class ZoneBarLive {
     }
 
     /**
+     * Waze's car surface callback: the part of the map Android Auto leaves clear of its side cards. Waze
+     * centres its bottom pill, so ours too, in it.
+     */
+    public static void onCarStableArea(Rect area) {
+        try {
+            carAreaW = area != null && area.right > area.left ? area.right - area.left : 0;
+            Log.i(TAG, "car stable area " + area);
+        } catch (Throwable t) {
+            Log.w(TAG, "onCarStableArea: " + t);
+        }
+    }
+
+    /**
      * Hook, first thing in the car's widget renderer: the widgets it draws (loader, speedometer, bottom
      * pill), with our bar as the pill inside a zone. Waze only calls it when its own pill changes, so
      * {@link #refreshCar} calls it again as our data moves. Returns the input object otherwise.
@@ -355,7 +372,9 @@ public final class ZoneBarLive {
             }
             Snapshot s = snapshot;
             carDrawn = carKey(s);
-            return carDrawn.isEmpty() ? withPill(widgets, null) : withPill(widgets, drawCarBar(carContext, carNight, s));
+            if (carDrawn.isEmpty()) return withPill(widgets, null);
+            boolean speedometer = (Boolean) widgets.getClass().getMethod("b").invoke(widgets);
+            return withPill(widgets, drawCarBar(carContext, carNight, s, speedometer));
         } catch (Throwable t) {
             if (carPillWraps == 0) Log.w(TAG, "car pill skipped: " + t);
             return widgets;
@@ -369,7 +388,7 @@ public final class ZoneBarLive {
         if (s == null || !s.inZone || carContext == null || !defaultCarBar()
                 || !ForsighSettings.flag(PREF_KEY, false)) return "";
         return s.avgKmh + "|" + s.limitKmh + "|" + s.band + "|" + (s.leftM < 0 ? "" : RadarApi.distance(s.leftM))
-                + "|" + Math.round(s.progress * 50) + "|" + carNight + "|" + T.lang() + RadarApi.speedUnit();
+                + "|" + Math.round(s.progress * 50) + "|" + carNight + "|" + carAreaW + "|" + T.lang() + RadarApi.speedUnit();
     }
 
     /** Has the car draw its widgets again when our bar appears, changes or ends. Main thread. */
@@ -552,25 +571,32 @@ public final class ZoneBarLive {
 
     // ------------------------------------------------------------------ car pill bitmap (ours)
 
-    private static Bitmap drawCarBar(Context ctx, boolean night, Snapshot s) {
-        float dp = ctx.getResources().getDisplayMetrics().density;
-        float fontScale = ctx.getResources().getDisplayMetrics().scaledDensity;
-        int w = Math.round(230 * dp);
-        try {
-            int id = ctx.getResources().getIdentifier("current_street_pill_aaos_width", "dimen", ctx.getPackageName());
-            if (id != 0) {
-                int dw = ctx.getResources().getDimensionPixelSize(id);
-                if (dw > 0) w = dw;
-            }
-        } catch (Throwable ignored) {
-        }
-        w = Math.max(Math.round(180 * dp), Math.min(Math.round(340 * dp), w)) + 3 & ~3;
-        int h = Math.round(56 * dp);
+    // The car card in its own units (one is a dp of the car map), and Waze's speedometer with its margin
+    private static final int CAR_W = 128, CAR_MIN_W = 104, CAR_H = 68, CAR_SHADOW = 12, SPEEDOMETER_DP = 88;
 
-        // Waze's own pill has a 12 dp clear margin (its shadow) and is placed with it: without one, the bar
-        // goes past the bottom of the screen when the car map zoom is raised.
-        int margin = Math.round(12 * dp);
-        Bitmap bm = Bitmap.createBitmap(w + 2 * margin + 3 & ~3, h + 2 * margin + 3 & ~3, Bitmap.Config.ARGB_8888);
+    /**
+     * A compact card: Waze centres its bottom pill in the map's stable area without minding the
+     * speedometer in the right corner, and with AA's guidance cards shown little room is left between
+     * them. Car map zoom enlarges the card as it does the speedometer, as far as that room allows.
+     */
+    private static Bitmap drawCarBar(Context ctx, boolean night, Snapshot s, boolean speedometer) {
+        DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+        float dp = m.density;
+        float map = m.densityDpi > 0 ? dp * CarMapZoom.dpi(m.densityDpi) / m.densityDpi : dp;
+        int areaW = carAreaW;
+        int speedoW = speedometer ? Math.round(SPEEDOMETER_DP * map) : 0;
+        int gap = Math.round(4 * dp);
+        int w = ZoneBarLogic.carBarWidth(Math.round(CAR_W * map), Math.round(CAR_MIN_W * dp), areaW, speedoW, gap);
+        float u = w / (float) CAR_W;
+        float text = u * m.scaledDensity / m.density;
+        int h = Math.round(CAR_H * u);
+
+        // Waze's own pill has a 12 dp clear margin (its shadow) and is placed with it: without one, the card
+        // goes past the bottom of the screen when the car map zoom is raised. More on the right shifts the
+        // card left, off the speedometer.
+        int margin = Math.round(CAR_SHADOW * map);
+        int pad = ZoneBarLogic.carBarPad(w, areaW, speedoW, gap);
+        Bitmap bm = Bitmap.createBitmap(w + 2 * margin + pad + 3 & ~3, h + 2 * margin + 3 & ~3, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bm);
         canvas.translate(margin, margin);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -583,57 +609,62 @@ public final class ZoneBarLive {
         int accent = s.band == ZoneBarLogic.RED_BAND ? Hud.RED : (s.band == ZoneBarLogic.AMBER_BAND ? Hud.AMBER : Hud.GREEN);
 
         p.setColor(bg);
-        canvas.drawRoundRect(box, 12 * dp, 12 * dp, p);
+        canvas.drawRoundRect(box, 12 * u, 12 * u, p);
 
         // Left accent stripe
         p.setColor(accent);
-        canvas.drawRect(0, 10 * dp, 4 * dp, h - 10 * dp, p);
+        canvas.drawRect(0, 10 * u, 4 * u, h - 10 * u, p);
 
-        // Big average speed on the left
+        // First row: the average, big, with what it is and its unit beside it
+        float left = 11 * u;
         p.setColor(fg);
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        p.setTextSize(24 * fontScale);
+        p.setTextSize(31 * text);
         String avgStr = s.avgKmh >= 0 ? String.valueOf(RadarApi.speed(s.avgKmh)) : "--";
-        float avgX = 14 * dp;
-        canvas.drawText(avgStr, avgX, 31 * dp, p);
-        float avgW = p.measureText(avgStr);
+        canvas.drawText(avgStr, left, 33 * u, p);
+        float labelX = left + p.measureText(avgStr) + 5 * u;
 
         p.setTypeface(Typeface.DEFAULT);
         p.setColor(sub);
-        p.setTextSize(10.5f * fontScale);
-        canvas.drawText(T.t("AVG"), avgX + avgW + 5 * dp, 21 * dp, p);
-        canvas.drawText(RadarApi.speedUnit(), avgX + avgW + 5 * dp, 34 * dp, p);
+        drawFitted(canvas, p, T.t("AVG"), labelX, 20 * u, 12 * text, w - labelX - 6 * u);
+        drawFitted(canvas, p, RadarApi.speedUnit(), labelX, 33 * u, 12 * text, w - labelX - 6 * u);
 
-        // Limit + remaining on the right
-        float rightX = w - 12 * dp;
-        p.setTextAlign(Paint.Align.RIGHT);
-        p.setColor(fg);
-        p.setTextSize(14 * fontScale);
+        // Second row: the limit, and the distance left on the right
+        String limit = s.limitKmh > 0 ? "/ " + RadarApi.speed(s.limitKmh) : "";
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        String topRight = s.limitKmh > 0 ? "/ " + RadarApi.speed(s.limitKmh) : "";
-        canvas.drawText(topRight, rightX, 22 * dp, p);
+        p.setColor(fg);
+        drawFitted(canvas, p, limit, left, 53 * u, 17 * text, w / 2f - left);
+        float limitEnd = limit.isEmpty() ? left : left + p.measureText(limit) + 6 * u;
         p.setTypeface(Typeface.DEFAULT);
         p.setColor(sub);
-        p.setTextSize(12 * fontScale);
-        String botRight = s.leftM >= 0 ? RadarApi.distance(s.leftM) : "";
-        canvas.drawText(botRight, rightX, 39 * dp, p);
+        p.setTextAlign(Paint.Align.RIGHT);
+        String distance = s.leftM >= 0 ? RadarApi.distance(s.leftM) : "";
+        drawFitted(canvas, p, distance, w - 9 * u, 53 * u, 15 * text, w - 9 * u - limitEnd);
         p.setTextAlign(Paint.Align.LEFT);
 
-        // Progress bar across the bottom of the pill
-        float barLeft = 12 * dp;
-        float barRight = w - 12 * dp;
-        RectF trackRect = new RectF(barLeft, h - 9 * dp, barRight, h - 4 * dp);
+        // Progress bar across the bottom of the card
+        float barLeft = 11 * u;
+        float barRight = w - 9 * u;
+        RectF trackRect = new RectF(barLeft, h - 9 * u, barRight, h - 4 * u);
         p.setColor(track);
-        canvas.drawRoundRect(trackRect, 2.5f * dp, 2.5f * dp, p);
+        canvas.drawRoundRect(trackRect, 2.5f * u, 2.5f * u, p);
         if (s.progress >= 0f) {
             float end = barLeft + (barRight - barLeft) * ZoneBarLogic.clamp01(s.progress);
-            if (end - barLeft >= 4 * dp) {
-                RectF fillRect = new RectF(barLeft, h - 9 * dp, end, h - 4 * dp);
+            if (end - barLeft >= 4 * u) {
+                RectF fillRect = new RectF(barLeft, h - 9 * u, end, h - 4 * u);
                 p.setColor(accent);
-                canvas.drawRoundRect(fillRect, 2.5f * dp, 2.5f * dp, p);
+                canvas.drawRoundRect(fillRect, 2.5f * u, 2.5f * u, p);
             }
         }
         return bm;
+    }
+
+    /** Draws [s] at [size], smaller if it would be wider than [maxW]: translations and units differ. */
+    private static void drawFitted(Canvas canvas, Paint p, String s, float x, float y, float size, float maxW) {
+        p.setTextSize(size);
+        float width = p.measureText(s);
+        if (width > maxW && maxW > 0) p.setTextSize(size * maxW / width);
+        canvas.drawText(s, x, y, p);
     }
 
     private static Method method(Class<?> cls, String name, Method cached) {

@@ -10,8 +10,8 @@ $WalkFixturePatches = [string[]]@('Settings in Messenger', 'Keep a message log',
 $WalkFixtureScreens = @{
     'chat' = @('com.facebook.orca/com.facebook.messaging.msys.thread.fragment.MsysThreadViewActivity', '', 'Matt Parker, Thread details', 'android.widget.Button')
     'inbox' = @('com.facebook.orca/.auth.StartScreenActivity', '', 'New message', 'android.widget.Button')
-    'settings-controls' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'Controls', '', 'android.widget.Button')
-    'settings-app' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'App', '', 'android.widget.Button')
+    'settings-home' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'PRIVACY', '', 'android.widget.TextView')
+    'settings-choices' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'Copy setup', '', 'android.widget.Button')
     'message-log' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'Message log', '', 'android.widget.TextView')
     'auto-reply' = @('com.facebook.orca/app.hushmessenger.extension.SettingsActivity', 'Auto replies', '', 'android.widget.TextView')
     'settings' = @('com.facebook.orca/com.facebook.messaging.settings.mesettings.surface.MessengerMePreferenceActivity', 'Dark mode', '', 'android.widget.TextView')
@@ -25,8 +25,7 @@ function Get-WalkFixtureXml {
     <# A UI dump for step -Id: its marker, inside a root only this step has, so no two steps share a screen. #>
     param([Parameter(Mandatory = $true)][string]$Id, [string]$Extra = '')
     $screen = $WalkFixtureScreens[$Id]
-    $selected = if ($Id -in 'settings-controls', 'settings-app') { 'true' } else { 'false' }
-    $marker = "<node index=""0"" text=""$($screen[1])"" resource-id="""" class=""$($screen[3])"" package=""com.facebook.orca"" content-desc=""$($screen[2])"" enabled=""true"" selected=""$selected"" bounds=""[0,100][1080,200]"" />"
+    $marker = "<node index=""0"" text=""$($screen[1])"" resource-id="""" class=""$($screen[3])"" package=""com.facebook.orca"" content-desc=""$($screen[2])"" enabled=""true"" selected=""false"" bounds=""[0,100][1080,200]"" />"
     return "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=""0""><node index=""0"" text="""" resource-id=""fixture:id/$Id"" class=""android.widget.FrameLayout"" package=""com.facebook.orca"" content-desc="""" enabled=""true"" selected=""false"" bounds=""[0,0][1080,2340]"">$marker$Extra</node></hierarchy>"
 }
 

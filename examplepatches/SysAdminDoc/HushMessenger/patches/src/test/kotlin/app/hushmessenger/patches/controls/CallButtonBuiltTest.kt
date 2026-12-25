@@ -68,8 +68,8 @@ class CallButtonBuiltTest {
     @Test fun findsBothBuilders() {
         val both = listOf(SYNTHETIC_AUDIO_BUILDER, SYNTHETIC_VIDEO_BUILDER)
         assertEquals(both, findCallButtonBuilt(callButtonBuiltFixture(), emptyMap()).map { it.hookId() })
-        assertEquals(both, mirroredControls(callButtonBuiltFixture()).getValue(CALL_BUTTON_BUILT).map { it.hookId() })
-        validateControls(mirroredControls(callButtonBuiltFixture()), setOf(CALL_BUTTON_BUILT))
+        assertEquals(both, findControls(callButtonBuiltFixture()).getValue(CALL_BUTTON_BUILT).map { it.hookId() })
+        validateControls(findControls(callButtonBuiltFixture()), setOf(CALL_BUTTON_BUILT))
         assertEquals(both.toSet(), SYNTHETIC_PROFILE.hooks.getValue(CALL_BUTTON_BUILT))
         assertEquals(0, audio().callButtonReturn())
     }
@@ -109,7 +109,7 @@ class CallButtonBuiltTest {
         )
         for ((case, classes) in cases) {
             assertTrue(findCallButtonBuilt(classes, emptyMap()).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CALL_BUTTON_BUILT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CALL_BUTTON_BUILT)) }
         }
     }
 

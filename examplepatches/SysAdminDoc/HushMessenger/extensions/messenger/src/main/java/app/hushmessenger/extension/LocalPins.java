@@ -9,6 +9,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -21,10 +22,13 @@ import java.util.Set;
  * Facebook's servers refuse a pin past the account's cap whatever the app sends (three on one account, five on another),
  * so a pin past it, or on a chat Messenger doesn't offer Pin for, stays on this phone. Each read of the chat list marks
  * those rows as pinned and moves them up under the server's pins, in the order they were pinned. Off, Pause and safe
- * mode put the list back as Messenger had it and keep the saved pins for later.
+ * mode put the list back as Messenger had it and keep the saved pins for later. Sort by latest message, the switch under
+ * it, sorts all the pinned chats by the time the chat list shows for them, without touching the saved order (#422).
  */
 public final class LocalPins {
     static final String KEY = Settings.PINNED_CHATS;
+    /** The switch under Pin more chats that sorts the pinned chats newest first. */
+    static final String SORT = "pinned_chats_by_activity";
     static final String SAVED = "local_pins_";
     private static final long RELOAD_MILLIS = 2000;
 
@@ -60,7 +64,7 @@ public final class LocalPins {
     /**
      * The patched items read calls this with its supplier, on whichever thread is reading. Messenger's first list after a
      * cold start has no flag on its own pins until something reloads it, which would leave saved pins above them, so the
-     * first read that finds a saved pin reloads the list once.
+     * first read that finds a saved pin reloads the list once. A list whose pins sort reloads once for the same reason.
      */
     public static void arrange(Object supplier) {
         try {
@@ -69,9 +73,11 @@ public final class LocalPins {
             synchronized (LocalPins.class) {
                 remember(suppliers, supplier);
                 Set<String> saved = saved();
-                Set<String> showing = !saved.isEmpty() && Settings.enabled(KEY) ? saved : Collections.<String>emptySet();
+                boolean on = (!saved.isEmpty() || sortWanted(target)) && Settings.enabled(KEY);
+                Set<String> showing = on && !saved.isEmpty() ? saved : Collections.<String>emptySet();
+                boolean sorting = on && sortWanted(target);
                 settle(target, supplier, showing);
-                if (!showing.isEmpty() && reorder(target, supplier, showing) && remember(reloaded, supplier)) {
+                if ((!showing.isEmpty() || sorting) && reorder(target, supplier, showing, sorting) && remember(reloaded, supplier)) {
                     new Handler(Looper.getMainLooper()).postDelayed(() -> subscribe(target, supplier), RELOAD_MILLIS);
                 }
             }
@@ -105,10 +111,25 @@ public final class LocalPins {
         return false;
     }
 
-    /** True when a saved pin is on the list. */
-    private static boolean reorder(Route target, Object supplier, Set<String> showing) throws ReflectiveOperationException {
+    /** Whether the switch under Pin more chats asks for the sort, on a build whose route names the chat list's time. */
+    private static boolean sortWanted(Route target) {
+        return target.time != null && Settings.preferences != null && Settings.preferences.getBoolean(SORT, false);
+    }
+
+    /** True when a saved pin is on the list, or the pins sort. */
+    private static boolean reorder(Route target, Object supplier, Set<String> showing, boolean sorting) throws ReflectiveOperationException {
         List<?> rows = (List<?>) target.list.get(supplier);
         if (rows == null || rows.isEmpty()) return false;
+        List<Object> ordered = showing.isEmpty() ? null : underServerPins(target, rows, showing);
+        if (ordered == null && !sorting) return false;
+        if (ordered == null) ordered = new ArrayList<>(rows);
+        if (sorting) newestFirst(target, ordered);
+        if (!sameRows(ordered, rows)) target.list.set(supplier, target.copyOf(ordered));
+        return true;
+    }
+
+    /** The saved pins marked and moved up under the server's, in the order they were pinned, or null when none is on the list. */
+    private static List<Object> underServerPins(Route target, List<?> rows, Set<String> showing) throws ReflectiveOperationException {
         List<Object> server = new ArrayList<>();
         List<Object> rest = new ArrayList<>();
         List<Object> local = new ArrayList<>();
@@ -127,7 +148,7 @@ public final class LocalPins {
                 rest.add(row);
             }
         }
-        if (local.isEmpty()) return false;
+        if (local.isEmpty()) return null;
         List<String> order = new ArrayList<>(showing);
         List<Object> sorted = new ArrayList<>(local);
         Collections.sort(sorted, (a, b) -> {
@@ -141,7 +162,38 @@ public final class LocalPins {
         ordered.addAll(server);
         ordered.addAll(sorted);
         ordered.addAll(rest);
-        if (!ordered.equals(rows)) target.list.set(supplier, target.copyOf(ordered));
+        return ordered;
+    }
+
+    /**
+     * Puts the pinned rows, Messenger's and the ones marked here, in the order of the time the chat list shows for them,
+     * newest first, in the places pinned rows already hold. A row with no time (zero or less) goes after the ones that
+     * have one, rows with the same time keep their order, and every other row stays where it is.
+     */
+    private static void newestFirst(Route target, List<Object> rows) throws IllegalAccessException {
+        List<Integer> slots = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Object row = rows.get(i);
+            if (target.summary.isInstance(row) && (target.flag.getBoolean(row) || target.otherFlag.getBoolean(row))) slots.add(i);
+        }
+        if (slots.size() < 2) return;
+        Object[] pinned = new Object[slots.size()];
+        long[] time = new long[slots.size()];
+        Integer[] order = new Integer[slots.size()];
+        for (int k = 0; k < pinned.length; k++) {
+            pinned[k] = rows.get(slots.get(k));
+            time[k] = Math.max(0, target.time.getLong(pinned[k]));
+            order[k] = k;
+        }
+        // A stable sort, so equal times keep the order they came in.
+        Arrays.sort(order, (a, b) -> Long.compare(time[b], time[a]));
+        for (int k = 0; k < pinned.length; k++) rows.set(slots.get(k), pinned[order[k]]);
+    }
+
+    /** Whether both lists hold the very same rows in the same order. Identity only: a chat row's equals reads the flag. */
+    private static boolean sameRows(List<?> a, List<?> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (a.get(i) != b.get(i)) return false;
         return true;
     }
 
@@ -319,7 +371,10 @@ public final class LocalPins {
         return route;
     }
 
-    /** What the patch proved, "key|flag|otherFlag|list|subscribe|listed", with each field as "Lowner;->name:type". */
+    /**
+     * What the patch proved, "key|flag|otherFlag|list|subscribe|listed|time", with each field as "Lowner;->name:type".
+     * A route from before the chat list's time was proved has no time part, and its pins don't sort.
+     */
     static final class Route {
         final Class<?> summary;
         final Field key;
@@ -327,23 +382,30 @@ public final class LocalPins {
         final Field otherFlag;
         final Field list;
         final String refresh;
+        /** The summary's last activity as the chat list shows it, or null when the route doesn't name it. */
+        final Field time;
         private final Method copyOf;
 
-        private Route(Field key, Field flag, Field otherFlag, Field list, String refresh) throws NoSuchMethodException {
+        private Route(Field key, Field flag, Field otherFlag, Field list, String refresh, Field time) throws NoSuchMethodException {
             this.summary = key.getDeclaringClass();
             this.key = key;
             this.flag = flag;
             this.otherFlag = otherFlag;
             this.list = list;
             this.refresh = refresh;
+            this.time = time;
             this.copyOf = list.getType().getMethod("copyOf", Collection.class);
         }
 
         static Route of(String text, ClassLoader loader) throws ReflectiveOperationException {
             String[] parts = text.split("\\|", -1);
-            if (parts.length != 6) throw new IllegalStateException("The pinned chat route has the wrong shape");
-            return new Route(field(parts[0], loader), field(parts[1], loader), field(parts[2], loader), field(parts[3], loader),
-                parts[4] + "|" + parts[5]);
+            if (parts.length != 6 && parts.length != 7) throw new IllegalStateException("The pinned chat route has the wrong shape");
+            Field key = field(parts[0], loader);
+            Field time = parts.length == 7 ? field(parts[6], loader) : null;
+            if (time != null && (time.getType() != long.class || time.getDeclaringClass() != key.getDeclaringClass()))
+                throw new IllegalStateException("The pinned chat route's time isn't the chat's own long");
+            return new Route(key, field(parts[1], loader), field(parts[2], loader), field(parts[3], loader),
+                parts[4] + "|" + parts[5], time);
         }
 
         private static Field field(String reference, ClassLoader loader) throws ReflectiveOperationException {

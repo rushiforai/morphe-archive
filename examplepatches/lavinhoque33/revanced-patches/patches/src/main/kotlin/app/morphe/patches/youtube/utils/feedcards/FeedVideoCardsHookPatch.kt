@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3758
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-10-24
  */
 
@@ -45,6 +46,7 @@ internal val feedVideoCardsHookPatch = bytecodePatch(
 ) {
     dependsOn(
         sharedExtensionPatch,
+        nativeFeedCardPatch,
         elementProtoParserHookPatch,
         // What is drawn on a thumbnail is hidden while its video plays in the feed.
         playerTypeHookPatch,

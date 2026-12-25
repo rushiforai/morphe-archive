@@ -319,11 +319,11 @@ class RemoveContactTest {
         removeContactRecipe = null
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(REMOVE_CONTACT).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(REMOVE_CONTACT).map { it.hookId() }.toSet()
 
     @Test fun theFinderAndItsMirrorTakeEachMenusRowsAndTap() {
         assertEquals(setOf(SYNTHETIC_REMOVE_CONTACT_ROWS, SYNTHETIC_REMOVE_CONTACT_TAP), found(removeContactFixture()))
-        validateControls(mirroredControls(removeContactFixture()), setOf(REMOVE_CONTACT))
+        validateControls(findControls(removeContactFixture()), setOf(REMOVE_CONTACT))
         // Search's menu for people who aren't contacts is a socket too. The extension tells it apart at run time.
         val both = removeContactFixture(socketClass(SEARCH_SOCKET))
         assertEquals(setOf(SYNTHETIC_REMOVE_CONTACT_ROWS, SYNTHETIC_REMOVE_CONTACT_TAP, "$SEARCH_SOCKET->BLt()Ljava/util/ArrayList;", "$SEARCH_SOCKET->EW9(I)V"),
@@ -501,8 +501,8 @@ class RemoveContactTest {
         val built = removeContactBuilder(removeContactStub(), recipe)
         val code = built.contactInstructions()
         assertEquals(listOf(HELPER, HELPER_INIT, SETTABLE_CALL, "Ljava/lang/String;", KEY_CALL, FETCHER_FIELD, MODE_FIELD, CALLER_FIELD, CONTACT_SINGLE_SET,
-            SINGLE_SET_INIT, FETCH_CALL, FUNCTION_FIELD, TRANSFORM, TRANSFORM_INIT, CONTEXT, FB_USER_SESSION, CALLBACK, CALLBACK_INIT, EXECUTOR_FIELD,
-            REGISTRAR_CALL, "[Ljava/lang/Object;"), code.mapNotNull { it.ref() })
+            SINGLE_SET_INIT, FETCH_CALL, FUNCTION_FIELD, TRANSFORM, TRANSFORM_INIT, CONTEXT, FB_USER_SESSION, CALLBACK, CALLBACK_INIT, SETTABLE_CALL,
+            EXECUTOR_FIELD, REGISTRAR_CALL, "[Ljava/lang/Object;"), code.mapNotNull { it.ref() })
         assertEquals(15, built.implementation!!.registerCount)
         assertTrue(AccessFlags.STATIC.isSet(built.accessFlags))
         // The user id is the third parameter, p2 in v14.
@@ -520,12 +520,17 @@ class RemoveContactTest {
             assertEquals(Opcode.MOVE_OBJECT, code[i].opcode)
             (code[i] as TwoRegisterInstruction).let { it.registerA to it.registerB }
         })
-        // The callback goes on the transformed fetch with the helper's executor, and the answer is the settable then that fetch.
+        // #346: the callback goes on a settable of its own (the gate, v7) with the helper's executor, never on the fetch,
+        // and the answer is the delete's settable, the transformed fetch, then the gate.
+        val gate = code.indexOfLast { it.ref() == SETTABLE_CALL }
+        assertTrue(gate > made)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[gate + 1].opcode)
+        assertEquals(7, (code[gate + 1] as OneRegisterInstruction).registerA)
         val register = code.indexOfFirst { it.ref() == REGISTRAR_CALL }
-        assertEquals(listOf(6, 5, 2), code[register].args())
+        assertEquals(listOf(6, 7, 2), code[register].args())
         assertEquals(listOf(5, 4, 3), code.single { it.ref() == TRANSFORM_INIT }.args())
         val stores = code.filter { it.opcode == Opcode.APUT_OBJECT }.map { (it as TwoRegisterInstruction).registerA }
-        assertEquals(listOf(1, 5), stores)
+        assertEquals(listOf(1, 5, 7), stores)
         assertEquals(Opcode.RETURN_OBJECT, code.last().opcode)
     }
 

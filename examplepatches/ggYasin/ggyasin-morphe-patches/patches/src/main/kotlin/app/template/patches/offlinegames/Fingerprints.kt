@@ -10,24 +10,31 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.logging.Logger
 
-internal val OFFLINE_GAMES_COMPATIBILITY = Compatibility(
+private val latestTarget = AppTarget(version = "3.17.1", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3483))
+
+private fun offlineGamesCompatibility(vararg targets: AppTarget) = Compatibility(
     name = "Offline Games",
     packageName = "com.JindoBlu.OfflineGames",
     apkFileType = ApkFileType.XAPK_REQUIRED,
     appIconColor = 0x263238,
-    targets = listOf(
-        AppTarget(version = "3.17.1", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3483)),
-        AppTarget(version = "3.15.3", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3327)),
-        AppTarget(version = "3.14.1", versionCodes = mapOf(SupportedAbi.ARMEABI_V7A to 3204)),
-    ),
+    targets = targets.toList(),
+)
+
+internal val OFFLINE_GAMES_3171_COMPATIBILITY = offlineGamesCompatibility(latestTarget)
+internal val OFFLINE_GAMES_COMPATIBILITY = offlineGamesCompatibility(
+    latestTarget,
+    AppTarget(version = "3.15.3", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3327)),
+    AppTarget(version = "3.14.1", versionCodes = mapOf(SupportedAbi.ARMEABI_V7A to 3204)),
 )
 
 /** Offsets are file offsets, resolved independently using IL2CPP method-token RIDs. */
-internal class NativeEdit(val name: String, val offset: Int, original: String, replacement: String) {
+internal class NativeEdit(val name: String, val offset: Int, original: String, replacement: String, previous: String? = null) {
     val original = hex(original)
     val replacement = hex(replacement)
+    val previous = previous?.let(::hex)
     init {
         require(this.original.size == this.replacement.size)
+        require(this.previous == null || this.original.size == this.previous.size)
     }
 }
 
@@ -59,10 +66,10 @@ internal val houseAdCounter = NativeEdit(
     "HouseAdPopupView.Open initialize counter", 0x15B78AC,
     "08 60 90 e5", "00 60 a0 e3",
 )
-// Token 0x060008bf: the real click handler. ClosePressed (0x15b7750) is preserved.
+// Token 0x060008bf: tail-call ClosePressed (0x15b7750) with the same receiver and link register.
 internal val houseAdStoreRedirect = NativeEdit(
     "HouseAdPopupView.OpenStorePage", 0x15B77AC,
-    "30 48 2d e9", "1e ff 2f e1",
+    "30 48 2d e9", "e7 ff ff ea", previous = "1e ff 2f e1",
 )
 
 // InitializeFirebaseCo has already started Firebase and registered its completion
@@ -88,6 +95,26 @@ internal val startupParallelAds = NativeEdit(
 )
 
 internal val startupEdits = listOf(startupFirebaseWait, startupCountryWait, startupParallelAds)
+
+// 3.17.1 yields UMPManager.ShowOnStartCo between progress steps 40 and 50.
+// Return Nullable<float>(1 second) in x0. The game still requests the update,
+// handles errors/timeouts, and waits for the player if it displays a form.
+internal val startupConsentTimeout = NativeEdit(
+    "LoaderView.LoadCo bound consent information update", 0x1625D14,
+    "fe 0f 1f f8 e0 03 1f aa 96 e9 0f 94", "20 00 80 d2 00 f0 e7 f2 c0 03 5f d6",
+)
+
+internal val saveMeEdits = listOf(
+    // The live decision is inlined in SubmitGameOver. Only OncePerRun reaches
+    // this branch. Off and EveryDeath, readiness and popup guards stay intact.
+    NativeEdit("Jump.SubmitGameOver repeat offer", 0x18EA660, "a8 01 00 34", "0d 00 00 14"),
+    // Skip only the two count checks, after SaveMeEnabled and the loss state.
+    // The existing bonus-number and guaranteed-shuffle checks must still run.
+    NativeEdit("MatchingNumbers.CanShowSaveMePopup skip caps", 0x1A91730, "60 6a 41 f9", "16 00 00 14"),
+    // Skip the corresponding increments. Saves use only 2 and 4 bits for
+    // these counters. Preserve restored counts and the common rescue cleanup.
+    NativeEdit("MatchingNumbers.CompleteSaveMeRescue keep counts", 0x1A91A14, "00 68 41 f9", "0f 00 00 14"),
+)
 
 private val armv7Edits = listOf(
     rewardedAdFallback, rewardedAdDownload, houseAdHideCounter,
@@ -133,11 +160,12 @@ private val nativeBuilds = listOf(
             NativeEdit(houseAdHideCounter.name, 0x192A90C, "e1 d7 9f 1a", "e1 03 1f 2a"),
             NativeEdit(houseAdShowClose.name, 0x192A928, "e1 17 9f 1a", "21 00 80 52"),
             NativeEdit(houseAdCounter.name, 0x192B128, "08 10 40 b9", "e8 03 1f 2a"),
-            NativeEdit(houseAdStoreRedirect.name, 0x192B03C, "fe 0f 1e f8", "c0 03 5f d6"),
+            NativeEdit(houseAdStoreRedirect.name, 0x192B03C, "fe 0f 1e f8", "ee ff ff 17", previous = "c0 03 5f d6"),
             NativeEdit(startupFirebaseWait.name, 0x1608C9C, "0a 01 00 54", "08 00 00 14"),
             NativeEdit(startupCountryWait.name, 0x16095D8, "60 26 00 36", "33 01 00 14"),
             NativeEdit(startupParallelAds.name, 0x1609DB8, "75 09 00 36", "1f 20 03 d5"),
-        ),
+            startupConsentTimeout,
+        ) + saveMeEdits,
     ),
     NativeBuild(
         "3.14.1", "armeabi-v7a", 73_310_748,
@@ -153,7 +181,7 @@ private val nativeBuilds = listOf(
             NativeEdit(houseAdHideCounter.name, 0x28EC630, "e1 d7 9f 1a", "e1 03 1f 2a"),
             NativeEdit(houseAdShowClose.name, 0x28EC64C, "e1 17 9f 1a", "21 00 80 52"),
             NativeEdit(houseAdCounter.name, 0x28ECE4C, "08 10 40 b9", "e8 03 1f 2a"),
-            NativeEdit(houseAdStoreRedirect.name, 0x28ECD60, "fe 0f 1e f8", "c0 03 5f d6"),
+            NativeEdit(houseAdStoreRedirect.name, 0x28ECD60, "fe 0f 1e f8", "ee ff ff 17", previous = "c0 03 5f d6"),
             NativeEdit(startupFirebaseWait.name, 0x257631C, "0a 01 00 54", "08 00 00 14"),
             NativeEdit(startupCountryWait.name, 0x2576C48, "c0 1a 00 36", "d6 00 00 14"),
             NativeEdit(startupParallelAds.name, 0x2577360, "95 0a 00 36", "1f 20 03 d5"),
@@ -181,7 +209,8 @@ private fun patchIl2CppLibrary(library: File, build: NativeBuild, selected: List
     if (bytes.size != build.size) throw PatchException("Unsupported ${build.version} ${build.abi} library size: ${bytes.size}.")
     val normalized = bytes.copyOf()
     (build.edits + build.retired).forEach { edit ->
-        if (!bytes.matchesAt(edit.offset, edit.original) && !bytes.matchesAt(edit.offset, edit.replacement)) {
+        if (!bytes.matchesAt(edit.offset, edit.original) && !bytes.matchesAt(edit.offset, edit.replacement) &&
+            (edit.previous == null || !bytes.matchesAt(edit.offset, edit.previous))) {
             throw PatchException("Unexpected bytes at ${edit.name} (0x${edit.offset.toString(16)}). Use the original ${build.version} ${build.abi} bundle.")
         }
         edit.original.copyInto(normalized, edit.offset)

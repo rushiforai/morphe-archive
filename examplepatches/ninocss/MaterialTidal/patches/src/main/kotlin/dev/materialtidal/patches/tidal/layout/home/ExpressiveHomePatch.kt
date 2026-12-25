@@ -993,6 +993,31 @@ val expressiveHomePatch = patch(
 
         replaceHomeBridgeMethod(
             homeBridgeClass,
+            "getShortcutCardShape",
+            registerCount = 8,
+            """
+                invoke-static { p0, p1 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerMask(Ljava/lang/String;Ljava/lang/String;)I
+                move-result v4
+                const/4 v5, 0x1
+                invoke-static { v4, v5 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerDp(II)F
+                move-result v0
+                const/4 v5, 0x2
+                invoke-static { v4, v5 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerDp(II)F
+                move-result v1
+                const/4 v5, 0x4
+                invoke-static { v4, v5 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerDp(II)F
+                move-result v2
+                const/16 v5, 0x8
+                invoke-static { v4, v5 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerDp(II)F
+                move-result v3
+                invoke-static { v0, v1, v2, v3 }, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-a9UjIt4(FFFF)Landroidx/compose/foundation/shape/RoundedCornerShape;
+                move-result-object v0
+                return-object v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
             "stripBorder",
             registerCount = 6,
             """
@@ -1243,8 +1268,19 @@ val expressiveHomePatch = patch(
             )
         }
 
-        // Hook C: ShortcutCard outer corner radius, elevated Monet tonal container color, and subtle Monet border.
+        // Hook C: ShortcutCard per-position grouped corners, elevated Monet tonal container color, and subtle Monet border.
         ShortcutCardFingerprint.matchSingle().method.let { m ->
+            if (m.parameterTypes.size < 6 ||
+                m.parameterTypes[4] != "Ljava/lang/String;" ||
+                m.parameterTypes[5] != "Ljava/lang/String;"
+            ) {
+                throw PatchException(
+                    "Unexpected ShortcutCard parameter layout: ${m.parameterTypes}"
+                )
+            }
+            val moduleUuidReg = m.p0Register + 4
+            val itemIdReg = m.p0Register + 5
+
             val edits = mutableListOf<Pair<Int, String>>()
 
             val roundIdx = m.instructions.indexOfFirst { insn ->
@@ -1258,16 +1294,16 @@ val expressiveHomePatch = patch(
             if (roundIdx < 0) {
                 throw PatchException("Could not find RoundedCornerShape in ShortcutCard")
             }
-            val radiusReg = (m.getInstruction(roundIdx) as FiveRegisterInstruction).registerC
             val shapeMove = m.getInstruction(roundIdx + 1)
             if (shapeMove.opcode != Opcode.MOVE_RESULT_OBJECT) {
                 throw PatchException("Expected move-result-object after RoundedCornerShape in ShortcutCard, got ${shapeMove.opcode}")
             }
             val shapeReg = (shapeMove as OneRegisterInstruction).registerA
 
-            edits += roundIdx to """
-                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardCornerRadiusDp()F
-                move-result v$radiusReg
+            edits += (roundIdx + 2) to """
+                invoke-static/range { v$moduleUuidReg .. v$itemIdReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardShape(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v$shapeReg
+                check-cast v$shapeReg, Landroidx/compose/foundation/shape/RoundedCornerShape;
             """.trimIndent()
 
             val colorCallIdx = m.instructions.indexOfFirst { insn ->
@@ -1336,6 +1372,84 @@ val expressiveHomePatch = patch(
             }
         }
 
+        // Hook C2: Register shortcut grid row/column positions for outer/inner corners and enforce uniform 4dp gaps.
+        ShortcutListContainerFingerprint.matchSingle().method.let { m ->
+            val edits = mutableListOf<Pair<Int, String>>()
+
+            val chunkIdx = m.instructions.indexOfFirst { insn ->
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.parameterTypes == listOf("Ljava/lang/Iterable;", "I") &&
+                            it.returnType == "Ljava/util/ArrayList;"
+                    } == true
+            }
+            if (chunkIdx < 0) {
+                throw PatchException("Could not find chunked(Iterable, Int) ArrayList call in ShortcutsModule")
+            }
+            val rowsMove = m.getInstruction(chunkIdx + 1)
+            if (rowsMove.opcode != Opcode.MOVE_RESULT_OBJECT) {
+                throw PatchException("Expected move-result-object after chunked call in ShortcutsModule, got ${rowsMove.opcode}")
+            }
+            val rowsReg = (rowsMove as OneRegisterInstruction).registerA
+            val itemsInputReg = (m.getInstruction(chunkIdx) as FiveRegisterInstruction).registerC
+            val itemsIgetIdx = (chunkIdx - 1 downTo maxOf(0, chunkIdx - 6)).firstOrNull { idx ->
+                val insn = m.getInstruction(idx)
+                insn.opcode == Opcode.IGET_OBJECT &&
+                    (insn as TwoRegisterInstruction).registerA == itemsInputReg
+            } ?: throw PatchException("Could not find viewState items iget-object before chunked call in ShortcutsModule")
+            val itemsIget = m.getInstruction(itemsIgetIdx) as TwoRegisterInstruction
+            val viewStateReg = itemsIget.registerB
+            val viewStateType = ((itemsIget as ReferenceInstruction).reference as FieldReference).definingClass
+            val moduleUuidField = m.instructions.firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.IGET_OBJECT) {
+                    ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf {
+                        it.definingClass == viewStateType && it.type == "Ljava/lang/String;"
+                    }
+                } else {
+                    null
+                }
+            } ?: throw PatchException("Could not find moduleUuid String field on $viewStateType in ShortcutsModule")
+            if (rowsReg > 15 || viewStateReg > 15) {
+                throw PatchException("Register out of 4-bit range in ShortcutsModule: rows=v$rowsReg, viewState=v$viewStateReg")
+            }
+            val uuidReg = (0..15).firstOrNull { r ->
+                r != rowsReg && r != viewStateReg && isRegDeadAfter(m, chunkIdx + 2, r)
+            } ?: throw PatchException("No dead 4-bit scratch register found after chunked call in ShortcutsModule (rows=v$rowsReg, viewState=v$viewStateReg)")
+            edits += (chunkIdx + 2) to """
+                iget-object v$uuidReg, v$viewStateReg, ${moduleUuidField.definingClass}->${moduleUuidField.name}:${moduleUuidField.type}
+                invoke-static { v$rowsReg, v$uuidReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->registerShortcutGridRows(Ljava/lang/Object;Ljava/lang/String;)V
+            """.trimIndent()
+
+            val spacedByIndices = m.instructions.withIndex()
+                .filter { (_, insn) ->
+                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == "Landroidx/compose/foundation/layout/Arrangement;" &&
+                                it.name == "spacedBy-0680j_4" &&
+                                it.parameterTypes == listOf("F") &&
+                                it.returnType == "Landroidx/compose/foundation/layout/Arrangement\$HorizontalOrVertical;"
+                        } == true
+                }
+                .map { it.index }
+            if (spacedByIndices.size != 2) {
+                throw PatchException("Expected 2 Arrangement.spacedBy-0680j_4 calls in ShortcutsModule, found ${spacedByIndices.size}")
+            }
+            for (idx in spacedByIndices) {
+                val gapReg = (m.getInstruction(idx) as FiveRegisterInstruction).registerD
+                if (gapReg > 15) {
+                    throw PatchException("Register out of 4-bit range in ShortcutsModule spacedBy: gap=v$gapReg")
+                }
+                edits += idx to """
+                    invoke-static { v$gapReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->resolveShortcutGridGapDp(F)F
+                    move-result v$gapReg
+                """.trimIndent()
+            }
+
+            for ((idx, smali) in edits.sortedByDescending { it.first }) {
+                m.addInstructions(idx, smali)
+            }
+        }
+
         // Hook D: Shortcut card inner thumbnail concentric corner radius.
         ShortcutPlayableItemFingerprint.matchSingle().method.let { m ->
             val roundIdx = m.instructions.indexOfFirst { insn ->
@@ -1348,6 +1462,29 @@ val expressiveHomePatch = patch(
             }
             if (roundIdx < 0) {
                 throw PatchException("Could not find RoundedCornerShape in ShortcutListPlayableContentItem")
+            }
+            val radiusReg = (m.getInstruction(roundIdx) as FiveRegisterInstruction).registerC
+            m.addInstructions(
+                roundIdx,
+                """
+                    invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutArtworkCornerRadiusDp()F
+                    move-result v$radiusReg
+                """,
+            )
+        }
+
+        // Hook D2: Deeplink shortcut card ("My Tracks", "Rewind", etc.) inner thumbnail corner radius.
+        ShortcutDeeplinkContentItemFingerprint.matchSingle().method.let { m ->
+            val roundIdx = m.instructions.indexOfFirst { insn ->
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.definingClass == "Landroidx/compose/foundation/shape/RoundedCornerShapeKt;" &&
+                            it.name == "RoundedCornerShape-0680j_4" &&
+                            it.parameterTypes == listOf("F")
+                    } == true
+            }
+            if (roundIdx < 0) {
+                throw PatchException("Could not find RoundedCornerShape in ShortcutListDeeplinkContentItem")
             }
             val radiusReg = (m.getInstruction(roundIdx) as FiveRegisterInstruction).registerC
             m.addInstructions(

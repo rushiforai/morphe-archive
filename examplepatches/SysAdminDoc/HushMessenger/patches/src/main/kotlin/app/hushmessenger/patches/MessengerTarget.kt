@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.SupportedAbi
  * list again before its release. The 23 hold 11 sets of code: within a set only the version code in classes.dex differs.
  *
  * A version name alone is insufficient: Meta publishes several DEX variants with that name. Each
- * build is recorded in scripts/profiles by CompatReport; the APKs themselves are local research
+ * build is recorded in scripts/profiles by CompatTool; the APKs themselves are local research
  * input, never part of this repository.
  */
 internal object MessengerTarget {

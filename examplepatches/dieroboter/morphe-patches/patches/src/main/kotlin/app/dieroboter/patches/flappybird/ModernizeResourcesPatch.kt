@@ -174,11 +174,10 @@ val modernizeResourcesPatch = resourcePatch(
         }
         stripSigninStrings("res/values/strings.xml")
         LOCALE_DIRS.forEach { dir ->
-            try {
-                stripSigninStrings("res/$dir/strings.xml")
-            } catch (_: Exception) {
-                // Locale not present in this build's decoded resources; nothing to strip.
-            }
+            // Locale not present in this build's decoded resources: nothing
+            // to strip. A present file that fails to parse still throws.
+            val path = "res/$dir/strings.xml"
+            if (get(path).exists()) stripSigninStrings(path)
         }
 
         // Adaptive icon files from the port. This patcher line has no

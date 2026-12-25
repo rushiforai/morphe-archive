@@ -9,7 +9,7 @@ gummy-bears = "0.16.0"
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
-# Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
+# Gradle plugin adds the dependency during build.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 

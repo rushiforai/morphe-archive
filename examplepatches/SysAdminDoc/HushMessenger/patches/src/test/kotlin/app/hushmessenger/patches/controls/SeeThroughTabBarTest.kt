@@ -153,12 +153,12 @@ private fun assertPillHandedOver(method: MutableMethod) {
 /** #194: the floating pill's fill, hairline and shadow go through SeeThroughTabBar.color as they're read back. */
 class SeeThroughTabBarTest {
     @Test fun theFinderAndItsMirrorTakeTheStockPaint() {
-        assertEquals(setOf(SYNTHETIC_FLOATING_PILL), mirroredControls(floatingPillFixture()).getValue(FLOATING_PILL).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_FLOATING_PILL), findControls(floatingPillFixture()).getValue(FLOATING_PILL).map { it.hookId() }.toSet())
         assertEquals(listOf(SYNTHETIC_FLOATING_PILL), findFloatingPill(floatingPillFixture()).map { it.hookId() })
     }
 
     @Test fun aPaintLeftOnTheBarsViewIsFoundThroughTheMethodThatLogs() {
-        assertEquals(setOf(SPLIT_PAINT), mirroredControls(splitFixture()).getValue(FLOATING_PILL).map { it.hookId() }.toSet())
+        assertEquals(setOf(SPLIT_PAINT), findControls(splitFixture()).getValue(FLOATING_PILL).map { it.hookId() }.toSet())
         assertEquals(listOf(SPLIT_PAINT), findFloatingPill(splitFixture()).map { it.hookId() })
         val method = splitPaint()
         injectControl(FLOATING_PILL, mapOf(FLOATING_PILL to listOf(method)))
@@ -169,7 +169,7 @@ class SeeThroughTabBarTest {
         // The same paint with nothing logging the out of range tab around it is some other view's.
         val alone = listOf(fixtureClass(PILL_VIEW, listOf(splitPaint()), superclass = "Landroid/view/View;"))
         assertEquals(emptyList(), findFloatingPill(alone))
-        assertEquals(emptyList(), mirroredControls(alone).getValue(FLOATING_PILL))
+        assertEquals(emptyList(), findControls(alone).getValue(FLOATING_PILL))
     }
 
     @Test fun everyBuildHooksOnePaint() {

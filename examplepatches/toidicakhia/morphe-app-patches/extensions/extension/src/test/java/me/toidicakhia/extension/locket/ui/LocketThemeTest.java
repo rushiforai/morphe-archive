@@ -223,8 +223,7 @@ class LocketThemeTest {
 
     @Test
     void everyIconReferencedInExtraDialogAndSheetUiIsCoveredByNative252OrLocketIcons() throws Exception {
-        String extraDialogSrc = readRelSource(
-                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+        String extraDialogSrc = me.toidicakhia.extension.locket.extra.LocketExtraSources.readAll();
         String sheetComponentsSrc = readSource("LocketSheetComponents.java");
         String optionPickerSrc = readSource("LocketOptionPickerDialog.java");
 
@@ -360,8 +359,7 @@ class LocketThemeTest {
 
     @Test
     void locketExtraDialogHasParityControlsAndZeroProModeOrRobotoFallbacks() throws Exception {
-        String extraSrc = readRelSource(
-                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+        String extraSrc = me.toidicakhia.extension.locket.extra.LocketExtraSources.readAll();
 
         assertFalse(extraSrc.contains("PRO_MODE"), "PRO_MODE must be completely absent");
         assertFalse(extraSrc.contains("LocketProMode"), "LocketProMode must be completely absent");

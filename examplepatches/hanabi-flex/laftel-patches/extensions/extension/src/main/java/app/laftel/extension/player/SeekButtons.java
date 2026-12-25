@@ -161,13 +161,18 @@ public final class SeekButtons {
      * of the app's theme ({@link PageTheme}).
      */
     static void addButtons(LinearLayout row, PlayerSupplier supplier, boolean onPage) {
+        addStepButtons(row, supplier, onPage);
+        int readout = getReadout();
+        if (readout != READOUT_OFF) row.addView(readout(row.getContext(), supplier, readout, onPage));
+    }
+
+    /** Only the four buttons (also on the {@link CommentTimestamps} panel). */
+    static void addStepButtons(LinearLayout row, PlayerSupplier supplier, boolean onPage) {
         Context context = row.getContext();
         row.addView(button(context, "-1s", "1초 뒤로", supplier, -SECOND_MS, REPEAT_SECOND_MS, onPage));
         row.addView(button(context, "-1f", "1프레임 뒤로", supplier, -FRAME_MS, REPEAT_FRAME_MS, onPage));
         row.addView(button(context, "+1f", "1프레임 앞으로", supplier, FRAME_MS, REPEAT_FRAME_MS, onPage));
         row.addView(button(context, "+1s", "1초 앞으로", supplier, SECOND_MS, REPEAT_SECOND_MS, onPage));
-        int readout = getReadout();
-        if (readout != READOUT_OFF) row.addView(readout(context, supplier, readout, onPage));
     }
 
     /** Pill background and spacing for a view on the portrait page. */

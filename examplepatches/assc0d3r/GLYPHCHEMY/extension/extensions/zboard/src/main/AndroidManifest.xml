@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zboard.extension">
+    <application>
+        <meta-data
+            android:name="com.zboard.extension.GMS_CORE_PACKAGE"
+            android:value="app.revanced.android.gms" />
+    </application>
+</manifest>

@@ -42,11 +42,11 @@ val hideUpgradePromptsPatch = bytecodePatch(
         )
         hideComposables(
             "chatgpt_promos",
-            composable("SettingsUpgradeBanner", 6),
-            composable("LibraryUpgradeBanner", 7),
-            composable("ImageGenInlineUpsellFooter", 7),
-            composable("CollegePlanPromotion", 11),
-            composable("DotsUpgradeDialog", 7),
+            composable("SettingsUpgradeBanner"),
+            composable("LibraryUpgradeBanner"),
+            composable("ImageGenInlineUpsellFooter"),
+            composable("CollegePlanPromotion"),
+            composable("DotsUpgradeDialog"),
         )
 
         // "Upgrade to ChatGPT Plus" row in Settings and Account: j30.d() builds it (the only j30 method returning pr51).

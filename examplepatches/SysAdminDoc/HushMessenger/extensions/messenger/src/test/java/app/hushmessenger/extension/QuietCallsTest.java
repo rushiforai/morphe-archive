@@ -332,7 +332,7 @@ public class QuietCallsTest {
         assertTrue(Settings.hookErrors.containsKey("quiet_calls"));
     }
 
-    @Test public void theSwitchSitsUnderCallsStartsOffIsExperimentalAndStaysOutOfTheQuickSetups() {
+    @Test public void theSwitchSitsUnderCallsStartsOffIsExperimental() {
         assertTrue(Settings.installed.contains("quiet_calls"));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals("quiet_calls")).findFirst().orElseThrow();
         assertEquals("Quiet incoming calls", row[1]);
@@ -340,8 +340,5 @@ public class QuietCallsTest {
         assertTrue(SettingsActivity.EXPERIMENTAL.contains("quiet_calls"));
         assertFalse(Settings.preferences.contains("quiet_calls"));
         assertFalse(Settings.wouldUse("quiet_calls"));
-        // A call that doesn't ring is easy to miss, so no one-tap setup turns it on.
-        assertFalse(QuickSetups.PRIVACY.contains("quiet_calls"));
-        assertFalse(QuickSetups.QUIET.contains("quiet_calls"));
     }
 }

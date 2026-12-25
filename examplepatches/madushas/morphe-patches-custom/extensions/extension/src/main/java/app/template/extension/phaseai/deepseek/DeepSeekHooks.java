@@ -342,7 +342,7 @@ public final class DeepSeekHooks {
      * k=givenName, l=familyName.
      */
     private static Object createCredentialResponse(Object account) throws Exception {
-        Class<?> credentialClass = firstCredentialClass("z95", "hc5", "nd5");
+        Class<?> credentialClass = firstCredentialClass("z95", "hc5", "nd5", "uj5");
         Object photoField = field(account, "f");
         android.net.Uri photoUri = photoField instanceof android.net.Uri
                 ? (android.net.Uri) photoField
@@ -361,7 +361,7 @@ public final class DeepSeekHooks {
                 null                           // phoneNumber
         );
 
-        Class<?> responseClass = firstResponseClass(credentialClass, "f85", "na5", "tb5");
+        Class<?> responseClass = firstResponseClass(credentialClass, "f85", "na5", "tb5", "ai5");
         Constructor<?> responseConstructor = null;
         for (Constructor<?> candidate : responseClass.getDeclaredConstructors()) {
             Class<?>[] parameters = candidate.getParameterTypes();
@@ -398,25 +398,29 @@ public final class DeepSeekHooks {
             }
         }
         // Genuine 2.10.4: ob5 is TYPE_USER_CANCELED, nb8 is TYPE_NO_CREDENTIAL;
-        // both extend the abstract androidx qb5 base with a one-arg message constructor.
-        String fallback = type != null && type.contains("TYPE_USER_CANCELED") ? "ob5" : "nb8";
-        try {
-            Class<?> exceptionClass = Class.forName(fallback);
-            Constructor<?> constructor = exceptionClass.getConstructor(String.class);
-            constructor.setAccessible(true);
-            return constructor.newInstance(message);
-        } catch (ClassNotFoundException frameworkOnly) {
-            Class<?> exceptionClass = Class.forName("android.credentials.GetCredentialException");
-            for (Constructor<?> candidate : exceptionClass.getDeclaredConstructors()) {
-                Class<?>[] parameters = candidate.getParameterTypes();
-                if (parameters.length == 2 && parameters[0] == String.class
-                        && parameters[1] == String.class) {
-                    candidate.setAccessible(true);
-                    return candidate.newInstance(type, message);
-                }
+        // 2.11.1: vh5 is TYPE_USER_CANCELED, ug8 is TYPE_NO_CREDENTIAL.
+        // Both extend the abstract base with a one-arg message constructor.
+        boolean userCanceled = type != null && type.contains("TYPE_USER_CANCELED");
+        for (String fallback : userCanceled ? new String[]{"vh5", "ob5"} : new String[]{"ug8", "nb8"}) {
+            try {
+                Class<?> exceptionClass = Class.forName(fallback);
+                Constructor<?> constructor = exceptionClass.getConstructor(String.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(message);
+            } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+                // Try the next version's exception class.
             }
-            throw new NoSuchMethodException("No " + exceptionClass.getName() + " constructor");
         }
+        Class<?> exceptionClass = Class.forName("android.credentials.GetCredentialException");
+        for (Constructor<?> candidate : exceptionClass.getDeclaredConstructors()) {
+            Class<?>[] parameters = candidate.getParameterTypes();
+            if (parameters.length == 2 && parameters[0] == String.class
+                    && parameters[1] == String.class) {
+                candidate.setAccessible(true);
+                return candidate.newInstance(type, message);
+            }
+        }
+        throw new NoSuchMethodException("No " + exceptionClass.getName() + " constructor");
     }
 
     /** Shape-matched credential response classes: old/new/fake and genuine 2.10.4 names collide. */
@@ -462,7 +466,7 @@ public final class DeepSeekHooks {
     private static void invokeError(Object callback, Object failure) throws Exception {
         // Framework callbacks use onError; app callbacks use c(Object) or j(Object).
         NoSuchMethodException lastFailure = null;
-        for (String name : new String[]{"onError", "j", "c"}) {
+        for (String name : new String[]{"onError", "j", "c", "f"}) {
             try {
                 invokeCallback(callback, name, failure);
                 return;

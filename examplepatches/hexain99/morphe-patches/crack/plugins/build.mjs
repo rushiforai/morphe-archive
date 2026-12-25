@@ -177,12 +177,14 @@ function bundledPackages(output) {
       const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
       const url = typeof meta.repository === 'string' ? meta.repository : meta.repository?.url;
       const artwork = meta.name === '@master/icons' ? masterIconNotices(dir, ids) : [];
+      const text = licenseText(dir, meta.name);
       return {
         name: meta.name,
         version: meta.version,
-        license: meta.license,
+        // A package.json without a license leaves the first line of the text, such as "MIT License".
+        license: meta.license ?? text.split('\n', 1)[0],
         url: url ? url.replace(/^git\+/, '').replace(/\.git$/, '') : '',
-        text: [licenseText(dir, meta.name), ...artwork].join('\n\n'),
+        text: [text, ...artwork].join('\n\n'),
       };
     })
     .sort(

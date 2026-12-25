@@ -1,0 +1,13 @@
+{
+  "upstreams": {
+    "waze": {
+      "repo": "Forsigh/waze-patches",
+      "last_merged_tag": "v0.30.79",
+      "last_merged_sha": "c33595d70949982fc696af4f7964d9737dd8f943",
+      "paths": [
+        "patches/src/main/kotlin/io/github/forsigh/waze",
+        "extensions/waze"
+      ]
+    }
+  }
+}

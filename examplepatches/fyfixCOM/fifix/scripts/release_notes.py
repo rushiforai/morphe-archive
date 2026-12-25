@@ -22,6 +22,9 @@ SECTIONS = ["### 🚀 Updated App Support", "### ✨ New Features", "### 🐛 Bu
             "### ⚡ Performance Improvements"]
 HEADING = re.compile(r"^## (?:\[(?P<linked>[^\]]+)\]\((?P<url>[^)]+)\)|(?P<bare>\S+)) \((?P<date>\d{4}-\d{2}-\d{2})\)$")
 BULLET = re.compile(r"^\* \*\*Discord(?: - [^*:]+)?:\*\* (?P<desc>\S.*[^.])$")
+# "#25" in a note becomes a link to the issue, so readers can open it without searching. An existing link, already
+# written as [#25](...), is left as it is.
+ISSUE = re.compile(r"(?<![\w/#])#(\d+)\b(?!\])")
 # Release-page leftovers that don't belong in notes.
 BANNED = re.compile(r"good to know|sha-?256|^#+ install|wasn't published separately|checked by patching", re.I | re.M)
 
@@ -89,17 +92,22 @@ def check():
     print(f"CHANGELOG.md: {len(seen)} releases in Morphe's section format")
 
 
+def link_issues(text):
+    """Point every #number in a release note at its issue, which is what makes a fix traceable."""
+    return ISSUE.sub(lambda match: f"[#{match.group(1)}]({REPO}/issues/{match.group(1)})", text)
+
+
 def notes(version):
     normalized = version.lstrip("v")
     if CHANGELOG.exists():
         for found, heading, body in entries(CHANGELOG.read_text(encoding="utf-8")):
             if found == normalized:
-                return heading + "\n\n" + body + "\n"
+                return link_issues(heading + "\n\n" + body) + "\n"
         raise SystemExit(f"CHANGELOG.md has no {version}")
     metadata = json.loads((ROOT / "patches-bundle.json").read_text(encoding="utf-8"))
     if metadata.get("version") != normalized:
         raise SystemExit(f"No local CHANGELOG.md and manifest has no notes for {version}")
-    return f"## {normalized}\n\n{metadata['description'].strip()}\n"
+    return link_issues(f"## {normalized}\n\n{metadata['description'].strip()}") + "\n"
 
 
 if __name__ == "__main__":

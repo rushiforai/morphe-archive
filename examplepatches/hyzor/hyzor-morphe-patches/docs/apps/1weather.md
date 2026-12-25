@@ -133,6 +133,15 @@ pre-rendered card. Hiding it would be new work beyond the port.
   locally, and a future Play-purchase reconciliation would still be reported as
   success without contacting the app's backend.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, every patch depends on it.
+Checked statically on 13.2.0 (2026-12-24): the default patch set applies with `--validate` and
+the stock SHA-1 is in the patched DEX. Whether this app's API key is restricted, and push
+delivery itself, were not tested.
+
 ## Verification
 
 Build: `patches-1.20.0.mpp` (2026-12-08), Morphe Desktop CLI 2.6.3, applied with

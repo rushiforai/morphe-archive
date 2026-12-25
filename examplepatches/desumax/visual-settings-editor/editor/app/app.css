@@ -101,3 +101,6 @@ html.inapp.cardgrow #scroller::before { content: ""; position: absolute; inset: 
 html.inapp.cardgrow .phone.theme-glass #scroller::before { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
 html.inapp.cardgrow .phone.theme-glass .app > .editor > #scroller::before { --g-art-y: calc(var(--g-art-top, 0px) + var(--abh, 56px)); } /* (--g-art-y is not inherited, glass.css) */
 html.inapp.cardgrow .phone.theme-glass .app.barhidden > .editor > #scroller::before { --g-art-y: var(--g-art-top, 0px); }
+
+/* a copy of a screen, too faint to see, that shows every look once before a tap does (web/js/rehearse.js) */
+html.inapp .editor.trial7 { position: absolute; inset: 0; z-index: 95; content-visibility: visible; contain: strict; pointer-events: none; }

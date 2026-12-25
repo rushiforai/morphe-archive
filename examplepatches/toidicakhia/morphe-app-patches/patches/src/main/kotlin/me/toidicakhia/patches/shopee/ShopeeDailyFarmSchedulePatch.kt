@@ -26,10 +26,10 @@ import me.toidicakhia.patches.shared.Constants
 @Suppress("unused")
 val shopeeDailyFarmSchedulePatch = patch(
     name = "Daily Farm schedule",
-    description = "Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
+    description = "Enable opt-in once-daily foreground Shopee Farm execution and reminders in region time (Vietnam or Philippines, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
 ) {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {

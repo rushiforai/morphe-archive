@@ -1,0 +1,285 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.1.4",
+  "patches": [
+    {
+      "name": "Disable Quick Share",
+      "description": "Removes Quick Share from Files by Google: the Receive button on the home screen and the \"Quick Share\" entries in the folders' menus, as Files does on Samsung phones.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Recents",
+      "description": "Removes the Recents row (recently added and opened files) from the Browse screen of Files by Google (and from the folder pane of Two panes).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Safe folder",
+      "description": "Removes Safe folder from Files by Google: its card in Browse's Collections, its row in Settings and the \"Move to Safe folder\", \"Move out of Safe folder\" and \"Show/Hide Safe folder\" menu entries. Files already in Safe folder stay there, untouched.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Display size",
+      "description": "Lets you choose Files' display size, for Files only, in Settings › BYD Settings › Display size: from 75% to 150% of the system's size. Files restarts to use it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Install apps",
+      "description": "Fixes installing APKs from Files by Google on head units, where it stopped with \"Canceling…\" right after Install was pressed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Lets Files by Google run without Google Play services, using MicroG-RE (app.revanced.android.gms) instead. MicroG-RE must be installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch log",
+      "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"log\" icon for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Two panes",
+      "description": "On Android 12 and older, shows Files' wide-screen layout (home beside a folder) that newer Android versions get: folders on the right or the left, in Settings › BYD Settings › Two panes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "USB drives",
+      "description": "Shows USB drives in Files by Google on Android 10 and 11 (such as BYD head units), not only on Android 12 and newer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

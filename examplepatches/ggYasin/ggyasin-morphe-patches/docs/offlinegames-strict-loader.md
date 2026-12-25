@@ -54,8 +54,9 @@ restrictions; an actual device test is required to establish those.
 
 ## User-visible result
 
-- Success: `PatchLab: patched native code loaded` (all three libraries verified).
-- Failure: Unity displays `PatchLab native loading failed`, the expected path,
+- The success toast says `Patched by Yasin` after verification of all three libraries.
+- On failure the toast says `Patch failed to load. See the error report.`
+  Unity displays `PatchLab native loading failed`, the expected path,
   which library was missing/unexpected, and observed mappings. Failure to load
   libmain includes its Java `UnsatisfiedLinkError`/`SecurityException` text.
 - A report is also written to the app's external-files directory, normally

@@ -359,7 +359,7 @@ val skipSignInPatch = bytecodePatch(
         for ((_, method) in screensToSkip) {
             method.addInstructions(0, "const/4 p0, 0x0\n\nreturn p0\n")
         }
-        println(
+        patchLog(
             "skipSignInPatch: gated off ${screensToSkip.size + 1} screens" +
                 if (guestFailure != null) " (with guest-failure fallback)" else "",
         )
@@ -388,7 +388,7 @@ val skipSignInPatch = bytecodePatch(
             "sget-object v0, $INSTALL_RESULT->GUEST:$INSTALL_RESULT\n\n" +
                 "iput-object v0, p1, $INSTALL_PARAMETERS->result:$INSTALL_RESULT\n",
         )
-        println("skipSignInPatch: default result pinned to GUEST")
+        patchLog("skipSignInPatch: default result pinned to GUEST")
 
         // The age gate: builds that still carry the state factory get its state pinned to a known
         // adult birth date (01/01/2000) with no restriction, so neither the ask screen nor the
@@ -402,7 +402,7 @@ val skipSignInPatch = bytecodePatch(
             // interface with a():Flow and nothing returns it from a (Z, Z, UserProfile) factory. The
             // screens above and the GUEST result are already bypassed; without the factory the age
             // gate cannot be pinned, so say so instead of pretending the whole flow is gone.
-            println(
+            patchLog(
                 "skipSignInPatch: no age-state factory in this build - welcome, consent and the " +
                     "default result are bypassed, the age gate is NOT pinned"
             )
@@ -448,7 +448,7 @@ val skipSignInPatch = bytecodePatch(
             Nd4cNeedsApprovalFingerprint, Nd4cNeedsApprovalV2Fingerprint, Nd4cNeedsApprovalV3Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         AgeConfirmedFingerprint.method.addInstructions(0, TRUE_SNIPPET)
-        println(
+        patchLog(
             "skipSignInPatch: consents auto-accepted" +
                 if (stateFactory == null) " (birth date not pinned: no age-state factory in this build)"
                 else ", birth date pinned to 01/01/2000"

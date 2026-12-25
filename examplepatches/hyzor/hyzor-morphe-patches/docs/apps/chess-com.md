@@ -707,6 +707,17 @@ the **hyzor's Patches** row at the top of More, which opens the extension's sett
 cloned `com.chess.hyzor` build installs as a second app and walks the same screens on its own
 first run.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, `extensionHookPatch`, the base of
+the settings-backed patches, and *Clone* depend on it; a clone also changes the package name,
+which this does not spoof, so a key restricted by package still refuses it. Checked statically
+on 4.10.38-googleplay (2026-12-24): the default patch set applies with `--validate` and the
+stock SHA-1 is in the patched DEX. Whether this app's API key is restricted, and push delivery
+itself, were not tested.
+
 ## Verification
 
 2026-12-06, `4.10.33-googleplay` (versionCode 280151), API 36 `sdk_gphone64_x86_64` emulator,

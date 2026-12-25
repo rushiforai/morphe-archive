@@ -164,7 +164,7 @@ public final class RamblerTestFixtures {
             RamblerSwiftKeyStripCase::resetForTesting, RamblerSwiftKeyStripRecase::resetForTesting, RamblerStripMacroResolver::resetClockForTesting,
             RamblerLearnedFixesTracker::clearForTesting, RamblerRowSwipeRuntime::resetForTesting, RamblerDictationSounds::clearForTesting,
             RamblerEnhancementsActivity::resetOtaStateForTesting, RamblerOfflineVoiceSelectorRuntime::resetVoiceIconStateForTesting,
-            RamblerOfflineVoiceController::resetForTesting, RamblerVoiceTranslateSheet::dismiss, RamblerVoiceTranslateStripOverlay::onInputViewFinished, RamblerMicWheelRuntime::resetForTesting,
+            RamblerOfflineVoiceController::resetForTesting, RamblerStandardVoiceRuntime::resetForTesting, RamblerVoiceTranslateSheet::dismiss, RamblerVoiceTranslateStripOverlay::onInputViewFinished, RamblerMicWheelRuntime::resetForTesting,
             RamblerVoiceTranslateRuntime::clearPendingUndo, () -> RamblerVoiceTranslateEngine.setOfflineBackend(null),
             () -> RamblerVoiceTranslateEngine.setHttpTransportForTesting(null), RamblerByokCleanupEngine::resetForTesting,
             RamblerDirectAsrModelManager::resetForTesting, RamblerDirectAsrEngine::resetForTesting, RamblerDirectAsrController::resetForTesting,
@@ -265,6 +265,30 @@ public final class RamblerTestFixtures {
         public int totalIpcCount() { return beforeCalls + afterCalls; }
         public void resetCounts() { readCalls = mutateCalls = beforeCalls = afterCalls = deleteCalls = deleteCount = finishComposingCount = 0; }
         @Override public CharSequence getSelectedText(int f) { readCalls++; return (selected == null || selected.isEmpty()) ? null : selected; }
+        @Override public SurroundingText getSurroundingText(int left, int right, int flags) {
+            if (returnNullText) return null;
+            String before = getTextBeforeCursor(left, flags).toString();
+            String selection = selected == null ? "" : selected;
+            return new SurroundingText(before + selection + getTextAfterCursor(right, flags), before.length(),
+                    before.length() + selection.length(), beforeBuf.length() - before.length());
+        }
+        @Override public ExtractedText getExtractedText(ExtractedTextRequest request, int flags) {
+            if (returnNullText) return null;
+            ExtractedText result = new ExtractedText();
+            result.selectionStart = beforeBuf.length();
+            result.selectionEnd = result.selectionStart + (selected == null ? 0 : selected.length());
+            result.text = getText() + (selected == null ? "" : selected) + afterBuf;
+            return result;
+        }
+        @Override public boolean setSelection(int start, int end) {
+            String text = getText() + (selected == null ? "" : selected) + afterBuf;
+            if (start < 0 || start > end || end > text.length()) return false;
+            ops.add("select(" + start + "," + end + ")");
+            setText(text.substring(0, start));
+            selected = text.substring(start, end);
+            afterBuf.setLength(0); afterBuf.append(text.substring(end));
+            return true;
+        }
         @Override public CharSequence getTextBeforeCursor(int n, int f) { readCalls++; beforeCalls++; return returnNullText ? null : ((n <= 0 || beforeBuf.length() == 0) ? "" : beforeBuf.substring(Math.max(0, beforeBuf.length() - n))); }
         @Override public CharSequence getTextAfterCursor(int n, int f) { readCalls++; afterCalls++; return returnNullText ? null : ((n <= 0 || afterBuf.length() == 0) ? "" : afterBuf.substring(0, Math.min(afterBuf.length(), n))); }
         @Override public boolean beginBatchEdit() { ops.add("beginBatch"); return true; }

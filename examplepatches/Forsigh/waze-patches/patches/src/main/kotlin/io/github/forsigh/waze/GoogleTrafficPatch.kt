@@ -135,6 +135,6 @@ val googleTrafficPatch = bytecodePatch(
             "invoke-static/range {p0 .. p1}, $GOOGLE_TRAFFIC->onCarSessionEvent(Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
-        println("googleTrafficPatch: 5.30 map, surface, vehicle and lifecycle hooks wired")
+        patchLog("googleTrafficPatch: 5.30 map, surface, vehicle and lifecycle hooks wired")
     }
 }

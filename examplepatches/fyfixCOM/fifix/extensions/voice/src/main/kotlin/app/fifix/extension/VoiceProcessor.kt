@@ -14,7 +14,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.BufferedInputStream
-import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
@@ -30,7 +30,8 @@ object VoiceProcessor {
     private const val PREFIX = "fifix-voice-v1:"
     private val jobId = Pattern.compile("[A-Za-z0-9_-]{1,80}")
     private val jobs = ConcurrentHashMap<String, AtomicBoolean>()
-    private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(4),
+    // One at a time, but ten audio files sent in one message all wait their turn: 4 places refused the sixth.
+    private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(64),
         { task -> Thread(task, "Fifix-Audio").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
         .apply { allowCoreThreadTimeOut(true) }
 

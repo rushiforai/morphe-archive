@@ -139,18 +139,18 @@ class ShareStoryTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(SHARE_STORY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(SHARE_STORY).map { it.hookId() }.toSet()
 
     @Test fun bothLoadersOfTheStoryRowAreFound() {
         assertEquals(setOf(SYNTHETIC_HOISTED_STORY, SYNTHETIC_UNHOISTED_STORY), found(shareStoryFixture()))
         assertEquals(ROW, shareStoryRow)
-        validateControls(mirroredControls(shareStoryFixture()), setOf(SHARE_STORY))
+        validateControls(findControls(shareStoryFixture()), setOf(SHARE_STORY))
     }
 
     @Test fun aRowWhoseIdComesFromAStringTableIsTheStoryRow() {
         assertEquals(setOf(SYNTHETIC_HOISTED_STORY, SYNTHETIC_UNHOISTED_STORY), found(shareStoryFixture(row = rowClass(tableRowId(0x5a1))) + rowIdTable()))
         assertEquals(ROW, shareStoryRow)
-        validateControls(mirroredControls(shareStoryFixture(row = rowClass(tableRowId(0x5a1))) + rowIdTable()), setOf(SHARE_STORY))
+        validateControls(findControls(shareStoryFixture(row = rowClass(tableRowId(0x5a1))) + rowIdTable()), setOf(SHARE_STORY))
         // Another row's key, or no table to read it in, leaves no story row.
         assertEquals(emptySet(), found(shareStoryFixture(row = rowClass(tableRowId(0x5a0))) + rowIdTable()))
         assertEquals(emptySet(), found(shareStoryFixture(row = rowClass(tableRowId(0x5a1)))))
@@ -192,7 +192,7 @@ class ShareStoryTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SHARE_STORY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SHARE_STORY)) }
         }
     }
 
@@ -243,11 +243,11 @@ class ShareStoryTest {
         }
     }
 
-    private fun target(classes: List<MutableClass>) = mirroredControls(classes).getValue(SHARE_STORY_TARGET).map { it.hookId() }.toSet()
+    private fun target(classes: List<MutableClass>) = findControls(classes).getValue(SHARE_STORY_TARGET).map { it.hookId() }.toSet()
 
     @Test fun theChatListsYourStoryShareTargetToggleIsFound() {
         assertEquals(setOf(SYNTHETIC_STORY_TARGET), target(shareTargetFixture()))
-        validateControls(mirroredControls(shareTargetFixture()), setOf(SHARE_STORY_TARGET))
+        validateControls(findControls(shareTargetFixture()), setOf(SHARE_STORY_TARGET))
         assertEquals(setOf("LX/6uN;->onActivityCreated(Landroid/os/Bundle;)V"), PROFILE_348119500.hooks.getValue(SHARE_STORY_TARGET))
     }
 
@@ -279,7 +279,7 @@ class ShareStoryTest {
         )
         for ((case, classes) in cases) {
             assertTrue(target(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SHARE_STORY_TARGET)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(SHARE_STORY_TARGET)) }
         }
     }
 

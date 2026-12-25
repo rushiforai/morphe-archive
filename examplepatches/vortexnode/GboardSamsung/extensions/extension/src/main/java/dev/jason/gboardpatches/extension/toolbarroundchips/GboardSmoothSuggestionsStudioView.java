@@ -171,13 +171,24 @@ public final class GboardSmoothSuggestionsStudioView {
         private final Runnable autoLoop = new Runnable() {
             @Override
             public void run() {
-                if (!isAttachedToWindow()) return;
+                if (!canRunLoop()) return;
                 wordSetIndex = (wordSetIndex + 1) % WORD_SETS.length;
                 animStartMs = SystemClock.uptimeMillis();
                 invalidate();
                 postDelayed(this, 1450L);
             }
         };
+
+        private boolean canRunLoop() {
+            return isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown();
+        }
+
+        private void syncAutoLoopState(long initialDelayMs) {
+            removeCallbacks(autoLoop);
+            if (canRunLoop()) {
+                postDelayed(autoLoop, initialDelayMs);
+            }
+        }
 
         SuggestionStripPreview(Context context, boolean dark) {
             super(context);
@@ -198,14 +209,33 @@ public final class GboardSmoothSuggestionsStudioView {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            removeCallbacks(autoLoop);
-            postDelayed(autoLoop, 500L);
+            syncAutoLoopState(500L);
         }
 
         @Override
         protected void onDetachedFromWindow() {
             removeCallbacks(autoLoop);
             super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE) {
+                syncAutoLoopState(500L);
+            } else {
+                removeCallbacks(autoLoop);
+            }
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            if (visibility == VISIBLE) {
+                syncAutoLoopState(500L);
+            } else {
+                removeCallbacks(autoLoop);
+            }
         }
 
         @Override
@@ -259,7 +289,7 @@ public final class GboardSmoothSuggestionsStudioView {
             paint.setColor(dark ? 0xFF2D3140 : 0xFFCBD5E1);
             canvas.drawRoundRect(barRect, radius, radius, paint);
 
-            if (anyRunning) {
+            if (anyRunning && canRunLoop()) {
                 postInvalidateOnAnimation();
             }
         }
@@ -294,7 +324,17 @@ public final class GboardSmoothSuggestionsStudioView {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            postInvalidateOnAnimation();
+            if (getWindowVisibility() == VISIBLE && isShown()) {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE && isAttachedToWindow()) {
+                postInvalidateOnAnimation();
+            }
         }
 
         @Override
@@ -367,7 +407,7 @@ public final class GboardSmoothSuggestionsStudioView {
                 paint.setStyle(Paint.Style.FILL);
             }
 
-            if (isAttachedToWindow()) {
+            if (isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown()) {
                 postInvalidateOnAnimation();
             }
         }

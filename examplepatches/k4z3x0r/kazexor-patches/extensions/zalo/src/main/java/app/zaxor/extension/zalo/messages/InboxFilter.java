@@ -185,8 +185,8 @@ public final class InboxFilter {
     }
 
     public static boolean isGlassBarEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_GLASS, false)
-            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_GLASS, true)
+            && LiquidGlassNav.isEnabled(context);
     }
 
     public static void setGlassBarEnabled(Context context, boolean enabled) {
@@ -759,15 +759,14 @@ public final class InboxFilter {
         if (!enabled && (activeMode != Mode.ALL || activeTagId != null)) {
             activeMode = Mode.ALL;
             activeTagId = null;
-            MessagesTab.refreshList(Patch.INBOX_FILTER_CHIPS);
         } else if (enabled && !defaultApplied) {
             defaultApplied = true;
             Mode def = defaultMode(context);
             if (def != Mode.ALL && activeMode != def && activeTagId == null) {
                 activeMode = def;
-                MessagesTab.refreshList(Patch.INBOX_FILTER_CHIPS);
             }
         }
+        MessagesTab.refreshList(Patch.INBOX_FILTER_CHIPS);
         refreshAllBars(false);
     }
 

@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1406,7 +1407,4 @@ public final class TdtuScheduleAnalytics {
         return s != null ? s.trim() : "";
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 }

@@ -17,6 +17,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.oneweather.shared.Constants.ONE_WEATHER
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 import dev.hyzor.patches.util.returnEarlyVoid
 import org.w3c.dom.Element
@@ -224,7 +225,7 @@ val disableTrackingPatch = patch(
 ) {
     compatibleWith(ONE_WEATHER)
 
-    dependsOn(trackingManifestPatch)
+    dependsOn(trackingManifestPatch, spoofCertificateHeaderPatch)
 
     execute {
         AppsFlyerStartFingerprint.method.returnEarlyVoid()

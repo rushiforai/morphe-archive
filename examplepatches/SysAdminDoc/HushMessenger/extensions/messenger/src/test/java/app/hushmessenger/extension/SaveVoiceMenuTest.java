@@ -40,6 +40,7 @@ public class SaveVoiceMenuTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();
 
     final Object ourRow = new Object();
+    final Object copyRow = new Object();
     final Object otherRow = new Object();
     final Object tap = new Object();
     final Object session = new Object();
@@ -61,17 +62,24 @@ public class SaveVoiceMenuTest {
         Object heldMessage = hold;
         final List<Object> sheetRows = new ArrayList<>();
         Object sheetBuilder;
+        String words;
+        boolean transcriptFails;
 
         @Override public Object row(CharSequence title, int id) {
             if (rowFails) throw new IllegalStateException("no row");
             this.title = title;
             this.id = id;
-            return row;
+            return id == SaveVoiceMenu.COPY_ROW_ID && row != null ? copyRow : row;
         }
 
         @Override public int rowId(Object item) {
             if (rowIdFails) throw new ClassCastException("not an item");
-            return item == ourRow ? SaveVoiceMenu.ROW_ID : 7;
+            return item == ourRow ? SaveVoiceMenu.ROW_ID : item == copyRow ? SaveVoiceMenu.COPY_ROW_ID : 7;
+        }
+
+        @Override public String transcript(Object given) {
+            if (transcriptFails) throw new IllegalStateException("no transcript");
+            return given == hold ? words : null;
         }
 
         @Override public boolean isVoice(Object message) {
@@ -483,6 +491,86 @@ public class SaveVoiceMenuTest {
         assertEquals(1, added.size());
     }
 
+    void copyOn() {
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+    }
+
+    CharSequence clipboardWords() {
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+            RuntimeEnvironment.getApplication().getSystemService(Context.CLIPBOARD_SERVICE);
+        android.content.ClipData clip = clipboard.getPrimaryClip();
+        return clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+    }
+
+    @Test public void aShownTranscriptGetsTheCopyRowWithTheSaveSwitchOff() {
+        copyOn();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Collections.singletonList(copyRow), fake.sheetRows);
+        assertEquals("Copy transcript", fake.title.toString());
+        assertEquals(SaveVoiceMenu.COPY_ROW_ID, fake.id);
+    }
+
+    @Test public void withBothSwitchesOnSaveComesFirstThenCopy() {
+        turnOn();
+        copyOn();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Arrays.asList(ourRow, copyRow), fake.sheetRows);
+    }
+
+    @Test public void noTranscriptOnScreenOrTheSwitchOffGetsNoCopyRow() {
+        copyOn();
+        fake.words = null;
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        fake.words = "   ";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        SaveVoiceMenu.sheetRow(sheet, new Object());
+        assertTrue(fake.sheetRows.isEmpty());
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, false).commit();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertTrue(fake.sheetRows.isEmpty());
+    }
+
+    @Test public void aTranscriptThatCantBeReadKeepsTheSaveRowAndIsRecordedUnderItsOwnSwitch() {
+        turnOn();
+        copyOn();
+        fake.transcriptFails = true;
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Collections.singletonList(ourRow), fake.sheetRows);
+        assertTrue(Settings.hookErrors.get(SaveVoiceMenu.COPY_KEY).startsWith("java.lang.IllegalStateException"));
+        assertFalse(Settings.hookErrors.containsKey(SaveVoiceMenu.KEY));
+    }
+
+    @Test public void tappingCopyPutsTheWordsOnTheClipboardAndAndroidSaysSo() {
+        fake.words = "See you at eight";
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertEquals("See you at eight", clipboardWords().toString());
+        assertNull("Android 13 and newer show their own copy notice", toast());
+        assertEquals(0, fake.fetches);
+    }
+
+    @Config(sdk = 28)
+    @Test public void beforeAndroid13ACopySaysSoItself() {
+        fake.words = "See you at eight";
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertEquals("See you at eight", clipboardWords().toString());
+        assertEquals("Transcript copied", toast());
+    }
+
+    @Test public void aTranscriptGoneSinceTheSheetOpenedSaysSoAndCopiesNothing() {
+        fake.words = null;
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertNull(clipboardWords());
+        assertEquals("Couldn't copy the transcript", toast());
+        fake.words = "See you at eight";
+        fake.transcriptFails = true;
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertNull(clipboardWords());
+        assertTrue(Settings.hookErrors.containsKey(SaveVoiceMenu.COPY_KEY));
+    }
+
     @Test public void theStubsAsShippedChangeNothing() {
         SaveVoiceMenu.menu = STUBS;
         turnOn();
@@ -496,6 +584,7 @@ public class SaveVoiceMenuTest {
         assertNull(SaveVoiceMenu.sheetSession(tap));
         assertNull(SaveVoiceMenu.voiceUri(hold));
         assertNull(SaveVoiceMenu.fetchUri(session, remote));
+        assertNull(SaveVoiceMenu.transcript(hold));
         assertNull(SaveVoiceMenu.row("title", 1));
         assertEquals(0, SaveVoiceMenu.rowId(ourRow));
         assertFalse(SaveVoiceMenu.isVoice(message));

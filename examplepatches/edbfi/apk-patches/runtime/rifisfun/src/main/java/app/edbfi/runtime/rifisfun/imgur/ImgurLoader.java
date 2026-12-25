@@ -9,8 +9,6 @@ import app.edbfi.runtime.previews.RecentFailures;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Loads rif's Imgur albums and album thumbnails from Imgur's own API, on rif's background threads. rif asked its
@@ -19,7 +17,6 @@ import java.util.Map;
  */
 public final class ImgurLoader {
     private static final String TAG = "edbfi";
-    private static final String API = "https://api.imgur.com/3/";
     // As long as rif's own requests wait.
     private static final int ALBUM_TIMEOUT_MS = 20_000;
     // Covers are looked up on the threads that load every thumbnail, up to two requests each: they give up sooner.
@@ -33,7 +30,7 @@ public final class ImgurLoader {
      * viewer reports.
      */
     public static InputStream album(String proxyUrl, String clientId) {
-        return album(proxyUrl, api(clientId, ALBUM_TIMEOUT_MS));
+        return album(proxyUrl, ImgurAlbums.over(Http.NETWORK, clientId, ALBUM_TIMEOUT_MS));
     }
 
     static InputStream album(String proxyUrl, ImgurAlbums.Api api) {
@@ -55,7 +52,7 @@ public final class ImgurLoader {
      * reports as a failed load. One Imgur has no cover for, or refuses, isn't asked for again for a while.
      */
     public static String cover(String link, String clientId) {
-        return cover(link, api(clientId, COVER_TIMEOUT_MS), FAILED_COVERS);
+        return cover(link, ImgurAlbums.over(Http.NETWORK, clientId, COVER_TIMEOUT_MS), FAILED_COVERS);
     }
 
     static String cover(String link, ImgurAlbums.Api api, RecentFailures failed) {
@@ -68,16 +65,5 @@ public final class ImgurLoader {
             Log.w(TAG, "Imgur album cover failed: " + link, error);
             return null;
         }
-    }
-
-    /** Imgur's API, sent the client ID and the system's own User-Agent. Too large an answer is Imgur's. */
-    private static ImgurAlbums.Api api(String clientId, int timeoutMs) {
-        return path -> {
-            Map<String, String> headers = new HashMap<>();
-            headers.put("Authorization", "Client-ID " + clientId);
-            headers.put("Accept", "application/json");
-            headers.put("User-Agent", Http.systemUserAgent());
-            return Http.answer(Http.NETWORK, "GET", API + path, headers, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
-        };
     }
 }

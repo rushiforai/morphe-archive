@@ -1,3 +1,23 @@
+## [0.36.0](https://github.com/stivencop-lab/PatchLab/compare/v0.35.0...v0.36.0) (2026-12-25)
+
+### ✨ New Features
+
+* **vix:** support 4.54.0_mobile, harden ads/telemetry, and add RDP & Up-Next upsell patches ([ad3c93f](https://github.com/stivencop-lab/PatchLab/commit/ad3c93f1e8a5c174be0a7d96f1441249305e2f94))
+
+## [0.35.0](https://github.com/stivencop-lab/PatchLab/compare/v0.34.0...v0.35.0) (2026-12-25)
+
+### ✨ New Features
+
+* **obsidian:** support 1.16.2 core hooks, split-APK guard, and UI CSS fixes ([14050bd](https://github.com/stivencop-lab/PatchLab/commit/14050bdf2e7973487d5ff72341c7930c00353021))
+
+### 🐛 Bug Fixes
+
+* **obsidian:** harden Android bridge, HTTP client, local server, and quick-note UI ([c41a3f0](https://github.com/stivencop-lab/PatchLab/commit/c41a3f0ef97681b1524158cd307ce03e7b9e55d6))
+* **obsidian:** improve sync engine, WebDAV/GitHub handling, and settings UI safety ([7038030](https://github.com/stivencop-lab/PatchLab/commit/7038030221d59c74a7d4b5704a2074270e20e15e))
+* **obsidian:** restore English DISCONNECTED label in GitHub sync badge ([19e397d](https://github.com/stivencop-lab/PatchLab/commit/19e397d8f6d466928c12a0ea76aa12eca1024f6d))
+* **obsidian:** update core, layout, AI RAG, MCP runtime, and regression tests for 1.16.2 ([630b8e4](https://github.com/stivencop-lab/PatchLab/commit/630b8e491901721624da6d357f4497a53a51f6a8))
+* **obsidian:** update OAuth manager, prefs, runtime headers, and biometric lock lifecycle ([00438b1](https://github.com/stivencop-lab/PatchLab/commit/00438b1999fe9bf19b8f7e6d786f74d5897a6b0f))
+
 ## [0.34.0](https://github.com/stivencop-lab/PatchLab/compare/v0.33.1...v0.34.0) (2026-12-15)
 
 ### ✨ New Features

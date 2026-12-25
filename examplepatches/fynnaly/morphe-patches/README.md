@@ -1,19 +1,33 @@
 # 👋🧩 Fynnaly can Patch
 
-Personal collection of Morphe patches.
+Personal collection of Morphe patches, maintained by [Fynnaly](https://github.com/fynnaly).
 
 ## How to use these patches
 
-1. [Add Fynnaly can Patch to Morphe
-   Manager](https://morphe.software/add-source?github=fynnaly/morphe-patches)
-2. Or, copy this link to Morphe Manager: Remote -> `https://github.com/fynnaly/morphe-patches`
-3. Enable **Pre-release** in the source settings to receive `dev` builds before
+1. Add this source in Morphe Manager: [Click here](https://morphe.software/add-source?github=fynnaly/morphe-patches) or copy `https://github.com/fynnaly/morphe-patches`
+2. Enable **Pre-release** in the source settings to receive `dev` builds before
    a stable release is cut to `main`.
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/fynnaly/morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v2.0.0](https://github.com/fynnaly/morphe-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+<details open>
+<summary>📦 Al-Quran Indonesia&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.1.76 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block analytics tracking](#block-analytics-tracking) | Blocks Firebase Analytics event, screen, user-id and user-property reporting in Al-Quran Indonesia. |  |
+| [Remove ads](#remove-ads) | Stops banner, interstitial, app-open, rewarded and native ads (Google Mobile Ads next-gen SDK with Pangle mediation) plus the publisher's house ads from loading in Al-Quran Indonesia. |  |
+
+</details>
+
 <details open>
 <summary>📦 20 Minutes Till Dawn&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -34,7 +48,7 @@ Personal collection of Morphe patches.
 
 ## 🛠️ Development
 
-### Building locally
+**Building locally**
 
 - `./gradlew :patches:buildAndroid` → `patches/build/libs/patches-*.mpp`
 - Load the `.mpp` into [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop)
@@ -43,14 +57,14 @@ Personal collection of Morphe patches.
   GitHub PAT with `read:packages` is required. Store it in
   `~/.gradle/gradle.properties` as `gpr.user` and `gpr.key`, never in this repo.
 
-### Branching
+**Branching**
 
 - `dev` — development and pre-releases. Every `feat:` / `fix:` commit produces a
   `v*.dev.n` pre-release via `release.yml`.
 - `main` — stable releases only. Merge `dev` into `main` (no squash) once the
   patches are verified on-device.
 
-### Conventions
+**Conventions**
 
 - [Semantic commits](https://www.conventionalcommits.org/) only: `feat:`,
   `fix:`, `chore:`. Only `feat:` and `fix:` trigger a release.

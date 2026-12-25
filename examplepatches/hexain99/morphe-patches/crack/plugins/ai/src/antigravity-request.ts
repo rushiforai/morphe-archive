@@ -141,6 +141,8 @@ export function antigravityBody(
 /**
  * An Antigravity stream as the one generateContent answer it adds up to: the parts of every chunk
  * in order, tool calls and their signatures included, with the last finish reason and token counts.
+ * Throws when an error ends the stream, or when it breaks off: every whole answer has a finish
+ * reason, one of tool calls too, and only a blocked prompt has a block reason in its place.
  */
 export function joinAntigravityStream(body: string): Record<string, unknown> {
   // Antigravity wraps each Gemini chunk in "response".
@@ -154,9 +156,15 @@ export function joinAntigravityStream(body: string): Record<string, unknown> {
   let candidate: Record<string, unknown> | null = null;
   const parts: Array<unknown> = [];
   for (const data of events) {
-    const chunk = unwrap(parse(data));
+    const event = parse(data);
+    const chunk = unwrap(event);
     if (!chunk) {
       continue;
+    }
+    const error = event.error ?? chunk.error;
+    // After the finish reason the answer is whole, whatever follows.
+    if (error != null && !candidate?.finishReason) {
+      throw new Error(`Antigravity response failed: ${JSON.stringify(error)}`);
     }
     Object.assign(answer, chunk);
     const first: unknown = Array.isArray(chunk.candidates) ? chunk.candidates[0] : undefined;
@@ -167,6 +175,10 @@ export function joinAntigravityStream(body: string): Record<string, unknown> {
     if (isRecord(first.content) && Array.isArray(first.content.parts)) {
       parts.push(...(first.content.parts as Array<unknown>));
     }
+  }
+  const blocked = isRecord(answer.promptFeedback) && answer.promptFeedback.blockReason;
+  if (!candidate?.finishReason && !blocked) {
+    throw new Error('Antigravity stream ended without a finish reason');
   }
   return candidate
     ? { ...answer, candidates: [{ ...candidate, content: { role: 'model', parts } }] }

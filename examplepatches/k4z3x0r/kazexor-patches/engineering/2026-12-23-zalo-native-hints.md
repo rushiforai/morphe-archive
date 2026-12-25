@@ -1,0 +1,11 @@
+# Zalo 26.12.01 · chat photo strip and clipboard link prompts
+
+Static evidence from modified sample `00d400e7…` only. The chat photo viewer checks `ENABLE_CHAT_PHOTO_SLIDER` during initialization and list replacement, combines it with a list of more than one image and uses the field for indicator visibility and selection. The group post dialog checks `ENABLE_PASTEBOARD_SUGGESTION` before its clipboard link suggestion branch. Other clipboard suggestion callers are limited to API 30 or earlier. The existing legacy boolean hook covers both paths in this sample. No APK or third-party implementation is copied.
+
+Two separate Lab switches default off. Both require the Lab capability and registration. Suppression can only turn a native true result into false. Missing context, pause, an unsupported option or an exception preserves the Zalo result. No new clipboard access, permissions, content reads, preference writes to Zalo or network calls. The switches participate in the Lab status, change history and settings backup. The link prompt switch does not prevent other clipboard use or disable URL preview processing.
+
+Focused JVM suite PASS (117). On device use a synthetic URL, check manual paste and cancel without posting. Open a single photo then a multi-photo chat, swipe in both directions, rotate and reopen after changing the option. Verify defaults, independent switches, pause and absence without the Lab. Verify the status only reflects an actual changed result. Stock APK validation and device behavior pending. Rollback point dev.32.
+
+## Verified dev.33 bundle
+
+Source `f87b7de1`, release `dc067cdb`, feed `7ded1f79`. GitHub CI 51379124616, CodeQL 51379124556 and Release 51379124526 PASS. Downloaded `patches-1.163.0-dev.33.mpp` SHA-256 `9b5c6c526bd8ee77ea20603d01d28a4a52e2947353250a30df2b6d686effbf21` matched the published digest and verified attestation. Both preference keys, both switch titles and both local settings keys were present in the Zalo extension. Verified 79 matching public titles, 72 recommended, seven optional, 45 source revisions and 10 issue cases in the local checklist. Focused 117 JVM and 101 Robolectric tests PASS. Local T0 passed on unchanged inputs after an earlier run overlapped a checkpoint write. T1 blocked by memory, T2 not run, T3 blocked by missing stock 261201901, T4/T5 not run. No install or login.

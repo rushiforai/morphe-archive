@@ -105,7 +105,6 @@ public class DrawerIconWaitTest {
     @Test public void turningTheSwitchOnInAScreenOpenedThroughTheIconWaitsForItToClose() {
         var screen = openThroughIcon();
         View root = screen.get().getWindow().getDecorView();
-        root.findViewWithTag("tab_app").performClick();
         Switch hide = root.findViewWithTag("hide_drawer_icon");
         hide.setChecked(true);
         assertTrue(Settings.preferences.getBoolean("hide_drawer_icon", false));
@@ -117,7 +116,6 @@ public class DrawerIconWaitTest {
     @Test public void turningTheSwitchBackOffBeforeClosingKeepsTheIcon() {
         var screen = openThroughIcon();
         View root = screen.get().getWindow().getDecorView();
-        root.findViewWithTag("tab_app").performClick();
         Switch hide = root.findViewWithTag("hide_drawer_icon");
         hide.setChecked(true);
         hide.setChecked(false);

@@ -546,7 +546,10 @@ public final class PatchLabOAuthManager {
         try (InputStream bis = new BufferedInputStream(is)) {
             byte[] buf = new byte[4096];
             int n;
-            while ((n = bis.read(buf)) > 0 && bos.size() < 2 * 1024 * 1024) {
+            while (bos.size() < 2 * 1024 * 1024) {
+                int toRead = Math.min(buf.length, (2 * 1024 * 1024) - bos.size());
+                n = bis.read(buf, 0, toRead);
+                if (n <= 0) break;
                 bos.write(buf, 0, n);
             }
         }
@@ -561,7 +564,8 @@ public final class PatchLabOAuthManager {
                 + "h1{font-size:18px;margin:0 0 10px;color:#a78bfa}p{font-size:14px;color:#c8c8dc;line-height:1.5}</style></head>"
                 + "<body><div class='card'><h1>" + escapeHtml(title) + "</h1><p>" + escapeHtml(message) + "</p></div></body></html>";
         byte[] body = html.getBytes(StandardCharsets.UTF_8);
-        String hdr = "HTTP/1.1 " + code + " OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+        String reason = code == 400 ? "Bad Request" : (code >= 500 ? "Internal Server Error" : "OK");
+        String hdr = "HTTP/1.1 " + code + " " + reason + "\r\nContent-Type: text/html; charset=utf-8\r\n"
                 + "Content-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
         out.write(hdr.getBytes(StandardCharsets.US_ASCII));
         out.write(body);

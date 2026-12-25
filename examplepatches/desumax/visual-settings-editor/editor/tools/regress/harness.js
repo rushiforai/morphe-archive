@@ -26,6 +26,9 @@ async function open(page = "index.html", opts = {}) {
   await p.addInitScript(RT);
   if (opts.init) await p.addInitScript(opts.init, opts.initArg);
   await p.goto(h.BASE + page); await sleep(page === "appview.html" ? 2500 : 1500);
+  // (the unseen copy of rehearse.js holds the same cards and tabs as the page: a check counting them, or timing the page
+  // at rest, saw both. A touch takes it away in use; opts.rehearse leaves it on)
+  if (!opts.rehearse) for (const x of p.frames()) await x.evaluate(() => { if (typeof rehearseNext === "function") { rehearseNext = () => false; rehearseStop(); } }).catch(() => {});
   const f = page === "appview.html" ? p.frames().find(x => /app\/index/.test(x.url())) : p.mainFrame();
   return { ctx, p, f, errors };
 }

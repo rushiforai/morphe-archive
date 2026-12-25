@@ -1,10 +1,10 @@
 package app.morphe.patches.pinterest.privacy
 
-// ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.pinterest.PinterestCompatibility.PINTEREST
 
 private const val APPSFLYER_LIB = "Lcom/appsflyer/AppsFlyerLib;"
 
@@ -45,7 +45,7 @@ val pinterestBlockTrackersPatch = bytecodePatch(
     name = "Block usage tracking",
     description = "Stops the app from sending your activity to Firebase and AppsFlyer.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
+    compatibleWith(PINTEREST)
 
     execute {
         var patched = 0

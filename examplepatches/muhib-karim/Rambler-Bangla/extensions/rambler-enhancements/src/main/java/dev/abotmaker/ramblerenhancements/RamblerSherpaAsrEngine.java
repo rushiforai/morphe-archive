@@ -127,18 +127,16 @@ public final class RamblerSherpaAsrEngine implements Closeable {
             int startIdx = 0;
             while (startIdx < tok.length() && (tok.charAt(startIdx) == ' ' || tok.charAt(startIdx) == '\u2581')) startIdx++;
             String clean = startIdx > 0 ? tok.substring(startIdx) : tok;
-            if (clean.isEmpty()) continue;
+            // SentencePiece can emit a boundary by itself, before the next word's first token.
             if (isNew && cur.length() > 0) {
                 String w = normalizeText(cur.toString());
                 if (!w.isEmpty()) out.add(new TimedWord(w, tStart, tEnd));
                 cur.setLength(0);
-                cur.append(clean);
-                tStart = tEnd = ts;
-            } else {
-                if (cur.length() == 0) tStart = ts;
-                cur.append(clean);
-                tEnd = Math.max(tStart, ts);
             }
+            if (clean.isEmpty()) continue;
+            if (cur.length() == 0) tStart = ts;
+            cur.append(clean);
+            tEnd = Math.max(tStart, ts);
         }
         if (cur.length() > 0) {
             String w = normalizeText(cur.toString());
@@ -148,9 +146,13 @@ public final class RamblerSherpaAsrEngine implements Closeable {
     }
 
     public static RamblerSherpaAsrEngine open(Context ctx, RamblerDirectAsrModelManager.ModelPackDescriptor pack, File dir, File vadFile, String lang) {
+        return open(ctx, pack, dir, vadFile, lang, resolvePerformanceThreads());
+    }
+
+    public static RamblerSherpaAsrEngine open(Context ctx, RamblerDirectAsrModelManager.ModelPackDescriptor pack, File dir, File vadFile, String lang, int threadOverride) {
         if (!RamblerOfflineNativeLoader.ensureLoaded(ctx)) throw new IllegalStateException("Native sherpa-onnx runtime unavailable: " + RamblerOfflineNativeLoader.getLastError());
         if (pack == null || dir == null || !dir.isDirectory()) throw new IllegalArgumentException("Model pack directory is unavailable.");
-        int th = resolvePerformanceThreads(); OfflineRecognizer off = null; OnlineRecognizer on = null;
+        int th = threadOverride > 0 ? threadOverride : resolvePerformanceThreads(); OfflineRecognizer off = null; OnlineRecognizer on = null;
         try {
             if (RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_ONLINE_TRANSDUCER.equals(pack.engineType)) {
                 OnlineRecognizerConfig orc = new OnlineRecognizerConfig();
@@ -235,12 +237,21 @@ public final class RamblerSherpaAsrEngine implements Closeable {
         return transcribeFloatPcmTimed(samples, useVad).text;
     }
 
+    synchronized List<int[]> extractVadRangesForFloats(float[] samples) {
+        if (vad == null || samples == null || samples.length < VAD_WINDOW_SIZE) return null;
+        return extractVadSpeechRanges(vad, samples);
+    }
+
     public synchronized TimedTranscript transcribeFloatPcmTimed(float[] samples, boolean useVad) {
+        return transcribeFloatPcmTimedWithRanges(samples, null, useVad);
+    }
+
+    public synchronized TimedTranscript transcribeFloatPcmTimedWithRanges(float[] samples, List<int[]> precomputedRanges, boolean useVad) {
         if (samples == null || samples.length < 1600) return TimedTranscript.EMPTY;
         float[] stats = RamblerHexWhisperEngine.computeRmsAndPeak(samples); float rms = stats[0], peak = stats[1];
         if (rms < RamblerHexWhisperEngine.MIN_SPEECH_RMS || peak < RamblerHexWhisperEngine.MIN_SPEECH_PEAK) return TimedTranscript.EMPTY;
-        if (useVad && vad != null && samples.length >= VAD_WINDOW_SIZE) {
-            List<int[]> ranges = extractVadSpeechRanges(vad, samples);
+        if (useVad && (precomputedRanges != null || (vad != null && samples.length >= VAD_WINDOW_SIZE))) {
+            List<int[]> ranges = precomputedRanges != null ? precomputedRanges : extractVadSpeechRanges(vad, samples);
             if (ranges.isEmpty()) {
                 if (rms < 0.025f) return TimedTranscript.EMPTY;
                 TimedTranscript raw = decodeSingleSegmentTimed(samples, 0f);

@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import java.util.logging.Logger
 
 /**
- * Keep "Delete for everyone" messages visible locally on WhatsApp 2.26.43.x - 2.26.46.x.
+ * Keep "Delete for everyone" messages visible locally on WhatsApp 2.26.43.x - 2.26.48.x.
  *
  * How WhatsApp applies a revoke:
  *  - `RevokeEditProcessor` (obfuscated) receives an `FMessageRevoked` message and calls
@@ -32,7 +32,7 @@ import java.util.logging.Logger
  * affected because edits use a different store method. If the expected shape cannot be
  * found, the patch fails with a PatchException instead of emitting invalid bytecode.
  *
- * Verified against 2.26.45.93, 2.26.46.76 and 2.26.46.82.
+ * Verified against 2.26.45.93, 2.26.46.76, 2.26.46.82 and 2.26.48.72.
  */
 @Suppress("unused")
 val keepDeletedMessagesPatch = bytecodePatch(
@@ -78,8 +78,9 @@ val keepDeletedMessagesPatch = bytecodePatch(
             fail("could not find the revoke store class (anchor: \"$REVOKE_STORE_ANCHOR\").")
         }
 
-        // The apply method is static, takes (store, message, int, boolean) and returns
-        // the result object. It is the only method with this shape in the store class.
+        // The apply method is static, takes the store first and returns the result
+        // object. Older builds used (store, message, int, boolean); 2.26.48.x added a
+        // second boolean, so accept 4 or 5 parameters and require a single match.
         val candidates = storeClasses.flatMap { clazz ->
             clazz.methods
                 .filter { method ->
@@ -89,8 +90,10 @@ val keepDeletedMessagesPatch = bytecodePatch(
                         method.name != "<init>" &&
                         method.name != "<clinit>" &&
                         method.implementation != null &&
-                        method.parameterTypes.size == 4 &&
-                        method.parameterTypes.firstOrNull()?.toString() == clazz.type
+                        method.parameterTypes.size in 4..5 &&
+                        method.parameterTypes.firstOrNull()?.toString() == clazz.type &&
+                        method.parameterTypes.elementAtOrNull(2)?.toString() == "I" &&
+                        method.parameterTypes.drop(3).all { it.toString() == "Z" }
                 }
                 .map { method -> clazz to method }
         }

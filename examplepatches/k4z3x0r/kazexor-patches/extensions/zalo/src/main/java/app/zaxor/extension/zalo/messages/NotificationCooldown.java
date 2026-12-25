@@ -52,7 +52,7 @@ public final class NotificationCooldown {
             ZaxorPrefs.isMasterPaused(context));
     }
 
-    /** Hooked at entry of Zalo's central notification poster before {@code NotificationManager.notify}. */
+    /** Hooked after the central notification poster accepts the notification's account. */
     public static void apply(int notificationId, Notification notification) {
         try {
             if (notification == null) return;

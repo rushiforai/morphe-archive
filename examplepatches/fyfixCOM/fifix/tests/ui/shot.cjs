@@ -2,14 +2,20 @@
 //   node tests/ui/shot.cjs <name> '<query>' [<name> '<query>' ...]     -> work/ui/shots/<name>.png
 //   node tests/ui/shot.cjs --all [suffix] ['<extra query>']              -> every page, off and on
 //   node tests/ui/shot.cjs --scenes [suffix] ['<extra query>']           -> every Discord scene (scenes.jsx)
+//   CLIP=1 STRICT=1 WIDTH=360 node tests/ui/shot.cjs --languages de     -> fails when a text is cut off at 360 px
 // Prints the page's console warnings, errors, dialogs and toasts. Set DPR=2 for sharper shots, WIDTH for another width.
 // STRICT=1 exits with 1 when any shot had a page error, a React error or a stand-in warning (tests/test_all.sh uses it).
 const { chromium } = require("../../work/ui/node_modules/playwright-core");
 const http = require("http"), fs = require("fs"), path = require("path");
-const ROOT = path.resolve(__dirname, "../.."), UI = path.join(ROOT, "work/ui");
+const ROOT = path.resolve(__dirname, "../..");
+// UI_DIR lets several runs draw at once, each in its own copy of the preview (see tests/ui/overflow.sh).
+const UI = process.env.UI_DIR ? path.resolve(process.env.UI_DIR) : path.join(ROOT, "work/ui");
 // Every option page, read from bootstrap.js's withOptions(group, key, "FIFIX_ID", ...) calls, so --all never misses a new one.
 const PAGES = [...fs.readFileSync(path.join(ROOT, "patches/src/main/resources/fifix/bootstrap.js"), "utf8")
   .matchAll(/withOptions\("[a-z]+",\s*"(\w+)",\s*"FIFIX_(\w+)"/g)].map(m => m[2] + ":" + m[1]);
+// Every language Fifix ships, from the i18n index, so --languages never misses a new one.
+const LANGS = fs.readFileSync(path.join(ROOT, "patches/src/main/resources/fifix/i18n/index.txt"), "utf8")
+  .split("\n").map(line => line.trim()).filter(Boolean);
 // Every scene, read from SCENE_SETTINGS in scenes.jsx.
 const SCENES = [...(/SCENE_SETTINGS = \{([\s\S]*?)\n\};/.exec(fs.readFileSync(path.join(__dirname, "scenes.jsx"), "utf8")) || [, ""])[1]
   .matchAll(/(?:^|[\s,])(\w+): \{/g)].map(m => m[1]);
@@ -21,8 +27,11 @@ function build() {
     fs.copyFileSync(path.join(ROOT, "patches/src/main/resources/fifix/i18n", f), path.join(UI, "i18n", f));
   // installed= reads published themes from work/themes (python3 tests/themes_fetch.py).
   try { fs.rmSync(path.join(UI, "themes"), { force: true, recursive: true }); fs.symlinkSync(path.join(ROOT, "work/themes"), path.join(UI, "themes")); } catch (_) {}
+  // The generated copy also hands its paused-feature state (badges, quests) to a pause= query, so the Hub's
+  // "Needs attention" group can be drawn without waiting for Discord to refuse a request.
   fs.writeFileSync(path.join(UI, "bootstrap.gen.js"), fs.readFileSync(path.join(ROOT, "patches/src/main/resources/fifix/bootstrap.js"), "utf8")
-    .replace("/*__FEATURES__*/{}", "window.__FEATURES"));
+    .replace("/*__FEATURES__*/{}", "window.__FEATURES")
+    .replace("// Local diagnostics/test API;", "global.__fifixTest = {badges, quest, notify};\n    // Local diagnostics/test API;"));
   // Two-layer icons (XIconPrimary + XIconSecondary) are drawn as one.
   const layered = fs.readdirSync(path.join(UI, "icons")).map(f => /images_(.+)primary\.png$/.exec(f)).filter(Boolean).map(m => m[1]);
   fs.writeFileSync(path.join(UI, "main.jsx"), `window.__fifixLayered = new Set(${JSON.stringify(layered)});\n` +
@@ -45,6 +54,16 @@ function build() {
     for (const p of ["PLUGINS", "GENERAL", "LANGUAGE", "BACKUP"]) jobs.push([`${suffix}-${p}`, `page=FIFIX_${p}${extra}`]);
     jobs.push([`${suffix}-PLUGINS-fresh`, `page=FIFIX_PLUGINS&fresh=1${extra}`]);
     for (const pair of PAGES) { const [id, key] = pair.split(":"); jobs.push([`${suffix}-${id}-off`, `page=FIFIX_${id}${extra}`], [`${suffix}-${id}-on`, `page=FIFIX_${id}&on=${key}${extra}`]); }
+  } else if (args[0] === "--languages") {
+    // Every option page in every language (or one, when a code follows), to catch a translation that does not fit.
+    const only = args[1], codes = only ? LANGS.filter(code => code === only) : LANGS;
+    if (!codes.length) throw new Error(`No such language: ${only}. Known: ${LANGS.join(", ")}`);
+    for (const code of codes) {
+      jobs.push([`lang-${code}-PLUGINS`, `page=FIFIX_PLUGINS&lang=${code}`], [`lang-${code}-HUB`, `page=FIFIX_HUB&lang=${code}`],
+        // The Hub's Needs attention group only draws while a feature is stopped, so draw it in every language too.
+        [`lang-${code}-HUB-paused`, `page=FIFIX_HUB&on=badges,quests&pause=badges,quests&lang=${code}`]);
+      for (const pair of PAGES) { const [id, key] = pair.split(":"); jobs.push([`lang-${code}-${id}-on`, `page=FIFIX_${id}&on=${key}&lang=${code}`]); }
+    }
   } else if (args[0] === "--scenes") {
     const suffix = args[1] || "scene", extra = args[2] ? "&" + args[2] : "";
     for (const name of SCENES) jobs.push([`${suffix}-${name}`, `scene=${name}${extra}`]);
@@ -80,6 +99,24 @@ function build() {
     const height = await page.evaluate(() => document.getElementById("root").scrollHeight);
     await page.setViewportSize({ width, height: Math.min(Math.max(height, 200), 8000) });
     await page.waitForTimeout(100);
+    // CLIP=1: text that is cut off at this width. The screenshots show it, but only a measurement can fail a run.
+    if (process.env.CLIP) {
+      const clipped = await page.evaluate(() => {
+        const words = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim();
+        const bad = [];
+        for (const el of document.querySelectorAll("div,span,p,a,button")) {
+          const text = words(el);
+          if (!text) continue;
+          const style = getComputedStyle(el);
+          // More lines than fit is how Discord shows long text on purpose, and an ellipsis says so out loud.
+          if (style.webkitLineClamp && style.webkitLineClamp !== "none") continue;
+          if (style.textOverflow === "ellipsis" && style.overflow !== "visible") continue;
+          if (el.scrollWidth > Math.ceil(el.clientWidth) + 1 && style.overflowX !== "visible") bad.push(text.slice(0, 70));
+        }
+        return [...new Set(bad)];
+      });
+      if (clipped.length) { console.log("  CLIPPED: " + clipped.slice(0, 8).join(" | ")); failed.add(name); }
+    }
     const out = path.join(UI, "shots", name + ".png");
     await page.screenshot({ path: out, fullPage: true });
     // MONET=1 also saves the native color tables Material You sent, next to the screenshot.

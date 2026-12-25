@@ -185,7 +185,7 @@ val noRecentDestinationsPatch = bytecodePatch(
                 move-result-object v$dest
             """.trimIndent(),
         )
-        println(
+        patchLog(
             "noRecentDestinations: recent-history read routed through the Forsigh Patches switch " +
                 "(receiver v$receiver, result v$dest, instruction $site)",
         )
@@ -197,7 +197,7 @@ val noRecentDestinationsPatch = bytecodePatch(
         val updater = try {
             RecentsUpdaterFingerprint.method
         } catch (_: PatchException) {
-            println("noRecentDestinations: no drive-start wait for the saved place on this build")
+            patchLog("noRecentDestinations: no drive-start wait for the saved place on this build")
             return@execute
         }
         val updaterInstructions = updater.implementation?.instructions?.toList()
@@ -222,6 +222,6 @@ val noRecentDestinationsPatch = bytecodePatch(
                 move-result-object v$waitRegister
             """.trimIndent(),
         )
-        println("noRecentDestinations: drive-start wait for the saved place answered at once (v$waitRegister)")
+        patchLog("noRecentDestinations: drive-start wait for the saved place answered at once (v$waitRegister)")
     }
 }

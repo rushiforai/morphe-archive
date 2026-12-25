@@ -10,6 +10,7 @@ package dev.hyzor.patches.nova.privacy
 
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.nova.shared.Constants.NOVA_LAUNCHER
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.util.returnEarly
 import dev.hyzor.patches.util.returnEarlyBoxedBoolean
 import dev.hyzor.patches.util.returnEarlyNull
@@ -71,6 +72,7 @@ val disableTelemetryPatch = patch(
     default = true,
 ) {
     compatibleWith(NOVA_LAUNCHER)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // "Consent not granted": the app's own declined state at every site that derives

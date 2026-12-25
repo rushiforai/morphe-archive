@@ -1,7 +1,7 @@
 # Offline Games 3.17.1 (3483), Google Play ARM64
 
-This profile adds all four existing Offline Games patches without changing the
-3.15.3 ARM64 / 3.14.1 ARMv7 tables. Supply the **complete base plus ARM64 split**
+Google Play returned the same base and ARM64 split on December 24, 2026.
+This profile supports all five patches. Unlimited Save me is specific to this build. Supply the **complete base plus ARM64 split**
 as APKS/XAPK, not the base APK alone. Compatibility is exactly package
 `com.JindoBlu.OfflineGames`, version `3.17.1`, ARM64 version code `3483`.
 
@@ -27,7 +27,7 @@ Independently extracted and inspected native/metadata identities:
 | `lib/arm64-v8a/libunity.so` | 19,319,528 | `8314309e83b5fbe1deb3c5baea12c6c42099e8eed77ceb22006a9de30590a7b2` |
 | `assets/bin/Data/Managed/Metadata/global-metadata.dat` | 13,852,068 | `8b5c345f41a7b5be20bb332a463e9d00f0068dbef8a44b17fd28903491628ed1` |
 
-## Independent mapping, not offset translation
+## Mapping from IL2CPP metadata
 
 The ELF is little-endian AArch64 and the metadata is IL2CPP v31.
 `Assembly-CSharp.dll` has 40,581 method-token RIDs. This build uses **Android
@@ -74,10 +74,14 @@ and byte-identical for the same selected patches.
 | Hide seconds wrapper | `0x192a90c` | `0x192e90c` | `e1 d7 9f 1a` → `e1 03 1f 2a` (`mov w1,wzr`) |
 | Show close button | `0x192a928` | `0x192e928` | `e1 17 9f 1a` → `21 00 80 52` (`mov w1,1`) |
 | Initialize counter | `0x192b128` | `0x192f128` | `08 10 40 b9` → `e8 03 1f 2a` (`mov w8,wzr`) |
-| Store-click handler | `0x192b03c` | `0x192f03c` | `fe 0f 1e f8` → `c0 03 5f d6` (`ret`) |
+| Tap to close | `0x192b03c` | `0x192f03c` | `fe 0f 1e f8` → `ee ff ff 17` (`b 0x192eff4`) |
 | Firebase wait | `0x1608c9c` | `0x160cc9c` | `0a 01 00 54` → `08 00 00 14` (`b 0x160ccbc`) |
 | Country lookup wait | `0x16095d8` | `0x160d5d8` | `60 26 00 36` → `33 01 00 14` (`b 0x160daa4`) |
 | Parallel ad initialization | `0x1609db8` | `0x160ddb8` | `75 09 00 36` → `1f 20 03 d5` (`nop`) |
+| Consent update timeout | `0x1625d14` | `0x1629d14` | `fe 0f 1f f8 e0 03 1f aa 96 e9 0f 94` → `20 00 80 d2 00 f0 e7 f2 c0 03 5f d6` |
+| Jump repeat offer | `0x18ea660` | `0x18ee660` | `a8 01 00 34` → `0d 00 00 14` |
+| Matching Numbers eligibility | `0x1a91730` | `0x1a95730` | `60 6a 41 f9` → `16 00 00 14` |
+| Matching Numbers counters | `0x1a91a14` | `0x1a95a14` | `00 68 41 f9` → `0f 00 00 14` |
 
 The rewarded control-flow layout has changed: copying the old ready/not-ready
 branch's relative displacement would be wrong. The new early branch is **after**
@@ -87,10 +91,39 @@ loads that same closure into `x0`, sets `x1=0`, and calls the existing
 
 The popup retains `secondsTextWrapper +0x70`, `closeButton +0x80`, `counter +0x98`,
 and reward delegate `+0xa0`. Its unchanged `ClosePressed` still updates its timestamp,
-invokes the delegate, then calls normal popup Close. Banner/interstitial adapters,
-completion closures, and all other native bytes are unchanged. Fast startup
-changes only its three instructions: requests, completion/failure callbacks,
-consent handling and the existing coroutine initialization machinery remain.
+invokes the delegate, then calls normal popup Close. The ad tap branches to this same method with
+the original receiver. Selecting the patch on an older output upgrades the
+previous return instruction. The loader also updates the two old toast strings
+when Morphe retains the extension from a prior installation.
+
+## Why the loader can pause at 40%
+
+`LoaderView.LoadCo` reports Firebase wait completion at 40% (VA `0x160d288`).
+On the consent management path it yields `ShowCMPIfRequiredCo` before reporting
+50%. This in turn yields `UMPManager.ShowOnStartCo`, which requests a consent
+information update at `0x162a96c`. Its timeout setting permits 8–40 seconds
+or a null value. Null selects a callback-only wait at `0x162acd0`. If that
+callback never arrives, the loader cannot advance.
+
+Fast startup returns a present one-second `Nullable<float>` from the timeout
+getter (token `0x0600273e`). The existing predicate checks callback completion
+first, then elapsed real time. An unanswered request follows the existing error
+path. Age policy, consent results and the separate wait for an interactive form
+are unchanged. This explains a possible stall at that progress marker. Device
+logs and timing would be needed to confirm which wait affected a particular launch.
+
+## Unlimited Save me
+
+Jump inlines its decision in `SubmitGameOver` (token `0x0600540f`). The edit
+takes the offer path for every loss in OncePerRun mode. Off, EveryDeath, screen
+readiness, existing popup checks and the decline handler keep their original code.
+
+Matching Numbers checks the stage count and a three-per-session limit in
+`CanShowSaveMePopup` (token `0x06006b05`). The new branch lands at the ordinary
+board checks. A valid shuffle or bonus add must still be possible. The branch in
+`CompleteSaveMeRescue` (token `0x06006b0a`) skips both counter increments and
+lands at the common cleanup. Saved counters have only two and four bits.
+Existing values stay intact even after many rescues. No reward is auto-granted.
 
 ## Strict loader
 
@@ -110,75 +143,29 @@ load hooks, preserved catches, and the actual success branch target before readi
 Runtime canonical-path/process-mapping checks are unchanged; see
 `offlinegames-strict-loader.md` for diagnostics and limits.
 
-## Executed checks and reproducibility
+## Verification
 
-This port compiled all seven Offline Games Kotlin files against official Morphe
-Desktop 1.19.1 with JDK 21 / Kotlin 2.3.21. `OfflineGamesNativeTableTest.java`
-invoked the **compiled production validator** against original 3.17.1, 3.15.3,
-and 3.14.1 libraries. Each passed all/subset output checks, idempotent repatching,
-incremental composition, rejection of out-of-table mutation, wrong instruction,
-wrong size, and original-input preservation. No source-regex-only runtime claim
-is being made.
-
-The independent 3.17.1 verifier then executed the production-generated native
-output with Unicorn: 64 logged PASS checks for all four patches, 28 for the three
-ad patches, and 37 for startup alone. Coverage includes five input counter values,
-the real counter store and completed coroutine branch, no-op handler returns,
-both rewarded decision values entering the existing house-ad closure with its
-original argument, the entire unchanged ClosePressed invoking its reward delegate
-exactly once then normal Close, all 16 Firebase NZCV combinations, both country
-states, the real Firebase timeout/log/completion path, parallel coroutine arguments,
-and stock-control-flow contrasts. Engine/JNI boundary calls are stubbed.
-
-| Selected patches | Final `libil2cpp.so` SHA-256 |
+| Selection | Final `libil2cpp.so` SHA-256 |
 |---|---|
-| All four / nine edits | `6ad6a9539d330128c69e6fd64472e656616b3e31bd089923249e0e9edf2097a1` |
-| Three ad patches / six edits | `ebdf1763d8f1330288dcbec03bf089fe481e7c38ecef769fa9a19797f40f06f2` |
-| Fast startup only / three edits | `15050bb5ee08f033169239ed67d1a251455c0cd52c22648646991f6dfdfdce06` |
+| All five | `beacdf921f593d125eef8e655f367ce9c0a334e7b1bf3efc26fb81ea9d9a6138` |
+| Three ad patches | `5fbfdac4de8b124d5eb5d6bbaf0c2ad27489a57a2a7bc63d19b2baf6b06102e9` |
+| Fast startup | `99208d98dce49f326946eab92f8e4d9b9a28d18f748f959fdadae947b104134d` |
+| Unlimited Save me | `2987cd90787dd7f7cd9790509b815ea7e19427f044728d77507cab5b00ad358a` |
 
-The existing rebuilt 3.15.3 all-four APK passed its complete verifier again (53
-logged PASS lines). Its native output remains `8712fcd81e74bf32e35eaa147fddda4961a6cceb4f0ff86dc7ad4aa0996f469e`.
-3.14.1 native emulation and strict Thumb loader tests also passed; its all-edit hash
-remains `4f8b531d0240f7dcb6bd95708670610a629fb6eeae0537083ce71a3ed3a826e2`.
-The mapper separately resolved all 31,396 old ARM64 Assembly-CSharp RIDs and
-re-established the old ClosePressed/OpenStorePage addresses through ordinary RELA.
+`OfflineGamesNativeTableTest.java` exercises the compiled production validator,
+including subset composition, upgrades from the previous tap handler, repeated
+application and rejection of other native changes. The APK verifier checks the
+manifest, DEX hooks, mapped tokens and whole-library output. Unicorn executes
+the modified ARM64 paths with engine, configuration and board calls stubbed.
 
 ```sh
-# Extract original metadata and native library into an isolated directory first.
-python scripts/offlinegames_il2cpp.py --metadata global-metadata.dat \
-  --library libil2cpp.so --output mapping.json
-
-# Source/table and APS2 regressions; real-image rejection tests are opt-in.
+# Use androguard 4.1.4 and unicorn 2.1.4.
 OFFLINEGAMES_3171_LIBRARY=/absolute/path/to/original/libil2cpp.so \
   python -m unittest discover -s scripts -p 'test_offlinegames_profiles.py'
-
-# Extracted-native verification, explicitly NOT a rebuilt-APK verification.
-python scripts/verify_offlinegames_3171.py original.so patched.so \
-  --metadata global-metadata.dat --fast-startup
-# --startup-only --fast-startup checks the isolated three-edit output.
-
-# Required after the parent combined-bundle build and APK signing:
-python scripts/verify_offlinegames.py INPUT.apks PATCHED.apk --fast-startup
+python scripts/verify_offlinegames.py INPUT.apks PATCHED.apk --fast-startup --unlimited-save-me
 ```
 
-Python verification dependencies remain `androguard==4.1.4` and `unicorn==2.1.4`;
-the metadata/ELF mapper itself uses only the standard library. The four unittest
-cases cover compatibility/table identity, grouped/non-grouped APS2 with negative
-addend deltas and malformed streams, stock-output rejection, missing edits,
-unrelated mutations, unexpected startup edits and truncated originals.
-
-The subtask evidence is in
-`/home/fadaee/.hermes/cache/scratch/patchlab-20261223-offline/`: `mapping.log`,
-`mapped-new.json`, `disassembly.txt`, `kotlin-compile.log`, `production-3171.log`,
-`production-3153.log`, `production-3141.log`, `production-3171-final.log`,
-`strict-native-3171.log`, `native-production-all.log`,
-`native-ads.log`, `native-startup.log`, `profiles-final.log`,
-`regression-3153.log`, `regression-native.log`, and `stock-unity-dex.txt`.
-Scratch evidence is not a distributable input dependency.
-
-**Boundary:** These subtask results establish mapping, compiled native edits and
-isolated execution, plus regression verification of an existing old APK. They do
-not by themselves establish the new combined bundle's rebuilt/signed APK, Android
-linker behavior, ad network availability, save-data behavior or real device UI.
-The parent must verify the actual new rebuilt APK with the full entry point above;
-a device run must still establish runtime behavior and the strict process mappings.
+For device checks, compare warm starts offline, online and with traffic dropped.
+Confirm the toast appears after loading and each ad tap closes once. Repeat
+rescues, then decline one and check that Play again still works. Native emulation
+does not measure Android launch times or exercise touch input.

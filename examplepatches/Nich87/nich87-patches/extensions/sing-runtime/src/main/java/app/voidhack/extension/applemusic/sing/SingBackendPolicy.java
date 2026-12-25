@@ -14,9 +14,16 @@ import java.util.Properties;
  * for on-device MDX-Net vocal separation.
  */
 final class SingBackendPolicy {
+    static final int AUTOMATIC = 0;
+    static final int ADAPTIVE = -1;
     static final int POLICY_VERSION = 3;
     static final long SMOOTH_WALL_BUDGET_MS = 2_000L;
-    static final long MAX_CPU_REALTIME_WALL_MS = 2_600L;
+    // A 4.92 s stride leaves room to trade some inference latency for fewer runnable
+    // workers. Reserve 300 ms for transforms and resampling beyond the model-only probe.
+    static final long MAX_CPU_REALTIME_WALL_MS = 2_900L;
+    static final long MAX_WINDOW_MS = 3_200L;
+    private static final long REDUCE_THREADS_BUDGET_MS = 2_600L;
+    static final long URGENT_WINDOW_MS = 3_900L;
     static final long MAX_NNAPI_WALL_MS = 2_400L;
     static final long MAX_WEBGPU_WALL_MS = 1_200L;
     static final long MAX_ACCELERATOR_WALL_MS = MAX_NNAPI_WALL_MS;
@@ -37,6 +44,8 @@ final class SingBackendPolicy {
     private static final double WALL_WEIGHT_IN_SCORE = 0.35;
 
     private static final String KEY_ENV = "env";
+    private static final String KEY_CPU_POLICY = "cpuPolicy";
+    private static final String CPU_POLICY_VERSION = "3";
     private static final String KEY_SELECTED = "selected";
     private static final String KEY_PENDING = "pending";
     private static final String KEY_BLOCKED = "blocked";
@@ -45,17 +54,19 @@ final class SingBackendPolicy {
     private SingBackendPolicy() {}
 
     enum Backend {
-        NNAPI_NPU("nnapi-npu", true),
-        WEBGPU_GPU("webgpu-gpu", true),
-        CPU_LOW_LOAD("cpu-low-load", false),
-        CPU_FAST("cpu-fast", false);
+        NNAPI_NPU("nnapi-npu", 0),
+        WEBGPU_GPU("webgpu-gpu", 0),
+        CPU_SINGLE("cpu-single", 1),
+        CPU_LOW_LOAD("cpu-low-load", 2),
+        CPU_BALANCED("cpu-balanced", 3),
+        CPU_FAST("cpu-fast", 4);
 
         private final String id;
-        private final boolean hardwareAccelerator;
+        private final int cpuThreadLimit;
 
-        Backend(String id, boolean hardwareAccelerator) {
+        Backend(String id, int cpuThreadLimit) {
             this.id = id;
-            this.hardwareAccelerator = hardwareAccelerator;
+            this.cpuThreadLimit = cpuThreadLimit;
         }
 
         String id() {
@@ -63,7 +74,11 @@ final class SingBackendPolicy {
         }
 
         boolean isHardwareAccelerator() {
-            return hardwareAccelerator;
+            return cpuThreadLimit == 0;
+        }
+
+        int cpuThreads(int cores) {
+            return Math.min(cpuThreadLimit, Math.max(1, cores));
         }
 
         static Backend fromId(String id) {
@@ -222,6 +237,12 @@ final class SingBackendPolicy {
                 }
             }
             Backend selected = Backend.fromId(properties.getProperty(KEY_SELECTED));
+            // Reconsider older CPU picks without losing hardware crash markers.
+            String cpuPolicy = properties.getProperty(KEY_CPU_POLICY);
+            if (selected != null && !selected.isHardwareAccelerator() && selected != Backend.CPU_SINGLE
+                    && !CPU_POLICY_VERSION.equals(cpuPolicy)) {
+                selected = null;
+            }
             Backend pending = Backend.fromId(properties.getProperty(KEY_PENDING));
             boolean crashed = false;
             if (pending != null) {
@@ -278,6 +299,7 @@ final class SingBackendPolicy {
         Properties toProperties() {
             Properties properties = new Properties();
             properties.setProperty(KEY_ENV, envKey);
+            properties.setProperty(KEY_CPU_POLICY, CPU_POLICY_VERSION);
             if (selected != null) {
                 properties.setProperty(KEY_SELECTED, selected.id());
             }
@@ -303,13 +325,29 @@ final class SingBackendPolicy {
         }
     }
 
-    static int lowLoadCpuThreads(int availableProcessors) {
-        int cores = Math.max(1, availableProcessors);
-        return cores >= 4 ? 2 : cores;
+    static int threadMode(int value) {
+        return value >= ADAPTIVE && value <= 4 ? value : AUTOMATIC;
     }
 
-    static int fastCpuThreads(int availableProcessors) {
-        return Math.min(4, Math.max(1, availableProcessors));
+    static Backend cpuBackend(int threads, int cores) {
+        switch (Math.min(threads, Math.max(1, cores))) {
+            case 1: return Backend.CPU_SINGLE;
+            case 2: return Backend.CPU_LOW_LOAD;
+            case 3: return Backend.CPU_BALANCED;
+            default: return Backend.CPU_FAST;
+        }
+    }
+
+    static Backend initialBackend(int mode, Backend automatic, int cores) {
+        if (mode == AUTOMATIC) return automatic;
+        if (mode == ADAPTIVE) {
+            // Reuse a calibrated CPU pool when available. Never start adaptive mode on a GPU.
+            if (automatic != null && !automatic.isHardwareAccelerator()) {
+                return cpuBackend(automatic.cpuThreads(cores), cores);
+            }
+            return cpuBackend(2, cores);
+        }
+        return cpuBackend(mode, cores);
     }
 
     static int nnapiFallbackThreads(int availableProcessors) {
@@ -317,7 +355,7 @@ final class SingBackendPolicy {
     }
 
     static Backend defaultCpuFallback(int availableProcessors) {
-        return lowLoadCpuThreads(availableProcessors) < fastCpuThreads(availableProcessors)
+        return availableProcessors >= 4
                 ? Backend.CPU_LOW_LOAD
                 : Backend.CPU_FAST;
     }
@@ -382,21 +420,13 @@ final class SingBackendPolicy {
             return Backend.CPU_FAST;
         }
 
-        ProbeResult cpuLow = null;
-        ProbeResult cpuFast = null;
+        ProbeResult bestCpu = selectBestCpu(results);
         List<ProbeResult> accelerators = new ArrayList<>();
         for (ProbeResult result : results) {
-            if (result == null || !result.succeeded()) continue;
-            if (result.backend == Backend.CPU_LOW_LOAD) {
-                cpuLow = result;
-            } else if (result.backend == Backend.CPU_FAST) {
-                cpuFast = result;
-            } else if (result.backend.isHardwareAccelerator()) {
+            if (result != null && result.succeeded() && result.backend.isHardwareAccelerator()) {
                 accelerators.add(result);
             }
         }
-
-        ProbeResult bestCpu = selectBestCpu(cpuLow, cpuFast);
         if (bestCpu == null) {
             return accelerators.isEmpty() ? Backend.CPU_FAST : accelerators.get(0).backend;
         }
@@ -426,16 +456,77 @@ final class SingBackendPolicy {
         return bestCpu == null || !bestCpu.succeeded() || bestCpu.wallMs > MAX_CPU_REALTIME_WALL_MS;
     }
 
-    static ProbeResult selectBestCpu(ProbeResult cpuLow, ProbeResult cpuFast) {
-        if (cpuLow == null || !cpuLow.succeeded()) {
-            return cpuFast != null && cpuFast.succeeded() ? cpuFast : null;
+    // Bound extra calibration work on devices already near the next audio deadline.
+    static boolean isNearCpuBudget(long wallMs) {
+        return wallMs > MAX_CPU_REALTIME_WALL_MS && wallMs <= URGENT_WINDOW_MS;
+    }
+
+    static boolean shouldTrySingleCpu(ProbeResult baseline) {
+        return baseline.backend == Backend.CPU_LOW_LOAD && baseline.succeeded()
+                && baseline.wallMs <= MAX_CPU_REALTIME_WALL_MS;
+    }
+
+    static boolean preferSingleCpu(ProbeResult baseline, ProbeResult single) {
+        return shouldTrySingleCpu(baseline) && single.succeeded()
+                && single.wallMs <= MAX_CPU_REALTIME_WALL_MS
+                // Process CPU time includes rendering and playback. One worker cannot
+                // consume more CPU time than the duration of the probe.
+                && Math.min(single.wallMs, single.cpuMs) < baseline.cpuMs;
+    }
+
+    static final class AdaptiveThreads {
+        private final SlowWindowGuard slow = new SlowWindowGuard();
+        private int fastWindows;
+
+        Backend next(Backend current, int cores, long elapsedMs) {
+            int count = current.cpuThreads(cores);
+            // Require six consecutive windows with enough headroom for one fewer worker.
+            // A late window needs a much faster response, even after a recent reduction.
+            if (count > 1 && elapsedMs * count <= REDUCE_THREADS_BUDGET_MS * (count - 1)) {
+                fastWindows++;
+            } else {
+                fastWindows = 0;
+            }
+            if (slow.shouldIncreaseThreads(elapsedMs)) {
+                return cpuBackend(Math.min(4, count + 1), cores);
+            }
+            if (fastWindows >= 6) {
+                fastWindows = 0;
+                return cpuBackend(count - 1, cores);
+            }
+            return current;
         }
-        if (cpuFast == null || !cpuFast.succeeded()) return cpuLow;
-        // Prefer the lower-thread CPU backend whenever it comfortably meets the real-time stride.
-        if (cpuLow.wallMs <= SMOOTH_WALL_BUDGET_MS && cpuLow.cpuMs <= Math.round(cpuFast.cpuMs * 1.10)) {
-            return cpuLow;
+    }
+
+    static final class SlowWindowGuard {
+        private int slowWindows;
+
+        boolean shouldIncreaseThreads(long elapsedMs) {
+            // Include conversion and multichannel masking in the real playback budget.
+            if (elapsedMs <= MAX_WINDOW_MS) {
+                slowWindows = 0;
+                return false;
+            }
+            return ++slowWindows >= 2 || elapsedMs >= URGENT_WINDOW_MS;
         }
-        return cpuFast.wallMs < cpuLow.wallMs ? cpuFast : cpuLow;
+    }
+
+    static boolean shouldTryBalancedCpu(ProbeResult low, int cores) {
+        return cores >= 4 && low.succeeded() && isNearCpuBudget(low.wallMs);
+    }
+
+    static ProbeResult selectBestCpu(List<ProbeResult> results) {
+        ProbeResult smallestPool = null;
+        ProbeResult fastest = null;
+        for (ProbeResult result : results) {
+            if (result == null || !result.succeeded() || result.backend.isHardwareAccelerator()) continue;
+            if (fastest == null || result.wallMs < fastest.wallMs) fastest = result;
+            if (result.wallMs <= MAX_CPU_REALTIME_WALL_MS
+                    && (smallestPool == null || result.backend.cpuThreadLimit < smallestPool.backend.cpuThreadLimit)) {
+                smallestPool = result;
+            }
+        }
+        return smallestPool != null ? smallestPool : fastest;
     }
 
     private static boolean qualifiesOverCpu(ProbeResult candidate, ProbeResult cpuBaseline) {

@@ -14,7 +14,7 @@ internal val homeUiLog = Logger.getLogger("YIHomeUiPatches")
 internal val homeUiCompatibility = Compatibility(
     name = "YI Home",
     packageName = "com.ants360.yicamera.international",
-    targets = listOf(AppTarget(version = "7.0.4_20261208034542")),
+    targets = listOf(AppTarget(version = "7.0.4_20261208034542"), AppTarget(version = "7.0.5_20261223112652")),
 )
 
 internal fun resolveUi(owner: String, name: String, registers: Int, access: Int): MutableMethod {

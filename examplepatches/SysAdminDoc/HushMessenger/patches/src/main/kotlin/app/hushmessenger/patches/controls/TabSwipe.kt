@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * Swiping sideways on the home screen to change tabs. Messenger's home screen is one fragment that swaps a tab's page
@@ -27,7 +28,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * configuration the bar was built from, whose list is the tabs in the order they sit in the bar, and a one-line switch
  * method is what a tab button's own click listener calls. The patch proves that method, the configuration field, its
  * list and the switch, writes the four names into the extension as a route, and wraps the view the fragment builds in
- * a frame that watches for the gesture.
+ * a frame that watches for the gesture. Your own Chats background (#326) shares the frame and the route, so whichever
+ * of the two goes second finds the call and the route already in.
  */
 internal const val TAB_SWIPE = "tab_swipe"
 
@@ -198,6 +200,7 @@ internal fun MutableMethod.validateTabSwipe(): Int {
  * changes tab on it. Off, Pause and safe mode the frame hands every touch straight through, exactly as before.
  */
 internal fun MutableMethod.injectTabSwipe() {
+    if (tabSwipeHooked()) return
     val exit = validateTabSwipe()
     val root = getInstruction<OneRegisterInstruction>(exit).registerA
     addInstructions(exit, """
@@ -214,11 +217,23 @@ internal fun tabSwipeStub(): MutableMethod {
     val wrap = classDefByOrNull(TAB_SWIPE_EXTENSION)?.methods?.singleOrNull { it.hookId() == TAB_SWIPE_WRAP }
     if (wrap == null || !AccessFlags.STATIC.isSet(wrap.accessFlags) || !AccessFlags.PUBLIC.isSet(wrap.accessFlags)) extensionChanged()
     val stub = mutableClassDefBy(HOST_SCREENS).methods.singleOrNull { it.hookId() == TAB_SWIPE_ROUTE } ?: extensionChanged()
-    stub.validateRouteStub(TAB_SWIPE_ROUTE)
+    if (stub.tabSwipeRouteWritten() == null) stub.validateRouteStub(TAB_SWIPE_ROUTE)
     return stub
 }
 
+/** Whether the view builder already hands its view to the extension, put in by the other control that shares it. */
+internal fun Method.tabSwipeHooked(): Boolean =
+    code().any { (it as? ReferenceInstruction)?.reference?.toString() == TAB_SWIPE_WRAP }
+
+/** The route the other control already wrote, or null while the stub still answers "". */
+private fun Method.tabSwipeRouteWritten(): String? {
+    val code = code()
+    if (code.size != 2 || code[0].opcode != Opcode.CONST_STRING || code[1].opcode != Opcode.RETURN_OBJECT) return null
+    return ((code[0] as ReferenceInstruction).reference as? StringReference)?.string?.takeIf { it.isNotEmpty() }
+}
+
 internal fun MutableMethod.writeTabSwipeRoute(route: TabSwipeRoute) {
+    tabSwipeRouteWritten()?.let { if (it == route.toString()) return else tabSwipeChanged("the route written already names other members") }
     validateRouteStub(TAB_SWIPE_ROUTE)
     val register = (implementation!!.instructions.first() as OneRegisterInstruction).registerA
     replaceInstruction(0, "const-string v$register, \"$route\"")

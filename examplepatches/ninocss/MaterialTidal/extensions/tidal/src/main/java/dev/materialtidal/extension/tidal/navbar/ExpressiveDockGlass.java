@@ -182,6 +182,37 @@ final class ExpressiveDockGlass {
             float accentStrength,
             DockPillShaderCache cache
     ) {
+        drawGlassPill(
+                canvas,
+                rect,
+                radius,
+                density,
+                surfaceColor,
+                borderColor,
+                shadowBase,
+                frosted,
+                accentRgb,
+                accentStrength,
+                cache,
+                0xDE,
+                0xCC);
+    }
+
+    static void drawGlassPill(
+            Canvas canvas,
+            RectF rect,
+            float radius,
+            float density,
+            int surfaceColor,
+            int borderColor,
+            int shadowBase,
+            boolean frosted,
+            int accentRgb,
+            float accentStrength,
+            DockPillShaderCache cache,
+            int frostedLightAlpha,
+            int frostedDarkAlpha
+    ) {
         if (rect.width() <= 0f || rect.height() <= 0f) {
             return;
         }
@@ -214,7 +245,8 @@ final class ExpressiveDockGlass {
                 : surfaceColor;
         boolean lightSurface = isLightColor(tintedSurface);
         int fillColor = frosted
-                ? MaterialYouColorEngine.withAlpha(tintedSurface, lightSurface ? 0xDE : 0xCC)
+                ? MaterialYouColorEngine.withAlpha(
+                        tintedSurface, lightSurface ? frostedLightAlpha : frostedDarkAlpha)
                 : tintedSurface;
         cache.fillPaint.setColor(fillColor);
         canvas.drawRoundRect(rect, radius, radius, cache.fillPaint);

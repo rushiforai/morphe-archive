@@ -45,15 +45,16 @@ public class LocketIndependentExtensionTest {
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.VOLUME_TIMER));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.WIDGET_PRIVACY));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.GRID_HORIZON));
-        assertEquals(48, LocketSettings.appliedCount());
+        assertEquals(60, LocketSettings.appliedCount());
         assertFalse(LocketSettings.isActiveById("lk_kx_screenshot_pii"));
         assertFalse(LocketSettings.isActiveById("lk_kx_torch_mic"));
         assertTrue(LocketSettings.isActiveById(LocketPatchFeature.GALLERY_IMPORT.id));
-        assertEquals(41, LocketSettings.liveControlCount());
-        assertEquals(41, LocketSettings.activeCount());
+        assertEquals(53, LocketSettings.liveControlCount());
+        assertEquals(53, LocketSettings.activeCount());
         LocketSettings.setMasterPaused(true);
-        assertEquals(0, LocketSettings.activeCount());
-        assertEquals(41, LocketSettings.liveControlCount());
+        assertTrue(LocketSettings.isActive(LocketPatchFeature.APP_LOCK));
+        assertEquals(1, LocketSettings.activeCount());
+        assertEquals(53, LocketSettings.liveControlCount());
     }
 
     @Test
@@ -83,6 +84,7 @@ public class LocketIndependentExtensionTest {
             assertFalse(LocketSettings.hasProTuning());
             LocketSettings.markApplied(feature.id);
             boolean supported = feature == LocketPatchFeature.HQ_MEDIA
+                    || feature == LocketPatchFeature.WIDGET_BATTERY
                     || feature == LocketPatchFeature.CUSTOM_FONT
                     || feature == LocketPatchFeature.REFRESH_AWAKE
                     || feature == LocketPatchFeature.FRIEND_DND;
@@ -112,8 +114,8 @@ public class LocketIndependentExtensionTest {
     }
 
     @Test
-    public void allFiftyFeaturesHaveUniqueIdsAndLocalizedStrings() {
-        assertEquals(48, LocketPatchFeature.values().length);
+    public void featureIdsAndLocalizedStringsArePresent() {
+        assertEquals(60, LocketPatchFeature.values().length);
         for (LocketPatchFeature f : LocketPatchFeature.values()) {
             assertTrue(f.id.startsWith("lk_kx_"));
             assertNotNull(LocketPatchFeature.fromId(f.id));
@@ -155,6 +157,27 @@ public class LocketIndependentExtensionTest {
         assertEquals((byte) 0xDA, cleaned[3]);
     }
 
+    @Test public void scrubberRejectsBrokenHeadersAndDoesNotRetryPartialWrites() {
+        byte[] photo = {-1,-40, -1,-31,0,3,7, -1,-19,0,3,9, -1,-2,0,3,11,
+                -1,-30,0,3,12, -1,-38,0,4,1,2, 9,-1,0,8,-1,-39};
+        byte[] expected = {-1,-40, -1,-30,0,3,12, -1,-38,0,4,1,2, 9,-1,0,8,-1,-39};
+        org.junit.Assert.assertArrayEquals(expected, LocketCameraStudioEngine.stripJpegMetadata(photo));
+        for (int size = 0; size < photo.length; size++) {
+            assertTrue(LocketCameraStudioEngine.stripJpegMetadata(java.util.Arrays.copyOf(photo, size)) == null);
+        }
+        LocketCameraStudioEngine.PrivateJpeg sink = new LocketCameraStudioEngine.PrivateJpeg();
+        sink.write(photo, 0, photo.length);
+        final int[] writes = {0};
+        assertFalse(sink.deliver(new java.io.OutputStream() {
+            @Override public void write(int value) throws java.io.IOException {
+                if (++writes[0] == 3) throw new java.io.IOException("full");
+            }
+        }));
+        assertEquals(3, writes[0]);
+        photo[4] = 127;
+        assertTrue(LocketCameraStudioEngine.stripJpegMetadata(photo) == null);
+    }
+
     @Test
     public void zoomStopsAndReactionsParsersHandleDefaultsAndCustomValues() {
         List<Float> stops = LocketCameraStudioEngine.parseZoomStops("0.5x, 1, 2.5, 5x");
@@ -174,7 +197,9 @@ public class LocketIndependentExtensionTest {
             assertTrue(keys.add(flag.key));
             assertTrue(LocketSettings.supportsUiFlag(flag.key));
         }
-        assertEquals(9, keys.size());
+        assertEquals(19, keys.size());
+        assertEquals(9, LocketSettings.UiFlag.group(false).length);
+        assertEquals(10, LocketSettings.UiFlag.group(true).length);
         assertFalse(LocketSettings.supportsUiFlag("gold"));
         String key = "android_camera_quality_setting_enabled";
         LocketSettings.setRemoteFlagOverride(key, "true");
@@ -214,7 +239,7 @@ public class LocketIndependentExtensionTest {
         LocketSettings.setRemoteFlagOverride(key, "false");
         LocketSettings.setRemoteFlagOverride("unknown_flag", "true");
         LocketSettings.setDndWindow(21, 5);
-        LocketSettings.setLockPin("482971");
+        LocketSettings.setString("lk_kx_lock_pin", "482971");
         String json = LocketSettings.exportProfileJson();
         assertFalse(json.contains("482971"));
         assertFalse(json.contains("unknown_flag"));

@@ -16,11 +16,13 @@ class BingTargetsTest {
     fun `compatibility targets the analyzed Bing build`() {
         assertEquals("com.microsoft.bing", BING_COMPATIBILITY.packageName)
         assertEquals(ApkFileType.APKS, BING_COMPATIBILITY.apkFileType)
-        assertEquals("34.7.441217022", BING_COMPATIBILITY.targets.single().version)
-        assertEquals(30, BING_COMPATIBILITY.targets.single().minSdk)
+        val target = BING_COMPATIBILITY.targets.first { it.version == "34.7.441218006" }
+        assertEquals(2, BING_COMPATIBILITY.targets.size)
+        assertEquals("34.7.441218006", target.version)
+        assertEquals(30, target.minSdk)
         assertEquals(
-            441217022,
-            BING_COMPATIBILITY.targets.single().versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
+            441218006,
+            target.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
         )
         assertTrue(BING_COMPATIBILITY.signatures.orEmpty().isNotEmpty())
     }

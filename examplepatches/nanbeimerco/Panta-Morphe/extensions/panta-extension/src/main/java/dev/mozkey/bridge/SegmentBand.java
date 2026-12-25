@@ -1725,6 +1725,42 @@ final class SegmentBand extends View {
             undo.setBounds(Math.round(cx - s / 2f), Math.round(cy - s / 2f), Math.round(cx + s / 2f), Math.round(cy + s / 2f));
             undo.draw(c);
         }
+        if (d == null) drawGuide(c);
+    }
+
+    /** What the tutorial asks to touch: a frame that softly comes and goes. */
+    private void drawGuide(Canvas c) {
+        int s = Tutorial.guided(Tutorial.SEGMENT);
+        int drag = Tutorial.guided(Tutorial.DRAG_LEFT), join = Tutorial.guided(Tutorial.JOIN);
+        int b = Math.max(drag, join);
+        if (pendingSegs != null || (s < 0 || s >= n) && (b < 1 || b >= n)) return;
+        float p = Tutorial.pulse();
+        int glow = (accent & 0x00FFFFFF) | (Math.round(90 + 165 * p) << 24);
+        fill.setColor(glow);
+        if (s >= 0 && s < n) {
+            float y = multi ? restFlow.line[s] * lineHeight() : top0(), in = dp(3);
+            fill.setStyle(Paint.Style.STROKE);
+            fill.setStrokeWidth(dp(2 + p));
+            rect.set(restFlow.x[s] + in, y + in, restFlow.x[s] + chipW[s] - in, y + chipH - in);
+            c.drawRoundRect(rect, dp(12), dp(12), fill);
+            fill.setStyle(Paint.Style.FILL);
+        } else {
+            float[] sp = restFlow.first(st[b]);
+            if (sp == null) return;
+            float cy = (multi ? sp[1] * lineHeight() : top0()) + chipH / 2;
+            bar(c, sp[0], cy, dp(4 + 2 * p), chipH - dp(8), glow);
+            if (drag >= 0) {  // a finger's way to the left
+                float t = Tutorial.sweep(), way = kanaCell * 1.2f + dp(8);
+                float ease = EASE.getInterpolation(Math.min(1f, t * 1.4f));
+                float a = t < 0.7f ? 1f : Math.max(0f, (1f - t) / 0.3f);
+                fill.setColor((accent & 0x00FFFFFF) | (Math.round(150 * a) << 24));
+                c.drawCircle(sp[0] - way * ease, cy, dp(11), fill);
+            } else {  // a tap
+                fill.setColor((accent & 0x00FFFFFF) | (Math.round(110 * (1 - p)) << 24));
+                c.drawCircle(sp[0], cy, dp(8 + 10 * p), fill);
+            }
+        }
+        if (Tutorial.moving()) postInvalidateOnAnimation();
     }
 
     /** The sentence as it is being dragged, in panel layout coordinates. True: still moving. */

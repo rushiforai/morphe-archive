@@ -8,7 +8,6 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.patch.classDefBy
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -16,14 +15,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val COMPACT_NORMAL_MSG_VIEW = "Lcom/zing/zalo/ui/moduleview/message/NormalMsgModuleView;"
 private const val COMPACT_COMMON_ITEM_VIEW = "Lcom/zing/zalo/ui/moduleview/message/TabMsgCommonItemModuleView;"
 private val PADDING_8_5_DP_BITS = java.lang.Float.floatToRawIntBits(8.5f) // 0x41080000
 
 internal val compactInboxLayoutPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(inboxRowAnchorPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -59,38 +57,7 @@ internal val compactInboxLayoutPatch = patch {
         bakeStringStub(COMPACT_INBOX_LAYOUT, "bakedTopPadSetter", topPadSetter)
         bakeStringStub(COMPACT_INBOX_LAYOUT, "bakedBottomPadField", bottomPadField)
 
-        // 2. Locate NormalMsgModuleView's bind-row method (convRowType, Z)V cleanly whether or not
-        //    CleanChatListPatch already wrapped it into a $zaxorOrig trampoline.
-        val convRowType = ZaloConversationMenuAnchor.resolveConversationRowType()
-        val normalMsgCls = mutableClassDefBy(COMPACT_NORMAL_MSG_VIEW)
-        val listItemType = commonItemCls.methods.single { it.name == "getMListItemModule" }.returnType
-        val listItemCls = classDefBy(listItemType)
-        val charSeqSetters = listItemCls.methods
-            .filter { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/CharSequence;") }
-            .map { it.name }
-            .toSet()
-
-        val bindRowCandidates = normalMsgCls.methods.filter {
-            !it.name.contains('$') &&
-                it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(convRowType, "Z")
-        }
-        val bindRow = bindRowCandidates.singleOrNull { method ->
-            val insns = method.implementation?.instructions ?: emptyList()
-            insns.any { ins ->
-                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
-                (ref.definingClass == listItemType && ref.name in charSeqSetters) ||
-                    (ref.definingClass == COMPACT_NORMAL_MSG_VIEW && ref.name.endsWith("\$zaxorOrig"))
-            }
-        } ?: bindRowCandidates.single { it.name == "R" }
-
-        val wrapper = ZaloPolicyKernel.wrapVoidMethodWithPostHook(
-            cls = normalMsgCls,
-            orig = bindRow,
-            copyName = "${bindRow.name}\$zaxorCompactOrig",
-            postHookSmali = "invoke-static/range {p0 .. p1}, $COMPACT_INBOX_LAYOUT->afterBindRow(Landroid/view/View;Ljava/lang/Object;)V",
-        )
-
+        val wrapper = installInboxRowCallback(compact = true)
         registerHooks(PatchId.COMPACT_INBOX_LAYOUT, wrapper)
         attachZaxorSettings("attachCompactInboxLayout")
     }

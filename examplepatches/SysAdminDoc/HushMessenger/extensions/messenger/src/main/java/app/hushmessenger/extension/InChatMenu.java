@@ -161,14 +161,15 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
                 MenuBlur.screenEffect.accept(child, radius);
                 blurred.add(child);
             }
-            lift = new Lift(chat.getContext(), message);
+            lift = new Lift(chat.getContext(), message, FloatingMenu.parts(message, chat, menu, density));
             chat.addView(lift, chat.indexOfChild(menu),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         // With a lift the message can move up with the emoji row to make room for the card under it.
         if (card) floating = FloatingMenu.dress(menu, chat, lift == null ? null : lift::raise, this::raisedBy);
         say("message " + found + (message == null ? "" : " (" + message.getClass().getSimpleName() + " "
-            + message.getWidth() + "x" + message.getHeight() + ")") + ", emoji row " + seen.toShortString()
+            + message.getWidth() + "x" + message.getHeight() + ")")
+            + (lift != null && lift.parts.size() > 1 ? " in " + lift.parts.size() + " parts" : "") + ", emoji row " + seen.toShortString()
             + (menu.findViewWithTag(FloatingMenu.ROW_TAG) != null ? " by tag" : "") + ", card "
             + (!card ? "off" : floating != null ? "built" : "left out: " + FloatingMenu.refusal));
     }
@@ -236,15 +237,18 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
      */
     static final class Lift extends View {
         final View message;
+        /** The message and the rest of it, like a reply's quote over its own bubble (#407), in the order the chat draws them. */
+        final List<View> parts;
         /** How far above the real message its copy is drawn, in pixels. */
         int rise;
         private final int[] at = new int[2];
         private final int[] origin = new int[2];
         private final Rect showing = new Rect();
 
-        Lift(Context context, View message) {
+        Lift(Context context, View message, List<View> parts) {
             super(context);
             this.message = message;
+            this.parts = parts;
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
@@ -255,19 +259,23 @@ final class InChatMenu implements ViewTreeObserver.OnPreDrawListener, View.OnAtt
 
         @Override protected void onDraw(Canvas canvas) {
             canvas.drawColor(SHADE);
-            if (message == null || !message.isAttachedToWindow() || message.getVisibility() != View.VISIBLE) return;
-            // A message running off the list stops where the list does, as it does in the chat.
-            if (!message.getLocalVisibleRect(showing)) return;
-            message.getLocationInWindow(at);
             getLocationInWindow(origin);
+            for (View part : parts) sharp(canvas, part);
+        }
+
+        private void sharp(Canvas canvas, View part) {
+            if (!part.isAttachedToWindow() || part.getVisibility() != View.VISIBLE) return;
+            // A message running off the list stops where the list does, as it does in the chat.
+            if (!part.getLocalVisibleRect(showing)) return;
+            part.getLocationInWindow(at);
             int saved = canvas.save();
             canvas.translate(at[0] - origin[0], at[1] - origin[1] - rise);
             canvas.clipRect(showing);
             // draw() skips the view's own layer, and a Like tints itself with a blend that needs one to stay on the glyph.
-            if (message.getLayerType() != View.LAYER_TYPE_NONE) {
+            if (part.getLayerType() != View.LAYER_TYPE_NONE) {
                 canvas.saveLayer(showing.left, showing.top, showing.right, showing.bottom, null);
             }
-            message.draw(canvas);
+            part.draw(canvas);
             canvas.restoreToCount(saved);
         }
     }

@@ -11,8 +11,6 @@
 | **Remove ads** | Removes banner ads on the main screen and precipitation map, trims extra spacing above the "About Meteum" button, and resolves permission conflicts with other Yandex apps. | ✅ |
 | **Fix login** | Uses an isolated Yandex Passport account type so login works alongside official Yandex apps. | ✅ |
 
-Full auto-generated patch list: [PATCHES.md](PATCHES.md)
-
 ## Usage
 
 1. Tap **Add to Morphe Manager** above (or add `relationblip/yandex-weather-patches` manually in Morphe Manager).
@@ -23,4 +21,6 @@ Full auto-generated patch list: [PATCHES.md](PATCHES.md)
 
 ## Disclaimer
 
-This project was vibe-coded with AI (**Gemini Neon**) for personal use. It is not affiliated with Yandex. Use at your own risk.
+This project was vibe-coded for personal use with AI (**Gemini & Google Antigravity**).
+
+It is not affiliated with Yandex. Use at your own risk.

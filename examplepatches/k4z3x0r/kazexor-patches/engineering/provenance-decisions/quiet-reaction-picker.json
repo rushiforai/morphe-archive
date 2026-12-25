@@ -1,0 +1,18 @@
+{
+  "patch": "Quiet Reaction Picker",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Read-only inspection of Play APK 26.12.01 (261201901) found a unique native reaction onboarding method carrying two hint anchors and an existing no-hint branch."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Choose between two structurally validated stock branches. The default skips the Choose reaction hint and still executes the original favorites hint path; the optional mode skips both. Neither mode writes the account hint preference or alters the custom picker.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

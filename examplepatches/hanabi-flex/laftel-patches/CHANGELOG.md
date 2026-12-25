@@ -1,3 +1,56 @@
+## [1.5.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.4.0...v1.5.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Laftel - Comment timestamps:** 댓글 입력 중 현재 재생 시점과 북마크 시간을 넣는 도구 창 추가 ([f324baf](https://github.com/hanabi-flex/laftel-patches/commit/f324baf24e467495aa96acdc25da6bcaba13f9a7))
+* **Laftel - Full screen chat:** 같이보기 가로 전체 화면에서 채팅을 보고 보낼 수 있는 실험적 패치 추가 ([7054a8e](https://github.com/hanabi-flex/laftel-patches/commit/7054a8e51c79ce3b8981ec9ada2a704cb1451d3a))
+* **Laftel - Full screen chat:** 채팅 표시·글자 크기와 오버레이 위치·크기 조절 추가 ([d58ba15](https://github.com/hanabi-flex/laftel-patches/commit/d58ba15640c00cac6008463a24d5a3a5002a0a4a))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Seek buttons:** 세로 플레이어의 이동 버튼과 북마크 줄이 사라지거나 보이지 않던 문제 수정 ([d1133e6](https://github.com/hanabi-flex/laftel-patches/commit/d1133e651f6e1334597050c77fac1dc0a0045de2))
+* **Laftel - Seek buttons:** 태블릿 에피소드 창 끝이 이동 버튼·북마크 띠에 가려지던 문제 수정 ([e472162](https://github.com/hanabi-flex/laftel-patches/commit/e47216225ecf7967d8d755cdafd2fd65f3f79caf))
+
+## [1.5.0-dev.6](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0-dev.5...v1.5.0-dev.6) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Seek buttons:** 태블릿 에피소드 창 끝이 이동 버튼·북마크 띠에 가려지던 문제 수정 ([e472162](https://github.com/hanabi-flex/laftel-patches/commit/e47216225ecf7967d8d755cdafd2fd65f3f79caf))
+
+## [1.5.0-dev.5](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0-dev.4...v1.5.0-dev.5) (2026-12-24)
+
+### ✨ New Features
+
+* **Laftel - Comment timestamps:** 댓글 입력 중 현재 재생 시점과 북마크 시간을 넣는 도구 창 추가 ([f324baf](https://github.com/hanabi-flex/laftel-patches/commit/f324baf24e467495aa96acdc25da6bcaba13f9a7))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Seek buttons:** 세로 플레이어의 이동 버튼과 북마크 줄이 사라지거나 보이지 않던 문제 수정 ([d1133e6](https://github.com/hanabi-flex/laftel-patches/commit/d1133e651f6e1334597050c77fac1dc0a0045de2))
+
+## [1.5.0-dev.4](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Full screen chat:** 채팅이 전체 화면 나가기 버튼을 가리지 않게 하고 드래그·포커스 문제 수정 ([2fa1a84](https://github.com/hanabi-flex/laftel-patches/commit/2fa1a84e5300b6c2e95605fe826754411e84bed3))
+
+## [1.5.0-dev.3](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Full screen chat:** 같이보기 전체 화면에서 채팅 패널이 표시되지 않는 문제 수정 ([1a37954](https://github.com/hanabi-flex/laftel-patches/commit/1a379543fde446fcd63ca6b5c8c39cd972898fe5))
+
+## [1.5.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-24)
+
+### ✨ New Features
+
+* **Laftel - Full screen chat:** 채팅 표시·글자 크기와 오버레이 위치·크기 조절 추가 ([d58ba15](https://github.com/hanabi-flex/laftel-patches/commit/d58ba15640c00cac6008463a24d5a3a5002a0a4a))
+
+## [1.5.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **Laftel - Full screen chat:** 같이보기 가로 전체 화면에서 채팅을 보고 보낼 수 있는 실험적 패치 추가 ([7054a8e](https://github.com/hanabi-flex/laftel-patches/commit/7054a8e51c79ce3b8981ec9ada2a704cb1451d3a))
+
 ## [1.4.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.3.0...v1.4.0) (2026-12-24)
 
 ### ✨ New Features

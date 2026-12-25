@@ -1,6 +1,17 @@
 # Craft testing
 
-## Craft v1.5.0 integration checkpoint (December 19, 2026)
+## Craft v1.5.0 release verification (December 19, 2026)
+
+[Craft v1.5.0](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0) was published on December 19, 2026.
+
+| Check | Result |
+|---|---|
+| [Main branch CI](https://github.com/Idoatelunch/Craft/actions/runs/50519762033) (`e9c893a`) | Passed |
+| [Release workflow](https://github.com/Idoatelunch/Craft/actions/runs/50519815201) (`e9c893a`) | Passed; v1.5.0 bundle and release feed published |
+
+The README describes the maintainer's testing practice. The checkpoint records below document the results available at that time, rather than a complete per-device and per-build test matrix.
+
+### Integration checkpoint (December 19, 2026)
 
 | Check | Evidence / result |
 |---|---|
@@ -26,7 +37,7 @@ scripts/test-color-lab.sh && scripts/test-analog.sh
 
 The local stable output is `delivery/<version>/craft-<version>-stable.mpp`; the isolated candidate is `craft-<version>-candidate.mpp`. Release automation sets the published version. See [SongCraft technical notes](../spotify/README.md).
 
-Before publishing, repeat NeoFilm patching and launch tests where authorized test inputs are available, and test the exact unified Spotify build on an ARM64 device. For SongCraft, check launch, account sign-in under authorized testing arrangements, local audio permissions/playback, queue errors and cancellation using audio permitted for testing, and optional clone coexistence. Record the input/output versions and hashes, device, OS and commit. Do not infer support for untested targets or guarantee account or purchase behavior.
+For future releases, repeat NeoFilm patching and launch tests where authorized test inputs are available, and test the exact unified Spotify build on an ARM64 device. For SongCraft, check launch, account sign-in under authorized testing arrangements, local audio permissions/playback, queue errors and cancellation using audio permitted for testing, and optional clone coexistence. Record the input/output versions and hashes, device, OS and commit. Do not infer support for untested targets or guarantee account or purchase behavior.
 
 ---
 

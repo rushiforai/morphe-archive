@@ -148,7 +148,10 @@ public final class SavedPlaces {
             String list = reopenList;
             if (a != null && list != null) {
                 String name = SavedStore.lists.get(list);
-                Toast.makeText(a, name != null ? "Added to " + name : "Added", Toast.LENGTH_SHORT).show();
+                Toast.makeText(a,
+                        name != null ? I18n.tr("Added to " + name, "Zu " + name + " hinzugef\u00FCgt")
+                                : I18n.tr("Added", "Hinzugef\u00FCgt"),
+                        Toast.LENGTH_SHORT).show();
                 a.getWindow().getDecorView().postDelayed(() -> a.startActivity(YouActivity.listIntent(a, list)), 300);
             }
         }
@@ -167,7 +170,7 @@ public final class SavedPlaces {
             SavedStore.load(a);
             SavedStore.Place p = place(name, ftid, latLng);
             if (p == null) {
-                Toast.makeText(a, "Can't save this place", Toast.LENGTH_SHORT).show();
+                Toast.makeText(a, I18n.tr("Can't save this place", "Dieser Ort kann nicht gespeichert werden"), Toast.LENGTH_SHORT).show();
                 return;
             }
             // Its category and photo, from when the place sheet showed it (Viewed).
@@ -322,13 +325,13 @@ public final class SavedPlaces {
         box.setPadding(pad, pad / 2, pad, 0);
         EditText field = new EditText(a);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        field.setHint("List name");
+        field.setHint(I18n.tr("List name", "Listenname"));
         if (id != null) field.setText(SavedStore.lists.get(id));
         box.addView(field);
         EditText emoji = new EditText(a);
         if (own) {
             TextView title = new TextView(a);
-            title.setText("Icon on the map");
+            title.setText(I18n.tr("Icon on the map", "Symbol auf der Karte"));
             title.setPadding(0, Math.round(12 * dp), 0, Math.round(4 * dp));
             box.addView(title);
             LinearLayout row = new LinearLayout(a);
@@ -357,18 +360,18 @@ public final class SavedPlaces {
             box.addView(row);
         }
         new AlertDialog.Builder(a, dialogTheme(a))
-                .setTitle(id == null ? "New list" : "Edit list")
+                .setTitle(id == null ? I18n.tr("New list", "Neue Liste") : I18n.tr("Edit list", "Liste bearbeiten"))
                 .setView(box)
-                .setPositiveButton(id == null ? "Create" : "Save", (d, w) -> {
+                .setPositiveButton(id == null ? I18n.tr("Create", "Erstellen") : I18n.save(), (d, w) -> {
                     String name = field.getText().toString().trim();
                     if (!name.isEmpty()) then.done(name, own ? firstGrapheme(emoji.getText().toString().trim()) : null);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(I18n.cancel(), null)
                 .show();
     }
 
     /** The first character as people see it (an emoji with its modifiers and joiners), or "". */
-    private static String firstGrapheme(String s) {
+    static String firstGrapheme(String s) {
         if (s.isEmpty()) return "";
         android.icu.text.BreakIterator b = android.icu.text.BreakIterator.getCharacterInstance();
         b.setText(s);
@@ -380,7 +383,7 @@ public final class SavedPlaces {
     static void labelDialog(Activity a, SavedStore.Place p, String old, NameListener then) {
         EditText field = new EditText(a);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        field.setHint("Label, like Gym");
+        field.setHint(I18n.tr("Label, like Gym", "Label, z. B. Fitnessstudio"));
         if (old != null) field.setText(old);
         float dp = a.getResources().getDisplayMetrics().density;
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
@@ -388,9 +391,10 @@ public final class SavedPlaces {
         box.addView(field);
         String name = p.name != null && !p.name.isEmpty() ? p.name : String.format(Locale.US, "%.5f, %.5f", p.lat, p.lng);
         new AlertDialog.Builder(a, dialogTheme(a))
-                .setTitle(old != null ? "Rename label" : "Label " + name)
+                .setTitle(old != null ? I18n.tr("Rename label", "Label umbenennen")
+                        : I18n.tr("Label " + name, name + " beschriften"))
                 .setView(box)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(I18n.save(), (d, w) -> {
                     String label = field.getText().toString().trim();
                     if (label.isEmpty()) return;
                     if (old != null) SavedStore.removeLabel(a, old);
@@ -399,7 +403,7 @@ public final class SavedPlaces {
                     else SavedStore.setLabel(a, label, p);
                     then.named(label);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(I18n.cancel(), null)
                 .show();
     }
 
@@ -517,8 +521,12 @@ public final class SavedPlaces {
                 if (place != null) {
                     open(a, place);
                 } else {
-                    Toast.makeText(a, (kind == 0 ? "Home" : "Work") + " is not set: choose Set as " + (kind == 0 ? "Home" : "Work")
-                            + " in a place's menu", Toast.LENGTH_LONG).show();
+                    String alias = kind == 0 ? I18n.tr("Home", "Zuhause") : I18n.tr("Work", "Arbeit");
+                    Toast.makeText(a,
+                            I18n.isGerman()
+                                    ? (alias + " ist nicht festgelegt: Im Ortsmen\u00FC \"Als " + alias + " festlegen\" w\u00E4hlen")
+                                    : (alias + " is not set: choose Set as " + alias + " in a place's menu"),
+                            Toast.LENGTH_LONG).show();
                     a.startActivity(YouActivity.labeledIntent(a));
                 }
                 return;
@@ -564,9 +572,18 @@ public final class SavedPlaces {
             HistoryStore.Entry seen = HistoryStore.find(p.key());
             if (seen != null) p.fillFrom(seen.asPlace());
             List<String> labels = SavedStore.labelsFor(p);
-            labelDialog(a, p, labels.isEmpty() ? null : labels.get(0), label -> Toast.makeText(a,
-                    (label.equalsIgnoreCase("home") ? "Set as Home" : label.equalsIgnoreCase("work") ? "Set as Work"
-                            : "Labeled " + label) + " in Local saved", Toast.LENGTH_SHORT).show());
+            labelDialog(a, p, labels.isEmpty() ? null : labels.get(0), label -> {
+                String msg;
+                if (I18n.isGerman()) {
+                    msg = (label.equalsIgnoreCase("home") ? "Als Zuhause gespeichert"
+                            : label.equalsIgnoreCase("work") ? "Als Arbeit gespeichert"
+                            : "Als \"" + label + "\" beschriftet") + " (Lokal gespeichert)";
+                } else {
+                    msg = (label.equalsIgnoreCase("home") ? "Set as Home" : label.equalsIgnoreCase("work") ? "Set as Work"
+                            : "Labeled " + label) + " in Local saved";
+                }
+                Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();
+            });
             return true;
         } catch (Throwable t) {
             android.util.Log.w("UA", "Add label", t);
@@ -616,7 +633,7 @@ public final class SavedPlaces {
         try {
             c.startActivity(i);
         } catch (Throwable t) {
-            Toast.makeText(c, "Can't open this place", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, I18n.tr("Can't open this place", "Dieser Ort kann nicht ge\u00F6ffnet werden"), Toast.LENGTH_SHORT).show();
         }
     }
 

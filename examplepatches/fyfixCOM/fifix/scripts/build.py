@@ -815,7 +815,7 @@ def build():
     libs.mkdir(parents=True, exist_ok=True)
     # Compile-only bridge ABI stubs are on the classpath, never in the extension DEX.
     stubs = BUILD / "bridge-stubs.jar"
-    kotlinc("-no-stdlib", "-no-reflect", "-cp", TOOLS / "morphe.jar",
+    kotlinc("-no-stdlib", "-no-reflect", "-cp", cp(TOOLS / "android.jar", TOOLS / "morphe.jar"),
         *sorted((ROOT / "extensions/voice/stubs").rglob("*.kt")), "-d", stubs)
     voice_dex = build_extension("voice", stubs, extra_cp=(TOOLS / "morphe.jar",))
     font_dex = build_extension("font", stubs)
@@ -1048,12 +1048,11 @@ def check_mpp_dex_linkage(bundle: Path):
 # every language, and its own table of faces. It was removed because Text macros already expands the same commands, and
 # /shrug itself still works through that table. A removal that half happens is the trap - a leftover row promises a
 # switch that no longer exists, a leftover table entry never runs again - so every file that could hold one is read
-# here, and a hit fails the build with its line number. The one place /shrug belongs, Text macros' built-in table, is
-# named, not guessed.
+# here, and a hit fails the build with its line number. /shrug stays in
+# Text macros' built-in table and isn't looked for.
 REMOVED_FEATURES = {
     "slashFaces": "Text face shortcuts",
 }
-REMOVED_FEATURE_ALLOWED = {"/shrug"}  # Text macros expands it too; the string is allowed to survive there
 
 
 def check_removed_features():
@@ -1225,8 +1224,8 @@ def check_runtime_registration():
     """Run the runtime against a fake Metro: does any hook actually register anything?
 
     The whole release cycle before this could pass 65 tests, VerifyApk and the dalvik sweep while every single hook
-    was silently deferred, because module 120 (RN's initializer) - the one that flips `environmentReady` - was not in
-    the hooked-module list. This is the one test that asks "did anything happen?".
+    was silently deferred, waiting for a React Native initializer (module 120) that wasn't in the hooked-module list.
+    Hooks no longer wait for anything. This is the one test that asks "did anything happen?".
     """
     import subprocess
     for label, runtime in (("source", ROOT / "patches/src/main/resources/fifix/bootstrap.js"),

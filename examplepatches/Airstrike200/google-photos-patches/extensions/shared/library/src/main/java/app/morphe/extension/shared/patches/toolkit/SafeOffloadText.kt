@@ -8,7 +8,7 @@ internal enum class LocalOriginalsPlan {
     /** The switch is on and the phone allows it. */
     TRASH,
 
-    /** The switch is on but Media management access is not allowed, so nothing would be touched. */
+    /** The switch is on but the access it needs is not allowed, so nothing would be touched. */
     TRASH_NEEDS_ACCESS;
 
     companion object {
@@ -31,6 +31,7 @@ internal object SafeOffloadText {
         sizeText: String,
         quotaItemCount: Int,
         local: LocalOriginalsPlan = LocalOriginalsPlan.LEAVE,
+        filters: String = "",
     ): String = buildString {
         appendLine("Safe Offload guarantees zero data loss:")
         appendLine()
@@ -48,6 +49,9 @@ internal object SafeOffloadText {
         if (quotaItemCount > 0) {
             appendLine("Quota-consuming items: $quotaItemCount")
         }
+        if (filters.isNotEmpty()) {
+            appendLine("Filters: $filters")
+        }
         appendLine()
         append("Would you like to start Safe Offload?")
     }
@@ -55,20 +59,47 @@ internal object SafeOffloadText {
     @JvmStatic
     fun localOriginals(local: LocalOriginalsPlan): String =
         when (local) {
-            LocalOriginalsPlan.LEAVE -> "Local files on this phone are left alone."
+            LocalOriginalsPlan.LEAVE ->
+                "Trash local originals is OFF: local files on this phone are left alone."
             LocalOriginalsPlan.TRASH ->
-                "Each local file a copy is made from also moves to Android's trash (kept about " +
-                    "30 days) once its copy is confirmed."
+                "Trash local originals is ON: each local file a copy is made from also moves to " +
+                    "Android's trash (kept about 30 days) once its copy is confirmed."
             LocalOriginalsPlan.TRASH_NEEDS_ACCESS ->
-                "Trash local originals is on, but Media management access is not allowed yet, " +
+                "Trash local originals is ON, but All files access is not allowed yet, " +
                     "so local files will be left alone."
         }
 
-    /** The Folder source changes files in place, so it has no separate local original. */
+    /** [alreadyFreeCount] files were uploaded free before, so they are left out of the run. */
     @JvmStatic
-    fun folderConfirmation(): String =
-        "Each file in this folder whose cloud original uses storage gets a small change, in " +
-            "place, so Photos uploads it as a new item free of charge. The cloud original " +
-            "moves to the Photos trash once the new upload is confirmed in your library.\n\n" +
-            "The files stay in this folder. Trash local originals does not apply here."
+    fun folderConfirmation(
+        itemCount: Int,
+        sizeText: String,
+        local: LocalOriginalsPlan,
+        alreadyFreeCount: Int = 0,
+        filters: String = "",
+    ): String = buildString {
+        appendLine("Your files are not changed. For each one whose cloud original uses storage:")
+        appendLine()
+        appendLine("1. A copy with its original date is made and uploaded free of charge.")
+        appendLine(
+            "2. The cloud original moves to the Photos trash only after the copy is confirmed in " +
+                "your library with no storage charged."
+        )
+        appendLine("3. The copy is put in this folder, under a slightly different name.")
+        appendLine("4. ${localOriginals(local)}")
+        appendLine()
+        append("Files: $itemCount ($sizeText)")
+        if (filters.isNotEmpty()) {
+            appendLine()
+            append("Filters: $filters")
+        }
+        if (alreadyFreeCount > 0) {
+            appendLine()
+            appendLine()
+            append(
+                "Left out: $alreadyFreeCount already uploaded free by an earlier run, whose cloud " +
+                    "original still uses storage."
+            )
+        }
+    }
 }

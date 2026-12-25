@@ -95,7 +95,8 @@ val speedtestAmoledThemePatch = resourcePatch(
         }
 
         // 2. Cores escritas direto em drawables e layouts
-        val resDir = get("res", false)
+        decode("res/**")
+        val resDir = get("res")
         resDir.listFiles { dir -> dir.isDirectory && (dir.name.startsWith("drawable") || dir.name.startsWith("layout")) }
             ?.forEach { dir -> dir.walkTopDown().filter(File::isFile).filter { it.extension == "xml" }.forEach { file ->
                 val text = file.readText()

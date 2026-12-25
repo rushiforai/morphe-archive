@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   candidate:
@@ -31,6 +32,7 @@ jobs:
       - name: Build and record candidate provenance
         env:
           BUILD_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew :patches:buildAndroid --no-daemon --console=plain
           mkdir -p candidate

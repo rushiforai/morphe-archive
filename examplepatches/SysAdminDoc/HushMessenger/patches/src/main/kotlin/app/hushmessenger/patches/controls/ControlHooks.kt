@@ -94,7 +94,7 @@ internal const val TRANSCODE_IMAGE_ASYNC = "$MEDIA_TRANSCODER->transcodeImageAsy
 /** The config map that picks msys's native photo transcoder, and the Java one's decode; native code calls both by name. */
 internal const val TRANSCODE_CONFIG = "$MEDIA_TRANSCODER->getTranscodeConfig()Ljava/util/Map;"
 internal const val DECODE_BITMAP = "$MEDIA_TRANSCODER->decodeBitmap(Ljava/lang/String;DD)Landroid/graphics/Bitmap;"
-internal val ORIGINAL_PHOTO_HOOKS = setOf(TRANSCODE_IMAGE, TRANSCODE_IMAGE_ASYNC, TRANSCODE_CONFIG, DECODE_BITMAP)
+internal val ORIGINAL_PHOTO_HOOKS = setOf(TRANSCODE_IMAGE, TRANSCODE_IMAGE_ASYNC, TRANSCODE_CONFIG, DECODE_BITMAP, IMAGE_TRANSCODE_QUALITY)
 private const val DECODE_FILE = "Landroid/graphics/BitmapFactory;->decodeFile(Ljava/lang/String;)Landroid/graphics/Bitmap;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
 /** Bitmap.createScaledBitmap's own shape, and 587's helper that always filters and so drops the flag. */
@@ -140,13 +140,23 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     callButtonShapes, summaryPillHandlers, homeHeaders, composerResults, cameraLaunches, chatCameraFactories,
     captureLaunchers, launcherStarts, cameraUriChecks, internalFileOpens, galleryItemsShapes, galleryHandlerShapes,
     inboundCopies, tempFolderChecks, configHolders, playoutSwitches, playoutWriters, recordHandovers, recentMediaDetectors,
-    attributionUploads, instantCaptures, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
+    attributionUploads, instantCaptures, instantSenderShapes, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
     ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageTextColumns,
-    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
+    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, statusLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
     searchResultSources, searchSectionTypes, aiChatLaunchers,
     storyTrayBuilders,
     messageSoundPickers,
     rawSoundPlayers,
+    callAgainTaps,
+    voiceEndSenders,
+    voicePauses,
+    hotLikeMarks,
+    readWatermarkPrinters,
+    pluginGateTags,
+    qrSearchButtons,
+    bubbleCornerTracers,
+    themeDeltaHandlers,
+    forwardOpeners,
 )
 
 /** Match semantics first, then require the exact set the build's profile records. */
@@ -154,28 +164,27 @@ internal fun findControls(classes: Iterable<ClassDef>, community: CommunityInbox
     // The walk runs every shared check as it starts, so this build's string tables are in place first: a check that read
     // them would otherwise see the last run's. The message getters stay inside, since naming them asks a shared check.
     activeStringTables = redexStringTables(classes)
-    return withSharedWalk(classes, sharedChecks()) { findControlsIn(classes, community) }
+    // The scan of every method rides the walk too, so what it reads is found before the walk, by passes over the classes
+    // that decode at most their class initializers. The message getters it waits for are named after the walk.
+    val scan = ControlScan(findPeopleJewelKeys(classes), findPeopleTabHandlers(classes), findStoryCardKeys(classes), activeStringTables)
+    val scanned = scan.check()
+    return withSharedWalk(classes, sharedChecks() + scanned) { findControlsIn(classes, community, scan, scanned) }
 }
 
-private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInboxContract?): Map<String, List<Method>> {
+private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInboxContract?, walked: ControlScan,
+    scanned: VisitCheck): Map<String, List<Method>> {
     // Every build lists the base profile's controls (ControlProfileTest), so these keys are the active build's too. Only
-    // the hook ids differ by build, and validateControls compares what's found here with the active build's.
-    val found = BASE_PROFILE.hooks.keys.associateWith { mutableListOf<Method>() }
+    // the hook ids differ by build, and validateControls compares what's found here with the active build's. A hook a
+    // control patch declares before any profile records it is searched too, so CompatTool can record its first ids.
+    val found = (BASE_PROFILE.hooks.keys + controlHooks.values.flatten()).associateWith { mutableListOf<Method>() }
     community?.let { found.getValue(COMMUNITY_INBOX).add(it.render) }
     found.getValue("ai_sticker_cell").addAll(findAiStickerCells(classes))
     found.getValue("ai_sticker_grid").addAll(findAiStickerGrids(classes, aiStickerCells))
-    val peopleJewelKeys = findPeopleJewelKeys(classes)
-    val peopleTabHandlers = classes.filter { it.type == PEOPLE_TAB_LOAD_MORE }.flatMap { it.methods }
-        .filter { it.name == "<init>" }.mapNotNull { it.parameterTypes.lastOrNull()?.toString() }.toSet()
-    val storyCardKeys = findStoryCardKeys(classes)
     resolveMessageGetterNames(classes)
     val stringTables = activeStringTables
-    val scan = ControlScan(found, peopleJewelKeys, peopleTabHandlers, storyCardKeys, stringTables)
-    for (cls in classes) {
-        val original = cls.fields.firstOrNull { it.name == "__redex_internal_original_name" }
-            ?.initialValue.let { (it as? StringEncodedValue)?.value }
-        for (method in cls.methods) scan.visit(cls, original, method)
-    }
+    // A scan the walk couldn't finish starts over on its own walk, which finds the same in the same order.
+    val scan = if (scanned.ran(classes)) walked else walked.again().also { it.walk(classes) }
+    scan.finish(found)
     scan.quicksnapHelper?.let { id ->
         try {
             found.getValue("screenshot_viewers").add(resolveQuicksnapSecureHelper(classes, id))
@@ -222,6 +231,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(EMOJI_DRAWER).addAll(connectEmojiDrawer(scan.drawerReaders, scan.drawerAnchors, scan.drawerInterfaces))
     found.getValue(INBOX_SEARCH_BAR).addAll(connectSearchBar(scan.searchIconReaders, scan.searchIconAnchors))
     found.getValue(LONGER_NOTES).addAll(findLongerNotes(classes))
+    found.getValue(LONGER_STATUS).addAll(findLongerStatus(classes))
     found.getValue(EMOJI_SEARCH).addAll(findEmojiSearch(classes))
     found.getValue(TAB_BADGES).addAll(findTabBadges(classes))
     found.getValue(FACEBOOK_BADGE).addAll(findFacebookBadge(classes))
@@ -244,6 +254,8 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(INSTANTS_BUTTON).addAll(findInstantsButton(classes))
     found.getValue(SAVE_VOICE).addAll(findSaveVoice(classes))
     found.getValue(SAVE_VOICE_MENU).addAll(findSaveVoiceMenu(classes))
+    found.getValue(VOICE_AUTOPLAY).addAll(findVoiceAutoplay(classes))
+    found.getValue(VOICE_KEEP_PLAYING).addAll(findVoiceKeepPlaying(classes))
     found.getValue(MESSAGE_ACTIONS).addAll(findMessageActions(classes))
     found.getValue(MESSAGE_ACTIONS_MORE).addAll(findMessageActionsMore(classes))
     found.getValue(ANALYTICS_UPLOADS).addAll(findAnalyticsUploads(classes) + findBoundUploadTasks(classes) +
@@ -261,7 +273,11 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(PROFILE_MENU_ITEMS).addAll(profileMenus)
     found.getValue(REMOVE_CONTACT).addAll(findRemoveContact(classes))
     found.getValue(PROFILE_MENU_CALL).addAll(findProfileMenuCalls(classes, profileMenus, stringTables))
+    found.getValue(CALL_AGAIN_BUTTON).addAll(findCallAgainButtons(classes, stringTables))
     found.getValue(REACTION_READ).addAll(findReactionRead(classes, stringTables))
+    found.getValue(REACTION_BAR_READ).addAll(findReactionBarRead(classes))
+    found.getValue(INSTANT_SEEN).addAll(findInstantSeen(classes))
+    found.getValue(STRIP_PHOTO_DETAILS).addAll(findStripPhotoDetails(classes))
     found.getValue(SEARCH_SECTIONS).addAll(findSearchSections(classes))
     found.getValue(SEARCH_ITEMS).addAll(findSearchItems(classes))
     found.getValue(AI_CHAT_OPEN).addAll(findAiChatOpen(classes))
@@ -269,12 +285,15 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     pinnedBarRecipe = resolvePinnedBar(classes, found.getValue(PINNED_BAR).singleOrNull())
     found.getValue(OPEN_CHAT_SOUND).addAll(findOpenChatSound(classes))
     found.getValue(OWN_CHAT_SOUNDS).addAll(findOwnChatSounds(classes))
+    found.getValue(OWN_CHAT_SOUNDS_PREPARED).addAll(findPreparedChatSounds(classes))
+    found.getValue(OWN_CHAT_SOUNDS_DELIVERED).addAll(findDeliveredChatSound(classes))
     found.getValue(NEARBY_SCANS).addAll(patchStage("Find nearby scans") { findNearbyScans(classes) })
     found.getValue(WIFI_IDENTITY).addAll(patchStage("Find Wi-Fi identity reads") { findWifiIdentityReads(classes) })
     found.getValue(PHONE_ID_SYNC).addAll(findPhoneIdSync(classes))
     found.getValue(PASSKEY_LOGIN).addAll(findPasskeyLogin(classes))
     found.getValue(RECOVERY_CODE_ROW).addAll(findRecoveryCodeRow(classes))
     found.getValue(STORY_HOLD).addAll(findStoryHold(classes))
+    found.getValue(STORY_REACTION_PICK).addAll(findStoryReactionPick(classes))
     found.getValue(CHAT_PREVIEW).addAll(findChatPreview(classes))
     found.getValue(CHAT_PREVIEW_SIZE).addAll(findChatPreviewSize(classes))
     found.getValue(CHAT_BAR_PLUS_MENU).addAll(findChatBarPlusMenu(classes))
@@ -286,6 +305,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(MEDIA_CAPTION_RESULT).addAll(findMediaCaptionResult(classes, found.getValue(MEDIA_CAPTION_EDITOR)))
     found.getValue(MEDIA_CAPTION_CHIP).addAll(findMediaCaptionChip(classes))
     found.getValue(MEDIA_CAPTION_CHIP_SEND).addAll(findMediaCaptionChipSend(classes, found.getValue(MEDIA_CAPTION_CHIP)))
+    found.getValue(MEDIA_CAPTION_GALLERY).addAll(findMediaCaptionGallery(classes))
     found.getValue(LANDSCAPE_LOCK).addAll(findPortraitLock(classes))
     found.getValue(LANDSCAPE_MEDIA).addAll(findMediaOrientation(classes))
     found.getValue(BLOCKED_LIST_PICTURES).addAll(findBlockedListPictures(classes))
@@ -303,6 +323,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(QUIET_CALL_NOTIFICATION).addAll(findQuietCallNotification(classes))
     found.getValue(QUIET_MODE).addAll(findQuietModeNotify(classes))
     found.getValue(CAR_MESSAGES).addAll(findCarMessages(classes))
+    found.getValue(QUIET_CHAT_HEAD_NOTICE).addAll(findQuietChatHeadNotice(classes))
     found.getValue(CAR_EXTENSION_GATE).addAll(findCarExtensionGate(classes))
     found.getValue(LOCAL_CHAT_SEARCH).addAll(findLocalChatSearch(classes))
     found.getValue(CALL_RECORDING).addAll(findCallRecording(classes))
@@ -317,6 +338,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(MESSAGE_LOG_MEDIA).addAll(findMessageLogMedia(classes))
     found.getValue(MESSAGE_LOG_LOOKUP).addAll(findMessageLogLookup(classes))
     found.getValue(MESSAGE_LOG_PREFETCH).addAll(findMessageLogPrefetch(classes))
+    found.getValue(MESSAGE_LOG_VOICE).addAll(findMessageLogVoice(classes))
     found.getValue(QUIET_LOG_CHECK).addAll(findQuietLogCheck(classes))
     found.getValue(QUIET_LOG_DROP).addAll(findQuietLogDrop(classes))
     found.getValue(CHAT_CHANNEL_KEEP).addAll(findChatChannelKeep(classes))
@@ -331,12 +353,14 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     messageLogContract = resolveMessageLogContract(classes)
     quietChatContract = resolveQuietChatContract(classes, messageLogContract)
     found.getValue(UNSEND_MORE).addAll(findUnsendMore(classes, messageLogContract))
+    found.getValue(UNSEND_MORE_PICKING).addAll(findUnsendPicking(classes))
     readReceiptThreadFields = resolveReadReceiptThreadFields(classes)
     val (markReadBar, markReadClick) = findMarkReadButton(classes)
     found.getValue(MARK_READ_BAR).addAll(markReadBar)
     found.getValue(HIDE_CALL_BAR).addAll(markReadBar)
     found.getValue(MARK_READ_CLICK).addAll(markReadClick)
     found.getValue(LOCAL_READ).addAll(findLocalRead(classes))
+    found.getValue(UNREAD_COUNT_LINE).addAll(findUnreadCountLine(classes))
     val (logBar, logClick) = findMessageLogButton(classes)
     found.getValue(MESSAGE_LOG_BUTTON).addAll(logBar)
     found.getValue(MESSAGE_LOG_CLICK).addAll(logClick)
@@ -353,15 +377,29 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     for ((hook, methods) in findCustomFont(classes)) found.getValue(hook).addAll(methods)
     found.getValue(REFRESH_RATE).addAll(findRefreshRate(classes))
     found.getValue(STORY_ROW_SIZE).addAll(findStoryRowSize(classes))
+    found.getValue(STORY_ROW_MOUNT).addAll(findStoryRowMount(classes))
     found.getValue(MARK_READ_LOCALLY).addAll(findMarkReadLocally(classes))
     found.getValue(UNREAD_BADGE).addAll(findUnreadBadge(classes))
     found.getValue(CONFIRM_STRANGERS).addAll(findConfirmStrangers(classes))
     found.getValue(HIDE_CALL_GAMES).addAll(findCallGames(classes))
+    found.getValue(HIDE_CALL_INVITE).addAll(findHideCallInvite(classes))
     found.getValue(BUBBLE_KEYBOARD).addAll(findBubbleKeyboard(classes))
     val (selectState, selectBar, selectClick) = findSelectAllChats(classes)
     found.getValue(SELECT_ALL_STATE).addAll(selectState)
     found.getValue(SELECT_ALL_BAR).addAll(selectBar)
     found.getValue(SELECT_ALL_CLICK).addAll(selectClick)
+    found.getValue(QUICK_REACTION).addAll(findQuickReaction(classes))
+    found.getValue(CHAT_READ_STATE).addAll(findChatReadState(classes))
+    found.getValue(PLUGIN_GATE).addAll(findPluginGate(classes))
+    found.getValue(SEARCH_QR).addAll(findSearchQr(classes))
+    found.getValue(BUBBLE_CORNERS).addAll(findBubbleCorners(classes))
+    found.getValue(EXACT_TIME).addAll(findExactTime(classes))
+    found.getValue(THEME_HISTORY).addAll(findThemeHistory(classes))
+    found.getValue(THEME_HISTORY_PICKER).addAll(findThemeHistoryPicker(classes))
+    found.getValue(FORWARD_SEVERAL).addAll(findForwardSeveral(classes))
+    found.getValue(OLD_ICONS).addAll(findOldIcons(classes))
+    // The launcher shortcut writers aren't a control, but they're found while the walk can say who may write one.
+    keepShortcutWriters(classes)
     return found
 }
 
@@ -374,6 +412,10 @@ private fun findPeopleJewelKeys(classes: Iterable<ClassDef>): Set<String> = clas
         if (code.none { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == PEOPLE_JEWEL_KEY }) emptyList()
         else code.filter { it.opcode == Opcode.SPUT_OBJECT }.map { (it as ReferenceInstruction).reference.toString() }
 }.toSet()
+
+/** The suggestion handlers the People tab's load-more error handler reports for, by type. */
+private fun findPeopleTabHandlers(classes: Iterable<ClassDef>): Set<String> = classes.filter { it.type == PEOPLE_TAB_LOAD_MORE }
+    .flatMap { it.methods }.filter { it.name == "<init>" }.mapNotNull { it.parameterTypes.lastOrNull()?.toString() }.toSet()
 
 /** The static field each class initializer stores the story card's last-shown date key in. */
 private fun findStoryCardKeys(classes: Iterable<ClassDef>): Set<String> = classes.flatMap { cls ->
@@ -458,12 +500,16 @@ private fun resolveMessageGetterNames(classes: Iterable<ClassDef>) {
     messageRowInterface = rowInterface
 }
 
-/** One method findControls looks at, with what its checks read taken out once. */
+/**
+ * One method findControls looks at, with what its checks read taken out once. The checks read [method], which in the
+ * shared walk is its stand-in, and what they find is [own], Messenger's method.
+ */
 private class ScannedMethod(
     val found: Map<String, MutableList<Method>>,
     val cls: ClassDef,
     val original: String?,
     val method: Method,
+    val own: Method,
     val instructions: List<Instruction>,
 ) {
     val refs = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference }
@@ -474,24 +520,31 @@ private class ScannedMethod(
     val params: List<CharSequence> = method.parameterTypes.toList()
     val gate = ret == "Z" && params.isEmpty()
 
-    fun add(key: String) { found.getValue(key).add(method) }
+    fun add(key: String) { found.getValue(key).add(own) }
 }
 
 /**
  * The checks findControls runs on every method in the app, split over a few functions. Held in findControls itself they
  * made it over 8000 bytes of bytecode, which the JVM never compiles (ART skips methods that size too), so the whole
  * scan ran in the interpreter and took many minutes on a phone (#148, #150).
+ *
+ * It runs in findControls' shared walk ([check]), which decodes each method once for every check, and keeps what it
+ * finds to itself until [finish] adds it to the found hooks where the scan always did. A scan the walk didn't finish
+ * starts [again] and [walk]s the classes on its own.
  */
 private class ControlScan(
-    val found: Map<String, MutableList<Method>>,
     val peopleJewelKeys: Set<String>,
     val peopleTabHandlers: Set<String>,
     val storyCardKeys: Set<String>,
     val stringTables: Map<String, Map<Int, String>>,
 ) {
+    val found = BASE_PROFILE.hooks.keys.associateWith { mutableListOf<Method>() }
     var searchFieldRender: Method? = null
     var changedViewer = false
     var quicksnapHelper: String? = null
+    var viewerRefusal: String? = null
+    /** The message row getters' candidates, which wait for the getter names; their checks read no code. */
+    val rowGetters = mutableListOf<Pair<ClassDef, Method>>()
     val drawerReaders = mutableListOf<Method>()
     val drawerAnchors = mutableListOf<Method>()
     val drawerInterfaces = mutableMapOf<String, List<String>>()
@@ -509,7 +562,48 @@ private class ControlScan(
     val updateAppState = StringMatch(UPDATE_APP_STATE)
     val foregroundAvailability = StringMatch(FOREGROUND_AVAILABILITY)
 
-    fun visit(cls: ClassDef, original: String?, method: Method) {
+    /** The scan as the shared walk runs it: shown every method in walk order, it keeps Messenger's own and answers no. */
+    fun check(): VisitCheck = VisitCheck {
+        var last: ClassDef? = null
+        var original: String? = null
+        val test: MethodTest = { cls, method ->
+            if (cls !== last) {
+                last = cls
+                original = cls.redexOriginal()
+            }
+            visit(cls, original, method, method.ownMethod())
+            false
+        }
+        test
+    }
+
+    /** The scan on its own walk, for when the shared one couldn't take it to the end. */
+    fun walk(classes: Iterable<ClassDef>) {
+        for (cls in classes) {
+            val original = cls.redexOriginal()
+            for (method in cls.methods) visit(cls, original, method, method)
+        }
+    }
+
+    /** A scan with the same inputs that has found nothing yet. */
+    fun again() = ControlScan(peopleJewelKeys, peopleTabHandlers, storyCardKeys, stringTables)
+
+    /**
+     * Adds what the scan found to [into], where the scan used to add it as it went: nothing else adds these keys before it.
+     * The message row getters are checked now that they're named, in walk order, and the viewer's refusal is told.
+     */
+    fun finish(into: Map<String, MutableList<Method>>) {
+        for ((key, methods) in found) into.getValue(key).addAll(methods)
+        for ((cls, method) in rowGetters) {
+            if (messageTextGetterName.isNotEmpty() && method.name == messageTextGetterName && method.returnType == "Ljava/lang/String;" &&
+                cls.isMessageRow()) into.getValue("unsent_indicator").add(method)
+            if (messageIsUnsentGetterName.isNotEmpty() && method.name == messageIsUnsentGetterName && method.returnType == "Z" &&
+                cls.isMessageRow()) into.getValue("delta_unsent").add(method)
+        }
+        if (changedViewer) screenshotViewerRefusal = viewerRefusal
+    }
+
+    fun visit(cls: ClassDef, original: String?, method: Method, own: Method) {
         if ((cls.type == EPHEMERAL_VIEWER && (method.isEphemeralDialog() || method.name == "onResume")) ||
             (cls.type == QUICKSNAP_VIEWER && method.name == "onCreateView")) {
             try {
@@ -518,16 +612,17 @@ private class ControlScan(
                 if (helper != null) quicksnapHelper = helper
                 else {
                     method.screenshotViewerSites()
-                    found.getValue("screenshot_viewers").add(method)
+                    found.getValue("screenshot_viewers").add(own)
                 }
             } catch (refusal: PatchException) {
                 // The reason would be lost behind the generic "hooks differ", so validateControls repeats it.
                 changedViewer = true
-                screenshotViewerRefusal = refusal.message
+                viewerRefusal = refusal.message
             }
         }
-        val instructions = method.implementation?.instructions?.toList() ?: return
-        val scanned = ScannedMethod(found, cls, original, method, instructions)
+        val code = method.implementation?.instructions ?: return
+        // The walk's stand-in decoded its code into a list the other checks read too, so it isn't copied again.
+        val scanned = ScannedMethod(found, cls, original, method, own, code as? List<Instruction> ?: code.toList())
         flagsAndGates(scanned)
         privacyAndMenus(scanned)
         storiesAndChats(scanned)
@@ -535,12 +630,12 @@ private class ControlScan(
 
     private fun flagsAndGates(scanned: ScannedMethod): Unit = with(scanned) {
         if (instructions.any { it.isEmojiDrawerFlag() }) {
-            drawerReaders.add(method)
+            drawerReaders.add(own)
             drawerInterfaces[cls.type] = cls.interfaces.toList()
         }
-        if (refs.any { drawerAnchor.matches(it) }) drawerAnchors.add(method)
-        if (instructions.any { it.isSearchIconFlag() }) searchIconReaders.add(method)
-        if (refs.any { searchAnchor.matches(it) }) searchIconAnchors.add(method)
+        if (refs.any { drawerAnchor.matches(it) }) drawerAnchors.add(own)
+        if (instructions.any { it.isSearchIconFlag() }) searchIconReaders.add(own)
+        if (refs.any { searchAnchor.matches(it) }) searchIconAnchors.add(own)
         if (ret == "Z" && (params.isEmpty() ||
             (AccessFlags.STATIC.isSet(method.accessFlags) && params == listOf(cls.type)))) {
             val anchors = strings + method.tableStrings(stringTables)
@@ -585,6 +680,18 @@ private class ControlScan(
         // The external-browser check is the launcher's own (Uri, session) instance check; it logs no skip reason.
         if (ret == "Z" && cls.type == MESSENGER_BROWSER_LAUNCHER && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             params == listOf("Landroid/net/Uri;", BUBBLE_SESSION)) add("browser")
+        // #358: the reason check the launcher's coroutine route asks instead, the one that loads both of its reasons.
+        if (ret == "Ljava/lang/String;" && cls.type == MESSENGER_BROWSER_LAUNCHER && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            params.size == 3 && params[0] == "Landroid/net/Uri;" && params[1] == BUBBLE_SESSION &&
+            strings.containsAll(setOf(BROWSER_NO_CAPABILITY, USER_PREFERS_EXTERNAL))) add(BROWSER_REASON)
+        // #415: the link openers that hand a link to the Facebook app by name, each route named, when every route proves.
+        // Every 591 site takes the Context first and the link's Uri, so that cheap check runs before the strings.
+        if (params.firstOrNull()?.toString() == "Landroid/content/Context;" &&
+            params.any { it.toString() == "Landroid/net/Uri;" } &&
+            strings.any { it in FACEBOOK_APP_TAGS } && method.facebookAppAnswersOrNull() != null) add(FACEBOOK_APP)
+        // #306: the typed-face table, the one String to String lookup asking its own class's (String, int) face numbers.
+        if (ret == "Ljava/lang/String;" && params.size == 1 && params[0].toString() == "Ljava/lang/String;" &&
+            method.isEmoticonTable(cls)) add(EMOTICON_TABLE)
         if (ret == "Z" && AccessFlags.STATIC.isSet(method.accessFlags) && method.isPeopleSectionShape() &&
             refs.any { it.toString() in peopleJewelKeys } && refs.any { it.toString() == activeProfile.preferenceGetter }) add("people_jewel")
         if (AccessFlags.STATIC.isSet(method.accessFlags) && ret == "V" && params == listOf(cls.type) && cls.type in peopleTabHandlers &&
@@ -617,6 +724,7 @@ private class ControlScan(
             !AccessFlags.STATIC.isSet(method.accessFlags) && refs.any { foregroundAvailability.matches(it) } &&
             CLIENT_SETTINGS_TOPIC in strings) add(AVAILABILITY_SETTING)
         if (cls.type == MEDIA_TRANSCODER && method.hookId() in ORIGINAL_PHOTO_HOOKS) add("original_photo")
+        if (cls.type == MEDIA_TRANSCODER && method.hookId() == TRANSCODE_CONFIG) add(PHOTO_DETAILS_CONFIG)
         if (cls.type == MEDIA_TRANSCODER && method.isVideoTranscode(strings)) {
             add(ORIGINAL_VIDEO)
             if (method.parsesTranscodeSource()) add(XHE_TRANSCODE)
@@ -624,14 +732,9 @@ private class ControlScan(
         // 590 looks the revoke action up in a string table.
         if (ret == "V" && method.isKeepUnsentShape() &&
             (strings.any { "ACTION_REVOKE_MESSAGE" in it } || method.tableStrings(activeStringTables).any { "ACTION_REVOKE_MESSAGE" in it })) add("keep_unsent")
-        // Both unsent hooks call the wrapper's own message id getter, so the wrapper that holds them has to have one.
-        // Encrypted chats read their rows straight from a CQL result set, so those row classes get the same hooks.
-        if (messageTextGetterName.isNotEmpty() && method.name == messageTextGetterName &&
-            ret == "Ljava/lang/String;" && params == listOf("I") &&
-            (cls.isRowWrapper() || cls.isCqlRowWrapper()) && cls.hasMessageIdGetter()) add("unsent_indicator")
-        if (messageIsUnsentGetterName.isNotEmpty() && method.name == messageIsUnsentGetterName &&
-            ret == "Z" && params == listOf("I") &&
-            (cls.isRowWrapper() || cls.isCqlRowWrapper()) && cls.hasMessageIdGetter()) add("delta_unsent")
+        // The unsent hooks are a message row's text and unsent getters, named once the walk is done, so finish checks these.
+        // Both row shapes serve one interface.
+        if (params == listOf("I") && (ret == "Ljava/lang/String;" || ret == "Z") && cls.interfaces.size == 1) rowGetters.add(cls to own)
         // The gates are private instance methods with no parameter.
         if (ret == "Z" && params.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             strings.any { "SearchAiagentImplementationsKillSwitch" in it }) add("ai_search")
@@ -657,7 +760,7 @@ private class ControlScan(
         if ((ret == IMMUTABLE_LIST || ret == "V") && cls.type == COMPOSER_FACTORY &&
             refs.any { it.toString().startsWith("$AVATAR_TAB_EVENT->") } &&
             refs.any { it.toString().startsWith("$IMMUTABLE_LIST->builder()") }) add("avatar_tabs")
-        if (method.name == "render" && SEARCH_CLEAR_TAG in strings) searchFieldRender = method
+        if (method.name == "render" && SEARCH_CLEAR_TAG in strings) searchFieldRender = own
         // Encrypted chats send typing through this msys mailbox call (thread id, typing).
         if (params == listOf("Ljava/lang/String;", "Z") && TYPING_MAILBOX_CALL in strings) add("typing_mailbox")
         // An open chat marks itself read, which also sends Seen, only through the job its seen handler schedules here.
@@ -919,6 +1022,7 @@ internal fun MutableMethod.validateOriginalPhoto() {
     when (hookId()) {
         TRANSCODE_CONFIG -> transcodeConfigReturn()
         DECODE_BITMAP -> decodeFileCall()
+        IMAGE_TRANSCODE_QUALITY -> validateImageQuality()
     }
 }
 
@@ -983,6 +1087,10 @@ internal fun MutableMethod.injectOriginalPhoto() {
                 invoke-static/range {p1 .. p5}, $ORIGINAL_PHOTO->decodeHeight(Ljava/lang/String;DD)D
                 move-result-wide p4
             """.trimIndent())
+            return
+        }
+        IMAGE_TRANSCODE_QUALITY -> {
+            injectImageQuality()
             return
         }
     }
@@ -1072,6 +1180,111 @@ internal fun MutableMethod.injectBrowserPreference() {
     addInstructions(branch, "invoke-static {v0, p1}, $SETTINGS->preferExternalBrowser(ZLandroid/net/Uri;)Z\nmove-result v0")
 }
 
+internal const val BROWSER_REASON = "browser_reason"
+
+/** What the launcher's reason check answers when Messenger's own "open links externally" preference says yes. */
+internal const val USER_PREFERS_EXTERNAL = "user_prefers_external"
+
+/** What it answers first, when Messenger's own browser can't take the link. Only this method loads both. */
+internal const val BROWSER_NO_CAPABILITY = "no_capability"
+
+/**
+ * #358: the launcher's coroutine route, which its own entries and a shared link's card take, asks this method and never
+ * the "browser" check whether a link leaves Messenger. It's the launcher's one instance method taking the link, the
+ * session and the screen and answering a String: a boolean preference read, its move-result, an if-eqz on that result
+ * past the answer, then "user_prefers_external" and its return. Returns the move-result's index, where the answer goes
+ * through the same helper the "browser" check asks.
+ */
+internal fun Method.browserReasonAnswer(): Int {
+    fun changed(): Nothing = throw PatchException("Messenger controls: the browser launcher's external-link reason no longer matches the tested build")
+    val code = implementation?.instructions?.toList() ?: changed()
+    val params = parameterTypes.map { it.toString() }
+    if (definingClass != MESSENGER_BROWSER_LAUNCHER || returnType != "Ljava/lang/String;" || params.size != 3 ||
+        params[0] != "Landroid/net/Uri;" || params[1] != BUBBLE_SESSION || AccessFlags.STATIC.isSet(accessFlags)) changed()
+    val answer = code.indices.singleOrNull { i ->
+        ((code[i] as? ReferenceInstruction)?.reference as? StringReference)?.string == USER_PREFERS_EXTERNAL
+    } ?: changed()
+    val read = answer - 3
+    val call = code.getOrNull(read)
+    val result = code.getOrNull(read + 1) as? OneRegisterInstruction
+    val branch = code.getOrNull(read + 2) as? OneRegisterInstruction
+    val uri = parameterRegister(1)
+    if (call?.opcode != Opcode.INVOKE_VIRTUAL || ((call as ReferenceInstruction).reference as? DexMethodReference)?.returnType != "Z" ||
+        result == null || code[read + 1].opcode != Opcode.MOVE_RESULT || branch == null || code[read + 2].opcode != Opcode.IF_EQZ ||
+        branch.registerA != result.registerA || code[answer].opcode != Opcode.CONST_STRING ||
+        code.getOrNull(answer + 1)?.opcode != Opcode.RETURN_OBJECT || (read + 2) in jumpTargets() || uri > 15 ||
+        result.registerA > 15 || code.any { (it as? OneRegisterInstruction)?.registerA == uri && it.opcode.setsRegister() }) changed()
+    return read + 1
+}
+
+/** The preference's answer goes through the same helper the "browser" check asks, so a web link reads as "prefers external". */
+internal fun MutableMethod.injectBrowserReason() {
+    val at = browserReasonAnswer()
+    val answer = (getInstruction(at) as OneRegisterInstruction).registerA
+    addInstructions(at + 1, "invoke-static {v$answer, p1}, $SETTINGS->preferExternalBrowser(ZLandroid/net/Uri;)Z\nmove-result v$answer")
+}
+
+internal const val FACEBOOK_APP = "facebook_app"
+
+/** The names Messenger's link openers give a hand-off to the Facebook app, one per route (#415). */
+internal val FACEBOOK_APP_TAGS = setOf(
+    "LinkHandlingHelper#launchFacebookApp:1", "FacebookVideosLinkHandler#createPlatformParams:1", "FacebookLinksHelper#launchFb4a:1",
+)
+
+/** How far before its name a route asks the Facebook app's launcher. 591's video route logs a failure in between. */
+private const val FACEBOOK_APP_REACH = 40
+
+/** The launcher's "does the Facebook app take this destination" call: one object argument, a boolean answer. */
+private fun Instruction.asksFacebookApp(): Boolean {
+    val method = (this as? ReferenceInstruction)?.reference as? DexMethodReference ?: return false
+    return opcode == Opcode.INVOKE_VIRTUAL && method.returnType == "Z" && method.parameterTypes.size == 1 &&
+        method.parameterTypes[0].toString().startsWith("L")
+}
+
+/**
+ * #415: a tapped Facebook link asks the Facebook app's launcher whether the app takes the link and, on a yes, opens the
+ * Facebook app by name. Neither `Open web links externally` nor the app Android picks for facebook.com links is asked.
+ * Each route names its launch with one of [FACEBOOK_APP_TAGS]. The yes it acts on is the nearest launcher call before
+ * the name, its move-result into a four-bit register, then an if-eqz or if-nez on that register (nothing jumps onto
+ * it) whose yes side runs straight into the name. Every route of a method asks the same launcher call. Returns the
+ * move-results' indexes, last first, so inserting after one keeps the others where they are; null when it doesn't hold.
+ */
+internal fun Method.facebookAppAnswersOrNull(): List<Int>? {
+    val code = implementation?.instructions?.toList() ?: return null
+    val tags = code.indices.filter { i -> ((code[i] as? ReferenceInstruction)?.reference as? StringReference)?.string in FACEBOOK_APP_TAGS }
+    if (tags.isEmpty()) return null
+    val landings = jumpTargets()
+    val asked = mutableSetOf<String>()
+    val answers = tags.map { tag ->
+        val call = (tag - 1 downTo maxOf(0, tag - FACEBOOK_APP_REACH)).firstOrNull { code[it].asksFacebookApp() } ?: return null
+        val result = code.getOrNull(call + 1) as? OneRegisterInstruction ?: return null
+        val branch = code.getOrNull(call + 2) as? OneRegisterInstruction ?: return null
+        if (code[call + 1].opcode != Opcode.MOVE_RESULT || result.registerA > 15 || branch.registerA != result.registerA ||
+            (call + 2) in landings) return null
+        val yes = when (code[call + 2].opcode) {
+            Opcode.IF_EQZ -> call + 3
+            Opcode.IF_NEZ -> code.branchTarget(call + 2)
+            else -> return null
+        }
+        if (yes < call + 3 || yes > tag || (yes until tag).any { code[it] is OffsetInstruction || !code[it].opcode.canContinue() }) return null
+        asked += ((code[call] as ReferenceInstruction).reference as DexMethodReference).toString()
+        call + 1
+    }
+    if (asked.size != 1) return null
+    return answers.distinct().sortedDescending()
+}
+
+internal fun Method.facebookAppAnswers(): List<Int> = facebookAppAnswersOrNull()
+    ?: throw PatchException("Messenger controls: the Facebook app hand-off no longer matches the tested build")
+
+/** Each yes goes through the extension, which keeps it only when the person's own choices send the link to Facebook. */
+internal fun MutableMethod.injectFacebookApp() {
+    for (at in facebookAppAnswers()) {
+        val answer = (getInstruction(at) as OneRegisterInstruction).registerA
+        addInstructions(at + 1, "invoke-static {v$answer}, $SETTINGS->facebookAppTakes(Z)Z\nmove-result v$answer")
+    }
+}
+
 /** Instruction index a branch lands on, or -1 when it doesn't start an instruction. */
 internal fun List<Instruction>.branchTarget(index: Int): Int {
     val offset = (getOrNull(index) as? OffsetInstruction)?.codeOffset ?: return -1
@@ -1122,6 +1335,16 @@ internal fun ClassDef.isCqlRowWrapper(): Boolean =
 /** The unsent hooks are assembled with the message id getter's name, so an empty or missing one stops discovery. */
 internal fun ClassDef.hasMessageIdGetter(): Boolean = messageIdGetterName.isNotEmpty() &&
     methods.any { it.name == messageIdGetterName && it.returnType == "Ljava/lang/String;" && it.parameterTypes == listOf("I") }
+
+/**
+ * A class the unsent hooks go in. Both call the wrapper's own message id getter, so the wrapper that holds them has to
+ * have one. Encrypted chats read their rows straight from a CQL result set, so those row classes get the same hooks.
+ */
+private fun ClassDef.isMessageRow(): Boolean = (isRowWrapper() || isCqlRowWrapper()) && hasMessageIdGetter()
+
+/** The class's name before Redex renamed it, which Redex keeps in a field. */
+private fun ClassDef.redexOriginal(): String? = fields.firstOrNull { it.name == "__redex_internal_original_name" }
+    ?.initialValue.let { (it as? StringEncodedValue)?.value }
 
 /** The Notifications tab's server flag ID as 591 numbers it (590 read 72344098421423677). Meta may renumber it with a release. */
 private const val PEOPLE_SERVER_FLAG = 72344081241554544L

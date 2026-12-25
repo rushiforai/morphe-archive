@@ -34,6 +34,8 @@ internal const val INSERT_PREVIEW_INIT = "$INSERT_PREVIEW-><init>(${AUTO_REPLY_M
 internal const val GALLERY_TO_CHAT_CALL = "$SETTINGS->galleryToChat(Landroid/content/Intent;)[Landroid/content/Intent;"
 internal const val GALLERY_CHAT_ITEM_CALL = "$SETTINGS->galleryChatItem(Landroid/content/Intent;Ljava/lang/Object;)Ljava/util/List;"
 internal const val GALLERY_TRAY_CALL = "$SETTINGS->galleryTray(Z)Z"
+internal const val GALLERY_SELECTION_EVENT = "Lcom/facebook/xapp/messaging/composer/gallery/event/SelectionChangedGalleryEvent;"
+internal const val TRAY_MIRRORS_GALLERY_CALL = "$SETTINGS->trayMirrorsGallery()Z"
 private const val ITEM_TYPE_CALL = "Landroid/content/Intent;->getType()Ljava/lang/String;"
 private const val INVOKE_SUSPEND = "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val COROUTINE_STEP = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
@@ -341,6 +343,38 @@ private fun trayGate(classes: Iterable<ClassDef>, all: List<ClassDef>): Pair<Met
     val (id, factory) = gates.singleOrNull() ?: return null
     val gate = all.flatMap { it.methods }.singleOrNull { it.hookId() == id } ?: return null
     return if (gate.traySite(factory) != null) gate to factory else null
+}
+
+/** Set with the other discoveries and cleared once the controls are in. Null when this build has no such helper. */
+internal var trayMirror: Method? = null
+
+/**
+ * #280: what copies a pick in Messenger's own gallery into the tray, the one static helper a tray plugin hands a
+ * selection change. The tray sends those copies with View once only on accounts the server set the tray up for, so a
+ * tray HushMessenger added has to leave them alone, and the gallery then sends its own picks as it does without a tray.
+ * Null when there isn't exactly one such helper, or its start is jumped to or has no local to answer in.
+ */
+internal fun findTrayMirror(classes: Iterable<ClassDef>): Method? {
+    val all = classes.toList()
+    val plugins = trayPlugins(all)
+    val id = all.filter { it.type in plugins }.flatMap { it.methods }.flatMap { handler ->
+        handler.implementation?.instructions?.mapNotNull { insn ->
+            insn.takeIf { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }?.galleryMethod()
+                ?.takeIf { ref -> ref.returnType == "V" && ref.parameterTypes.any { it.toString() == GALLERY_SELECTION_EVENT } }?.toString()
+        } ?: emptyList()
+    }.distinct().singleOrNull() ?: return null
+    val mirror = all.singleOrNull { it.type == id.substringBefore("->") }?.methods?.singleOrNull { it.hookId() == id } ?: return null
+    return mirror.takeIf { AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && 0 !in it.jumpTargets() && it.parameterRegister(0) > 0 }
+}
+
+/** Messenger's gallery copies a pick into the tray only when the extension says the tray is the server's own. */
+internal fun MutableMethod.injectTrayMirror() {
+    addInstructionsWithLabels(0, """
+        invoke-static {}, $TRAY_MIRRORS_GALLERY_CALL
+        move-result v0
+        if-nez v0, :mirror
+        return-void
+    """.trimIndent(), ExternalLabel("mirror", getInstruction(0)))
 }
 
 /**

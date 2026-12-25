@@ -43,6 +43,7 @@ import type { AgeBinary } from '../../lib/age.ts';
 import { fromBytes, toBytes } from '../../lib/binary.ts';
 import type { Binary } from '../../lib/binary.ts';
 import type { Documents } from '../../lib/documents.ts';
+import { createSettingsStore } from '../../lib/settings.ts';
 import type { UserFiles } from '../../lib/user-files.ts';
 import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
 
@@ -164,11 +165,21 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
 export function createAi(platform: AiPlatform): AiStore {
   const { documents, fetch, crypto, warn } = platform;
   const wait = platform.wait || sleep;
-  let credentials: ReadonlyArray<Credential> = [];
-  let saved = false;
-  let customModels: ReadonlyArray<CustomModel> = [];
-  let savedModels = false;
-  let writing: Promise<unknown> = Promise.resolve();
+  const storedCredentials = createSettingsStore<{ credentials: ReadonlyArray<Credential> }>({
+    documents,
+    name: CREDENTIALS_DOCUMENT,
+    parse: (stored) => ({ credentials: readCredentials(stored) }),
+    report: warn,
+  });
+  const storedModels = createSettingsStore<{ models: ReadonlyArray<CustomModel> }>({
+    documents,
+    name: CUSTOM_MODELS_DOCUMENT,
+    parse: (stored) => ({ models: readCustomModels(stored) }),
+    report: warn,
+  });
+  /** The two stored lists as they are now. */
+  let { credentials } = storedCredentials.get();
+  let customModels = storedModels.get().models;
   const listeners = new Set<() => void>();
   /** The credentials as other plugins see them, made when first asked for after a change. */
   let connections: ReadonlyArray<AiConnection> | undefined;
@@ -191,57 +202,37 @@ export function createAi(platform: AiPlatform): AiStore {
     });
   }
 
-  async function load(): Promise<void> {
-    try {
-      const text = await documents.read(CREDENTIALS_DOCUMENT);
-      // Credentials saved while the file was being read are newer than the file.
-      if (saved || text == null) {
-        return;
-      }
-      credentials = readCredentials(JSON.parse(text));
+  storedCredentials.subscribe(() => {
+    const next = storedCredentials.get().credentials;
+    if (next !== credentials) {
+      credentials = next;
       changed();
-    } catch (error) {
-      warn(`Cannot read the credentials: ${errorMessage(error)}`);
     }
-  }
-
-  async function loadCustomModels(): Promise<void> {
-    try {
-      const text = await documents.read(CUSTOM_MODELS_DOCUMENT);
-      if (savedModels || text == null) {
-        return;
-      }
-      customModels = readCustomModels(JSON.parse(text));
+  });
+  storedModels.subscribe(() => {
+    const next = storedModels.get().models;
+    if (next !== customModels) {
+      customModels = next;
       changed();
-    } catch (error) {
-      warn(`Cannot read the custom models: ${errorMessage(error)}`);
     }
+  });
+
+  /** Changes and stores the credentials. `update` runs again on the stored ones when they are read later. */
+  function save(update: (current: ReadonlyArray<Credential>) => ReadonlyArray<Credential>): void {
+    storedCredentials.change((stored) => ({ credentials: update(stored.credentials) }));
   }
 
-  function save(next: ReadonlyArray<Credential>): void {
-    saved = true;
-    credentials = next;
-    const text = JSON.stringify({ credentials });
-    writing = writing
-      .then(() => documents.write(CREDENTIALS_DOCUMENT, text))
-      .catch((error: unknown) => warn(`Cannot save the credentials: ${errorMessage(error)}`));
-    changed();
-  }
-
-  function saveModels(next: ReadonlyArray<CustomModel>): void {
-    savedModels = true;
-    customModels = next;
-    const text = JSON.stringify({ models: customModels });
-    writing = writing
-      .then(() => documents.write(CUSTOM_MODELS_DOCUMENT, text))
-      .catch((error: unknown) => warn(`Cannot save the custom models: ${errorMessage(error)}`));
-    changed();
+  /** The same for the custom models. */
+  function saveModels(
+    update: (current: ReadonlyArray<CustomModel>) => ReadonlyArray<CustomModel>,
+  ): void {
+    storedModels.change((stored) => ({ models: update(stored.models) }));
   }
 
   /** Stores a sign-in's tokens in its credential, leaving the rest as it is now: the user may have renamed it meanwhile. */
   function signedIn(id: string, tokens: Partial<Credential>): void {
-    save(
-      credentials.map((credential) =>
+    save((current) =>
+      current.map((credential) =>
         credential.id === id
           ? credentialOf(credential.id, credential.provider, { ...credential, ...tokens })
           : credential,
@@ -249,8 +240,10 @@ export function createAi(platform: AiPlatform): AiStore {
     );
   }
 
+  const stored = (id: string) => credentials.find((credential) => credential.id === id);
+
   /** One renewal for every call with a sign-in, whichever kind of call it is. */
-  const renewSignIn = createRenew(fetch, signedIn);
+  const renewSignIn = createRenew(fetch, stored, signedIn);
 
   /** An ID not used by any item in `existing`. */
   function uniqueId(existing: ReadonlyArray<{ id: string }>): string {
@@ -281,7 +274,6 @@ export function createAi(platform: AiPlatform): AiStore {
     }
   }
 
-  const stored = (id: string) => credentials.find((credential) => credential.id === id);
   const features = createFeatures(warn);
   const usage = createUsageSummary();
   const transcripts: Array<AgentTranscript> = [];
@@ -317,7 +309,7 @@ export function createAi(platform: AiPlatform): AiStore {
     };
   }
 
-  const ready = Promise.all([load(), loadCustomModels()]).then(() => {});
+  const ready = Promise.all([storedCredentials.settled(), storedModels.settled()]).then(() => {});
 
   return {
     ready,
@@ -334,14 +326,16 @@ export function createAi(platform: AiPlatform): AiStore {
       offeredModel(currentConnections(), customModels, operation, connection, model, from),
     add(provider) {
       const credential = credentialOf(uniqueId(credentials), provider, { name: newName(provider) });
-      save(credentials.concat(credential));
+      save((current) => current.concat(credential));
       return credential;
     },
     change(next) {
-      save(credentials.map((credential) => (credential.id === next.id ? next : credential)));
+      save((current) =>
+        current.map((credential) => (credential.id === next.id ? next : credential)),
+      );
     },
     remove(id) {
-      save(credentials.filter((credential) => credential.id !== id));
+      save((current) => current.filter((credential) => credential.id !== id));
     },
     canExport: !!platform.files,
     async exportCredentials(password) {
@@ -417,15 +411,19 @@ export function createAi(platform: AiPlatform): AiStore {
     },
     importCredentials(imported) {
       const byId = new Map(imported.map((credential) => [credential.id, credential]));
-      const kept = credentials.map((credential) => byId.get(credential.id) ?? credential);
-      const added = imported.filter((credential) => !stored(credential.id));
-      save(kept.concat(added));
-      return { added: added.length, replaced: imported.length - added.length };
+      const added = imported.filter((credential) => !stored(credential.id)).length;
+      save((current) => {
+        const ids = new Set(current.map((credential) => credential.id));
+        return current
+          .map((credential) => byId.get(credential.id) ?? credential)
+          .concat(imported.filter((credential) => !ids.has(credential.id)));
+      });
+      return { added, replaced: imported.length - added };
     },
     customModels: () => customModels,
     addModel(provider) {
       const entry = customModelOf(uniqueId(customModels), provider, {});
-      saveModels(customModels.concat(entry));
+      saveModels((current) => current.concat(entry));
       return entry;
     },
     changeModel(next) {
@@ -434,10 +432,10 @@ export function createAi(platform: AiPlatform): AiStore {
         label: next.label,
         reasoning: next.reasoning,
       });
-      saveModels(customModels.map((entry) => (entry.id === next.id ? normalized : entry)));
+      saveModels((current) => current.map((entry) => (entry.id === next.id ? normalized : entry)));
     },
     removeModel(id) {
-      saveModels(customModels.filter((entry) => entry.id !== id));
+      saveModels((current) => current.filter((entry) => entry.id !== id));
     },
     async codexLogin(id, onCode, signal) {
       const code = await unlessAborted(requestDeviceCode(fetch, signal), signal);

@@ -6,12 +6,15 @@
         <meta-data android:name="hush.feature.community_inbox" android:value="true" />
         <meta-data android:name="hush.feature.growth" android:value="true" />
         <meta-data android:name="hush.feature.inbox_promotions" android:value="true" />
+        <meta-data android:name="hush.feature.qr_code" android:value="true" />
+        <meta-data android:name="hush.feature.get_started_tip" android:value="true" />
         <meta-data android:name="hush.feature.stories" android:value="true" />
         <meta-data android:name="hush.feature.story_create_tile" android:value="true" />
         <meta-data android:name="hush.feature.pinned_bar" android:value="true" />
         <meta-data android:name="hush.feature.instants_button" android:value="true" />
         <meta-data android:name="hush.feature.subtabs" android:value="true" />
         <meta-data android:name="hush.feature.inbox_typing" android:value="true" />
+        <meta-data android:name="hush.feature.exact_time" android:value="true" />
         <meta-data android:name="hush.feature.inbox_search_bar" android:value="true" />
         <meta-data android:name="hush.feature.search_suggested" android:value="true" />
         <meta-data android:name="hush.feature.search_reels" android:value="true" />
@@ -31,6 +34,7 @@
         <meta-data android:name="hush.feature.tab_people_show" android:value="true" />
         <meta-data android:name="hush.feature.tab_notifications" android:value="true" />
         <meta-data android:name="hush.feature.tab_stories" android:value="true" />
+        <meta-data android:name="hush.feature.tab_instants" android:value="true" />
         <meta-data android:name="hush.feature.tab_settings_show" android:value="true" />
         <meta-data android:name="hush.feature.tab_instants_show" android:value="true" />
         <meta-data android:name="hush.feature.tab_menu_show" android:value="true" />
@@ -44,6 +48,7 @@
         <meta-data android:name="hush.feature.story_row_size" android:value="true" />
         <meta-data android:name="hush.feature.chat_animation" android:value="true" />
         <meta-data android:name="hush.feature.story_hold" android:value="true" />
+        <meta-data android:name="hush.feature.story_reaction_pick" android:value="true" />
         <meta-data android:name="hush.feature.ai_stickers" android:value="true" />
         <meta-data android:name="hush.feature.avatar_stickers" android:value="true" />
         <meta-data android:name="hush.feature.chat_promotions" android:value="true" />
@@ -57,15 +62,20 @@
         <meta-data android:name="hush.feature.emoji_drawer" android:value="true" />
         <meta-data android:name="hush.feature.emoji_search" android:value="true" />
         <meta-data android:name="hush.feature.original_photo" android:value="true" />
+        <meta-data android:name="hush.feature.strip_photo_details" android:value="true" />
         <meta-data android:name="hush.feature.original_video" android:value="true" />
         <meta-data android:name="hush.feature.xhe_audio" android:value="true" />
         <meta-data android:name="hush.feature.disappearing_swipe" android:value="true" />
         <meta-data android:name="hush.feature.message_actions" android:value="true" />
         <meta-data android:name="hush.feature.unsend_more" android:value="true" />
+        <meta-data android:name="hush.feature.forward_several" android:value="true" />
         <meta-data android:name="hush.feature.media_caption" android:value="true" />
         <meta-data android:name="hush.feature.recent_media" android:value="true" />
         <meta-data android:name="hush.feature.save_voice" android:value="true" />
         <meta-data android:name="hush.feature.save_voice_menu" android:value="true" />
+        <meta-data android:name="hush.feature.voice_autoplay" android:value="true" />
+        <meta-data android:name="hush.feature.voice_keep_playing" android:value="true" />
+        <meta-data android:name="hush.feature.copy_transcript" android:value="true" />
         <meta-data android:name="hush.feature.share_story" android:value="true" />
         <meta-data android:name="hush.feature.system_camera" android:value="true" />
         <meta-data android:name="hush.feature.external_gallery" android:value="true" />
@@ -76,16 +86,22 @@
         <meta-data android:name="hush.feature.text_style" android:value="true" />
         <meta-data android:name="hush.feature.quiet_calls" android:value="true" />
         <meta-data android:name="hush.feature.quiet_mode" android:value="true" />
+        <meta-data android:name="hush.feature.notification_chat_list" android:value="true" />
+        <meta-data android:name="hush.feature.chat_groups" android:value="true" />
         <meta-data android:name="hush.feature.car_messages" android:value="true" />
+        <meta-data android:name="hush.feature.quiet_chat_head_notice" android:value="true" />
         <meta-data android:name="hush.feature.local_chat_search" android:value="true" />
         <meta-data android:name="hush.feature.chat_jump" android:value="true" />
+        <meta-data android:name="hush.feature.keep_emoticons" android:value="true" />
         <meta-data android:name="hush.feature.landscape" android:value="true" />
         <meta-data android:name="hush.feature.chat_bar_plus" android:value="true" />
+        <meta-data android:name="hush.feature.quick_reaction" android:value="true" />
         <meta-data android:name="hush.feature.call_recording" android:value="true" />
         <meta-data android:name="hush.feature.call_captions" android:value="true" />
         <meta-data android:name="hush.feature.hide_call_buttons" android:value="true" />
         <meta-data android:name="hush.feature.call_confirm" android:value="true" />
         <meta-data android:name="hush.feature.hide_call_games" android:value="true" />
+        <meta-data android:name="hush.feature.hide_call_invite" android:value="true" />
         <meta-data android:name="hush.feature.external_browser" android:value="true" />
         <meta-data android:name="hush.feature.bubbles" android:value="true" />
         <meta-data android:name="hush.feature.allow_screenshot" android:value="true" />
@@ -99,6 +115,9 @@
         <meta-data android:name="hush.feature.pinned_chats" android:value="true" />
         <meta-data android:name="hush.feature.hidden_chats" android:value="true" />
         <meta-data android:name="hush.feature.scheduled_messages" android:value="true" />
+        <meta-data android:name="hush.feature.chat_export" android:value="true" />
+        <meta-data android:name="hush.feature.chat_lock" android:value="true" />
+        <meta-data android:name="hush.feature.theme_history" android:value="true" />
         <meta-data android:name="hush.feature.special_contacts" android:value="true" />
         <meta-data android:name="hush.feature.chat_menu_items" android:value="true" />
         <meta-data android:name="hush.feature.profile_menu_items" android:value="true" />
@@ -118,14 +137,19 @@
         <meta-data android:name="hush.feature.mark_read_locally" android:value="true" />
         <meta-data android:name="hush.feature.keep_unsent" android:value="true" />
         <meta-data android:name="hush.feature.hidden_words" android:value="true" />
+        <meta-data android:name="hush.feature.translate_messages" android:value="true" />
         <meta-data android:name="hush.feature.anonymous_stories" android:value="true" />
         <meta-data android:name="hush.feature.save_stories" android:value="true" />
         <meta-data android:name="hush.feature.blocked_list_pictures" android:value="true" />
         <meta-data android:name="hush.feature.restricted_notify" android:value="true" />
+        <meta-data android:name="hush.feature.request_notify" android:value="true" />
         <meta-data android:name="hush.feature.open_chat_sound" android:value="true" />
         <meta-data android:name="hush.feature.own_chat_sounds" android:value="true" />
         <meta-data android:name="hush.feature.material_you" android:value="true" />
         <meta-data android:name="hush.feature.avatar_shape" android:value="true" />
+        <meta-data android:name="hush.feature.round_bubbles" android:value="true" />
+        <meta-data android:name="hush.feature.square_bubbles" android:value="true" />
+        <meta-data android:name="hush.feature.chats_background" android:value="true" />
         <meta-data android:name="hush.feature.thin_story_rings" android:value="true" />
         <meta-data android:name="hush.feature.home_header" android:value="true" />
         <meta-data android:name="hush.feature.hide_new_message" android:value="true" />
@@ -134,6 +158,9 @@
         <meta-data android:name="hush.feature.invisible_buttons" android:value="true" />
         <meta-data android:name="hush.feature.ios_bars" android:value="true" />
         <meta-data android:name="hush.feature.refresh_rate" android:value="true" />
+        <meta-data android:name="hush.feature.hide_status_bar" android:value="true" />
+        <meta-data android:name="hush.feature.enter_sends" android:value="true" />
+        <meta-data android:name="hush.feature.keep_old_icons" android:value="true" />
         <provider android:name="app.hushmessenger.extension.SettingsProvider" android:authorities="${applicationId}.hush.settings" android:exported="false" />
         <activity android:name="app.hushmessenger.extension.SettingsActivity" android:icon="@android:drawable/ic_menu_preferences" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="app.hushmessenger.settings" />
         <activity android:name="app.hushmessenger.extension.SettingsEntry" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="app.hushmessenger.settings" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
@@ -143,6 +170,7 @@
         <activity android:name="app.hushmessenger.extension.InstantPickActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name="app.hushmessenger.extension.LocalSearchActivity" android:exported="false" android:excludeFromRecents="true" android:process=":hushsearch" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" />
         <activity android:name="app.hushmessenger.extension.RestartActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name="app.hushmessenger.extension.VoiceKeepService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name="app.hushmessenger.extension.ScheduledSendReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

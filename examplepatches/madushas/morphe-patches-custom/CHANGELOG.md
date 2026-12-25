@@ -2,6 +2,19 @@
 
 All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Runna and other supported apps). The Manager reads this file to show per-app update hints and the in-app changelog.
 
+## [1.4.1](https://github.com/madushas/morphe-patches-custom/compare/v1.4.0...v1.4.1) (2026-12-25)
+
+### ✨ New Features
+
+* **Bing / Copilot:** Support 34.7.441218006 (versionCode 441218006) alongside 34.7.441217022 with re-anchored ad, paid-tier and tracker fingerprints; server-side entitlements remain unchanged.
+* **Kimi:** Support 3.2.5 (versionCode 397) alongside 3.2.3 with re-anchored Compose settings-row and navigation hooks for the new class layout.
+* **DeepSeek:** Support 2.11.1 (versionCode 314) alongside 2.10.4 and 2.10.0 with refreshed Credential Manager, settings-page navigation and sign-in response/exception hooks.
+* **Grok:** Support 1.2.67-release.01 (versionCode 11267201) alongside 1.2.66 and 1.2.60 with re-anchored analytics, Mixpanel, session-replay, Castle, paywall, shortcut and Google Sign-In hooks.
+* **Hutch:** Support 5.1.0 (versionCode 400540001) alongside 5.0.0 and 4.4.1 with the same signer and unchanged library anchors.
+* **Material Capsule:** Support 20.9 (versionCode 209) alongside 20.5 with refreshed target metadata and manifest debloat compatibility.
+* **Pdb:** Support 2.144.0 (versionCode 2793) alongside 2.143.0 and 2.135.1, updating the app-scoped base-activity anchor to `Lje1;`.
+* **Runna:** Support 9.1.0 (versionCode 2099) with re-verified hooks and the OpenStreetMap base-map patch unchanged.
+
 ## [1.4.0](https://github.com/madushas/morphe-patches-custom/compare/v1.3.3...v1.4.0) (2026-12-22)
 
 ### ✨ New Features

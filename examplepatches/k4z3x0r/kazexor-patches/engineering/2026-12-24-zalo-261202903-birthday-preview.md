@@ -1,0 +1,5 @@
+# Zalo 261202903: Compact Close-Friend Birthday Cards preview
+
+Stock base SHA-256 `2e4b831e4dd9f9e05864298e4c719998a1e4d4c40e0fa8e0e11dd98223223444`. Android SDK dexdump found the existing birthday artwork anchor in only one method across the seven DEX files. In `classes3.dex` the existing selector is at code unit `004d`, after the subtitle/badge setup. It targets the existing hide-and-clear sequence at `0072`. The render arm sets the drawable layer, attaches it to the same image, then sets visibility. The earlier branch for other rows lands outside the selector prefix; the visible exception handler also starts after it.
+
+The change adds the exact experimental ARM64 target without changing the matcher or enabling the patch by default. The opt-in stock execution test checks the exact input digest and requires one semantic match. Device acceptance: close-friend cards omit only the illustration, other birthday cards and existing actions stay unchanged, and omitting the patch preserves the stock artwork. Application and runtime verification have not been performed.

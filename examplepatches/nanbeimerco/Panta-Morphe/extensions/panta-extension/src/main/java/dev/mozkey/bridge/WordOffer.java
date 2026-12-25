@@ -11,16 +11,24 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The button that registers a word the user put together (WordMaker) in the strip's place:
- * shown right after it, taken away by the next thing typed. A tap registers it; a long press
- * edits the word and its reading first, in the strip itself: while that is open, what Gboard
- * would write to the editor (SoftCommit) comes here instead.
+ * Registers words, in the strip's place.
+ *
+ * From a segment (registerFrom: selected in the strip, then its button tapped): the open sentence
+ * is put aside, the word is typed into a field beside the segment's reading, and once registered
+ * the sentence is open again with the word in it. In the word's field what is typed stays kana
+ * until a candidate is picked. While the fields are open, what Gboard would write to the editor
+ * (SoftCommit) comes here instead.
+ *
+ * The button that offers a word the user put together (WordMaker) by itself is off (AUTO).
  *
  * State belongs to the main thread, but for the two fields ("capture"), which the input
  * connection's thread fills: those are under LOCK.
  */
 final class WordOffer {
     static final int NONE = 0, OFFER = 1, EDIT = 2, DONE = 3, HIDDEN = 4;
+
+    /** Words put together are looked for, and offered on a button. */
+    private static final boolean AUTO = false;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Object SETTLE = new Object(), DONE_TOKEN = new Object(), DRAIN = new Object();
@@ -36,6 +44,12 @@ final class WordOffer {
     private static volatile int asked;  // the latest word sent to be judged
     private static WordOfferView view;
 
+    /** Registering from a segment: which, its value and its reading (WordPlace.reading). */
+    private static volatile boolean fromSegment;
+    private static int fromIndex;
+    private static String fromValue = "", fromReading = "", sentence = "";
+    private static boolean storing;
+
     private static final Object LOCK = new Object();
     private static volatile boolean capturing;
     private static boolean draining;       // done with, but Gboard still holds its composition
@@ -45,6 +59,8 @@ final class WordOffer {
     private static final String[] typed = {"", ""};
     private static final int[] at = {0, 0};
     private static int field = WORD;
+    /** The word as the fields opened with it, all of it selected: typing replaces it. */
+    private static boolean selected;
     private static String composing = "";  // what the field shows of what Gboard is composing
     private static String composingText = "";
     private static int believed = -1;      // where Gboard believes the editor's cursor to be
@@ -55,6 +71,7 @@ final class WordOffer {
 
     /** Words are looked for in this editor. Any thread. */
     static boolean on() {
+        if (!AUTO) return false;
         InputMethodService ims = SegmentStrip.service();
         if (ims == null || !Settings.WORD_ASK.equals(
                 Settings.string(ims, Settings.WORD_REGISTER, Settings.WORD_ASK))) return false;
@@ -132,13 +149,16 @@ final class WordOffer {
 
     /** Another editor. Any thread. */
     static void editorReplaced() {
+        boolean aside = fromSegment;
+        fromSegment = false;
         cancelCapture();
+        if (aside) MozkeyBridge.requestRestore(null);
         main.post(() -> {
             maker.forget();
             InputMethodService ims = SegmentStrip.service();
             EditorInfo ei = ims == null ? null : ims.getCurrentInputEditorInfo();
             // A message sent may bring a new connection to the same field: the button stays.
-            if (state == EDIT || (state != NONE
+            if ((state == EDIT && !fromSegment) || (state != EDIT && state != NONE
                     && (ei == null || !offerPackage.equals(ei.packageName) || !on()))) close();
         });
     }
@@ -232,6 +252,16 @@ final class WordOffer {
 
     /** Gives the view what to show; from the strip's rendering. */
     static void fill(WordOfferView v, int[] pal, boolean dark) {
+        String note = "";
+        if (state == EDIT && fromSegment) {
+            synchronized (LOCK) {
+                // What the segment becomes, when more than the word stands there.
+                String w = shown(WORD), r = WordMaker.hiragana(shown(READING));
+                String[] a = WordPlace.around(fromValue, fromReading, r);
+                if (!w.isEmpty() && !(a[0] + a[1]).isEmpty()) note = "文：" + a[0] + w + a[1];
+            }
+        }
+        v.fromSegment(fromSegment, note);
         v.show(state, value, reading, pal, dark);
         if (state != EDIT) return;
         synchronized (LOCK) {
@@ -239,9 +269,14 @@ final class WordOffer {
                 boolean on = f == field;
                 String c = on ? composing : "";
                 v.field(f, on, typed[f].substring(0, at[f]) + c + typed[f].substring(at[f]),
-                    at[f], at[f] + c.length());
+                    at[f], at[f] + c.length(), on && selected);
             }
         }
+    }
+
+    /** Field [f] with what is being composed in it. Under LOCK. */
+    private static String shown(int f) {
+        return typed[f].substring(0, at[f]) + (f == field ? composing : "") + typed[f].substring(at[f]);
     }
 
     /** The word is being converted: Gboard's candidates are to be seen. */
@@ -317,6 +352,122 @@ final class WordOffer {
         });
     }
 
+    // ------------------------------------------------------------------ from a segment
+
+    static boolean canRegister() {
+        return !SoftCommit.inPasswordField();
+    }
+
+    /** The strip's button was tapped, segment [index] ({value, reading, ..}) selected. Main thread. */
+    static void registerFrom(int index, String[] seg) {
+        InputMethodService ims = SegmentStrip.service();
+        if (ims == null || capturing || state == EDIT || !canRegister()) return;
+        if (!MozkeyBridge.requestStash(index)) return;
+        StringBuilder all = new StringBuilder();
+        List<String[]> segs = SegmentStrip.shown();
+        for (int i = 0; i < segs.size(); i++) {
+            if (i == index) fromAt = all.length();
+            all.append(segs.get(i)[0]);
+        }
+        sentence = all.toString();
+        fromIndex = index;
+        fromValue = seg[0];
+        fromReading = WordPlace.reading(seg[1], MeltypeBridge::kana);
+        String[] start = WordPlace.start(fromValue, fromReading);
+        synchronized (LOCK) {
+            typed[WORD] = start[0];
+            typed[READING] = start[1];
+            at[WORD] = start[0].length();
+            at[READING] = start[1].length();
+            selected = !start[0].isEmpty();
+            field = WORD;
+            composing = composingText = "";
+            // Gboard still holds the sentence, until it hears that it is put aside.
+            draining = true;
+            closing = false;
+            believed = -1;
+            fromSegment = capturing = true;
+        }
+        storing = false;
+        MozkeyBridge.trace("word from segment " + index + " " + fromValue + " " + fromReading);
+        SegmentStrip.putAside();
+        set(EDIT);
+        Tutorial.registering(true);
+        final boolean poked = SoftCommit.pokeSentence(ims);
+        main.postDelayed(() -> {
+            if (!fromSegment || state != EDIT) return;
+            if (MozkeyBridge.stashed()) {
+                drained();
+                return;
+            }
+            MozkeyBridge.trace("word from segment: the sentence was not put aside, poked=" + poked);
+            leave("", sentence);
+        }, 600);
+    }
+
+    /**
+     * The fields close and the sentence is open again, its segment as [spec] says. Should Gboard
+     * not answer, it stays in the editor as [text], fixed.
+     */
+    private static void leave(String spec, String text) {
+        fromSegment = false;
+        Tutorial.registering(false);
+        cancelCapture();
+        set(NONE);
+        InputMethodService ims = SegmentStrip.service();
+        if (!MozkeyBridge.stashed()) {
+            MozkeyBridge.requestStash(-1);
+            MozkeyBridge.requestRestore(null);
+            SegmentStrip.onSentenceChanged();
+            return;
+        }
+        MozkeyBridge.requestRestore(spec);
+        boolean poked = ims != null && SoftCommit.pokeSentence(ims);
+        main.postDelayed(() -> {
+            if (!MozkeyBridge.stashed() || fromSegment) return;
+            MozkeyBridge.trace("word from segment: the sentence did not open again, poked=" + poked);
+            SegmentStrip.selectAgain(-1);
+            MozkeyBridge.requestRestore(null);
+            SoftCommit.closeSentence(text);
+        }, 600);
+    }
+
+    /** [v] is registered as [r], then the sentence goes on with it. */
+    private static void store(String v, String r) {
+        final Context ctx = SegmentStrip.service();
+        if (ctx == null || storing) return;
+        storing = true;
+        final String spec = WordPlace.spec(fromValue, fromReading, r, v);
+        String[] a = WordPlace.around(fromValue, fromReading, r);
+        final String place = a[0] + v + a[1], whole = sentence;
+        SegmentStrip.runOffMain(() -> {
+            boolean ok = WordStore.add(ctx, r, v);
+            if (ok) MozkeyBridge.reloadWords();
+            MozkeyBridge.trace("word registered " + v + " " + r + " ok=" + ok + " in the sentence " + place);
+            main.post(() -> {
+                storing = false;
+                if (!fromSegment || state != EDIT) return;
+                if (!ok) {
+                    drop(false);
+                    SegmentStrip.showOffer();
+                    if (view != null) view.refuse(-1);
+                    return;
+                }
+                if (view != null) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+                int at = startOf(whole);
+                Tutorial.registered(v, r);
+                leave(spec, at < 0 ? whole : whole.substring(0, at) + place + whole.substring(at + fromValue.length()));
+            });
+        });
+    }
+
+    /** Where the segment is in the sentence as shown. */
+    private static int startOf(String whole) {
+        return fromAt >= 0 && whole.startsWith(fromValue, fromAt) ? fromAt : -1;
+    }
+
+    private static int fromAt;
+
     // ------------------------------------------------------------------ the fields
 
     /** What Gboard writes goes to a field here, not to the editor. Any thread. */
@@ -328,6 +479,7 @@ final class WordOffer {
         synchronized (LOCK) {
             typed[WORD] = value;
             typed[READING] = reading;
+            selected = false;
             at[WORD] = value.length();
             at[READING] = reading.length();
             field = reading.isEmpty() ? READING : WORD;
@@ -348,6 +500,7 @@ final class WordOffer {
         synchronized (LOCK) {
             if (!capturing || draining) return;
             settle();
+            selected = false;
             field = f;
             at[f] = Math.max(0, Math.min(offset, typed[f].length()));
             if (at[f] > 0 && at[f] < typed[f].length()
@@ -359,18 +512,39 @@ final class WordOffer {
 
     /** What is being composed stays in its field as shown. Under LOCK. */
     private static void settle() {
-        insert(composing);
+        insert(composed());
         composing = "";
     }
 
+    /** What is being composed, as it stays: an n at its end is ん. Under LOCK. */
+    private static String composed() {
+        return fromSegment && composing.endsWith("n")
+            ? composing.substring(0, composing.length() - 1) + "ん" : composing;
+    }
+
     private static void insert(String t) {
+        if (!t.isEmpty()) replaceSelected();
         typed[field] = typed[field].substring(0, at[field]) + t + typed[field].substring(at[field]);
         at[field] += t.length();
+    }
+
+    /** Something is typed: it takes the selected word's place. Under LOCK. */
+    private static void replaceSelected() {
+        if (!selected) return;
+        selected = false;
+        typed[field] = "";
+        at[field] = 0;
     }
 
     /** "Back": the word and the reading as they were. */
     static void cancelEdit() {
         if (state != EDIT) return;
+        if (fromSegment) {
+            if (storing) return;
+            SegmentStrip.selectAgain(fromIndex);
+            leave("", sentence);
+            return;
+        }
         reading = before;
         value = beforeValue;
         drop(true);
@@ -395,6 +569,10 @@ final class WordOffer {
             drop(false);
             SegmentStrip.showOffer();
             if (view != null) view.refuse(word ? READING : WORD);
+            return;
+        }
+        if (fromSegment) {
+            store(v, r);
             return;
         }
         drop(true);
@@ -445,7 +623,7 @@ final class WordOffer {
     private static void cancelCapture() {
         synchronized (LOCK) {
             if (!capturing) return;
-            capturing = draining = closing = false;
+            capturing = draining = closing = selected = false;
             composing = composingText = "";
             for (int f = WORD; f <= READING; f++) {
                 typed[f] = "";
@@ -459,7 +637,13 @@ final class WordOffer {
     /** The user moved the cursor in the editor while the fields were open. Any thread. */
     static void captureLeft() {
         main.post(() -> {
-            if (state == EDIT) {
+            if (state == EDIT && fromSegment) {
+                MozkeyBridge.requestRestore(null);
+                fromSegment = false;
+                Tutorial.registering(false);
+                drop(true);
+                set(NONE);
+            } else if (state == EDIT) {
                 reading = before;
                 value = beforeValue;
                 drop(true);
@@ -475,12 +659,14 @@ final class WordOffer {
                 return;
             }
             composingText = text;
-            composing = text.isEmpty() || field == WORD ? text : compositionReading(text);
+            if (!text.isEmpty()) replaceSelected();
+            // Registering from a segment, kana until a candidate is picked.
+            composing = text.isEmpty() || (field == WORD && !fromSegment) ? text : compositionReading(text);
         }
         main.post(SegmentStrip::showOffer);
     }
 
-    static void captureCommit(String text, boolean enter) {
+    static void captureCommit(String text, boolean enter, boolean space) {
         boolean confirm;
         synchronized (LOCK) {
             if (draining) {
@@ -493,8 +679,8 @@ final class WordOffer {
             if (field == READING) {
                 if (!composing.isEmpty()) t = composing;
                 else if (!WordMaker.allHiragana(t = WordMaker.hiragana(t))) t = "";
-            } else if (t.isEmpty()) {
-                t = composing;  // finished as it was shown
+            } else if (t.isEmpty() || (fromSegment && (enter || space) && !composing.isEmpty())) {
+                t = composed();  // finished as it was shown
             }
             insert(t);
             composing = composingText = "";
@@ -509,6 +695,7 @@ final class WordOffer {
     static void captureDelete(boolean forward) {
         synchronized (LOCK) {
             if (draining || !composing.isEmpty()) return;
+            selected = false;  // Backspace takes only the last character: a part is corrected
             String t = typed[field];
             int a = at[field];
             if (forward ? a >= t.length() : a == 0) return;
@@ -524,6 +711,11 @@ final class WordOffer {
         synchronized (LOCK) {
             if (draining || !composing.isEmpty()) return;
             String t = typed[field];
+            if (selected) {  // to the selection's side, as any text field
+                selected = false;
+                at[field] = n < 0 ? 0 : t.length();
+                n = 0;
+            }
             int left = t.codePointCount(0, at[field]), all = t.codePointCount(0, t.length());
             at[field] = t.offsetByCodePoints(0, Math.max(0, Math.min(all, left + n)));
         }

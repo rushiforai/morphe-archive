@@ -1,8 +1,9 @@
 // Crack's chat API, as much of it as the plugins need: reading a chat's messages, editing one
 // message, and the chat's title, persona, and memory. Requests go through Crack's own API client,
 // which adds the login token and refreshes it, so no plugin handles the token.
-import type { QueryClient } from '@tanstack/query-core';
+import type { QueryClient } from '@tanstack/react-query';
 import type { ChatKind } from './chat-screen.ts';
+import { crackExport } from './modules.ts';
 import { cursorTrail, errorMessage, isRecord, sleep } from './util.ts';
 
 /** A stored message as Crack's API gives it. */
@@ -24,7 +25,7 @@ export const lastOfPlayer = (messages: ReadonlyArray<{ role: string; kind?: stri
 
 /**
  * The markdown a stored message shows: its content, or for a story event's direction message without
- * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8117).
+ * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8113).
  */
 export function markdownOf(message: { content?: unknown; event?: unknown }): string {
   if (typeof message.content === 'string' && message.content) {
@@ -60,7 +61,7 @@ export interface ChatMemories {
  */
 export type CrackRequest = (
   client: 'CrackGen' | 'Crack' | 'CrackCash',
-  method: 'get' | 'patch',
+  method: 'get' | 'patch' | 'delete',
   path: string,
   data?: Record<string, unknown>,
 ) => Promise<unknown>;
@@ -188,8 +189,11 @@ function summariesOf(body: unknown): Array<unknown> {
   return isRecord(body.data) && Array.isArray(body.data.summaries) ? body.data.summaries : [];
 }
 
-/** Crack wraps a response as {result, data}. Returns the first level that is what the caller asks for. */
-function payload<T extends Json>(body: unknown, is: (value: Json) => value is T): T | null {
+/**
+ * Crack wraps a response as {result, data}, which its client on the device has already taken off.
+ * Returns the first level that is what the caller asks for.
+ */
+export function payload<T extends Json>(body: unknown, is: (value: Json) => value is T): T | null {
   let value = body;
   for (let depth = 0; depth < 3 && isRecord(value); depth++) {
     if (is(value)) {
@@ -496,10 +500,16 @@ export function createCrackChat(
 interface ApiClient {
   get(path: string, config?: { params: Record<string, unknown> }): Promise<unknown>;
   patch(path: string, data?: Record<string, unknown>): Promise<unknown>;
+  delete(path: string, config?: { data: Record<string, unknown> }): Promise<unknown>;
 }
 
 function isApiClient(value: unknown): value is ApiClient {
-  return isRecord(value) && typeof value.get === 'function' && typeof value.patch === 'function';
+  return (
+    isRecord(value) &&
+    typeof value.get === 'function' &&
+    typeof value.patch === 'function' &&
+    typeof value.delete === 'function'
+  );
 }
 
 /** Shows new text for a message in the chat's screen, and in no other chat's. False when the chat does not hold the message. */
@@ -553,8 +563,7 @@ export function withMessageContent(data: unknown, messageId: string, content: st
  */
 export function nativeShowMessage(): ShowMessage {
   return (chatId, messageId, content) => {
-    const [exports] = palace.modules.lookupModule(palace.modules.withProps('queryClient'));
-    const client = isRecord(exports) ? exports.queryClient : undefined;
+    const client = crackExport<unknown>('queryClient');
     if (!isQueryClient(client)) {
       return false;
     }
@@ -577,16 +586,17 @@ export function nativeShowMessage(): ShowMessage {
 /** Crack's API client on the device: the `ApiInstance` export of its API module, one client per backend. */
 export function nativeCrackRequest(): CrackRequest {
   return async (client, method, path, data) => {
-    const [exports] = palace.modules.lookupModule(palace.modules.withProps('ApiInstance'));
-    const api =
-      isRecord(exports) && isRecord(exports.ApiInstance) ? exports.ApiInstance[client] : undefined;
+    const clients = crackExport<unknown>('ApiInstance');
+    const api = isRecord(clients) ? clients[client] : undefined;
     if (!isApiClient(api)) {
       throw new Error('크랙 API 모듈을 찾지 못함');
     }
     const response =
       method === 'get'
         ? await api.get(path, data ? { params: data } : undefined)
-        : await api.patch(path, data);
+        : method === 'patch'
+          ? await api.patch(path, data)
+          : await api.delete(path, data ? { data } : undefined);
     // axios resolves to {data, status, ...}; an interceptor may already have unwrapped it.
     return isRecord(response) && 'data' in response && 'status' in response
       ? response.data

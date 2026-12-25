@@ -1,0 +1,54 @@
+{
+  "new/antlr-runtime.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/antlr/antlr-runtime/3.5.3/antlr-runtime-3.5.3.jar",
+    "sha256": "68bf9f5a33dfcb34033495c587e6236bef4e37aa6612919f5b1e843b90669fb9"
+  },
+  "new/antlr.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/antlr/antlr/3.5.3/antlr-3.5.3.jar",
+    "sha256": "d0a819afddbd837b278649eb7ff17b15259d5acc49c58af614f03468a291bd7c"
+  },
+  "new/guava.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar",
+    "sha256": "97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161"
+  },
+  "new/jcommander.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/jcommander/jcommander/1.85/jcommander-1.85.jar",
+    "sha256": "fa7552d2831a2b20778d86851d093edca68fbc0a77f792b6223110e4fae67a70"
+  },
+  "new/smali-baksmali.jar": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "sha256": "7d6578dfe5c44f1984b64268e91834432b0942d49e08186a501039dd92b58213"
+  },
+  "new/smali-dexlib2.jar": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
+    "sha256": "688dee6a46962a4dd1774b64be926534b0b6504bfd5d5c9f89c0f5af284f50c1"
+  },
+  "new/smali-util.jar": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+    "sha256": "cc2ef8349765644e4b15371f2c9f77d69b5412a094a38fe5fd992a124b7322fe"
+  },
+  "new/smali.jar": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+    "sha256": "b54c34f7a1b769b1e637f8a26909c68f399c273f3e5cde3e308e91107c135305"
+  },
+  "new/stringtemplate.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+    "sha256": "f66ce72e965e5301cb0f020e54d2ba6ad76feb91b3cbfc30dbbf00c06a6df6d7"
+  },
+  "deps/3.19.0.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/squareup/okio/okio-jvm/3.19.0/okio-jvm-3.19.0.jar",
+    "sha256": "66035b05da4b8f6b60840bd0abaedc2b317ffa456d89312bec3382b1501adbda"
+  },
+  "deps/ecj.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.47.0/ecj-3.47.0.jar",
+    "sha256": "3f3b20eb897228435ed74d7f15de7a2ca637af3156a46e1000a61230bde70562"
+  },
+  "deps/r8.jar": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar",
+    "sha256": "1b6a1ae2e088c7821256c71e1e5df7b0d0b1e4ed397bede779bfe116754895ac"
+  },
+  "deps/api28.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/robolectric/android-all/9-robolectric-4913185-2/android-all-9-robolectric-4913185-2.jar",
+    "sha256": "cf4aed5e458deb48ddc0ca92fc25156e6f478d9d5c1d948cdd1817a67ee11b32"
+  }
+}

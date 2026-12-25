@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/hemk651/meta-patches/compare/v1.1.1...v1.2.0) (2026-12-24)
+
+### ✨ New Features
+
+* port beta Clone/Save Instants patches with Instagram 461 support ([d34e0de](https://github.com/hemk651/meta-patches/commit/d34e0de108e1610217e61b21782aad66f61f5302))
+
 ## [1.1.1](https://github.com/hemk651/meta-patches/compare/v1.1.0...v1.1.1) (2026-11-18)
 
 ### 🐛 Bug Fixes

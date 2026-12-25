@@ -47,9 +47,28 @@ public final class SettingsActivity extends Activity {
     // Package-private for the sections that live in classes of their own.
     SettingsUi ui;
     SettingsText text;
-    private LinearLayout controlsPage, appPage;
-    private LinearLayout header, brand, controlsContent, appContent, pageHeader;
-    private ScrollView controlsScroll, appScroll;
+    private LinearLayout controlsPage;
+    private LinearLayout header, brand, controlsContent, pageHeader;
+    /** The main page's groups of category rows, the rows under them, a category page's title and the account notice. */
+    private LinearLayout homeGroups, homeBottom, hero, riskNotice, suspendedSteps;
+    private TextView heroTitle;
+    private android.widget.ImageView heroTile;
+    /** Each category's row on the main page, by section id. */
+    private final Map<String, LinearLayout> categoryRows = new java.util.LinkedHashMap<>();
+    /** Each category's tile in the grid, by section id. */
+    private final Map<String, LinearLayout> categoryTiles = new java.util.LinkedHashMap<>();
+    /** Each group on the main page: its label, its grid of tiles (null with no categories) and its card of rows. */
+    private final List<View[]> homeGroupParts = new ArrayList<>();
+    /** The main page's own rows a search can find, each with the words that find it, and the ones the search found. */
+    private final Map<View, String> homeFinds = new java.util.LinkedHashMap<>();
+    private final java.util.Set<View> homeFound = new java.util.HashSet<>();
+    /** The chips on a category's page. */
+    private CategoryStrip strip;
+    /** Each Controls category's Reset to defaults, shown only on that category's own page. */
+    private final Map<String, Button> pageResets = new java.util.LinkedHashMap<>();
+    /** #356: the App group's Lock these settings row, and the screen in settings' place while the lock asks. */
+    final SettingsLockRow settingsLock = new SettingsLockRow(this);
+    private ScrollView controlsScroll;
     private TextView reminder, wordmark, headerName, gmsCoreNotice;
     /** The bar title's visibility as last set here, so it changes only when what it should show does. */
     private int barTitleShown = -1;
@@ -58,7 +77,8 @@ public final class SettingsActivity extends Activity {
     private boolean compact, scrollHeader, binding, lightTheme, recreatingTheme, lightRowFollows;
     /** The Light theme row, rebuilt in place when Follow your phone's dark mode turns on or off under it. */
     private LinearLayout lightRow;
-    private int restoreControlsScroll = -1, restoreAppScroll = -1;
+    /** The scroll to put back after a restore, and the main page's while a category page shows, for coming back to it. */
+    private int restoreControlsScroll = -1, homeScroll;
     private final List<Switch> switches = new ArrayList<>();
     private final List<RadioButton> bubbleModes = new ArrayList<>();
     private final Map<String, TextView> activityLabels = new java.util.HashMap<>();
@@ -72,6 +92,7 @@ public final class SettingsActivity extends Activity {
     private final HomeHeaderRow homeHeader = new HomeHeaderRow(this);
     private final HiddenWordsRow hiddenWords = new HiddenWordsRow(this);
     private final TabIconsRow tabIcons = new TabIconsRow(this);
+    private final ChatsBackgroundRow chatsBackground = new ChatsBackgroundRow(this);
     private final OwnChatSoundsRow ownChatSounds = new OwnChatSoundsRow(this);
     private final MessageActionsRow messageActions = new MessageActionsRow(this);
     private final ChatMenuItemsRow chatMenuItems = new ChatMenuItemsRow(this);
@@ -84,10 +105,12 @@ public final class SettingsActivity extends Activity {
     private final SeeThroughTabBarRow seeThroughLevels = new SeeThroughTabBarRow(this);
     private final StoryRowSizeRow storyRowSizes = new StoryRowSizeRow(this);
     private final ThinStoryRingsRow thinRingWidths = new ThinStoryRingsRow(this);
+    private final BubbleCornersRow bubbleCorners = new BubbleCornersRow(this);
     private final AutoReplyWaitRow autoReplyWaits = new AutoReplyWaitRow(this);
     private final AutoReplyPickRow autoReplyPicks = new AutoReplyPickRow(this);
     private final EmojiFontRow emojiFont = new EmojiFontRow(this);
     private final CallRecordingRow callRecording = new CallRecordingRow(this);
+    private final ReadReceiptChatsRow readReceiptChats = new ReadReceiptChatsRow(this);
     private final SpecialContactsRow specialContacts = new SpecialContactsRow(this);
     final ScheduledMessagesRow scheduledMessages = new ScheduledMessagesRow(this);
     private final QuietModeRow quietMode = new QuietModeRow(this);
@@ -97,7 +120,8 @@ public final class SettingsActivity extends Activity {
         refreshChoices();
         if (key == null || "check_updates".equals(key)) updates.syncUpdateChoice(true);
     };
-    private String page = "controls";
+    /** "home" for the main page, else the id of the category page on show. */
+    private String page = "home";
     private final List<View> controlRows = new ArrayList<>();
     /** The rows under Hide chosen chats, or null while the controls page isn't built. */
     private LinearLayout hiddenChats;
@@ -106,36 +130,49 @@ public final class SettingsActivity extends Activity {
     private final List<Switch> quietCallerSwitches = new ArrayList<>();
     private LinearLayout recordCallers;
     private final List<Switch> recordCallerSwitches = new ArrayList<>();
+    /** The switch for each chat under Hide read receipts, or null while the page isn't built. */
+    private LinearLayout seenChats;
+    private final List<Switch> seenChatSwitches = new ArrayList<>();
     /** The switch for each chat that wrote lately under Auto reply, or null while the page isn't built (#332). */
     private LinearLayout autoReplyChats;
     private final List<Switch> autoReplyChatSwitches = new ArrayList<>();
     private final List<String[]> installedControls = new ArrayList<>();
     private final List<LinearLayout> groups = new ArrayList<>();
-    private final List<Button> tabs = new ArrayList<>();
     /** The dots on switches added since settings were last opened (#149), or null when its store can't be read. */
     private NewRowDots dots;
     /**
-     * HushFacebook's accordion: every section starts closed, and the ones a person opens stay open, a restart included.
-     * Kept in a store of its own, so opening one isn't a settings change and never reaches a backup.
+     * HushGram's list switch: every page's settings on the main page under their labels, instead of a row for each
+     * category. Kept in a store of its own, so it isn't a settings change and never reaches a backup.
      */
-    static final String SECTIONS_STORE = "hushmessenger_sections", OPEN_SECTIONS = "open";
-    /** A section to open on arrival, for a link or a check that has to reach a row inside it. */
+    static final String SECTIONS_STORE = "hushmessenger_sections", LIST_VIEW = "list";
+    /** HushGram's descriptions switch, in the same store: true puts what each switch does back under its name. */
+    static final String DESCRIPTIONS = "descriptions";
+    /** HushGram's grid switch, in the same store: true shows the main page's categories as tiles instead of rows. */
+    static final String GRID_VIEW = "grid";
+    /** A category page to open on arrival, for a link or a check that has to reach a row inside it. */
     static final String OPEN_EXTRA = "app.hushmessenger.open";
-    private final Set<String> openSections = new java.util.LinkedHashSet<>();
-    /** Each section's header row and body, by id. */
+    private boolean listView, descriptionsShown, gridView;
+    /** A category page's switch rows with a "?": title, description line (or null), key, title words, description words. */
+    private final Map<TextView, Object[]> described = new java.util.WeakHashMap<>();
+    /** The help sheet a "?" opened, closed with settings. */
+    private android.app.Dialog helpSheet;
+    /** Each section's label row and body, by id. */
     private final Map<String, LinearLayout[]> sections = new java.util.LinkedHashMap<>();
-    /** True while a search is typed: a Controls section with a match shows it, open or not. */
+    /** True while a search is typed: every page's matches show on one list. */
     private boolean searching;
-    private final Set<String> searchClosed = new java.util.HashSet<>();
+    /** The Controls sections with a match for the search typed. */
+    private final Set<String> matchedSections = new java.util.HashSet<>();
+    /** What the system's Back does inside a category page or a search, on Android 13 and newer. */
+    private android.window.OnBackInvokedCallback backCallback;
     private TextView searchStatus, enabledCount, setupNote;
     private Button safeModeAction, clearQuery;
-    private Button drawerSearchLink, resetSearchLink, batteryUse;
+    private Button drawerSearchLink, batteryUse;
     private LinearLayout emptyState;
-    /** Shown above both pages while a change waits for Messenger to restart. */
+    /** Shown on every page while a change waits for Messenger to restart. */
     private LinearLayout restartRow;
-    private TextView restartWaiting;
-    private LinearLayout viewToggle;
-    /** Shown above both pages for a few seconds after a Quick setup or Clear log, which act at once with no dialog. */
+    /** The list switch's row, and the card it sits on: at the bottom of the main page, or under Search in the long list. */
+    private LinearLayout viewToggle, viewCard, descriptionsToggle, gridToggle;
+    /** Shown above the page for a few seconds after Clear log, which acts at once with no dialog. */
     private Button undoButton;
     /** What Undo does and when its time runs out. Main thread only, null when nothing can be taken back. */
     private Runnable undoAction, undoExpiry;
@@ -143,21 +180,26 @@ public final class SettingsActivity extends Activity {
     private boolean undoLaidOut;
     /** Between onStart and onStop. A Clear that finishes while settings are out of sight is final at once. */
     boolean started;
+    /** Between onResume and onPause. */
+    private boolean resumed;
+    /** Whether settings are built. False while Lock these settings asks (#356), when the screen holds only its question. */
+    private boolean built;
+    /** What a remade screen was given, kept for building once the lock opens. */
+    private Bundle lockedState;
+    /** Results from other screens that came in while the lock asked, handed over once settings are built. */
+    private final List<Runnable> afterUnlock = new ArrayList<>();
     static final int UNDO_MILLIS = 10_000;
     static final int SAVE_CHOICES = 7101, READ_CHOICES = 7102, PICK_FONT = 7103, PICK_AUTO_REPLY_PICTURE = 7104, SAVE_MESSAGE_LOG = 7105,
         PICK_HOME_HEADER = 7106, PICK_TAB_ICON = 7107, PICK_RECORDING_FOLDER = 7108, SAVE_THEME = 7109, READ_THEME = 7110,
-        PICK_HOME_HEADER_FONT = 7111, PICK_CHAT_SOUND = 7112, PICK_EMOJI_FONT = 7113, SAVE_MESSAGE_LOG_MEDIA = 7114;
+        PICK_HOME_HEADER_FONT = 7111, PICK_CHAT_SOUND = 7112, PICK_EMOJI_FONT = 7113, SAVE_MESSAGE_LOG_MEDIA = 7114,
+        PICK_CHATS_BACKGROUND = 7115;
     /**
      * The switch for each way back in (#22, HushFacebook#146), and the help and reason each was built with. Turning one
      * way off can change what the others say or whether they can turn off, so they're rebuilt when that changes.
      */
     private final Map<String, LinearLayout> wayControls = new java.util.LinkedHashMap<>();
     private final Map<String, String> wayBuilt = new java.util.HashMap<>();
-    /** The Quick setups heading and panel, hidden by a long press on either, and the line that says which way the choice is. */
-    private TextView quickHomeStatus;
-    /** The Quick setups card, and the section around it that a long press hides. */
-    private LinearLayout quickPanel, quickSection;
-    /** The App tab's line on how to get back here, which names the Menu row only while it shows. */
+    /** The App group's line on how to get back here, which names the Menu row only while it shows. */
     private TextView accessHelp;
     private String accessHelpId;
     private boolean accessHelpMenuRow;
@@ -167,37 +209,43 @@ public final class SettingsActivity extends Activity {
     /** The switches that take a way into these settings away, each with a reason when it can't turn on. */
     static final Set<String> WAYS_IN = Set.of("hide_menu_row", Settings.HIDE_ICON_SHORTCUTS, Settings.HIDE_LOGO_PRESS);
     /** Switches whose effect hasn't been confirmed on a phone. Each shows the Experimental badge. */
-    static final Set<String> EXPERIMENTAL = Set.of("pinned_chats", "hidden_chats", ScheduledMessages.KEY, "nearby_scans", "phone_id_sync", "mark_read_button", "story_hold", "chat_preview", "chat_preview_size", PreviewTaps.KEY, "chat_menu_items", "quiet_calls", QuietMode.KEY, "save_voice", "gallery_to_chat", PastePhoto.KEY, InstantGallery.KEY, "call_recording", "inbox_search_bar", "inbox_typing", "media_caption", "landscape", "restricted_notify", "tab_bar_scroll_away", "floating_tab_bar", TabSwipe.KEY, StoryEye.KEY, SpecialContacts.KEY, MenuBlur.KEY, CallCaptions.KEY, TabIcons.KEY, LinkPlayer.KEY, "profile_menu_items", "chat_bar_plus", "recovery_code_row", "longer_notes", "refresh_rate", "thin_story_rings", SearchSections.SUGGESTED, SearchSections.REELS, SearchSections.STRANGERS, SearchSections.AI_CHATS, StoryTray.KEY, StoryRowSize.KEY, PinnedBar.KEY, OpenChatSound.KEY, OwnChatSounds.KEY, Settings.SHOW_INSTANTS_TAB, "mark_read_locally", StrangerSend.KEY, "remove_contact", Settings.SHOW_MENU_TAB, FriendButton.KEY, SelectAllChats.KEY, UnsendMore.KEY, "hide_call_games");
+    static final Set<String> EXPERIMENTAL = Set.of("pinned_chats", "hidden_chats", ScheduledMessages.KEY, "nearby_scans", "phone_id_sync", "mark_read_button", "story_hold", "chat_preview", "chat_preview_size", PreviewTaps.KEY, "chat_menu_items", "quiet_calls", QuietMode.KEY, "save_voice", "gallery_to_chat", PastePhoto.KEY, InstantGallery.KEY, "call_recording", "inbox_search_bar", "inbox_typing", "media_caption", "landscape", "restricted_notify", "tab_bar_scroll_away", TabSwipe.KEY, StoryEye.KEY, SpecialContacts.KEY, CallCaptions.KEY, TabIcons.KEY, LinkPlayer.KEY, "profile_menu_items", "chat_bar_plus", "recovery_code_row", "longer_notes", "refresh_rate", "thin_story_rings", SearchSections.SUGGESTED, SearchSections.REELS, SearchSections.STRANGERS, SearchSections.AI_CHATS, StoryTray.KEY, StoryRowSize.KEY, PinnedBar.KEY, OpenChatSound.KEY, OwnChatSounds.KEY, Settings.SHOW_INSTANTS_TAB, "mark_read_locally", StrangerSend.KEY, "remove_contact", Settings.SHOW_MENU_TAB, FriendButton.KEY, SelectAllChats.KEY, UnsendMore.KEY, "hide_call_games", "quiet_chat_head_notice", ChatTranslate.KEY, ChatLock.KEY, NotificationChatList.KEY, "hide_call_invite", "voice_autoplay", "voice_keep_playing", ChatGroups.KEY, RequestNotify.KEY, "quick_reaction", PluginGate.QR_CODE, PluginGate.GET_STARTED_TIP, StoryReactions.KEY, BubbleCorners.ROUND, BubbleCorners.SQUARE, ChatsBackground.KEY, ExactTime.KEY, "strip_photo_details", ThemeHistory.KEY, ForwardSeveral.KEY, StatusBar.KEY, EnterSends.KEY, "keep_old_icons");
     static final String[][] CONTROLS = {
         {"people", "Hide People You May Know", "Hides suggested people in chats, search and stories, and on the People and Notifications tabs. Good if you only want people you know.", "inbox"},
         {"friend_requests", "Hide friend request cards", "Hides friend request cards in your chat list. It doesn't accept or decline anyone.", "inbox"},
         {"community_inbox", "Hide joined community chats", "Hides joined community chats from your main chat list. Search and community folders still show them. The list updates the next time it refreshes.", "inbox"},
         {"growth", "Hide growth prompts", "Hides prompts to add more people, tip sheets in notes like Make my notes public, and the Share your own story card.", "inbox"},
         {"inbox_promotions", "Hide inbox promotions", "Hides promotion banners in your chat list.", "inbox"},
+        {"qr_code", "Hide QR code", "Takes the QR code button out of your chat list's top bar and search bar, and the QR code out of the side menu and your profile. Restart Messenger to see it go.", "inbox"},
+        {"get_started_tip", "Hide the Get started tip", "Takes the Get started title and the Tap to send a message line off an empty chat list. Restart Messenger to see it go.", "inbox"},
         {"stories", "Hide stories and notes", "Hides the row of stories and notes above your chats, and the story rings around profile pictures.", "inbox"},
         {"story_create_tile", "Hide Create story", "Takes the Create story tile off the start of the row of stories and notes above your chats. Your own story and note sit on that tile, so they go with it.", "inbox"},
         {"subtabs", "Hide inbox tabs", "Hides the All, Unread and Groups tabs above your chats.", "inbox"},
         {"inbox_typing", "Typing in your chat list", "Writes typing over a chat's last message in your list while the other person types, instead of only showing it once you're in the chat. Messenger carries this already and Meta's server keeps it off. Restart Messenger to see it start.", "inbox"},
-        {"inbox_search_bar", "Keep the search bar", "Brings back the search bar at the top of your chat list when Messenger has swapped it for a search icon. Restart Messenger to see the change. Nothing changes if you never got the icon.", "inbox"},
-        {"search_suggested", "Hide Suggested in search", "Hides the suggested people at the top of search before you type anything. People still come up when you search for them.", "inbox"},
-        {"search_reels", "Hide recent reels in search", "Hides the reels you watched lately from search before you type anything.", "inbox"},
-        {"search_strangers", "Hide people you don't know in search", "Hides the people you aren't friends with when you type in search, so you don't message a stranger by mistake. Your friends and groups still come up.", "inbox"},
+        {"exact_time", "Exact times in your chat list", "Shows the time each chat's last message came in your chat list, like 3:42 PM, instead of how long ago it was. Chats from the last week add the day, and older ones the date.", "inbox"},
         {"confirm_strangers", "Ask before messaging people you don't know", "Holds the first Send in a chat with someone you aren't friends with and asks you to tap Send again. A second tap within 5 seconds sends it as a message request. Groups, pages and chats where they've written to you send right away.", "inbox"},
         {"longer_notes", "Write longer notes", "Lets the note box take up to 600 characters instead of 60. Facebook decides whether a long note goes through.", "inbox"},
-        {"chat_preview", "Preview chats on long press", "Press and hold a chat to peek at it in Messenger's own preview, with the chat's menu under it, without opening the chat.", "chat_menu"},
-        {"chat_preview_size", "Bigger chat preview", "Gives the chat more room in the preview you get when you press and hold a chat, and lets you scroll back through it there. The menu under it keeps a set height and scrolls when it has more items.", "chat_menu"},
-        {"chat_preview_taps", "Keep taps in the chat preview", "A tap on the chat in the preview you get when you press and hold a chat no longer opens it. Your taps go to the chat itself, so its arrow down to the newest message works, and Open chat at the top of the menu under it opens the chat.", "chat_menu"},
+        {"inbox_search_bar", "Keep the search bar", "Brings back the search bar at the top of your chat list when Messenger has swapped it for a search icon. Restart Messenger to see the change. Nothing changes if you never got the icon.", "search"},
+        {"search_suggested", "Hide Suggested in search", "Hides the suggested people at the top of search before you type anything. People still come up when you search for them.", "search"},
+        {"search_reels", "Hide recent reels in search", "Hides the reels you watched lately from search before you type anything.", "search"},
+        {"search_strangers", "Hide people you don't know in search", "Hides the people you aren't friends with when you type in search, so you don't message a stranger by mistake. Your friends and groups still come up.", "search"},
         {"mark_read_action", "Hide Mark as read", "Hides Mark as read in the menu you get when you press and hold a chat in your chat list, so you can't mark a chat read by accident. Mark as unread stays.", "chat_menu"},
         {"pinned_chats", "Pin more chats", "Lets you pin chats past Messenger's limit and puts Pin back on chats that don't offer it. Pins past the limit stay on this phone, so they won't show on your other devices.", "chat_menu"},
         {"hidden_chats", "Hide chosen chats", "Adds Hide from chat list to the menu you get when you press and hold a chat. A hidden chat stays off your chat list when new messages come in, and search still finds it. Hiding stays on this phone, and you can unhide chats in HushMessenger settings. It doesn't stop notifications, so mute the chat in Messenger for that.", "chat_menu"},
         {"special_contacts", "Special contacts", "Adds Track this person to the menu you get when you press and hold a chat with one person. HushMessenger then keeps a history of when they come online, go offline, type to you and change their name, from what Messenger already shows you. The history stays on this phone, and you can read it in HushMessenger settings.", "chat_menu"},
         {"scheduled_messages", "Scheduled messages", "Adds Schedule a message to the menu you get when you press and hold a chat. Write the message and pick a day and time, and HushMessenger sends it from this phone then, through Messenger's own notification reply, so encrypted chats work too. The phone has to be on, and you can see or cancel what's waiting in HushMessenger settings.", "chat_menu"},
+        {"chat_export", "Export chat", "Adds Export chat to the menu you get when you press and hold a chat. It saves the messages with words that Messenger already keeps on this phone for that chat into a text file in Download/Messenger. Nothing is downloaded or scrolled for it, so older messages your phone never kept aren't in the file. Android 10 or newer.", "chat_menu"},
+        {"chat_lock", "Lock chosen chats", "Adds Lock this chat to the menu you get when you press and hold a chat. A locked chat stays blank until your fingerprint, face or screen lock opens it, and locks again when you leave Messenger. Its notifications say New message, without the words or who sent them. Needs Android 11 or newer and a screen lock. Pause all changes turns this off too, so lock HushMessenger's settings as well.", "chat_menu"},
         {"chat_menu_items", "Hide chat menu items", "Hides the items you pick from the menu you get when you press and hold a chat in your chat list. Press and hold any chat once, and that menu's items show up under this switch for you to pick.", "chat_menu"},
         {"profile_menu_items", "Hide profile menu items", "Hides the items you pick from the menu you get when you tap someone's picture beside their message in a chat. Tap one picture once, and that menu's items show up under this switch for you to pick.", "chat_menu"},
         {"remove_contact", "Show Remove contact", "Adds Remove contact back to the menu you get when you press and hold a chat with one person, or someone in search or the row of people above your chats, for people you aren't friends with. It takes them out of your Messenger contacts without blocking them.", "chat_menu"},
         {"hide_customize", "Hide Customize", "Takes the Customize button off the details page you get by tapping a chat's name, in group chats and in chats with one person.", "chat_menu"},
         {"select_all_chats", "Select all chats", "Adds a Select all button next to Delete, Archive and Hide when you pick chats with Select chats. It picks every chat your list has loaded, and once they're all picked it reads Unselect all.", "chat_menu"},
-        {"unsend_more", "Unsend several messages", "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Scroll up in the chat first to reach older ones.", "chat_menu"},
+        {"unsend_more", "Unsend several messages", "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Where holding a message offers Delete instead, Delete messages gets a Select all button too. Scroll up in the chat first to reach older ones.", "chat_menu"},
+        {"forward_several", "Forward several messages", "Hold a message and tap Forward to get a list of the messages the chat has loaded, with the one you held already ticked. Pick more and Messenger's forward screen opens once for each, one after another, so you choose who gets it and tap Send each time. Scroll up in the chat first to reach older ones.", "chat_menu"},
+        {"chat_preview", "Preview chats on long press", "Press and hold a chat to peek at it in Messenger's own preview, with the chat's menu under it, without opening the chat.", "chat_previews"},
+        {"chat_preview_size", "Bigger chat preview", "Gives the chat more room in the preview you get when you press and hold a chat, and lets you scroll back through it there. The menu under it keeps a set height and scrolls when it has more items.", "chat_previews"},
+        {"chat_preview_taps", "Keep taps in the chat preview", "A tap on the chat in the preview you get when you press and hold a chat no longer opens it. Your taps go to the chat itself, so its arrow down to the newest message works, and Open chat at the top of the menu under it opens the chat.", "chat_previews"},
         {"facebook", "Hide Facebook shortcuts", "Hides Facebook buttons, profile and sharing shortcuts, and the Also from Meta and Subscriptions sections in the Menu tab. Handy if you only use Messenger.", "navigation"},
         {"meta_ai", "Hide Meta AI", "Hides the Meta AI floating button, toolbar button, tab and menu entries, AI in search and in @ suggestions, and the offer to summarize a chat's unread messages. Restart Messenger to see the tab go.", "navigation"},
         {"ai_chat_block", "Block Meta AI chats", "Stops chats with Meta AI and other AI bots from opening, from search, a link or your chat list. A group with an AI in it still opens.", "navigation"},
@@ -205,6 +253,8 @@ public final class SettingsActivity extends Activity {
         {"reels_badge", "Hide Reels badge", "Hides the Reels notification badge.", "navigation"},
         {"chat_animation", "Slide chats in and out", "Slides a chat in from the side when you open it and out when you go back. Chat heads and bubbles aren't affected.", "navigation"},
         {"story_hold", "Hold stories at the end", "Keeps a story on screen when it ends instead of moving on to the next one, so you go on with a tap or a swipe. Photos and videos both wait, and the last story stays open until you close it.", "navigation"},
+        {"story_reaction_pick", "React to stories with any emoji", "Adds a + at the end of the emoji row under a story. Tap it, type or paste any emoji, and it goes out as your reaction. The last few you picked stay in the row.", "navigation"},
+        {"tab_swipe", "Swipe between tabs", "Swipe sideways on your chats to move to the next tab in the bar at the bottom, instead of reaching down for its button. Hidden tabs are skipped, and a list that scrolls sideways keeps the swipe. Restart Messenger after you turn it on.", "navigation"},
         {"tab_people", "Hide People tab", "Hides the People tab in the bar at the bottom. Restart Messenger to see the tab go.", "tab_bar"},
         {"tab_people_show", "Show People tab", "Puts the People tab back in the bar at the bottom, right after Chats, on accounts where Messenger took it away. Hide People tab wins if both are on. Restart Messenger to see the tab.", "tab_bar"},
         {"tab_settings_show", "Show settings tab", "Puts Messenger's own settings tab at the end of the bar at the bottom, with your picture on it, so your account settings are one tap away. Restart Messenger to see the tab.", "tab_bar"},
@@ -216,18 +266,15 @@ public final class SettingsActivity extends Activity {
         {"tab_icons", "Your own tab icons", "Swaps the icons in the bar at the bottom for plain outlined ones, and lets you put your own picture on any tab. Restart Messenger to see the change.", "tab_bar"},
         {"tab_notifications", "Hide Notifications tab", "Hides the Notifications tab in the bar at the bottom. Restart Messenger to see the tab go.", "tab_bar"},
         {"tab_stories", "Hide Stories tab", "Hides the Stories tab in the bar at the bottom. Restart Messenger to see the tab go.", "tab_bar"},
+        {"tab_instants", "Hide Instants tab", "Hides the Instants tab some accounts get in the middle of the bar at the bottom, the pencil that opens the Instants camera. Restart Messenger to see the tab go.", "tab_bar"},
         {"tab_bar_scroll_away", "Hide the tab bar while scrolling", "Slides the tab bar at the bottom out of the way as you scroll down your chats and brings it back when you scroll up. Restart Messenger to see the change.", "tab_bar"},
         {"floating_tab_bar", "Floating tab bar", "Switches the tab bar at the bottom to the floating style Messenger is trying out, which sits over your chats instead of below them. Messenger may keep its usual bar on some screens. Restart Messenger to see the change.", "tab_bar"},
         {"see_through_tab_bar", "See-through tab bar", "Lets your chats show through the floating tab bar at the bottom, as much as you pick below. The tab you're on and the icons stay as they are. Needs Floating tab bar, or Messenger's own floating bar. Restart Messenger to see the change.", "tab_bar"},
-        {"tab_swipe", "Swipe between tabs", "Swipe sideways on your chats to move to the next tab in the bar at the bottom, instead of reaching down for its button. Hidden tabs are skipped, and a list that scrolls sideways keeps the swipe. Restart Messenger after you turn it on.", "tab_bar"},
         {"ai_stickers", "Hide AI sticker tools", "Hides the Generate and Generate AI sticker buttons, the AI sticker tab and AI sticker suggestions. Custom and music stickers in the Generate menu go with it.", "stickers"},
         {"avatar_stickers", "Hide avatar stickers", "Hides the avatar tab in the sticker keyboard.", "stickers"},
         {"emoji_drawer", "Restore old emoji drawer", "Brings back the earlier emoji keyboard layout by turning off Meta's redesign. Restart Messenger to see the change. Nothing changes if you never got the redesign.", "stickers"},
         {"emoji_search", "Keep emoji search on emoji", "Typing while the emoji keyboard is open no longer jumps to sticker search. The keyboard stays on emoji.", "stickers"},
         {"chat_promotions", "Hide chat promotions", "Hides promotion banners inside conversations.", "conversations"},
-        {"ad_context_banner", "Hide ad banners in business chats", "In a chat you started from a business's ad, hides the banner that shows that ad.", "conversations"},
-        {"suggested_replies", "Hide business reply suggestions", "Hides suggested replies in conversations with businesses.", "conversations"},
-        {"business_suggestions", "Hide business typing suggestions", "Hides business suggestions that pop up as you type.", "conversations"},
         {"event_prompts", "Hide event prompts", "Hides event promotion prompts inside chats.", "conversations"},
         {"hide_add_friend", "Hide Add friend", "Takes the Add friend button out of the top bar of a chat with someone you aren't friends with. You can still add them from the chat's details page.", "conversations"},
         {"typing", "Hide typing indicator", "Stops Messenger from showing others when you're typing, even in end-to-end encrypted chats.", "conversations"},
@@ -236,27 +283,37 @@ public final class SettingsActivity extends Activity {
         {"auto_reply", "Auto reply", "Answers a message with a reply you write below when it has words you pick, or any message if you leave the words empty. Replies go out through Messenger's own notification reply, encrypted chats too, once every five minutes per chat unless you pick another wait below. One-to-one chats only unless you allow groups. A chat with disappearing messages on gets no notification reply from Messenger, so it isn't answered.", "conversations"},
         {"text_style", "Bold and italic text", "Select words you typed and pick Bold or Italic in the menu that pops up (it can be behind the three dots). Pick it again to undo. Bold changes the letters A to Z (accents are fine) and digits. Italic changes only the letters, and other alphabets stay as they are. They're special Unicode letters, so they show on any phone, but screen readers may read them oddly.", "conversations"},
         {"local_chat_search", "Search saved messages", "Adds a button to a chat's search results that searches the messages saved on this phone. It helps with old chats Messenger's own search finds nothing in. It works in chats that aren't end-to-end encrypted, and it can only find what the phone has loaded, so scroll up in the chat first.", "conversations"},
-        {"chat_jump", "Jump to the first message or a date", "Long press a chat's name at the top of the chat to jump to its first message or to a day you pick. An arrow at the bottom left of a chat goes to its first message, and a long press on the arrow asks for a day. Tapping one of the dates between the messages opens the same day picker on that day. Messenger loads a chat a page at a time, so it scrolls back with a count on screen until it gets there, and Cancel stops it. It can only go as far back as Messenger can load.", "conversations"},
+        {"translate_messages", "Translate messages", "Shows messages written in another language in your phone's language, with the original words under them. Your phone does the translating itself, so nothing is sent anywhere, and a language it has no translation for stays as it is. A message on screen before its translation is ready changes the next time the chat draws it, like after you scroll away and back.", "conversations"},
+        {"chat_jump", "Jump to the first message or a date", "Long press a chat's name at the top of the chat to jump to its first message or to a day you pick. An arrow at the bottom left of a chat goes to its first message, and a long press on the arrow asks for a day. Tapping one of the dates between the messages opens the same day picker on that day. Messenger loads a chat a page at a time, so it scrolls back with a count on screen until it gets there, and Cancel stops it. It can only go as far back as Messenger can load. When the chat has messages you hadn't read, the long press also offers the first of them.", "conversations"},
+        {"keep_emoticons", "Keep typed emoticons as text", "Messenger draws :) :( :/ :D ;) :P and the like as emoji, in the message box and in your chats. With this on they stay the way you typed them on your phone. What you send was always the text, so the other person's app still draws it its own way.", "conversations"},
         {"pinned_bar", "Show pinned messages", "Shows a bar under the chat's name with its newest pinned message, in end-to-end encrypted chats. Tap it to jump to the message.", "conversations"},
         {"chat_bar_plus", "Chat bar buttons in the + menu", "Only + stays next to the message box. The camera, gallery and mic buttons become rows in the menu + opens, and they work the same from there. Needs Android 10 or newer.", "conversations"},
+        {"quick_reaction", "Hide the quick reaction button", "Takes the like, or the emoji your chat uses instead, off the end of the message box, so a slip of the thumb can't send it. Start typing and Send shows up there as usual.", "conversations"},
+        {"ad_context_banner", "Hide ad banners in business chats", "In a chat you started from a business's ad, hides the banner that shows that ad.", "business_chats"},
+        {"suggested_replies", "Hide business reply suggestions", "Hides suggested replies in conversations with businesses.", "business_chats"},
+        {"business_suggestions", "Hide business typing suggestions", "Hides business suggestions that pop up as you type.", "business_chats"},
         {"quiet_mode", "Quiet mode", "A break from Messenger. Pick 15 minutes, an hour, two hours, eight hours or until you end it yourself, and nothing from Messenger makes a sound or vibrates for that long. Messages and calls still arrive and wait in the notification shade, so nothing goes missing while you're away from it. Every night, under it, does the same between two times you pick. Anyone on your Special contacts list still comes through, whether they message you or call.", "notifications"},
+        {"notification_chat_list", "Open the chat list from notifications", "Tapping a message notification opens Messenger on your chat list instead of the chat, so the chat doesn't open and isn't marked Seen until you pick it from the list. Messenger starts over on the chat list, so a screen you left open in it closes. Reply and the notification's other buttons work as before.", "notifications"},
+        {"chat_groups", "Group chat notifications", "Chats from different people go up as one Messenger notification that expands to show each chat, instead of a notification each. Every chat still rings the way it does now, and Reply works on each one.", "notifications"},
         {"restricted_notify", "Notify for restricted chats", "Chats with people you've restricted notify you like your other chats, unless they're end-to-end encrypted. A chat you've muted stays quiet. Restricted people still can't see when you're active or when you've read their messages.", "notifications"},
+        {"request_notify", "Notify for message requests", "Messages from people you aren't friends with notify you like your other chats instead of waiting unseen in Message requests. Spam still doesn't notify, and end-to-end encrypted chats aren't covered. The chat stays in Message requests until you accept it.", "notifications"},
         {"open_chat_sound", "Sound in the open chat", "Plays Messenger's in-app message sound when a message comes into the chat you have open. Messenger already does that for likes and stickers. A silent phone or Messenger's own In-app sounds switch still keeps it quiet.", "notifications"},
-        {"own_chat_sounds", "Your own chat sounds", "Plays sound files you pick instead of Messenger's sounds as you send a message, once it has gone through, for a new message while Messenger is open, and when someone sees your message or starts typing in the chat you have open. Choose them below, or turn any of them off. Any you leave alone stay Messenger's own, and Messenger still decides when each one plays.", "notifications"},
+        {"own_chat_sounds", "Your own chat sounds", "Plays sound files you pick instead of Messenger's sounds as you send a message, once it has gone through, for a new message while Messenger is open, and when someone sees your message or starts typing in the chat you have open. Choose them below, or turn any of them off. Any you leave alone stay Messenger's own, and Messenger still decides when each one plays. A new-message notification can ring with one of yours too, on a channel of its own in Android's notification settings.", "notifications"},
         {"car_messages", "Android Auto messages", "Lets Android Auto read your messages out loud and send the replies you speak, on its own messaging screen. Android Auto only shows apps from the Play Store. Unknown sources in its developer settings opens that up on a desktop head unit, and a real car can still leave Messenger out. Playing a message aloud marks the chat read and shows Seen, even with Hide read receipts on.", "notifications"},
+        {"quiet_chat_head_notice", "Quiet the chat heads notice", "Keeps the Chat heads active notice off a paired watch and stops it alerting again each time another chat head opens. Android needs the notice on the phone while chat heads run, so it stays in the notification shade, silent and at the bottom.", "notifications"},
         {"quiet_calls", "Quiet incoming calls", "Calls still come in, but Messenger doesn't ring, vibrate or pop the call up over your screen. The call waits in the notification shade with Answer and Decline. A call you miss still shows in the chat. Only chosen chats keeps this to the chats you pick, and every other call rings. If the Facebook app is on your phone, it can still ring for the same call.", "calls"},
         {"call_recording", "Record calls", "Adds a Record button over Messenger during a call. The call goes into one sound file in Recordings/Messenger Calls on your phone (Music/Messenger Calls on Android 10 and 11). While it's on, calls use Android's regular audio path instead of Messenger's own, and Messenger needs a restart after you change it. Messenger doesn't tell the other people, and recording laws differ from place to place, so get everyone's OK first.", "calls"},
         {"call_captions", "Live captions on calls", "Shows what the other people say during a call as captions over Messenger. Your phone makes them itself, and it can translate them into your language and read them aloud. It needs Android 13 or newer with speech recognition on the phone. While it's on, calls use Android's regular audio path instead of Messenger's own, and Messenger needs a restart after you change it.", "calls"},
         {"hide_call_buttons", "Hide call buttons", "Takes the audio and video call buttons out of a chat's top bar, business chats and the New message screen, so you can't tap one by accident. Calls still ring, and you can still join one that's going.", "calls"},
         {"call_confirm", "Ask before a call", "Tapping an audio or video call button asks first, so a stray tap doesn't ring anyone. That covers a chat's top bar, the menu on someone's picture, business chats and the New message screen. Call starts it, Cancel doesn't. Calls coming in aren't affected.", "calls"},
         {"hide_call_games", "Hide games in calls", "Takes the games out of video calls, so nobody starts one by accident. They leave the call's menu and the list of things you can share in a call. Your next call picks up the change.", "calls"},
+        {"hide_call_invite", "Hide Add people in calls", "Takes the Add people button off the top right of the call screen, so nobody gets pulled into a call by a stray tap. Everything else on the call screen stays where it was. Your next call picks up the change.", "calls"},
         {"original_photo", "Send photos at original quality", "With HD on, sends JPEG photos at their full size, not a smaller copy. Location is still removed. Photos over 20 MB are still made smaller.", "photos_videos"},
+        {"strip_photo_details", "Remove photo details", "Takes where and when a photo was taken, and the camera it came from, out of the photos you send. The photo still shows the right way up. Small photos that Messenger would send untouched get re-saved first, like bigger ones already are.", "photos_videos"},
         {"original_video", "Send videos without re-encoding", "Sends a video as the original file when Messenger allows it, instead of a recompressed copy. Videos over 25 MB and edited videos are still compressed.", "photos_videos"},
         {"xhe_audio", "Fix videos that won't send", "Some videos fail with \"Unable to send\", even in stock Messenger, because of a newer sound format (xHE-AAC) or a tag Samsung's screen recorder adds. This fixes the sound or drops the tag before the video goes out, whether you share it into Messenger or pick it in a chat. The picture isn't touched.", "photos_videos"},
         {"media_caption", "Put your words above the photo", "Type something, attach a photo or video, and your words go out first, as their own message above it, instead of underneath it. Mentions come along. With nothing typed, the photo goes out on its own, the way it always did.", "photos_videos"},
         {"recent_media", "Hide the recent photo card", "Opening a chat right after you take a screenshot, photo or video no longer shows a card above the message box offering to send it. You can still pick it from the gallery.", "photos_videos"},
-        {"save_voice", "Save voice messages you play", "Each voice message you play is also saved to Recordings/Messenger on your phone (Music/Messenger on Android 10 and 11), where a file manager or another player can open it. Playing it again doesn't save another copy.", "photos_videos"},
-        {"save_voice_menu", "Save button for voice messages", "Hold a voice message and tap More: Save voice message is the top row there, for saving just that one. It goes in the same folder as Save voice messages you play, and that switch can stay off.", "photos_videos"},
         {"share_story", "Hide Your story when sharing", "When you share a photo, video or link into Messenger from another app, your phone's share menu no longer offers Messenger's Your story, so it goes straight to Chats. The Send to list drops Your story too, so a tap on Add can't post it by mistake. Your chats and groups are still there.", "photos_videos"},
         {"system_camera", "Use the phone's camera app", "The camera button in a chat opens your phone's camera app. The photo opens in Messenger's editor, ready to send. Turn on Ask photo or video to record videos too.", "photos_videos"},
         {"external_gallery", "Open your gallery app", "The gallery button in a chat opens your phone's own gallery app. One photo or video opens in Messenger's editor for that chat, ready to send. Pick several and Messenger's Send to sheet opens with all of them and that chat at the top.", "photos_videos"},
@@ -265,6 +322,11 @@ public final class SettingsActivity extends Activity {
         {"instant_gallery", "Send Instants from your gallery", "Tapping the shutter in Instants opens your phone's gallery app instead of taking a photo. The photo you pick goes out as the Instant, cut to the camera's shape. Back out of the gallery and nothing is sent.", "photos_videos"},
         {"view_once_anywhere", "Offer View once in every chat", "Messenger's gallery shows the View once toggle in some chats only, so a group never gets it. This offers it everywhere the gallery opens. Whether the other side's Messenger treats it as View once is still up to Meta.", "photos_videos"},
         {"save_stories", "Save any story", "Adds Save to the More options menu on other people's stories, so you can keep the photo or video on your phone.", "photos_videos"},
+        {"save_voice", "Save voice messages you play", "Each voice message you play is also saved to Recordings/Messenger on your phone (Music/Messenger on Android 10 and 11), where a file manager or another player can open it. Playing it again doesn't save another copy.", "voice_messages"},
+        {"save_voice_menu", "Save button for voice messages", "Hold a voice message and tap More: Save voice message is the top row there, for saving just that one. It goes in the same folder as Save voice messages you play, and that switch can stay off.", "voice_messages"},
+        {"voice_autoplay", "Play the next voice message", "When a voice message you play reaches its end, the next voice message further down the chat starts by itself, so a run of them plays through. It stops after the last one, and pausing works as usual.", "voice_messages"},
+        {"voice_keep_playing", "Keep voice messages playing", "A voice message you're playing keeps going when you leave the chat or Messenger, with Pause and Stop in a notification. It still stops at its end, when you pause it, or when another app starts playing sound.", "voice_messages"},
+        {"copy_transcript", "Copy voice message transcripts", "Hold a voice message and tap More: when Messenger is showing that message's transcript, Copy transcript is there and puts its words on your clipboard, so you can paste them anywhere.", "voice_messages"},
         {"external_browser", "Open web links externally", "Opens web links (http and https) in your default browser. Other link types work as before.", "links_bubbles"},
         {"link_player", "Play video links in the chat", "A shared YouTube, TikTok, Instagram or Facebook video plays in a window over the chat instead of sending you to the app or the browser. The video comes from the site's own player, and the window keeps no cookies. Shortened links (youtu.be aside), Facebook stories and anything that isn't a video page open the way they always did.", "links_bubbles"},
         {"bubbles", "Allow chat bubbles", "Choose Stock, Chat heads or Android bubbles below. Android bubbles need Android 11 or newer, a supported account and notification permission. Restart Messenger after changing.", "links_bubbles"},
@@ -285,23 +347,30 @@ public final class SettingsActivity extends Activity {
         {"mark_read_locally", "Mark as read stays on this phone", "Messenger's Mark as read on a chat in your list tells the other person you read their message. With this on it clears the unread look on this phone only and nothing goes to Messenger. A new message in the chat brings the unread look back.", "privacy"},
         {"keep_unsent", "Keep unsent messages", "Keeps messages on screen after someone unsends them. In encrypted chats it keeps the words you already saw in the chat or a notification, and still has them after Messenger restarts. Group chats aren't tested. Your own unsends may be limited.", "privacy"},
         {"hidden_words", "Hide messages with your words", "Hides messages that have words you choose. Type them below, separated by commas. A message that arrives with one of them shows as [hidden] in the chat instead of its words, and no notification goes up for it. Nothing is sent back and nothing is deleted, so the message is still there for whoever sent it, and the messages you send go out as they always did. The chat list's last line still shows Messenger's own preview of the message.", "privacy"},
-        {"anonymous_stories", "View stories anonymously", "Opens other people's stories without adding you to their viewer list. Messenger still marks them as seen on your side.", "privacy"},
+        {"anonymous_stories", "View stories anonymously", "Opens other people's stories and Instants without adding you to their viewer list. Messenger still marks them as seen on your side.", "privacy"},
         {"blocked_list_pictures", "Hide pictures on the Blocked list", "Hides people's profile pictures on the list of people you've blocked, under Privacy and safety. Their names and Unblock stay.", "privacy"},
         {"passkey_login", "Skip passkey sign-in", "Signing in no longer offers a passkey from this phone, so Facebook falls back to approving the login from another device you're signed in on, the way it does for an account with no passkey. A patched Messenger can't pass Facebook's passkey check, and that's what leaves some logins going round the browser check again and again. While it's on, Messenger can't use a passkey for its encrypted backups either, so leave it off unless a login is stuck. Long-press Messenger's home screen icon to reach these settings without signing in.", "privacy"},
         {"recovery_code_row", "Show the 40-character code option", "Adds Messenger's own Generate 40-character code row to Message storage when your account only shows More options. Everything else on that page stays the same.", "privacy"},
         {"material_you", "Material You theme", "Colors Messenger's dark mode with your wallpaper colors on Android 12 and newer, and a fixed blue on Android 11. Turn on dark mode in Messenger first. Light mode keeps its colors unless you turn on Light mode accent.", "theme"},
         {"avatar_shape", "Square profile pictures", "Shows people's profile pictures as squares instead of circles. Turn on Round the corners below for rounded squares. Restart Messenger to see the change.", "theme"},
+        {"round_bubbles", "Round chat bubbles", "Gives every message bubble full round corners, so messages sent one after another don't get tighter corners where they meet. Restart Messenger to see it.", "theme"},
+        {"square_bubbles", "Square chat bubbles", "Draws message bubbles with squarer corners, all at the size you pick below, like LINE or KakaoTalk. It wins over Round chat bubbles when both are on. Restart Messenger to see it.", "theme"},
+        {"theme_history", "Recent themes first", "Remembers the themes each chat has had on this phone and puts that chat's recent ones first in Messenger's theme picker, so a theme you changed by accident is one tap away. A theme Messenger no longer offers stays gone.", "theme"},
+        {"chats_background", "Your own Chats background", "Puts a picture you pick here behind your chat list, dimmed as much as you choose so names and messages stay easy to read. Other tabs keep Messenger's background. Restart Messenger to see the change.", "theme"},
         {"thin_story_rings", "Thin story rings", "Draws the colored ring around a profile picture with a story thinner, at the width you pick below, so it takes less room.", "theme"},
         {"story_row_size", "Smaller stories row", "Draws the row of stories and notes above your chats smaller, by the size you pick below, so more of it fits across the screen. A tap still opens the story or note under your finger.", "theme"},
         {"home_header", "Your own home header", "Puts words or a picture of your own at the top of the chat list in place of Messenger's wordmark. Type the words or choose the picture below. With neither, the wordmark stays. Center it and Color below work on the wordmark too. Restart Messenger to see a change.", "theme"},
         {"hide_new_message", "Hide the new message button", "Takes the new message button off the top of your chat list. You can still start a chat by searching for someone.", "theme"},
-        {"custom_font", "Use your own font", "Shows Messenger's text in your phone's font instead of Meta's, or in a .ttf or .otf font file you choose below, which you can also make larger or smaller and move up or down. Emoji don't change. Restart Messenger to see a change.", "theme"},
-        {"use_system_emoji", "Use system emoji", "Shows emoji in your phone's own style instead of Messenger's built-in set.", "theme"},
         {"menu_blur", "Blur behind menus", "Blurs the screen behind the menu you get when you press and hold a chat or a message, and behind Messenger's other pop-up menus and sheets, like on an iPhone. It needs Android 12 or newer.", "theme"},
         {"invisible_buttons", "Invisible buttons", "Makes buttons you pick below invisible or partly see-through while they keep their place, their size and what they do, so a tap still lands on them. Works on the chat list, inside chats and in menus, HushMessenger's own buttons included. Every button Messenger has shown you is listed by the name a screen reader says for it, so use Messenger for a bit to fill the list.", "theme"},
         {"ios_bars", "Translucent chat bars", "The chat's top bar and message box go see-through, with the messages scrolling under them and showing through blurred, the way the bars on an iPhone do it. Needs Android 12 or newer.", "theme"},
-        {"refresh_rate", "Screen refresh rate", "Asks your screen for the refresh rate you pick below every time a Messenger screen opens, like 60 Hz to save battery or the fastest your screen does for smoother scrolling. Your phone can still overrule it, for example in power saving mode or when its own motion smoothness setting caps the rate.", "theme"},
-        {"landscape", "Allow landscape", "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it.", "theme"},
+        {"keep_old_icons", "Keep the old icons", "Keeps the icons you know in the tab bar, chats and menus when Meta tries its redrawn icons on your account. If Messenger never gave you the new icons, nothing changes. Restart Messenger after you change it.", "theme"},
+        {"custom_font", "Use your own font", "Shows Messenger's text in your phone's font instead of Meta's, or in a .ttf or .otf font file you choose below, which you can also make larger or smaller and move up or down. Emoji don't change. Restart Messenger to see a change.", "fonts_screen"},
+        {"use_system_emoji", "Use system emoji", "Shows emoji in your phone's own style instead of Messenger's built-in set.", "fonts_screen"},
+        {"refresh_rate", "Screen refresh rate", "Asks your screen for the refresh rate you pick below every time a Messenger screen opens, like 60 Hz to save battery or the fastest your screen does for smoother scrolling. Your phone can still overrule it, for example in power saving mode or when its own motion smoothness setting caps the rate.", "fonts_screen"},
+        {"landscape", "Allow landscape", "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it.", "fonts_screen"},
+        {"hide_status_bar", "Hide the status bar", "Hides Android's status bar, with the clock and battery, on Messenger's screens, chats, calls and these settings included. Swipe down from the top of the screen to see it for a moment. Android's navigation bar at the bottom stays as it is.", "fonts_screen"},
+        {"enter_sends", "Send with Enter on a keyboard", "In a chat, the Enter key of a keyboard you plugged in or paired sends your message, and Shift+Enter starts a new line. The on-screen keyboard's Enter stays as it is.", "fonts_screen"},
     };
 
     static final String DRAWER_ALIAS = "app.hushmessenger.extension.SettingsLauncher";
@@ -334,9 +403,11 @@ public final class SettingsActivity extends Activity {
         // Other apps can start the app drawer entry with any extras, so a launch that didn't name this screen keeps only
         // a page and a section. The sheets below open only for Messenger's own launches.
         if (!SettingsEntry.fromInside(getIntent())) setIntent(SettingsEntry.trimmed(getIntent()));
-        // On a Root Mount install this screen can be the first thing in the process, before any hook.
+        // On a Root Mount install this screen can be the first thing in the process, before any hook. Then the start
+        // below has just read Settings, so they aren't read a second time.
+        boolean readBefore = Settings.preferences != null;
         HostScreens.start(this);
-        Settings.initialize(this);
+        if (readBefore || Settings.preferences == null) Settings.initialize(this);
         DrawerIconWait.opened(this);
         syncDrawerIcon(this);
         boolean light = SettingsTheme.light(this);
@@ -353,24 +424,52 @@ public final class SettingsActivity extends Activity {
         getWindow().setStatusBarColor(ui.background);
         getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        // #356: with Lock these settings on, every way in (the Menu tab row, the logo's long press, the shortcuts and the
+        // drawer entry, a reopen after a restart) lands here, so this asks first and builds nothing behind it. The message
+        // log and a chat's Schedule a message only show their sheet, which isn't settings.
+        if (SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule()) {
+            lockedState = state;
+            setContentView(settingsLock.gate(this::unlocked));
+            return;
+        }
+        build(state);
+    }
+
+    /** The page the intent asks for: back on the one a restart was asked from, or the category a link names. */
+    private String openedFor() {
+        String asked = getIntent().getStringExtra(OPEN_EXTRA);
+        return asked != null ? asked : getIntent().getStringExtra(SettingsReopen.EXTRA);
+    }
+
+    /** The lock said yes: settings build now, where they were headed, and catch up on what they missed while it asked. */
+    private void unlocked() {
+        if (isFinishing() || isDestroyed() || built) return;
+        build(lockedState);
+        lockedState = null;
+        if (started) Settings.preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
+        if (resumed) whileShown();
+        List<Runnable> missed = new ArrayList<>(afterUnlock);
+        afterUnlock.clear();
+        for (Runnable result : missed) result.run();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void build(Bundle state) {
+        built = true;
         if (state != null) {
-            page = "app".equalsIgnoreCase(state.getString("page", "controls")) ? "app" : "controls";
+            page = SettingsReopen.page(state.getString("page", "home"));
             restoreControlsScroll = state.getInt("controls_scroll");
-            restoreAppScroll = state.getInt("app_scroll");
+            homeScroll = state.getInt("home_scroll");
         } else {
-            // Reopened after a restart asked for here: back on the page it was asked from.
-            page = SettingsReopen.page(getIntent().getStringExtra(SettingsReopen.EXTRA));
+            page = SettingsReopen.page(openedFor());
+            // Safe mode has every change paused, and its Resume button is on the Pause page, so settings open there.
+            if ("home".equals(page) && CrashGuard.isSafeMode()) page = "pause";
         }
-        String saved = sectionStore().getString(OPEN_SECTIONS, "");
-        boolean malformed = false;
-        for (String id : saved.split(",")) {
-            if (SettingsEntry.sectionId(id)) openSections.add(id);
-            else if (!id.isEmpty()) malformed = true;
-        }
-        // Older versions stored whatever section a launch named, so anything that can't be one leaves the store.
-        if (malformed) saveSections();
-        // A section asked for on arrival opens once the page has built it, so only a real one reaches the store.
-        String asked = state == null ? getIntent().getStringExtra(OPEN_EXTRA) : null;
+        listView = sectionStore().getBoolean(LIST_VIEW, false);
+        // The list of open sections older versions kept here, which any launch could once add to.
+        if (sectionStore().contains("open")) sectionStore().edit().remove("open").apply();
+        descriptionsShown = sectionStore().getBoolean(DESCRIPTIONS, false);
+        gridView = sectionStore().getBoolean(GRID_VIEW, false);
         // What Messenger read as it started, as near as settings can tell, so the restart row knows what changed since.
         RestartWaiting.baseline(Settings.preferences, readAtStart());
         LinearLayout root = new LinearLayout(this) {
@@ -433,9 +532,9 @@ public final class SettingsActivity extends Activity {
         });
         setContentView(root);
         buildHeader(root);
+        // HushGram's one page: the main page's groups of categories, and each category's own page in the same list.
         controlsPage = ui.column();
         controlsPage.setTag("controls_page");
-        controlsPage.setAccessibilityPaneTitle(text.get("controls"));
         root.addView(controlsPage, new LinearLayout.LayoutParams(-1, 0, 1));
         controlsScroll = scrollPage(controlsPage);
         controlsContent = pageContent(controlsScroll);
@@ -445,21 +544,26 @@ public final class SettingsActivity extends Activity {
         headerName = pageHeader.findViewWithTag(SettingsHeader.NAME);
         headerName.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> updateBarTitle());
         controlsScroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> updateBarTitle());
+        // What a changed Messenger means for the account, until Got it.
+        if (!RiskNotice.dismissed(Settings.preferences)) {
+            riskNotice = RiskNotice.create(this, ui, text, this::dismissRiskNotice);
+            LinearLayout.LayoutParams noticeSpace = new LinearLayout.LayoutParams(-1, -2);
+            noticeSpace.topMargin = ui.dp(8);
+            noticeSpace.bottomMargin = ui.dp(14);
+            controlsContent.addView(riskNotice, noticeSpace);
+        }
         buildControls(controlsContent);
         reminder = ui.text(text.get("reopen"), 12, ui.muted, false);
         reminder.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(32));
         ui.add(controlsPage, reminder, 0);
-        appPage = ui.column();
-        appPage.setTag("app_page");
-        appPage.setAccessibilityPaneTitle(text.get("app"));
-        root.addView(appPage, new LinearLayout.LayoutParams(-1, 0, 1));
-        appScroll = scrollPage(appPage);
-        appContent = pageContent(appScroll);
-        buildApp(appContent);
-        if (asked != null && sections.containsKey(asked) && openSections.add(asked)) {
-            saveSections();
-            bindSection(asked);
-        }
+        buildApp(controlsContent);
+        buildHome(controlsContent);
+        // A chip for each category, in the main page's order.
+        List<String[]> chips = new ArrayList<>();
+        for (String id : categoryRows.keySet()) chips.add(new String[] {id, text.get(titleId(id)), sectionIcon(id)});
+        strip.fill(chips, this::showPage);
+        // A page this build doesn't have (an older build's id, a category with nothing installed) opens the main page.
+        if (!sections.containsKey(page)) page = "home";
         paintNewSections();
         search.setText(state == null ? "" : state.getString("query", ""));
         if (state != null) {
@@ -468,7 +572,7 @@ public final class SettingsActivity extends Activity {
                 Math.max(0, Math.min(length, state.getInt("selection_end", length))));
         }
         filterControls(search.getText().toString());
-        showPage(page);
+        showPage(page, false);
         updateSetup();
         if (state != null) {
             String focused = state.getString("focused_control");
@@ -514,22 +618,40 @@ public final class SettingsActivity extends Activity {
         if (onlyForTheSchedule() && !isChangingConfigurations() && !isFinishing()) finish();
     }
 
-    @Override public Object onRetainNonConfigurationInstance() { return messageLog.retained(); }
+    @Override public Object onRetainNonConfigurationInstance() { return built ? messageLog.retained() : null; }
 
     @Override protected void onStart() {
         super.onStart();
         started = true;
-        Settings.preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
+        // Out of sight too long, and the lock asks again when settings show (onResume).
+        SettingsLock.back();
+        if (built) Settings.preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        tripStarted = false;
         // Back on screen, so Back can close settings for good without leaving a card (#54).
         inRecents(this, false);
+        // #356: locked again while they were away. After any result from a screen they opened has arrived, so remaking
+        // the screen keeps it, along with the page and any open sheet.
+        if (built && SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule()) {
+            View content = findViewById(android.R.id.content);
+            if (content != null) content.setVisibility(View.INVISIBLE);
+            recreate();
+            return;
+        }
+        if (built) whileShown();
+    }
+
+    /** What settings catch up on each time they show: choices changed elsewhere and the lists that come from Messenger. */
+    private void whileShown() {
         refreshChoices();
         if (hiddenChats != null) fillHiddenChats();
         if (quietCallers != null) fillQuietCallers();
         fillRecordCallers();
+        fillReadReceiptChats();
         if (autoReplyChats != null) fillAutoReplyChats();
         messageLog.showKeptMedia();
         messageActions.fill(null);
@@ -549,11 +671,12 @@ public final class SettingsActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        resumed = false;
         // Coming back from an Android screen measures the list again, and a focused search then pulls it back up to its
         // cursor. One scrolled out of sight lets go, so the list stays where it was.
         if (search != null && search.hasFocus() && !inList(search)) search.clearFocus();
         // Before the window hides: what's on show now has been seen.
-        if (dots != null) {
+        if (dots != null && built) {
             dots.markShown();
             dots.save();
         }
@@ -561,25 +684,48 @@ public final class SettingsActivity extends Activity {
     }
 
     @Override protected void onStop() {
-        // Leaving settings makes a Quick setup or a Clear final, one still running included.
+        // Leaving settings makes a Clear final, one still running included.
         started = false;
-        homeHeader.saveWords();
-        hiddenWords.saveWords();
-        messageLog.stop();
-        endUndo();
+        if (built) {
+            homeHeader.saveWords();
+            hiddenWords.saveWords();
+            messageLog.stop();
+            endUndo();
+        }
         Settings.preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener);
+        // A rotation or a dark mode change isn't leaving.
+        if (!isChangingConfigurations()) SettingsLock.away();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
-        autoReplies.destroy();
-        messageLog.destroy();
-        scheduledMessages.destroy();
-        backup.destroy();
-        themeColors.destroy();
-        updates.cancelUpdateCheck();
-        if (licenses != null) licenses.dialog.dismiss();
+        if (built) {
+            autoReplies.destroy();
+            messageLog.destroy();
+            scheduledMessages.destroy();
+            backup.destroy();
+            themeColors.destroy();
+            updates.cancelUpdateCheck();
+            if (licenses != null) licenses.dialog.dismiss();
+        }
+        settingsLock.destroy();
+        if (helpSheet != null) helpSheet.dismiss();
+        // Closed for good, and the next open asks. A screen remade for a turn or a lock that asks again isn't closing.
+        if (isFinishing() && !isChangingConfigurations()) SettingsLock.closed();
         super.onDestroy();
+    }
+
+    /** Whether settings themselves are starting the screen that's about to show, like a file picker or a web page. */
+    private boolean tripStarted;
+
+    @Override public void startActivityForResult(Intent intent, int request, Bundle options) {
+        tripStarted = true;
+        try {
+            super.startActivityForResult(intent, request, options);
+        } catch (RuntimeException failed) {
+            tripStarted = false;
+            throw failed;
+        }
     }
 
     /**
@@ -590,6 +736,8 @@ public final class SettingsActivity extends Activity {
 
     @Override protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        // #356: Home or Recents locks settings at once. A screen settings open themselves doesn't.
+        if (!tripStarted) SettingsLock.closed();
         if (Settings.preferences.getBoolean(IN_RECENTS, false)) inRecents(this, true);
     }
 
@@ -610,27 +758,6 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    /** Kept in the settings file like the other choices, but not a control: backups and Quick setups never carry it. */
-    static final String HIDE_QUICK_SETUPS = "hide_quick_setups";
-
-    private static boolean quickSetupsHidden() { return Settings.preferences.getBoolean(HIDE_QUICK_SETUPS, false); }
-
-    /** Shows or hides the Quick setups section to match the saved choice, and words the restore button's line. */
-    private void showQuickSetups() {
-        int shown = quickSetupsHidden() ? View.GONE : View.VISIBLE;
-        if (quickSection != null) quickSection.setVisibility(shown);
-        if (quickHomeStatus != null) quickHomeStatus.setText(text.get(quickSetupsHidden() ? "quick_setups_home_hidden" : "quick_setups_home_shown"));
-    }
-
-    private void holdToHide(View view) {
-        view.setOnLongClickListener(held -> {
-            Settings.preferences.edit().putBoolean(HIDE_QUICK_SETUPS, true).apply();
-            showQuickSetups();
-            // The section is hidden from the App tab, so the toast names the button on this tab that brings it back.
-            feedback(text.get("quick_setups_hidden", text.format("quick_setups_home"), text.format("choices")), Toast.LENGTH_LONG);
-            return true;
-        });
-    }
 
     /** The help a way's switch shows, which names only the ways back that are still on. */
     private String wayHelp(String key) {
@@ -695,7 +822,9 @@ public final class SettingsActivity extends Activity {
      */
     @Override public void onConfigurationChanged(android.content.res.Configuration configuration) {
         super.onConfigurationChanged(configuration);
-        if (lightTheme != SettingsTheme.light(this)) refreshChoices();
+        if (lightTheme == SettingsTheme.light(this)) return;
+        if (built) refreshChoices();
+        else recreate();
     }
 
     private String accessHelpText() {
@@ -765,11 +894,12 @@ public final class SettingsActivity extends Activity {
         }
         fontFile.refreshFontFile();
         callRecording.fill();
+        readReceiptChats.fill();
         updateSetup();
     }
 
     private void adaptToHeight(int height) {
-        if (header == null || reminder == null || appContent == null || height <= 0) return;
+        if (header == null || reminder == null || homeBottom == null || height <= 0) return;
         float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
         boolean next = height < ui.dp(Math.round(480 * fontScale));
         // Let focused content use the full viewport when the keyboard leaves little room.
@@ -785,8 +915,7 @@ public final class SettingsActivity extends Activity {
         reminder.setPadding(ui.dp(compact ? 0 : 18), ui.dp(12), ui.dp(compact ? 0 : 18), ui.dp(compact ? 16 : 32));
         ui.add(compact ? controlsContent : controlsPage, reminder, 0);
         // A short window keeps its height for the rows, so the bar names the page instead.
-        if (pageHeader != null) pageHeader.setVisibility(compact ? View.GONE : View.VISIBLE);
-        updateBarTitle();
+        applyMode();
     }
 
     /** Messenger's version name, or null when Android doesn't say. */
@@ -798,32 +927,35 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    /** The bar's title: Search settings while there's a search, else HushMessenger unless the page's header shows it. */
+    /**
+     * The bar's title: Search settings while there's a search, else the page's name, HushMessenger on the main page. It
+     * stays off while the page's own header shows that name, so the bar holds only the back arrow.
+     */
     private void updateBarTitle() {
         if (wordmark == null || search == null) return;
-        // The search lives on the Controls tab, so a search left typed there doesn't rename the App tab.
-        boolean typed = "controls".equals(page) && !search.getText().toString().trim().isEmpty();
-        CharSequence shown = typed ? text.get("search_settings") : "HushMessenger";
+        boolean typed = !search.getText().toString().trim().isEmpty();
+        boolean home = "home".equals(page);
+        CharSequence shown = typed ? text.get("search_settings") : home ? "HushMessenger" : text.get(titleId(page));
         if (!android.text.TextUtils.equals(shown, wordmark.getText())) wordmark.setText(shown);
         // Invisible rather than gone, so the bar keeps its height and the rows don't jump as the header scrolls.
-        int visibility = !typed && headerNameShown() ? View.INVISIBLE : View.VISIBLE;
+        int visibility = !typed && onScreen(home ? headerName : heroTitle) ? View.INVISIBLE : View.VISIBLE;
         if (visibility == barTitleShown) return;
         barTitleShown = visibility;
         wordmark.setVisibility(visibility);
     }
 
-    /** Whether any of the header's name is on screen, counting a header not laid out yet as showing. */
-    private boolean headerNameShown() {
-        if (headerName == null || !headerName.isShown()) return false;
-        if (headerName.getHeight() == 0) return true;
-        android.graphics.Rect place = new android.graphics.Rect(0, 0, headerName.getWidth(), headerName.getHeight());
-        controlsContent.offsetDescendantRectToMyCoords(headerName, place);
+    /** Whether any of [name] is on screen in the list, counting one not laid out yet as showing. */
+    private boolean onScreen(View name) {
+        if (name == null || !name.isShown()) return false;
+        if (name.getHeight() == 0) return true;
+        android.graphics.Rect place = new android.graphics.Rect(0, 0, name.getWidth(), name.getHeight());
+        controlsContent.offsetDescendantRectToMyCoords(name, place);
         return place.bottom > controlsScroll.getScrollY();
     }
 
     private void placeBrand() {
-        if (brand == null || appContent == null) return;
-        LinearLayout parent = compact ? ("app".equals(page) ? appContent : controlsContent) : header;
+        if (brand == null || controlsContent == null) return;
+        LinearLayout parent = compact ? controlsContent : header;
         if (brand.getParent() == parent) return;
         ((ViewGroup) brand.getParent()).removeView(brand);
         LinearLayout.LayoutParams params = brandSpace(parent);
@@ -840,7 +972,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void placeHeader() {
-        LinearLayout parent = scrollHeader ? ("app".equals(page) ? appContent : controlsContent) : (LinearLayout) controlsPage.getParent();
+        LinearLayout parent = scrollHeader ? controlsContent : (LinearLayout) controlsPage.getParent();
         if (header.getParent() != parent) {
             ((ViewGroup) header.getParent()).removeView(header);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
@@ -871,7 +1003,7 @@ public final class SettingsActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void buildHeader(LinearLayout root) {
-        // A toolbar, like HushFacebook's: Back, the name, Open and the two tabs, with no banner above the settings.
+        // A toolbar, like HushGram's: Back and the page's name, with no banner above the settings.
         header = ui.column();
         header.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0);
         // The bar reaches into the padding, so Back's arrow lines up 16 dp from the edge with all 48 dp of it tappable.
@@ -920,40 +1052,12 @@ public final class SettingsActivity extends Activity {
             showGmsCoreNotice();
         }
         bar.addView(wordmarkColumn, new LinearLayout.LayoutParams(0, -2, 1));
+        // HushGram's bar: Back, and the page's name only once the page's own header has scrolled away. Open Messenger
+        // is a row in the App group now.
         brand.addView(bar, new LinearLayout.LayoutParams(ui.largeText ? -1 : 0, -2, ui.largeText ? 0 : 1));
-        Button open = ui.button(text.get("open"));
-        open.setTag("open_messenger");
-        open.setContentDescription(text.get("open_messenger"));
-        open.setBackground(new android.graphics.drawable.InsetDrawable(ui.interactive(ui.background, ui.accent, 12), 0, ui.dp(6), 0, ui.dp(6)));
-        open.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
-        open.setOnClickListener(view -> openMessenger());
-        // As wide as its word, and never under the width English gets: a longer word (Bulgarian's) widens the button
-        // rather than breaking in two.
-        open.setMaxLines(1);
-        if (!ui.largeText) {
-            open.setMinWidth(ui.dp(68));
-            open.setMinimumWidth(ui.dp(68));
-        }
-        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(-2, -2);
-        // Large text stacks Open under the bar, on the page's line rather than the bar's.
-        openParams.setMarginStart(ui.dp(12));
-        openParams.topMargin = ui.dp(ui.largeText ? 8 : 0);
-        brand.addView(open, openParams);
-        header.addView(brand, brandSpace(header));
-        LinearLayout navigation = ui.row();
-        navigation.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
-        navigation.setBackground(ui.shape(ui.surface, ui.line, 12));
-        for (String name : new String[] {"controls", "app"}) {
-            Button button = ui.button(text.get(name));
-            button.setTag("tab_" + name);
-            button.setTextSize(15);
-            button.setOnClickListener(view -> showPage(name));
-            tabs.add(button);
-            navigation.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the
-        // tabs' strip, or under large text and on screens under 360 dp (ui.largeText), where the tabs need the whole width,
-        // get a strip of their own under it.
+        // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the bar,
+        // or under large text and on screens under 360 dp (ui.largeText), where the bar needs the whole width, go under it
+        // at its end. Either way they move with the bar when a short window scrolls it away.
         LinearLayout pageTools = ui.row();
         pageTools.setTag("page_tools");
         pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, 90),
@@ -962,69 +1066,67 @@ public final class SettingsActivity extends Activity {
             view -> pageBy(1)));
         pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading),
             view -> HostScreens.restartInto(this, page)));
-        // The bar keeps 16 dp for Back's arrow, and the tabs step in to the cards' 18 dp line under it.
-        LinearLayout.LayoutParams navigationSpace = new LinearLayout.LayoutParams(-1, -2);
-        navigationSpace.topMargin = ui.dp(8);
-        navigationSpace.setMarginStart(ui.dp(2));
-        navigationSpace.setMarginEnd(ui.dp(2));
-        header.addView(navigation, navigationSpace);
-        if (ui.largeText) {
-            pageTools.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
-            pageTools.setBackground(ui.shape(ui.surface, ui.line, 12));
-            LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
-            toolsSpace.gravity = Gravity.END;
-            toolsSpace.topMargin = ui.dp(8);
-            toolsSpace.setMarginEnd(ui.dp(2));
-            header.addView(pageTools, toolsSpace);
-        } else {
-            LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
-            toolsSpace.setMarginStart(ui.dp(3));
-            navigation.addView(pageTools, toolsSpace);
-        }
-        // HushGram's restart bar: off until a change waits on a restart, then one tap target under the list on both pages
-        // (placeHeader puts it there). The tools icon and the waiting line lead, and Restart says what a tap does.
+        LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
+        if (ui.largeText) toolsSpace.gravity = Gravity.END;
+        brand.addView(pageTools, toolsSpace);
+        header.addView(brand, brandSpace(header));
+        // HushGram's Restart now (SettingsDialog.restartBar and paintRestart): off until a change waits on a restart, then
+        // one green button under the list on every page (placeRestartBar puts it there), in every look. The restart glyph's
+        // tile leads and a white chevron as wide as the tile ends it, so "Tap to apply changes" sits in the true middle.
         restartRow = ui.row();
         restartRow.setTag("restart_row");
         restartRow.setGravity(Gravity.CENTER_VERTICAL);
-        if (ui.largeText) restartRow.setOrientation(LinearLayout.VERTICAL);
-        restartRow.setBackground(ui.interactive(ui.card, ui.heading, 12, ui.heading));
-        // After the background, which would otherwise set the padding.
-        restartRow.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(20), ui.dp(12));
+        android.graphics.drawable.GradientDrawable restartSurface = new android.graphics.drawable.GradientDrawable();
+        restartSurface.setColor(SettingsUi.RESTART_GREEN);
+        restartSurface.setCornerRadius(ui.dp(SettingsUi.CARD_RADIUS));
+        restartRow.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(SettingsUi.RESTART_TINT), restartSurface, restartSurface));
+        restartRow.setElevation(ui.dp(6));
         restartRow.setMinimumHeight(ui.dp(56));
         restartRow.setClickable(true);
         restartRow.setFocusable(true);
         restartRow.setOnClickListener(view -> HostScreens.restartInto(this, page));
+        // How many changes wait is said with the button's words, and said again when the count changes.
+        restartRow.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         restartRow.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
                 info.setClassName(Button.class.getName());
             }
         });
-        restartWaiting = ui.text("", 15, ui.text, false);
-        restartWaiting.setTag("restart_waiting");
-        restartWaiting.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        restartWaiting.setGravity(Gravity.CENTER_VERTICAL);
-        restartWaiting.setCompoundDrawablesRelativeWithIntrinsicBounds(SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading), null, null, null);
-        restartWaiting.setCompoundDrawablePadding(ui.dp(14));
-        restartRow.addView(restartWaiting, new LinearLayout.LayoutParams(ui.largeText ? -1 : 0, -2, ui.largeText ? 0 : 1));
-        TextView restartNow = ui.text(text.get("restart"), 15, ui.heading, true);
+        TextView restartNow = ui.text(text.get("apply_changes"), 15, android.graphics.Color.WHITE, true);
         restartNow.setTag("restart_now");
-        // The bar takes the tap and the screen reader's focus, so the label only names what it does.
-        restartNow.setOnClickListener(view -> HostScreens.restartInto(this, page));
+        restartNow.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        restartNow.setGravity(Gravity.CENTER);
+        restartNow.setMinHeight(ui.dp(56));
+        restartNow.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+        restartNow.setCompoundDrawablePadding(ui.dp(14));
+        android.graphics.drawable.Drawable restartTile = CategoryTiles.tile(this, SettingsIcons.TOOLS, SettingsUi.RESTART_TINT,
+            CategoryTiles.TILE_DP, CategoryTiles.GLYPH_INSET_DP, CategoryTiles.RADIUS_DP);
+        restartTile.setBounds(0, 0, ui.dp(CategoryTiles.TILE_DP), ui.dp(CategoryTiles.TILE_DP));
+        Chevron restartChevron = new Chevron(android.graphics.Color.WHITE, ui.dp(2));
+        restartChevron.setBounds(0, 0, ui.dp(CategoryTiles.TILE_DP), ui.dp(24));
+        restartNow.setCompoundDrawablesRelative(restartTile, null, restartChevron, null);
+        // The button takes the tap and the screen reader's focus.
         restartNow.setClickable(false);
         restartNow.setFocusable(false);
-        LinearLayout.LayoutParams restartParams = new LinearLayout.LayoutParams(-2, -2);
-        // Stacked under large text, it starts where the waiting line's words do, past the icon.
-        restartParams.setMarginStart(ui.dp(ui.largeText ? 38 : 12));
-        restartParams.topMargin = ui.dp(ui.largeText ? 8 : 0);
-        restartRow.addView(restartNow, restartParams);
+        restartNow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        restartRow.addView(restartNow, new LinearLayout.LayoutParams(-1, -2));
         restartRow.setVisibility(View.GONE);
+        // HushGram's chips (CategoryStrip): every category, on a category's page only. Under the bar, they stay at the top
+        // while the page scrolls. They span the screen, past the bar's 16 dp.
+        strip = new CategoryStrip(ui);
+        LinearLayout.LayoutParams stripSpace = new LinearLayout.LayoutParams(-1, -2);
+        stripSpace.setMarginStart(-ui.dp(16));
+        stripSpace.setMarginEnd(-ui.dp(16));
+        header.addView(strip.view(), stripSpace);
+        strip.view().setVisibility(View.GONE);
         undoButton = ui.button("");
         undoButton.setTag("undo");
         undoButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         undoButton.setOnClickListener(view -> undo());
         undoButton.setVisibility(View.GONE);
-        // On the cards' 18 dp line, like the tabs.
+        // On the cards' 18 dp line.
         LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(-1, -2);
         undoSpace.topMargin = ui.dp(8);
         undoSpace.setMarginStart(ui.dp(2));
@@ -1037,20 +1139,20 @@ public final class SettingsActivity extends Activity {
             if (shown == undoLaidOut) return;
             undoLaidOut = shown;
             int grew = (bottom - top) - (oldBottom - oldTop);
-            ScrollView scroll = "app".equals(page) ? appScroll : controlsScroll;
+            ScrollView scroll = controlsScroll;
             if (scrollHeader || oldBottom == oldTop || grew == 0 || scroll == null || !scroll.isShown()) return;
             scroll.scrollBy(0, grew);
         });
     }
 
-    /** A 48 dp icon button on the tabs' surface, named for TalkBack and for a long press. */
+    /** A 48 dp icon button on the bar, pressed like Back, named for TalkBack and for a long press. */
     private android.widget.ImageButton headerIcon(String tag, String name, android.graphics.drawable.Drawable icon, View.OnClickListener tap) {
         android.widget.ImageButton button = new android.widget.ImageButton(this);
         button.setTag(tag);
         button.setImageDrawable(icon);
         button.setScaleType(android.widget.ImageView.ScaleType.CENTER);
         button.setPadding(0, 0, 0, 0);
-        button.setBackground(ui.interactive(ui.surface, 0, 10, ui.heading));
+        button.setBackground(ui.interactive(ui.background, 0, 12, ui.heading));
         button.setContentDescription(name);
         button.setTooltipText(name);
         button.setOnClickListener(tap);
@@ -1058,9 +1160,9 @@ public final class SettingsActivity extends Activity {
         return button;
     }
 
-    /** Scrolls the page showing by nine tenths of what fits, so the rows at the old edge stay on screen to read on from. */
+    /** Scrolls the page by nine tenths of what fits, so the rows at the old edge stay on screen to read on from. */
     private void pageBy(int direction) {
-        ScrollView scroll = "app".equals(page) ? appScroll : controlsScroll;
+        ScrollView scroll = controlsScroll;
         int viewport = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
         if (viewport <= 0) return;
         scroll.smoothScrollBy(0, direction * viewport * 9 / 10);
@@ -1120,6 +1222,11 @@ public final class SettingsActivity extends Activity {
             values.put(OwnEmojiFont.NAME_KEY, OwnEmojiFont.inUse(this));
         // The bar at the bottom is built once as Messenger opens, so a picked tab icon waits for a restart too.
         if (Settings.installed.contains(TabIcons.KEY)) values.put(TabIcons.KEY, TabIcons.inUse(this));
+        // So is the home screen, which reads the Chats background and its dim as it's built.
+        if (Settings.installed.contains(ChatsBackground.KEY)) values.put(ChatsBackground.KEY, ChatsBackground.inUse(this));
+        // Messenger reads its bubble corners once a run, so a new corner size waits for a restart while Square is in use.
+        if (Settings.installed.contains(BubbleCorners.SQUARE) && Settings.wouldUse(BubbleCorners.SQUARE))
+            values.put(BubbleCorners.SIZE, BubbleCorners.picked());
         // Messenger reads the encrypted chats' mute check as it starts, so Log chats that don't notify waits for one there.
         if (Settings.installed.contains(MessageLog.KEY)) values.put(MuteQuery.RESTART_KEY, QuietChats.wanted());
         return values;
@@ -1132,8 +1239,8 @@ public final class SettingsActivity extends Activity {
         int waiting = RestartWaiting.count(Settings.preferences, keys, readAtStart());
         restartRow.setVisibility(waiting > 0 ? View.VISIBLE : View.GONE);
         if (waiting > 0) {
-            String line = text.count("restart_waiting", waiting);
-            if (!line.contentEquals(restartWaiting.getText())) restartWaiting.setText(line);
+            String said = text.get("apply_changes") + ". " + text.count("restart_waiting", waiting);
+            if (!android.text.TextUtils.equals(said, restartRow.getContentDescription())) restartRow.setContentDescription(said);
         }
     }
 
@@ -1179,9 +1286,6 @@ public final class SettingsActivity extends Activity {
             if (view == controlsScroll && restoreControlsScroll >= 0) {
                 view.scrollTo(0, restoreControlsScroll);
                 restoreControlsScroll = -1;
-            } else if (view == appScroll && restoreAppScroll >= 0) {
-                view.scrollTo(0, restoreAppScroll);
-                restoreAppScroll = -1;
             }
         });
         parent.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -1199,9 +1303,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private void buildControls(LinearLayout content) {
-        // HushGram's order under the header: the search, the list switch, then the Pause card and the sections.
+        // HushGram's order under the header and the notice: Search, then a category page's own header and its card.
         // ui.field is HushGram's field: 12 dp corners in a 2 dp outline that takes the heading color with focus.
-        search = ui.field(text.get("search"), 100, true);
+        search = ui.field(text.get("search_settings"), 100, true);
         search.setTag("find_control");
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         // The room a reveal added under the matches goes with the keyboard.
@@ -1228,25 +1332,31 @@ public final class SettingsActivity extends Activity {
         drawerSearchLink = ui.button(text.get("drawer_search"));
         drawerSearchLink.setTag("find_drawer_icon");
         drawerSearchLink.setOnClickListener(view -> {
-            // The drawer switches live in Quick access, so the link opens it on the way.
-            if (openSections.add("quick_access")) {
-                saveSections();
-                bindSection("quick_access");
-            }
-            showPage("app");
+            // The drawer switches live in Quick access, so the link ends the search and opens that page.
+            search.setText("");
+            showPage("quick_access");
         });
         ui.add(content, drawerSearchLink, 8);
-        resetSearchLink = ui.button(text.get("reset_search"));
-        resetSearchLink.setTag("find_reset");
-        resetSearchLink.setVisibility(View.GONE);
-        resetSearchLink.setOnClickListener(view -> openReset());
-        ui.add(content, resetSearchLink, 8);
-        // HushGram's list switch: every section open on one page, or each folded under its heading. It stays through a
-        // search, so nothing above the field moves while a word is typed.
-        viewToggle = linkPanel("view_toggle", "show_as_list", SettingsIcons.MENU, false, this::flipSectionView);
-        viewToggle.setMinimumHeight(ui.dp(48));
-        addOverview(content, viewToggle, 10, false);
-        // One small card: how many controls are on, and Pause.
+        // A category page's own header, after HushGram's PageHero: its tile and name together in the middle.
+        hero = ui.row();
+        hero.setTag("page_hero");
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(0, ui.dp(6), 0, ui.dp(8));
+        heroTile = new android.widget.ImageView(this);
+        heroTile.setTag("page_hero_tile");
+        heroTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        hero.addView(heroTile, new LinearLayout.LayoutParams(ui.dp(CategoryTiles.HERO_TILE_DP), ui.dp(CategoryTiles.HERO_TILE_DP)));
+        heroTitle = ui.text("", 22, ui.text, true);
+        heroTitle.setTag("page_hero_title");
+        heroTitle.setMaxLines(1);
+        heroTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heroTitle.setAccessibilityHeading(true);
+        LinearLayout.LayoutParams heroTitleSpace = new LinearLayout.LayoutParams(-2, -2);
+        heroTitleSpace.setMarginStart(ui.dp(12));
+        hero.addView(heroTitle, heroTitleSpace);
+        hero.setVisibility(View.GONE);
+        ui.add(content, hero, 8);
+        // One small card: how many controls are on, and Pause. It's the Pause page, first in the App group.
         LinearLayout setup = ui.panel();
         // 12 dp in from the card, so its text starts on the rows' 30 dp icon line.
         setup.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(2));
@@ -1271,7 +1381,7 @@ public final class SettingsActivity extends Activity {
         ui.add(setup, safeModeAction, 8);
         ui.rule(setup, 8);
         ui.add(setup, controlRow("paused", text.format("paused"), "", false), 0);
-        ui.add(content, setup, 10);
+        section(content, "pause", setup);
         LinearLayout group = null;
         LinearLayout groupBody = null;
         String last = "";
@@ -1283,26 +1393,27 @@ public final class SettingsActivity extends Activity {
                 // Inside the section's 1 dp outline, with HushGram's 4 dp more above the first row and below the last.
                 groupBody.setPadding(ui.dp(1), ui.dp(4), ui.dp(1), ui.dp(4));
                 // Lines only between shown controls: none above the first, none over the card's own border under the last.
-                android.graphics.drawable.GradientDrawable divider = ui.shape(ui.line, 0, 0);
+                android.graphics.drawable.GradientDrawable divider = ui.shape(ui.divider, 0, 0);
                 divider.setSize(1, ui.dp(1));
                 groupBody.setDividerDrawable(divider);
                 groupBody.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
                 group = section(content, last, groupBody);
                 groups.add(group);
+                addPageReset(group, last);
             }
             LinearLayout row = controlRow(spec[0], text.control(spec, 1), text.control(spec, 2), true);
             if ("bubbles".equals(spec[0]) || "facebook".equals(spec[0]) || Settings.TAB_BADGES.equals(spec[0]) || OwnFont.KEY.equals(spec[0])
                     || MessageLog.KEY.equals(spec[0]) || AutoReply.KEY.equals(spec[0]) || Settings.AVATAR_SHAPE.equals(spec[0])
                     || QuietCalls.KEY.equals(spec[0]) || HomeHeader.KEY.equals(spec[0]) || ChatHiding.KEY.equals(spec[0])
                     || HiddenWords.KEY.equals(spec[0])
-                    || TabIcons.KEY.equals(spec[0]) || OwnChatSounds.KEY.equals(spec[0])
+                    || TabIcons.KEY.equals(spec[0]) || OwnChatSounds.KEY.equals(spec[0]) || ChatsBackground.KEY.equals(spec[0])
                     || MessageActions.KEY.equals(spec[0]) || ChatMenuItems.KEY.equals(spec[0]) || ProfileMenu.KEY.equals(spec[0]) || CameraActivity.KEY.equals(spec[0])
                     || InvisibleButtons.KEY.equals(spec[0]) || QuietMode.KEY.equals(spec[0])
                     || StoryEye.OWNER.equals(spec[0]) || SpecialContacts.KEY.equals(spec[0]) || CallCaptions.KEY.equals(spec[0])
                     || MenuBlur.KEY.equals(spec[0]) || "hide_read_receipts".equals(spec[0]) || CallRecording.KEY.equals(spec[0])
                     || RefreshRate.KEY.equals(spec[0]) || ChatJump.KEY.equals(spec[0]) || SeeThroughTabBar.KEY.equals(spec[0])
                     || StoryRowSize.KEY.equals(spec[0]) || TabSwipe.KEY.equals(spec[0]) || "use_system_emoji".equals(spec[0])
-                    || Settings.THIN_STORY_RINGS.equals(spec[0]) || ScheduledMessages.KEY.equals(spec[0])
+                    || Settings.THIN_STORY_RINGS.equals(spec[0]) || ScheduledMessages.KEY.equals(spec[0]) || LocalPins.KEY.equals(spec[0]) || BubbleCorners.SQUARE.equals(spec[0])
                     || ("allow_screenshot".equals(spec[0]) && Build.VERSION.SDK_INT >= 29)) {
                 // Below the row, where TalkBack reaches them: the row's label column hides its descendants.
                 LinearLayout wrapper = ui.column();
@@ -1320,10 +1431,19 @@ public final class SettingsActivity extends Activity {
                     text.format(ViewOnceSave.KEY), text.format("save_view_once_help"), false), 8);
                 else if (MenuBlur.KEY.equals(spec[0])) ui.add(wrapper, controlRow(FloatingMenu.KEY,
                     text.format(FloatingMenu.KEY), text.format("floating_menu_help"), false), 8);
-                else if ("hide_read_receipts".equals(spec[0])) ui.add(wrapper, controlRow(Settings.HIDE_DELIVERED,
-                    text.format(Settings.HIDE_DELIVERED), text.format("hide_delivered_help"), false), 8);
+                else if ("hide_read_receipts".equals(spec[0])) {
+                    ui.add(wrapper, controlRow(Settings.HIDE_DELIVERED, text.format(Settings.HIDE_DELIVERED), text.format("hide_delivered_help"), false), 8);
+                    // #365: whether a reply, and a reaction, lets the held Seen go out.
+                    ui.add(wrapper, controlRow(Settings.KEEP_SEEN_REPLY, text.format(Settings.KEEP_SEEN_REPLY), text.format("keep_seen_on_reply_help"), false), 8);
+                    ui.add(wrapper, controlRow(Settings.KEEP_SEEN_REACT, text.format(Settings.KEEP_SEEN_REACT), text.format("keep_seen_on_react_help"), false), 8);
+                    // Which chats it keeps unseen, with the chats to pick under it.
+                    readReceiptChats.addTo(wrapper);
+                    addReadReceiptChats(wrapper);
+                }
                 else if (ChatJump.KEY.equals(spec[0])) ui.add(wrapper, controlRow(ChatJump.PAGES,
                     text.format(ChatJump.PAGES), text.format("chat_page_buttons_help"), false), 8);
+                else if (LocalPins.KEY.equals(spec[0])) ui.add(wrapper, controlRow(LocalPins.SORT,
+                    text.format(LocalPins.SORT), text.format("pinned_chats_by_activity_help"), false), 8);
                 else if (Settings.TAB_BADGES.equals(spec[0])) {
                     for (String keep : Settings.KEEP_BADGES.values()) ui.add(wrapper, controlRow(keep, text.format(keep), "", false), 8);
                 }
@@ -1341,6 +1461,7 @@ public final class SettingsActivity extends Activity {
                 }
                 else if (HiddenWords.KEY.equals(spec[0])) hiddenWords.addTo(wrapper);
                 else if (TabIcons.KEY.equals(spec[0])) tabIcons.addTo(wrapper);
+                else if (ChatsBackground.KEY.equals(spec[0])) chatsBackground.addTo(wrapper);
                 else if (OwnChatSounds.KEY.equals(spec[0])) ownChatSounds.addTo(wrapper);
                 else if (MessageActions.KEY.equals(spec[0])) messageActions.addTo(wrapper);
                 else if (ChatMenuItems.KEY.equals(spec[0])) chatMenuItems.addTo(wrapper);
@@ -1354,6 +1475,7 @@ public final class SettingsActivity extends Activity {
                 else if (SeeThroughTabBar.KEY.equals(spec[0])) seeThroughLevels.addTo(wrapper);
                 else if (StoryRowSize.KEY.equals(spec[0])) storyRowSizes.addTo(wrapper);
                 else if (Settings.THIN_STORY_RINGS.equals(spec[0])) thinRingWidths.addTo(wrapper);
+                else if (BubbleCorners.SQUARE.equals(spec[0])) bubbleCorners.addTo(wrapper);
                 else if ("use_system_emoji".equals(spec[0])) emojiFont.addTo(wrapper);
                 else if (TabSwipe.KEY.equals(spec[0])) {
                     ui.add(wrapper, controlRow(TabFollow.KEY, text.format(TabFollow.KEY), text.format("tab_swipe_follow_help"), false), 8);
@@ -1368,6 +1490,8 @@ public final class SettingsActivity extends Activity {
                     callRecording.addKeepTo(wrapper);
                     ui.add(wrapper, controlRow(CallRecordings.NOTIFY, text.format(CallRecordings.NOTIFY),
                         text.format("call_recording_notify_help"), false), 8);
+                    ui.add(wrapper, controlRow(CallRecordings.HIDE_BUTTONS, text.format(CallRecordings.HIDE_BUTTONS),
+                        text.format("call_recording_hide_buttons_help"), false), 8);
                 }
                 else if (CallCaptions.KEY.equals(spec[0])) {
                     callCaptions.addTo(wrapper);
@@ -1409,9 +1533,8 @@ public final class SettingsActivity extends Activity {
             installedControls.add(spec);
         }
         if (installedControls.isEmpty()) {
-            // Nothing to search or fold; the status line explains how to add controls.
+            // Nothing to search; the status line explains how to add controls.
             search.setVisibility(View.GONE);
-            viewToggle.setVisibility(View.GONE);
         }
         emptyState = ui.panel();
         emptyState.setTag("empty_state");
@@ -1519,6 +1642,40 @@ public final class SettingsActivity extends Activity {
             int before = switches.size();
             ui.add(recordCallers, controlRow(CallRecordings.CHAT_PREFIX + chat[0], chat[1], "", false), 8);
             recordCallerSwitches.addAll(switches.subList(before, switches.size()));
+        }
+    }
+
+    /** A switch for each chat the chat list showed lately, shown only while the scope picked is one that picks chats. */
+    private void addReadReceiptChats(LinearLayout content) {
+        seenChats = ui.column();
+        seenChats.setTag("hide_read_receipts_chats_list");
+        ui.add(content, seenChats, 0);
+        fillReadReceiptChats();
+    }
+
+    /** Filled again on every return, so a chat the list showed while settings sat behind Messenger shows up here too. */
+    void fillReadReceiptChats() {
+        if (seenChats == null) return;
+        switches.removeAll(seenChatSwitches);
+        seenChatSwitches.clear();
+        seenChats.removeAllViews();
+        if (ReadReceiptChats.ALL.equals(ReadReceiptChats.scope())) {
+            seenChats.setVisibility(View.GONE);
+            return;
+        }
+        seenChats.setVisibility(View.VISIBLE);
+        List<String[]> chats = ReadReceiptChats.recent();
+        if (chats.isEmpty()) {
+            // The list comes from the chat list's hook, which a build without Hide chosen chats or Special contacts lacks.
+            String none = ChatHiding.readsChatList() ? "hide_read_receipts_chats_empty" : "hide_read_receipts_chats_unlisted";
+            TextView line = ui.text(text.get(none), 13, ui.muted, false);
+            line.setTag(none);
+            ui.add(seenChats, line, 8);
+        }
+        for (String[] chat : chats) {
+            int before = switches.size();
+            ui.add(seenChats, controlRow(ReadReceiptChats.CHAT_PREFIX + chat[0], chat[1], "", false), 8);
+            seenChatSwitches.addAll(switches.subList(before, switches.size()));
         }
     }
 
@@ -1679,7 +1836,7 @@ public final class SettingsActivity extends Activity {
             : GalleryPicker.KEY.equals(key) ? "gallery_unsupported"
             : LocalChatSearch.KEY.equals(key) ? "local_search_unsupported"
             : CallRecording.KEY.equals(key) ? "call_recording_unsupported"
-            : CallCaptions.KEY.equals(key) ? "call_captions_unsupported"
+            : CallCaptions.KEY.equals(key) || ChatTranslate.KEY.equals(key) ? "call_captions_unsupported"
             : ScheduledMessages.KEY.equals(key) ? "scheduled_messages_unsupported"
             : WAYS_IN.contains(key) ? wayReason(key)
             : "bubbles".equals(key) && Build.VERSION.SDK_INT >= 30 ? "bubble_unsupported" : "unavailable");
@@ -1690,9 +1847,9 @@ public final class SettingsActivity extends Activity {
         titleLine.setTag("title_line_" + key);
         LinearLayout.LayoutParams titleSpace = new LinearLayout.LayoutParams(-1, -2);
         // A margin, since relative padding set before the row is attached stays on the right in a mirrored layout.
-        if (overlay) titleSpace.setMarginEnd(ui.dp(60));
+        if (overlay) titleSpace.setMarginEnd(ui.dp(SettingsUi.TRACK_WIDTH_DP + 12));
         // As tall as the switch track beside it, so the description starts under the track.
-        if (overlay) titleLine.setMinimumHeight(ui.dp(24));
+        if (overlay) titleLine.setMinimumHeight(ui.dp(SettingsUi.TRACK_HEIGHT_DP));
         // HushGram's row type: a 16 sp medium title over a 13 sp summary, both wrapping, an unusable row's dimmed.
         TextView titleView = ui.text(text.display(title), 16, ui.text, true);
         titleView.setLineSpacing(0, 1);
@@ -1708,11 +1865,30 @@ public final class SettingsActivity extends Activity {
             titleLine.badge(badge);
         }
         labels.addView(titleLine, titleSpace);
+        TextView summary = null;
         if (!description.isEmpty()) {
-            TextView summary = ui.text(text.display(description), 13, ui.muted, false);
+            summary = ui.text(text.display(description), 13, ui.muted, false);
             summary.setLineSpacing(0, 1);
             if (!available) summary.setAlpha(0.75f);
             ui.add(labels, summary, 4);
+        }
+        // HushGram's "?" (item 12): a category page's switch keeps what it does behind it (applyDescriptions). The App
+        // group's pages keep theirs in sight, since they say how to find settings again, and get a "?" only for a picture.
+        boolean category = !sectionOf(key).isEmpty();
+        if (category && summary != null || Sketches.has(key)) {
+            Object[] described = {titleView, category ? summary : null, key, text.display(title), text.display(description)};
+            this.described.put(titleView, described);
+            describe(described);
+        }
+        // #345: a switch that changes what Messenger tells Meta says so in the account notice's red, under its words, and
+        // reads it out after them. Its icon's place gets the red ! (below).
+        boolean metaSees = MetaSees.marked(key);
+        if (metaSees) {
+            TextView sees = ui.text(text.get("meta_sees"), 13, RiskNotice.red(ui), false);
+            sees.setTag("meta_sees_" + key);
+            sees.setLineSpacing(0, 1);
+            ui.add(labels, sees, 4);
+            description = description.isEmpty() ? text.format("meta_sees") : description + " " + text.format("meta_sees");
         }
         // Why the switch is off limits, on its own line at full strength: dimmed with the summary it fell under 4.5:1.
         if (!available) {
@@ -1737,9 +1913,9 @@ public final class SettingsActivity extends Activity {
         row.addView(labels, labelSpace);
         Switch control = ui.toggle(key, text.display(title), text.display((fresh ? text.format("new_setting") + ". " : "")
             + (EXPERIMENTAL.contains(key) ? text.format("experimental") + ". " : "") + description), Settings.preferences.getBoolean(key, false));
-        LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(ui.dp(48), -2);
+        LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(ui.dp(SettingsUi.TRACK_WIDTH_DP), -2);
         // Normal-size App descriptions span the panel. Large text reserves a separate switch column.
-        switchParams.setMarginStart(ui.dp(overlay ? -48 : 12));
+        switchParams.setMarginStart(ui.dp(overlay ? -SettingsUi.TRACK_WIDTH_DP : 12));
         if (overlay) {
             row.setGravity(Gravity.TOP);
             control.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -1764,6 +1940,8 @@ public final class SettingsActivity extends Activity {
             feedback("paused".equals(key) ? text.get(checked ? "changes_paused" : "changes_resumed")
                 : text.get(checked ? "choice_on" : "choice_off", title), Toast.LENGTH_SHORT);
             if ("hide_drawer_icon".equals(key)) applyDrawerIcon(this, checked);
+            // This screen hides or gives back its own status bar now. Messenger's screens follow as they come back.
+            if (StatusBar.KEY.equals(key) || "paused".equals(key)) StatusBar.screenShown(this);
             // Another app's share sheet reads the Your story target as it opens, so it follows the switch and Pause now.
             if (Settings.SHARE_STORY.equals(key) || "paused".equals(key)) Settings.syncStoryShareTarget(this);
             // The icon shortcuts follow their switch now, and stand in when another way in goes while they're hidden.
@@ -1806,7 +1984,8 @@ public final class SettingsActivity extends Activity {
         });
         // A group draws the lines between its controls, so a control's own buttons sit above the line, not below it.
         // The icon is drawn by the background, 30 dp from the screen edge in a section card or an App panel.
-        row.setBackground(ui.rowParts(ui.interactive(0, 0, 6), rowIcon(key), divided ? 11 : 0, false, 0));
+        row.setBackground(metaSees ? ui.rowParts(ui.interactive(0, 0, 6), MetaSees.bang(ui, available), divided ? 11 : 0, false, 0)
+            : ui.rowParts(ui.interactive(0, 0, 6), rowIcon(key), divided ? 11 : 0, false, 0));
         // After the background, which would otherwise set the padding.
         row.setPadding(ui.dp(divided ? 11 : 0), ui.dp(divided ? 10 : 0), ui.dp(divided ? 11 : 0), ui.dp(divided ? 10 : 0));
         if (divided) row.setMinimumHeight(ui.dp(64));
@@ -1821,37 +2000,50 @@ public final class SettingsActivity extends Activity {
                 || MaterialYouTheme.LIGHT_KEY.equals(key) || MaterialYouTheme.LIGHT_GRAYS_KEY.equals(key))
             return SettingsIcons.forKey(key, sectionIcon("appearance"));
         if ("check_updates".equals(key)) return SettingsIcons.forKey(key, sectionIcon("about"));
+        return SettingsIcons.forKey(key, sectionIcon(sectionOf(key)));
+    }
+
+    /** The category [key]'s switch sits in, or "" for the App group's own rows. */
+    static String sectionOf(String key) {
         // A switch under another one takes that one's section, derived from Settings.SUB_SWITCHES so new sub-switches can't drift.
         String owner = Settings.SUB_SWITCHES.get(key);
         String parent = owner != null ? owner
             : CallRecordings.NOTIFY.equals(key) || key.startsWith(CallRecordings.CHAT_PREFIX) ? CallRecording.KEY
             : key.startsWith(QuietCalls.CHAT_PREFIX) ? QuietCalls.KEY
             : key.startsWith(AutoReply.CHAT_PREFIX) ? AutoReply.KEY
+            : key.startsWith(ReadReceiptChats.CHAT_PREFIX) ? ReadReceiptChats.KEY
             : key;
-        String section = "";
-        for (String[] spec : CONTROLS) if (spec[0].equals(parent)) { section = spec[3]; break; }
-        return SettingsIcons.forKey(key, sectionIcon(section));
+        for (String[] spec : CONTROLS) if (spec[0].equals(parent)) return spec[3];
+        return "";
     }
 
     /** Each section's icon, for its rows that have none of their own. */
     static String sectionIcon(String section) {
         switch (section) {
             case "inbox": return SettingsIcons.CHATS;
+            case "search": return SettingsIcons.SEARCH;
             case "chat_menu": return SettingsIcons.CHATS;
+            case "chat_previews": return SettingsIcons.CHATS;
             case "navigation": return SettingsIcons.MENU;
             case "tab_bar": return SettingsIcons.TAB_BAR;
             case "stickers": return SettingsIcons.LIKE;
             case "conversations": return SettingsIcons.WRITING;
+            case "business_chats": return SettingsIcons.MARKETPLACE;
             case "notifications": return SettingsIcons.NOTIFICATIONS;
             case "calls": return SettingsIcons.PHONE;
             case "photos_videos": return SettingsIcons.STORIES;
+            case "voice_messages": return SettingsIcons.PLAYBACK;
             case "links_bubbles": return SettingsIcons.LINKS;
             case "privacy": return SettingsIcons.PRIVACY;
             case "tracking": return SettingsIcons.NETWORK;
             case "theme": return SettingsIcons.APPEARANCE;
+            case "fonts_screen": return SettingsIcons.LAYOUT;
             case "quick_access": return SettingsIcons.OPENING;
             case "appearance": return SettingsIcons.MOON;
             case "about": return SettingsIcons.ABOUT;
+            case "pause": return SettingsIcons.PAUSE;
+            case "menu_tab": return SettingsIcons.MENU;
+            case "choices": return SettingsIcons.STORAGE;
             default: return SettingsIcons.SETTINGS;
         }
     }
@@ -1878,12 +2070,8 @@ public final class SettingsActivity extends Activity {
         if (!description.contentEquals(control.getContentDescription())) control.setContentDescription(description);
     }
 
+    /** The App group's own pages: Quick access, the Menu tab's rows, Appearance, About, Your choices and Using your controls. */
     private void buildApp(LinearLayout content) {
-        // Restart sits above the sections, so it's one tap however many are closed.
-        Button restart = ui.primaryButton(text.get("restart"));
-        restart.setTag("restart_messenger");
-        restart.setOnClickListener(view -> HostScreens.restartInto(this, page));
-        ui.add(content, restart, 0);
         LinearLayout access = ui.panel();
         access.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
         // The Menu tab row is its own patch, recorded as menu_row only when it applied.
@@ -1953,28 +2141,6 @@ public final class SettingsActivity extends Activity {
             }
             section(content, "menu_tab", menu);
         }
-        if (!installedControls.isEmpty()) {
-            // The section around it carries the "quick_setups" tag.
-            LinearLayout quick = quickPanel = ui.panel();
-            quick.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
-            ui.add(quick, ui.text(text.get("quick_setups_help"), 13, ui.muted, false), 0);
-            for (String name : QuickSetups.CHOICES) {
-                ui.rule(quick, 12);
-                Button choice = ui.button(text.get("quick_" + name));
-                choice.setTag("quick_" + name);
-                choice.setOnClickListener(view -> applyQuickSetup(name));
-                ui.add(quick, choice, 8);
-                ui.add(quick, ui.text(text.get("quick_" + name + "_help"), 13, ui.muted, false), 8);
-            }
-            quickSection = section(content, "quick_setups", quick);
-            // A long press anywhere on the section hides it. The help lines and rules pass their touches to the card,
-            // so only the header and the buttons need their own: a long-clickable help line or 1 dp rule reads to
-            // TalkBack as an unnamed or too-small button.
-            holdToHide(quickSection.getChildAt(0));
-            holdToHide(quick);
-            for (int i = 0; i < quick.getChildCount(); i++) if (quick.getChildAt(i).isClickable()) holdToHide(quick.getChildAt(i));
-            showQuickSetups();
-        }
         LinearLayout appearance = ui.panel();
         appearance.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
         settingsLanguage.addTo(appearance);
@@ -2022,21 +2188,6 @@ public final class SettingsActivity extends Activity {
         ui.add(choices, copy, 0);
         ui.add(choices, ui.text(text.get("copy_help"), 13, ui.muted, false), 8);
         backup.addTo(choices);
-        // Where the Quick setups section comes back after a long press hid it.
-        if (quickPanel != null) {
-            ui.rule(choices, 12);
-            Button quickHome = ui.button(text.get("quick_setups_home"));
-            quickHome.setTag("quick_setups_home");
-            quickHome.setOnClickListener(view -> {
-                Settings.preferences.edit().putBoolean(HIDE_QUICK_SETUPS, !quickSetupsHidden()).apply();
-                showQuickSetups();
-            });
-            ui.add(choices, quickHome, 8);
-            quickHomeStatus = ui.text("", 13, ui.muted, false);
-            quickHomeStatus.setTag("quick_setups_home_status");
-            ui.add(choices, quickHomeStatus, 8);
-            showQuickSetups();
-        }
         section(content, "choices", choices);
         LinearLayout usage = ui.panel();
         usage.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
@@ -2050,92 +2201,225 @@ public final class SettingsActivity extends Activity {
         ui.add(help, ui.text(text.get("missing_help"), 13, ui.muted, false), 6);
         ui.add(usage, help, 12);
         section(content, "usage", usage);
-        // #256: Messenger's own App lock page. Messenger hides its Privacy and safety row on some accounts and phones while
-        // a lock already on keeps locking, so this is the way back to its switch. A build without the page says where to look.
-        LinearLayout appLock = linkPanel("app_lock", "app_lock", SettingsIcons.LOCK, true, this::openAppLock);
-        if (!AppLock.available(this)) {
-            appLock.setOnClickListener(null);
-            appLock.setEnabled(false);
-            appLock.setClickable(false);
-            appLock.getChildAt(0).setAlpha(0.38f);
-            ((TextView) appLock.getChildAt(1)).setText(text.get("app_lock_unavailable"));
-            appLock.setContentDescription(text.get("app_lock") + ". " + text.get("app_lock_unavailable"));
-        }
-        addOverview(content, appLock, 16, false);
-        // #88: Messenger's own Log out, no dialog in front of it. A build the patch found none in says where to go instead.
-        // Log out acts on the spot, so it gets no chevron.
-        LinearLayout logOut = linkPanel("log_out", "log_out", SettingsIcons.PERSON, false, this::logOut);
-        if (!LogOut.available()) {
-            logOut.setOnClickListener(null);
-            logOut.setEnabled(false);
-            logOut.setClickable(false);
-            // The title dims, but the line saying where to log out instead keeps its full contrast.
-            logOut.getChildAt(0).setAlpha(0.38f);
-            ((TextView) logOut.getChildAt(1)).setText(text.get("log_out_unavailable"));
-            logOut.setContentDescription(text.get("log_out") + ". " + text.get("log_out_unavailable"));
-        }
-        addOverview(content, logOut, 16, false);
-        // NOTICE itself, in the app, so Morphe's notice reaches whoever uses it with no page to load.
-        addOverview(content, linkPanel("source_licenses", "source", SettingsIcons.LICENSE, true, this::showLicenses), 16, false);
-        // Built when tapped, so the controls listed are the ones on right then.
-        addOverview(content, linkPanel("report_problem", "report", SettingsIcons.BUG, true,
-            () -> openPage(ProblemReport.issueUrl(reportFacts()))), 16, false);
-        // Report and Support share one card, so Support's top line is Report's bottom one.
-        addOverview(content, linkPanel("support", "support", SettingsIcons.LIKE, true, () -> openPage(SUPPORT_PAGE)), 0, true);
-        ui.add(content, ui.text(text.get("credits"), 12, ui.muted, false), 16);
-        ui.add(content, ui.text(text.get("independent"), 12, ui.muted, false), 20);
     }
 
     /**
-     * HushGram's overview row: text [id]'s title over its "_help" line, read out as one button, with icon at the start
-     * and a chevron at the end when it opens a page. Full bleed, so its side lines sit just off screen.
+     * The main page's groups, after HushGram's CategoryGroups, in its order: Privacy, Content, Media and storage, Look and
+     * App. A category this build doesn't have leaves its row out, and a group left empty goes too. A category added
+     * later that no group names lands in Content.
      */
-    private LinearLayout linkPanel(String tag, String id, String icon, boolean opens, Runnable open) {
-        // A row with no "_help" text is its title alone, like Support.
-        boolean help = SettingsText.ENGLISH.containsKey(id + "_help");
-        LinearLayout panel = ui.column();
-        panel.setTag(tag);
-        panel.setClickable(true);
-        panel.setFocusable(true);
-        android.graphics.drawable.LayerDrawable parts = ui.rowParts(ui.interactive(ui.card, ui.line, 0), icon, 20, opens, 20);
-        parts.setLayerInsetRelative(0, -ui.dp(1), 0, -ui.dp(1), 0);
-        panel.setBackground(parts);
-        // After the background, which would otherwise set the padding.
-        panel.setPadding(ui.dp(20), ui.dp(6), ui.dp(20), ui.dp(6));
-        panel.setMinimumHeight(ui.dp(52));
-        panel.setGravity(Gravity.CENTER_VERTICAL);
-        panel.setContentDescription(help ? text.get(id) + ". " + text.get(id + "_help") : text.get(id));
-        panel.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+    static final String[][] HOME_GROUPS = {
+        {"privacy", "privacy", "tracking"},
+        {"group_content", "inbox", "search", "conversations", "business_chats", "chat_menu", "chat_previews", "navigation", "notifications", "calls", "stickers", "links_bubbles"},
+        {"group_media", "photos_videos", "voice_messages"},
+        {"group_look", "theme", "fonts_screen", "tab_bar"},
+        {"app", "pause", "quick_access", "menu_tab", "appearance", "about", "choices", "usage"},
+    };
+
+    /** The text id of a category's name: Pause's page is named for its switch. */
+    static String titleId(String section) { return "pause".equals(section) ? "paused" : section; }
+
+    /** The main page under Search: the groups of categories, then HushGram's rows at the bottom. */
+    private void buildHome(LinearLayout content) {
+        boolean rightToLeft = text.layoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        homeGroups = ui.column();
+        homeGroups.setTag("home_groups");
+        Set<String> grouped = new java.util.HashSet<>();
+        for (String[] group : HOME_GROUPS) for (int i = 1; i < group.length; i++) grouped.add(group[i]);
+        for (String[] group : HOME_GROUPS) {
+            List<String> ids = new ArrayList<>();
+            for (int i = 1; i < group.length; i++) if (sections.containsKey(group[i])) ids.add(group[i]);
+            if ("group_content".equals(group[0])) for (String id : sections.keySet()) if (!grouped.contains(id)) ids.add(id);
+            boolean app = "app".equals(group[0]);
+            if (ids.isEmpty() && !app) continue;
+            LinearLayout card = CategoryRows.card(ui, rightToLeft);
+            card.setTag("home_card_" + group[0]);
+            Map<String, String> names = new java.util.HashMap<>(), icons = new java.util.HashMap<>();
+            for (String id : ids) {
+                LinearLayout row = CategoryRows.row(ui, "category_" + id, sectionIcon(id), CategoryTiles.color(id), text.get(titleId(id)), true,
+                    () -> showPage(id));
+                categoryRows.put(id, row);
+                card.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                names.put(id, text.get(titleId(id)));
+                icons.put(id, sectionIcon(id));
+            }
+            if (app) addAppActions(card);
+            TextView label = CategoryRows.label(ui, text.heading(group[0]), "home_group_" + group[0]);
+            homeGroups.addView(label, new LinearLayout.LayoutParams(-1, -2));
+            // The same categories as tiles, for the grid switch. The App group's own rows stay on its card under them.
+            LinearLayout grid = null;
+            if (!ids.isEmpty()) {
+                grid = CategoryGrid.build(ui, ids, names, icons, categoryTiles, this::showPage);
+                grid.setTag("home_grid_" + group[0]);
+                homeGroups.addView(grid, CategoryGrid.space(ui));
+            }
+            homeGroups.addView(card, new LinearLayout.LayoutParams(-1, -2));
+            homeGroupParts.add(new View[] {label, grid, card});
+        }
+        content.addView(homeGroups, new LinearLayout.LayoutParams(-1, -2));
+
+        homeBottom = ui.column();
+        homeBottom.setTag("home_bottom");
+        // Built when tapped, so the controls listed are the ones on right then.
+        homeCard(rightToLeft, 22).addView(findable(explained(CategoryRows.row(ui, "report_problem", SettingsIcons.BUG, CategoryTiles.color("report_problem"),
+            text.get("report"), true, () -> openPage(ProblemReport.issueUrl(reportFacts()))), "report"), "report", "bug crash issue feedback"),
+            new LinearLayout.LayoutParams(-1, -2));
+        // HushGram's list switch: every page's settings on the main page under their names, or a row for each category.
+        viewCard = homeCard(rightToLeft, 22);
+        viewToggle = CategoryRows.row(ui, "view_toggle", SettingsIcons.MENU, CategoryTiles.color("view_list"), text.get("show_as_list"), false,
+            this::flipSectionView);
+        viewCard.addView(viewToggle, new LinearLayout.LayoutParams(-1, -2));
+        // HushGram's grid switch: the categories as tiles, two to a line, or as rows.
+        gridToggle = CategoryRows.row(ui, "view_grid", SettingsIcons.LAYOUT, CategoryTiles.color("view_list"), text.get("show_as_grid"), false,
+            this::flipGrid);
+        viewCard.addView(gridToggle, new LinearLayout.LayoutParams(-1, -2));
+        // HushGram's descriptions switch: what each switch does under its name, or behind a "?" beside it.
+        descriptionsToggle = CategoryRows.row(ui, "descriptions_toggle", SettingsIcons.ABOUT, CategoryTiles.color("view_list"),
+            text.get("show_descriptions"), false, this::flipDescriptions);
+        viewCard.addView(descriptionsToggle, new LinearLayout.LayoutParams(-1, -2));
+        // Copy and Paste, the same as Your choices' buttons.
+        LinearLayout backupCard = homeCard(rightToLeft, 22);
+        backupCard.addView(findable(CategoryRows.row(ui, "home_export", SettingsIcons.EXPORT, CategoryTiles.color("backup_export"), text.get("export"),
+            false, backup::exportChoices), "export", "backup copy save"), new LinearLayout.LayoutParams(-1, -2));
+        backupCard.addView(findable(CategoryRows.row(ui, "home_import", SettingsIcons.DOWNLOADS, CategoryTiles.color("backup_import"),
+            text.get("import_choices"), false, backup::importChoices), "import_choices", "backup paste restore"), new LinearLayout.LayoutParams(-1, -2));
+        // "If your account gets suspended" opens in place, with its chevron turned down.
+        LinearLayout suspendedCard = homeCard(rightToLeft, 22);
+        LinearLayout suspended = CategoryRows.row(ui, RiskNotice.SUSPENDED, SettingsIcons.BLOCK, CategoryTiles.color("suspended"),
+            text.get("suspended"), true, this::toggleSuspended);
+        suspendedCard.addView(findable(suspended, "suspended", "banned ban blocked disabled account"), new LinearLayout.LayoutParams(-1, -2));
+        // TalkBack says expanded or collapsed from the action it's offered.
+        suspended.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
-                // A panel that opens a page is a button to a screen reader.
                 info.setClassName(Button.class.getName());
+                info.addAction(suspendedSteps.getVisibility() == View.VISIBLE
+                    ? android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                    : android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+            }
+            @Override public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_EXPAND
+                        || action == android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE) {
+                    if ((action == android.view.accessibility.AccessibilityNodeInfo.ACTION_EXPAND) != (suspendedSteps.getVisibility() == View.VISIBLE))
+                        toggleSuspended();
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
             }
         });
-        // The icon's 38 dp at the start, and the chevron's 16 plus 12 at the end.
-        TextView title = ui.text(text.get(id), 15, ui.text, true);
-        panel.addView(title, overviewText(opens, 0));
-        if (help) panel.addView(ui.text(text.get(id + "_help"), 12, ui.muted, false), overviewText(opens, 2));
-        panel.setOnClickListener(view -> open.run());
-        return panel;
+        suspendedSteps = RiskNotice.steps(ui, text, () -> openPage(RiskNotice.HELP_PAGE));
+        suspendedSteps.setVisibility(View.GONE);
+        suspendedCard.addView(suspendedSteps, new LinearLayout.LayoutParams(-1, -2));
+        paintSuspended();
+        homeCard(rightToLeft, 22).addView(findable(CategoryRows.row(ui, "support", SettingsIcons.LIKE, CategoryTiles.color("support"), text.get("support"),
+            true, () -> openPage(SUPPORT_PAGE)), "support", "coffee donate donation ko-fi kofi tip"), new LinearLayout.LayoutParams(-1, -2));
+        TextView credits = ui.text(text.get("credits"), 12, ui.muted, false);
+        credits.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), 0, ui.dp(CategoryRows.LABEL_START_DP), 0);
+        ui.add(homeBottom, credits, 20);
+        TextView independent = ui.text(text.get("independent"), 12, ui.muted, false);
+        independent.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), 0, ui.dp(CategoryRows.LABEL_START_DP), 0);
+        ui.add(homeBottom, independent, 12);
+        content.addView(homeBottom, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private LinearLayout.LayoutParams overviewText(boolean opens, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = ui.dp(top);
-        params.setMarginStart(ui.dp(38));
-        params.setMarginEnd(ui.dp(opens ? 28 : 0));
-        return params;
+    /** Puts what [row] does, text [id]'s "_help", under its title and in what TalkBack reads, for a row that acts. */
+    private LinearLayout explained(LinearLayout row, String id) {
+        String help = text.get(id + "_help");
+        CategoryRows.line(ui, row, help);
+        row.setContentDescription(text.get(id) + ". " + help);
+        return row;
     }
 
-    /** An overview row across the whole window, out of the page's 18 dp padding. Joined, it shares the row above's line. */
-    private void addOverview(LinearLayout content, LinearLayout row, int top, boolean joined) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = ui.dp(top);
-        params.setMarginStart(-ui.dp(18));
-        params.setMarginEnd(-ui.dp(18));
-        if (joined) ((android.graphics.drawable.LayerDrawable) row.getBackground()).setLayerInset(0, -ui.dp(1), -ui.dp(1), -ui.dp(1), 0);
-        content.addView(row, params);
+    /** A new card at the main page's bottom, [top] dp under the one before. */
+    private LinearLayout homeCard(boolean rightToLeft, int top) {
+        LinearLayout card = CategoryRows.card(ui, rightToLeft);
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
+        space.topMargin = ui.dp(top);
+        homeBottom.addView(card, space);
+        return card;
+    }
+
+    /**
+     * The App group's rows that act rather than open a category: Messenger's App lock page (#256), Lock these settings
+     * (#356), Log out (#88), Source and licenses, Open Messenger and Restart Messenger. One this build or phone can't use
+     * says why under its name.
+     */
+    private void addAppActions(LinearLayout card) {
+        // Messenger hides its Privacy and safety row on some accounts and phones while a lock already on keeps locking,
+        // so this is the way back to its switch. A build without the page says where to look.
+        LinearLayout appLock = CategoryRows.row(ui, "app_lock", SettingsIcons.LOCK, CategoryTiles.color("app_lock"), text.get("app_lock"), true,
+            this::openAppLock);
+        if (AppLock.available(this)) explained(appLock, "app_lock");
+        else CategoryRows.unavailable(ui, appLock, text.get("app_lock_unavailable"));
+        card.addView(findable(appLock, "app_lock", "pin password fingerprint"), new LinearLayout.LayoutParams(-1, -2));
+        // #356: a PIN or password on these settings, apart from Messenger's App lock just above.
+        settingsLock.addTo(card);
+        findable(card.findViewWithTag(SettingsLockRow.ROW), SettingsLockRow.ROW, "pin password fingerprint");
+        // Messenger's own Log out, no dialog in front of it. It acts on the spot, so it gets no chevron.
+        LinearLayout logOut = CategoryRows.row(ui, "log_out", SettingsIcons.PERSON, CategoryTiles.color("log_out"), text.get("log_out"), false,
+            this::logOut);
+        if (LogOut.available()) explained(logOut, "log_out");
+        else CategoryRows.unavailable(ui, logOut, text.get("log_out_unavailable"));
+        card.addView(findable(logOut, "log_out", "sign out account"), new LinearLayout.LayoutParams(-1, -2));
+        // NOTICE itself, in the app, so Morphe's notice reaches whoever uses it with no page to load.
+        card.addView(findable(CategoryRows.row(ui, "source_licenses", SettingsIcons.LICENSE, CategoryTiles.color("about"), text.get("source"), true,
+            this::showLicenses), "source", "licenses notice open source credits"), new LinearLayout.LayoutParams(-1, -2));
+        card.addView(findable(CategoryRows.row(ui, "open_messenger", SettingsIcons.OPENING, CategoryTiles.color("open_messenger"),
+            text.get("open_messenger"), true, this::openMessenger), "open_messenger", ""), new LinearLayout.LayoutParams(-1, -2));
+        card.addView(findable(CategoryRows.row(ui, "restart_messenger", SettingsIcons.TOOLS, CategoryTiles.color("restart_messenger"), text.get("restart"),
+            false, () -> HostScreens.restartInto(this, page)), "restart", "reboot reload apply"), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /**
+     * Lets a search find one of the main page's own rows (the settings template's item 4: "coffee" finds Support) by its
+     * name in this language and in English, and by [aliases].
+     */
+    private LinearLayout findable(LinearLayout row, String id, String aliases) {
+        homeFinds.put(row, text.get(id) + " " + SettingsText.english(id) + " " + aliases);
+        return row;
+    }
+
+    /**
+     * The main page's own rows during a search: the ones it found, with the matching switches, wherever it was typed,
+     * and none of the rest. Without a search the main page shows them all. Says whether a bottom row was found.
+     */
+    private boolean showFoundHomeRows() {
+        for (View row : homeFinds.keySet()) row.setVisibility(!searching || homeFound.contains(row) ? View.VISIBLE : View.GONE);
+        boolean any = false;
+        for (int i = 0; i < homeBottom.getChildCount(); i++) {
+            View child = homeBottom.getChildAt(i);
+            boolean shown = !searching;
+            // A card shows for a row it holds that was found; the view switches, credits and the rest wait for the search to end.
+            if (searching && child != viewCard && child instanceof LinearLayout card)
+                for (int j = 0; j < card.getChildCount() && !shown; j++) shown = homeFound.contains(card.getChildAt(j));
+            child.setVisibility(shown ? View.VISIBLE : View.GONE);
+            any |= shown;
+        }
+        // The long list puts the view switches back under Search when a search ends, outside this block, so they come
+        // back here and not only while they sit in it.
+        viewCard.setVisibility(searching ? View.GONE : View.VISIBLE);
+        return any;
+    }
+
+    /** Got it: the notice goes at once and never comes back. */
+    private void dismissRiskNotice() {
+        RiskNotice.dismiss(Settings.preferences);
+        if (riskNotice == null) return;
+        if (riskNotice.hasFocus() && search != null) search.requestFocus();
+        ((ViewGroup) riskNotice.getParent()).removeView(riskNotice);
+        riskNotice = null;
+    }
+
+    private void toggleSuspended() {
+        suspendedSteps.setVisibility(suspendedSteps.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        paintSuspended();
+    }
+
+    /** The suspended row's chevron points down while shut and up while open. */
+    private void paintSuspended() {
+        LinearLayout row = (LinearLayout) ((View) suspendedSteps.getParent()).findViewWithTag(RiskNotice.SUSPENDED);
+        boolean open = suspendedSteps.getVisibility() == View.VISIBLE;
+        ((android.widget.ImageView) row.getChildAt(2)).setImageDrawable(new Chevron(ui.muted, ui.dp(2), open ? -1 : 1));
     }
 
     /**
@@ -2183,68 +2467,6 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    /**
-     * Saves one Quick setups choice in a single write, then says how many controls changed. The switches, the counts and
-     * the restart row follow from refreshChoices, the same as after a tap on each switch.
-     */
-    private void applyQuickSetup(String name) {
-        // Words typed a moment ago count as there, so iPhone look never writes over them.
-        homeHeader.saveWords();
-        hiddenWords.saveWords();
-        java.util.Map<String, Boolean> values = QuickSetups.values(name);
-        // Turning a control off never needs this phone to run it, so Back to defaults also clears one it can't.
-        java.util.function.Predicate<String> settable = "defaults".equals(name) ? Settings.installed::contains
-            : key -> Settings.installed.contains(key) && Settings.available(key);
-        java.util.Map<String, Boolean> changes = QuickSetups.changes(values, Settings.preferences, settable);
-        // What each changed key held, null for one never saved, so Undo puts back exactly that.
-        java.util.Map<String, Boolean> before = new java.util.HashMap<>();
-        for (String key : changes.keySet()) before.put(key, Settings.preferences.contains(key) ? Settings.preferences.getBoolean(key, false) : null);
-        // iPhone look titles a header with no words and no picture "Chats", in this page's language.
-        String words = "iphone".equals(name) && settable.test(HomeHeader.KEY) && !HomeHeader.file(this).isFile()
-            && HomeHeader.clean(Settings.preferences.getString(HomeHeader.TEXT, "")).isEmpty()
-            ? text.get("quick_iphone_words") : null;
-        int changed = changes.size() + (words != null ? 1 : 0);
-        if (changed > 0) {
-            SharedPreferences.Editor edit = Settings.preferences.edit();
-            for (java.util.Map.Entry<String, Boolean> change : changes.entrySet()) edit.putBoolean(change.getKey(), change.getValue());
-            if (words != null) edit.putString(HomeHeader.TEXT, words);
-            edit.apply();
-        }
-        if (words != null) homeHeader.reload();
-        refreshChoices();
-        feedback(changed > 0 ? text.count("quick_changed", changed)
-            : text.get(QuickSetups.anySettable(values, settable) ? "quick_unchanged" : "quick_missing"), Toast.LENGTH_SHORT);
-        if (changed > 0) offerUndo(text.format("quick_" + name), () -> undoQuickSetup(changes, before, words));
-    }
-
-    /**
-     * Puts back what a Quick setup changed, except a switch flipped again since, which stays as it is now. Header words
-     * it filled in go too, unless they were edited since.
-     */
-    private void undoQuickSetup(java.util.Map<String, Boolean> changes, java.util.Map<String, Boolean> before, String words) {
-        homeHeader.saveWords();
-        hiddenWords.saveWords();
-        SharedPreferences.Editor edit = Settings.preferences.edit();
-        int restored = 0;
-        if (words != null && words.equals(Settings.preferences.getString(HomeHeader.TEXT, ""))) {
-            edit.remove(HomeHeader.TEXT);
-            restored++;
-        }
-        for (java.util.Map.Entry<String, Boolean> change : changes.entrySet()) {
-            String key = change.getKey();
-            boolean set = change.getValue();
-            if (Settings.preferences.getBoolean(key, !set) != set) continue;
-            Boolean old = before.get(key);
-            if (old == null) edit.remove(key);
-            else edit.putBoolean(key, old);
-            restored++;
-        }
-        edit.apply();
-        if (words != null) homeHeader.reload();
-        refreshChoices();
-        feedback(text.count("quick_undone", restored), Toast.LENGTH_SHORT);
-    }
-
     private void copySetup() {
         try {
             ClipData clip = ClipData.newPlainText(text.get("clipboard"), SetupSummary.build(this, text));
@@ -2273,6 +2495,11 @@ public final class SettingsActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
+        // A picker's answer for settings brought back while the lock asks waits for them to be built.
+        if (!built) {
+            afterUnlock.add(() -> onActivityResult(request, result, data));
+            return;
+        }
         super.onActivityResult(request, result, data);
         if (request == SAVE_MESSAGE_LOG) {
             messageLog.saveResult(result, data);
@@ -2300,6 +2527,10 @@ public final class SettingsActivity extends Activity {
         }
         if (request == PICK_TAB_ICON) {
             tabIcons.pictureResult(result, data);
+            return;
+        }
+        if (request == PICK_CHATS_BACKGROUND) {
+            chatsBackground.pictureResult(result, data);
             return;
         }
         if (request == PICK_CHAT_SOUND) {
@@ -2337,193 +2568,319 @@ public final class SettingsActivity extends Activity {
 
     private android.content.SharedPreferences sectionStore() { return getSharedPreferences(SECTIONS_STORE, MODE_PRIVATE); }
 
-    private void saveSections() { sectionStore().edit().putString(OPEN_SECTIONS, String.join(",", openSections)).apply(); }
-
     /**
-     * One accordion section, HushFacebook's way: a header that opens and closes the card under it.
-     * The header holds the title, a count the Controls tab fills in and the chevron, in that order.
-     * It looks like HushGram's heading, 22 dp in from the screen edge over a card on the 18 dp line.
+     * One category's settings: its name in small capitals, with a count the Controls categories fill in, over its card.
+     * The name shows in the long list and in search; a category's own page has its header instead.
      */
     private LinearLayout section(LinearLayout parent, String id, View body) {
         LinearLayout group = ui.column();
         group.setTag(id);
         LinearLayout header = ui.row();
         header.setTag("section_" + id);
-        header.setMinimumHeight(ui.dp(48));
-        header.setBackground(ui.interactive(0, 0, 8));
-        // After the background, which would otherwise set the padding.
-        header.setPadding(ui.dp(4), ui.dp(20), ui.dp(4), ui.dp(8));
-        header.setClickable(true);
-        header.setFocusable(true);
-        TextView title = ui.heading(text.heading(id));
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), ui.dp(22), ui.dp(CategoryRows.LABEL_START_DP), ui.dp(8));
+        TextView title = CategoryRows.label(ui, text.heading(titleId(id)), "section_title_" + id);
+        title.setPadding(0, 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView count = ui.text("", 12, ui.muted, false);
         LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(-2, -2);
-        countParams.setMarginEnd(ui.dp(8));
+        countParams.setMarginStart(ui.dp(8));
         header.addView(count, countParams);
-        TextView chevron = ui.text(String.valueOf((char) 0x203a), 20, ui.muted, true);
-        chevron.setGravity(android.view.Gravity.CENTER);
-        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // The glyph mirrors in a right-to-left paragraph, and the quarter turn would then point it up while shut.
-        chevron.setTextDirection(View.TEXT_DIRECTION_LTR);
-        // Square and as big as the glyph, which grows with the text size: it turns a quarter round as the section opens.
-        int side = Math.max(ui.dp(24), (int) Math.ceil(Math.max(chevron.getPaint().getFontSpacing(),
-            chevron.getPaint().measureText(chevron.getText().toString()))));
-        header.addView(chevron, new LinearLayout.LayoutParams(side, side));
-        header.setOnClickListener(view -> toggleSection(id));
-        header.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-                info.setHeading(true);
-                // A label of its own: read from the children, TalkBack said "Collapsed, Button" before the section's name.
-                CharSequence tally = count.getContentDescription();
-                String name = NewRowDots.dotted(title) ? text.get(id) + ". " + text.get("new_setting") : text.get(id);
-                info.setContentDescription(tally == null ? name : name + ". " + tally);
-                info.addAction(sectionShown(id) ? android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
-                    : android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
-            }
-            @Override public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                boolean shown = sectionShown(id);
-                if ((action == android.view.accessibility.AccessibilityNodeInfo.ACTION_EXPAND && !shown)
-                        || (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE && shown)) {
-                    toggleSection(id);
-                    return true;
-                }
-                return super.performAccessibilityAction(host, action, args);
-            }
-        });
         ui.add(group, header, 0);
-        // HushGram's section card, one per section.
+        // HushGram's card, one per category.
         body.setBackground(ui.cardShape());
         ui.add(group, body, 0);
         ui.add(parent, group, 0);
         sections.put(id, new LinearLayout[] {group, header});
-        bindSection(id);
         return group;
     }
 
-    /** Open, or shown by a search that found something in it. A section closed during a search stays closed until the search changes. */
-    private boolean sectionShown(String id) {
+    /** HushGram's Reset to defaults, under a Controls category's card. applyMode shows it on that category's page only. */
+    private void addPageReset(LinearLayout group, String id) {
+        Button reset = ui.button(text.get("page_reset"));
+        reset.setTag("page_reset_" + id);
+        reset.setOnClickListener(view -> resetPage(id));
+        reset.setVisibility(View.GONE);
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-2, -2);
+        space.gravity = Gravity.CENTER_HORIZONTAL;
+        space.topMargin = ui.dp(16);
+        group.addView(reset, space);
+        pageResets.put(id, reset);
+    }
+
+    /**
+     * Reset to defaults: every switch on [id]'s page that's on goes off at once, sub-switches included, and Undo turns
+     * the same ones back on. A switch that can't be used here and a chat's own call recording or read receipt switch stay
+     * as they are, and so do the page's levels, times, picked files and typed words.
+     */
+    private void resetPage(String id) {
         LinearLayout[] parts = sections.get(id);
-        boolean found = searching && parts != null && groups.contains(parts[0]);
-        return found ? !searchClosed.contains(id) : openSections.contains(id);
-    }
-
-    private void toggleSection(String id) {
-        if (dots != null) dots.markShown();
-        LinearLayout[] parts = sections.get(id);
-        if (searching && parts != null && groups.contains(parts[0])) {
-            if (!searchClosed.remove(id)) searchClosed.add(id);
-        } else {
-            if (!openSections.remove(id)) openSections.add(id);
-            saveSections();
+        if (parts == null) return;
+        Set<String> reset = new java.util.LinkedHashSet<>();
+        for (Switch control : switches) {
+            String key = (String) control.getTag();
+            if (key == null || key.startsWith(CallRecordings.CHAT_PREFIX) || key.startsWith(ReadReceiptChats.CHAT_PREFIX)
+                || !control.isEnabled() || !within(control, parts[0])) continue;
+            if (Settings.preferences.getBoolean(key, false)) reset.add(key);
         }
-        bindSection(id);
-        updateViewToggle();
-        if (parts != null) parts[1].sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED);
-    }
-
-    /** Whether every Controls section on show is open, which is the list view. With none on show, the saved choice says. */
-    private boolean listView() {
-        boolean any = false;
-        for (LinearLayout group : groups) {
-            if (group.getVisibility() != View.VISIBLE) continue;
-            any = true;
-            if (!sectionShown((String) group.getTag())) return false;
+        if (reset.isEmpty()) {
+            feedback(text.get("page_reset_none"), Toast.LENGTH_SHORT);
+            return;
         }
-        if (any) return true;
-        for (LinearLayout group : groups) if (!openSections.contains((String) group.getTag())) return false;
-        return !groups.isEmpty();
+        SharedPreferences.Editor off = Settings.preferences.edit();
+        for (String key : reset) off.putBoolean(key, false);
+        off.apply();
+        refreshChoices();
+        followRestored(reset);
+        offerUndo(text.get("page_reset_change"), () -> {
+            SharedPreferences.Editor on = Settings.preferences.edit();
+            for (String key : reset) on.putBoolean(key, true);
+            on.apply();
+            refreshChoices();
+            followRestored(reset);
+        });
     }
 
-    /** The list switch's tap: every Controls section opens, or they all fold. During a search only the search's view changes. */
+    /** Whether [view] sits somewhere inside [parent]. */
+    private static boolean within(View view, View parent) {
+        for (android.view.ViewParent up = view.getParent(); up != null; up = up.getParent()) if (up == parent) return true;
+        return false;
+    }
+
+    /** The list switch's tap: every page's settings on the main page, or a row for each category. Kept for next time. */
     private void flipSectionView() {
         if (dots != null) dots.markShown();
-        boolean list = !listView();
-        for (LinearLayout group : groups) {
-            String id = (String) group.getTag();
-            if (searching) {
-                if (list) searchClosed.remove(id);
-                else searchClosed.add(id);
-            } else if (list) openSections.add(id);
-            else openSections.remove(id);
-        }
-        if (!searching) saveSections();
-        for (LinearLayout group : groups) bindSection((String) group.getTag());
+        listView = !listView;
+        sectionStore().edit().putBoolean(LIST_VIEW, listView).apply();
+        applyMode();
+        if (listView) controlsScroll.post(() -> controlsScroll.scrollTo(0, 0));
+    }
+
+    /** The grid switch's tap: the main page's categories as tiles, or as rows. Kept for next time. */
+    private void flipGrid() {
+        gridView = !gridView;
+        sectionStore().edit().putBoolean(GRID_VIEW, gridView).apply();
+        applyMode();
+    }
+
+    /** The descriptions switch's tap: what each switch does under its name, or behind its "?". Kept for next time. */
+    private void flipDescriptions() {
+        descriptionsShown = !descriptionsShown;
+        sectionStore().edit().putBoolean(DESCRIPTIONS, descriptionsShown).apply();
+        applyDescriptions();
         updateViewToggle();
     }
 
-    /** Words the list switch for what a tap shows: the long list, or the sections under their headings. */
+    /**
+     * Puts each category page's switch descriptions under the names or behind a "?", as the descriptions switch says.
+     * A search shows them, since a row may match by a word of its description, and so does a screen reader exploring by
+     * touch, which reads the row's words instead. A row with a picture keeps its "?" either way, except then.
+     */
+    private void applyDescriptions() {
+        for (Object[] row : new ArrayList<>(described.values())) describe(row);
+    }
+
+    private void describe(Object[] row) {
+        android.view.accessibility.AccessibilityManager access = getSystemService(android.view.accessibility.AccessibilityManager.class);
+        boolean reader = access != null && access.isTouchExplorationEnabled();
+        TextView title = (TextView) row[0], summary = (TextView) row[1];
+        String key = (String) row[2], words = (String) row[3], help = (String) row[4];
+        DescriptionInfo.bind(ui, title, summary, !descriptionsShown && !searching && !reader && summary != null,
+            Sketches.has(key) && !searching && !reader, () -> showHelp(key, words, help));
+    }
+
+    /** The help sheet for [key]'s row, in place of one already open. */
+    private void showHelp(String key, String title, String words) {
+        if (helpSheet != null) helpSheet.dismiss();
+        helpSheet = HelpSheet.show(this, ui, text, key, title, words);
+    }
+
+    /** Words the list switch for what a tap shows: the long list, or the categories. */
     private void updateViewToggle() {
+        if (descriptionsToggle != null) {
+            String says = text.get(descriptionsShown ? "hide_descriptions" : "show_descriptions");
+            TextView words = CategoryRows.title(descriptionsToggle);
+            if (!says.contentEquals(words.getText())) {
+                words.setText(says);
+                descriptionsToggle.setContentDescription(says);
+            }
+        }
+        if (gridToggle != null) {
+            // The long list has no categories to lay out, so the grid switch waits for them.
+            gridToggle.setVisibility(listView ? View.GONE : View.VISIBLE);
+            String says = text.get(gridView ? "show_as_rows" : "show_as_grid");
+            TextView words = CategoryRows.title(gridToggle);
+            if (!says.contentEquals(words.getText())) {
+                words.setText(says);
+                gridToggle.setContentDescription(says);
+            }
+        }
         if (viewToggle == null) return;
-        boolean list = listView();
-        String label = text.get(list ? "show_by_category" : "show_as_list");
-        TextView title = (TextView) viewToggle.getChildAt(0);
+        String label = text.get(listView ? "show_by_category" : "show_as_list");
+        TextView title = CategoryRows.title(viewToggle);
         if (label.contentEquals(title.getText())) return;
         title.setText(label);
         viewToggle.setContentDescription(label);
-        // Stacked cards for the sections, lines for the long list, after HushGram.
-        android.graphics.drawable.Drawable icon = SettingsIcons.icon(this, list ? SettingsIcons.FEED : SettingsIcons.MENU, ui.heading);
-        // A drawable swapped into a layer gets no state of its own, and with none its tint reads as disabled.
-        icon.setState(viewToggle.getDrawableState());
-        ((android.graphics.drawable.LayerDrawable) viewToggle.getBackground()).setDrawable(1, icon);
+        // Stacked rows for the categories, lines for the long list, after HushGram.
+        ((android.widget.ImageView) viewToggle.getChildAt(0)).setImageDrawable(CategoryTiles.tile(this, listView ? SettingsIcons.FEED : SettingsIcons.MENU,
+            CategoryTiles.color("view_list"), CategoryTiles.TILE_DP, CategoryTiles.GLYPH_INSET_DP, CategoryTiles.RADIUS_DP));
     }
 
-    /** A section with a new switch in it gets a dot after its heading, and so does the tab of its page (#149). */
+    /** A category with a new switch in it gets a dot after its name, on the main page and over its card (#149). */
     private void paintNewSections() {
         if (dots == null) return;
         // A first open stores every switch it built as seen.
         dots.save();
         android.content.res.ColorStateList accent = android.content.res.ColorStateList.valueOf(ui.accent);
-        for (LinearLayout[] parts : sections.values()) {
-            if (NewRowDots.anyDot(parts[0].getChildAt(1))) NewRowDots.paint((TextView) parts[1].getChildAt(0), accent);
-        }
-        // The selected tab is filled with the accent, so its dot takes the tab's text color.
-        android.content.res.ColorStateList tabDot = new android.content.res.ColorStateList(
-            new int[][] {{android.R.attr.state_selected}, {}}, new int[] {ui.selectedText, ui.accent});
-        for (Button tab : tabs) {
-            if (!NewRowDots.anyDot("tab_app".equals(tab.getTag()) ? appPage : controlsPage)) continue;
-            NewRowDots.paint(tab, tabDot);
-            tab.setContentDescription(tab.getText() + ". " + text.get("new_setting"));
+        for (Map.Entry<String, LinearLayout[]> entry : sections.entrySet()) {
+            LinearLayout[] parts = entry.getValue();
+            if (!NewRowDots.anyDot(parts[0].getChildAt(1))) continue;
+            TextView label = (TextView) parts[1].getChildAt(0);
+            NewRowDots.paint(label, accent);
+            // In the table's case, so a screen reader doesn't spell out the capitals.
+            label.setContentDescription(text.get(titleId(entry.getKey())) + ". " + text.get("new_setting"));
+            LinearLayout tile = categoryTiles.get(entry.getKey());
+            if (tile != null) {
+                NewRowDots.paint(CategoryGrid.title(tile), accent);
+                tile.setContentDescription(text.get(titleId(entry.getKey())) + ". " + text.get("new_setting"));
+            }
+            LinearLayout row = categoryRows.get(entry.getKey());
+            if (row == null) continue;
+            NewRowDots.paint(CategoryRows.title(row), accent);
+            row.setContentDescription(text.get(titleId(entry.getKey())) + ". " + text.get("new_setting"));
         }
     }
 
-    private void bindSection(String id) {
-        LinearLayout[] parts = sections.get(id);
-        if (parts == null) return;
-        boolean shown = sectionShown(id);
-        LinearLayout header = parts[1];
-        parts[0].getChildAt(1).setVisibility(shown ? View.VISIBLE : View.GONE);
-        // The heading keeps its color and the chevron says open or shut, so an open section wears no outline.
-        header.getChildAt(2).setRotation(shown ? -90 : 90);
-        // No state description: TalkBack already says "collapsed" or "expanded" from the expand and collapse actions,
-        // and a description of our own made it say the state twice.
-    }
+    /** Opens the main page or a category's page, at the top, or the main page where it was left. */
+    void showPage(String name) { showPage(name, true); }
 
-    private void showPage(String name) {
+    private void showPage(String name, boolean scroll) {
         if (dots != null) dots.markShown();
-        if ("app".equals(name) && search.hasFocus()) {
+        String next = "home".equals(name) || sections.containsKey(name) ? name : "home";
+        if (search.hasFocus()) {
             search.clearFocus();
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
-            tabs.get(1).requestFocus();
         }
-        page = name;
-        controlsPage.setVisibility("controls".equals(page) ? View.VISIBLE : View.GONE);
-        appPage.setVisibility("app".equals(page) ? View.VISIBLE : View.GONE);
+        if ("home".equals(page) && !"home".equals(next)) homeScroll = controlsScroll.getScrollY();
+        page = next;
         placeBrand();
         placeHeader();
-        for (int i = 0; i < tabs.size(); i++) {
-            Button tab = tabs.get(i);
-            boolean selected = tab.getTag().equals("tab_" + page);
-            tab.setSelected(selected);
-            tab.setTextColor(selected ? ui.selectedText : ui.muted);
-            tab.setBackground(ui.interactive(selected ? ui.accentFill : ui.surface, 0, 10));
+        applyMode();
+        if (!scroll) return;
+        int top = "home".equals(page) ? homeScroll : 0;
+        controlsScroll.post(() -> controlsScroll.scrollTo(0, top));
+    }
+
+    /**
+     * Shows what the page and the search call for. The main page: the header, the notice, Search, the groups and the
+     * bottom rows, or every page's settings under their names in the long list. A category's page: its header and card.
+     * A search: every category's matches under their names, wherever it was typed.
+     */
+    private void applyMode() {
+        if (controlsContent == null || homeBottom == null) return;
+        boolean home = "home".equals(page);
+        boolean list = home && listView && !searching;
+        if (pageHeader != null) pageHeader.setVisibility(home && !compact ? View.VISIBLE : View.GONE);
+        if (riskNotice != null) riskNotice.setVisibility(home && !searching ? View.VISIBLE : View.GONE);
+        hero.setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
+        if (!home) {
+            String title = text.get(titleId(page));
+            if (!title.contentEquals(heroTitle.getText())) heroTitle.setText(title);
+            heroTile.setImageDrawable(CategoryTiles.tile(this, sectionIcon(page), CategoryTiles.color(page), CategoryTiles.HERO_TILE_DP,
+                CategoryTiles.HERO_INSET_DP, CategoryTiles.HERO_RADIUS_DP));
         }
+        for (Map.Entry<String, LinearLayout[]> entry : sections.entrySet()) {
+            String id = entry.getKey();
+            LinearLayout[] parts = entry.getValue();
+            boolean shown = searching ? groups.contains(parts[0]) && matchedSections.contains(id) : home ? listView : id.equals(page);
+            parts[0].setVisibility(shown ? View.VISIBLE : View.GONE);
+            parts[1].setVisibility(searching || list ? View.VISIBLE : View.GONE);
+            Button reset = pageResets.get(id);
+            if (reset != null) reset.setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
+        }
+        strip.view().setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
+        if (!home) strip.select(page);
+        placeViewCard(list);
+        boolean bottomFound = showFoundHomeRows();
+        // The long list shows every category's settings, so only the App group's own rows stay. The grid shows the
+        // categories as tiles in place of their rows. A search shows only the rows it found.
+        boolean tiles = gridView && !listView && !searching, groupFound = false;
+        for (LinearLayout row : categoryRows.values()) row.setVisibility(listView || tiles || searching ? View.GONE : View.VISIBLE);
+        for (View[] part : homeGroupParts) {
+            LinearLayout card = (LinearLayout) part[2];
+            boolean any = false;
+            for (int j = 0; j < card.getChildCount() && !any; j++) any = card.getChildAt(j).getVisibility() == View.VISIBLE;
+            card.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (part[1] != null) part[1].setVisibility(tiles ? View.VISIBLE : View.GONE);
+            part[0].setVisibility(any || part[1] != null && tiles ? View.VISIBLE : View.GONE);
+            groupFound |= any;
+        }
+        homeGroups.setVisibility(searching ? groupFound ? View.VISIBLE : View.GONE : home ? View.VISIBLE : View.GONE);
+        homeBottom.setVisibility(searching ? bottomFound ? View.VISIBLE : View.GONE : home ? View.VISIBLE : View.GONE);
+        // A search shows the status line; without one, only a build with nothing installed has something to say there.
+        searchStatus.setVisibility(searching || controlRows.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!home && !searching) drawerSearchLink.setVisibility(View.GONE);
+        controlsPage.setAccessibilityPaneTitle(home ? text.get("settings") : text.get(titleId(page)));
+        updateViewToggle();
+        applyDescriptions();
+        syncBackCallback();
         updateBarTitle();
     }
 
-    /** Each section's heading counts the switches on out of those on show, like 8/9 (#207). During a search, out of its matches. */
+    /** In the long list, the switch back to the categories sits right under Search; otherwise it's at the bottom. */
+    private void placeViewCard(boolean underSearch) {
+        LinearLayout parent = underSearch ? controlsContent : homeBottom;
+        if (viewCard.getParent() == parent) return;
+        LinearLayout.LayoutParams space = (LinearLayout.LayoutParams) viewCard.getLayoutParams();
+        ((ViewGroup) viewCard.getParent()).removeView(viewCard);
+        // Under Search and the lines that follow it, or back after Report a problem.
+        int at = underSearch ? controlsContent.indexOfChild(drawerSearchLink) + 1 : 1;
+        parent.addView(viewCard, at, space);
+    }
+
+    /** Back inside settings: a search ends first, then a category's page goes back to the main page. */
+    private boolean backInside() {
+        // While the lock asks, Back leaves for Messenger.
+        if (!built) return false;
+        if (search != null && search.length() > 0) {
+            search.setText("");
+            // On a phone the keyboard's own Back closes it first, so the search is done with: let go of it, or a later
+            // change of the page's height would scroll back up to the empty field.
+            if (search.hasFocus()) {
+                search.clearFocus();
+                ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
+            }
+            return true;
+        }
+        if (!"home".equals(page)) {
+            showPage("home");
+            return true;
+        }
+        return false;
+    }
+
+    @Override @SuppressWarnings("deprecation") public void onBackPressed() {
+        if (!backInside()) super.onBackPressed();
+    }
+
+    /**
+     * On Android 13 and newer, a host that takes predictive back never calls onBackPressed, so a callback takes Back
+     * while there's a search or a category's page to leave, and lets go on the main page.
+     */
+    private void syncBackCallback() {
+        if (Build.VERSION.SDK_INT < 33 || search == null) return;
+        boolean inside = !"home".equals(page) || search.length() > 0;
+        if (inside == (backCallback != null)) return;
+        if (inside) {
+            backCallback = this::backInside;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        } else {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            backCallback = null;
+        }
+    }
+
+    /** Each Controls category's name counts the switches on out of those on show, like 8/9 (#207). During a search, out of its matches. */
     private void updateTallies() {
         for (LinearLayout group : groups) {
             int shown = 0, on = 0;
@@ -2537,21 +2894,6 @@ public final class SettingsActivity extends Activity {
             if (!counted.contentEquals(tally.getText())) tally.setText(counted);
             tally.setContentDescription(text.get("group_on_help", on, shown));
         }
-    }
-
-    /** Search's way to Back to defaults, which lives in Quick setups on the App tab (#207). A hidden Quick setups comes back. */
-    private void openReset() {
-        if (quickSetupsHidden()) {
-            Settings.preferences.edit().putBoolean(HIDE_QUICK_SETUPS, false).apply();
-            showQuickSetups();
-        }
-        if (openSections.add("quick_setups")) {
-            saveSections();
-            bindSection("quick_setups");
-        }
-        showPage("app");
-        View reset = quickPanel.findViewWithTag("quick_defaults");
-        reset.post(() -> reset.requestRectangleOnScreen(new android.graphics.Rect(0, 0, reset.getWidth(), reset.getHeight()), true));
     }
 
     private void updateSetup() {
@@ -2600,8 +2942,13 @@ public final class SettingsActivity extends Activity {
             if (StoryEye.OWNER.equals(spec[0])) inside = text.get(StoryEye.KEY) + " " + text.get("story_seen_button_help");
             if ("allow_screenshot".equals(spec[0])) inside = text.get(ViewOnceSave.KEY) + " " + text.get("save_view_once_help");
             if (MenuBlur.KEY.equals(spec[0])) inside = text.get(FloatingMenu.KEY) + " " + text.get("floating_menu_help");
-            if ("hide_read_receipts".equals(spec[0])) inside = text.get(Settings.HIDE_DELIVERED) + " " + text.get("hide_delivered_help");
+            if ("hide_read_receipts".equals(spec[0])) inside = text.get(Settings.HIDE_DELIVERED) + " " + text.get("hide_delivered_help") + " "
+                + text.get(Settings.KEEP_SEEN_REPLY) + " " + text.get("keep_seen_on_reply_help") + " " + text.get(Settings.KEEP_SEEN_REACT) + " "
+                + text.get("keep_seen_on_react_help") + " " + text.get(ReadReceiptChats.SCOPE) + " "
+                + text.get(ReadReceiptChats.SCOPE + "_" + ReadReceiptChats.EXCEPT) + " " + text.get(ReadReceiptChats.SCOPE + "_" + ReadReceiptChats.ONLY)
+                + " " + text.get("hide_read_receipts_scope_help");
             if (ChatJump.KEY.equals(spec[0])) inside = text.get(ChatJump.PAGES) + " " + text.get("chat_page_buttons_help");
+            if (LocalPins.KEY.equals(spec[0])) inside = text.get(LocalPins.SORT) + " " + text.get("pinned_chats_by_activity_help");
             if (InvisibleButtons.KEY.equals(spec[0])) inside = text.get(InvisibleButtonsPick.KEY) + " " + text.get("invisible_buttons_pick_help");
             if (TabSwipe.KEY.equals(spec[0])) inside = text.get(TabFollow.KEY) + " " + text.get("tab_swipe_follow_help") + " "
                 + text.get(TabSlide.KEY) + " " + text.get("tab_bar_slide_help");
@@ -2612,16 +2959,22 @@ public final class SettingsActivity extends Activity {
                 + text.get("home_header_help", HomeHeaderPicture.MAX_MEGABYTES) + " " + text.get(HomeHeader.CENTER) + " "
                 + text.get("home_header_center_help") + " " + text.get("home_header_color") + " " + text.get("home_header_color_help");
             if (HiddenWords.KEY.equals(spec[0])) inside = text.get("hidden_words_words") + " " + text.get("hidden_words_help");
+            if (ChatsBackground.KEY.equals(spec[0])) inside = text.get("home_header_choose") + " "
+                + text.get("chats_background_help", HomeHeaderPicture.MAX_MEGABYTES) + " " + text.get(ChatsBackground.DIM) + " "
+                + text.get("chats_background_dim_help");
             if (TabIcons.KEY.equals(spec[0])) {
                 inside = text.get("tab_icons_choose") + " " + text.get("tab_icons_help", HomeHeaderPicture.MAX_MEGABYTES);
                 for (String tab : TabIcons.SHOWN) inside += " " + text.get("tab_icons_tab_" + tab);
                 inside += " " + text.get(TabIcons.SIZE) + " " + text.get("tab_icons_size_help",
                     text.percent(Integer.parseInt(TabIcons.SIZES[0])), text.percent(Integer.parseInt(TabIcons.STANDARD)));
             }
+            if (BubbleCorners.SQUARE.equals(spec[0])) inside = text.get(BubbleCorners.SIZE) + " " + BubbleCornersRow.help(text);
             if (OwnChatSounds.KEY.equals(spec[0])) {
                 inside = text.get("own_chat_sounds_choose") + " " + text.get("own_chat_sounds_silent") + " "
                     + text.get("own_chat_sounds_help", OwnChatSounds.MAX_MEGABYTES);
                 for (String sound : OwnChatSounds.SOUNDS) inside += " " + text.get("own_chat_sounds_sound_" + sound);
+                inside += " " + text.get("own_chat_sounds_volume_title");
+                for (String volume : OwnChatSounds.VOLUMES) inside += " " + text.get(OwnChatSounds.VOLUME + "_" + volume);
             }
             if (AutoReply.KEY.equals(spec[0])) {
                 inside = text.get("auto_reply_pick_title") + " " + text.get("auto_reply_pick_help");
@@ -2649,6 +3002,7 @@ public final class SettingsActivity extends Activity {
                 for (String days : CallRecordings.KEEP_CHOICES)
                     inside += " " + text.get("0".equals(days) ? "call_recording_keep_all" : "call_recording_keep_days", days);
                 inside += " " + text.get(CallRecordings.NOTIFY) + " " + text.get("call_recording_notify_help");
+                inside += " " + text.get(CallRecordings.HIDE_BUTTONS) + " " + text.get("call_recording_hide_buttons_help");
             }
             if (QuietMode.KEY.equals(spec[0])) {
                 inside = text.get("quiet_mode_break") + " " + text.get(QuietMode.DAILY) + " " + text.get("quiet_mode_daily_help");
@@ -2672,27 +3026,31 @@ public final class SettingsActivity extends Activity {
             controlRows.get(i).setVisibility(match ? View.VISIBLE : View.GONE);
             if (match) visible++;
         }
-        resetSearchLink.setVisibility(quickPanel != null && query.trim().length() >= 2 && SettingsSearch.matches(terms, "reset default defaults restore "
-            + text.get("reset_search") + " " + text.get("quick_defaults")) ? View.VISIBLE : View.GONE);
-        for (LinearLayout group : groups) {
-            int count = 0;
-            for (View row : controlRows) if (row.getTag().equals(group.getTag()) && row.getVisibility() == View.VISIBLE) count++;
-            group.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
-        }
+        matchedSections.clear();
+        for (View row : controlRows) if (row.getVisibility() == View.VISIBLE) matchedSections.add((String) row.getTag());
         updateTallies();
-        // A search shows every match, so the sections it found open for as long as it's typed.
+        // The main page's own rows too: Support for "coffee", Report a problem for "bug".
+        homeFound.clear();
+        if (!terms.isEmpty())
+            for (Map.Entry<View, String> find : homeFinds.entrySet()) if (SettingsSearch.matches(terms, find.getValue())) homeFound.add(find.getKey());
+        // A search shows every category's matches on one list for as long as it's typed.
         searching = !terms.isEmpty();
-        searchClosed.clear();
-        for (String id : sections.keySet()) bindSection(id);
-        updateViewToggle();
+        boolean none = visible == 0 && homeFound.isEmpty();
         searchStatus.setText(controlRows.isEmpty() ? text.get("none_installed") :
-            visible == 0 ? text.get("no_matches") : text.get(controlRows.size() == 1 ? "results_one" : "results_many", visible, controlRows.size()));
+            none ? text.get("no_matches") : text.get(text.plural("results", controlRows.size()), visible, controlRows.size()));
         // With nothing installed, the status line already explains what to do.
-        emptyState.setVisibility(visible == 0 && !controlRows.isEmpty() ? View.VISIBLE : View.GONE);
-        updateBarTitle();
+        emptyState.setVisibility(none && !controlRows.isEmpty() ? View.VISIBLE : View.GONE);
+        applyMode();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        if (!built) {
+            // Still asking: what settings were going to show is kept for when they're built.
+            if (lockedState != null) state.putAll(lockedState);
+            else if (getIntent() != null) state.putString("page", SettingsReopen.page(openedFor()));
+            super.onSaveInstanceState(state);
+            return;
+        }
         Bundle draft = autoReplies.autoReplyDraft();
         if (draft != null) state.putBundle("auto_reply_draft", draft);
         messageLog.saveState(state);
@@ -2705,7 +3063,7 @@ public final class SettingsActivity extends Activity {
         View focused = getCurrentFocus();
         if (focused != null && focused.getTag() instanceof String) state.putString("focused_control", (String) focused.getTag());
         state.putInt("controls_scroll", restoreControlsScroll >= 0 ? restoreControlsScroll : controlsScroll.getScrollY());
-        state.putInt("app_scroll", restoreAppScroll >= 0 ? restoreAppScroll : appScroll.getScrollY());
+        state.putInt("home_scroll", homeScroll);
         super.onSaveInstanceState(state);
     }
 

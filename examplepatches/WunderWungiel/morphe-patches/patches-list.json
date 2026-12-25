@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Add pull-to-refresh",
@@ -32,14 +32,14 @@
       "options": []
     },
     {
-      "name": "Allow local network access",
-      "description": "Adds and requests local network access on Android 17 so intercoms work without a VPN.",
-      "default": true,
+      "name": "Close apps into their icon",
+      "description": "On Samsung phones, makes apps shrink towards their icon when swiping home. Needs Shizuku.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "pl.safe.intercom",
-          "name": "SAFE Intercom",
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
           "description": null,
           "apkFileType": null,
           "appIconColor": null,
@@ -47,12 +47,41 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.0.6528",
+              "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 6528
+                "ARM64_V8A": 1649
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix One UI touch delay",
+      "description": "Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -119,6 +148,64 @@
       "options": []
     },
     {
+      "name": "Open Breezy Weather",
+      "description": "Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open-Meteo weather",
+      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Unlocks premium features and removes purchase prompts.",
       "default": true,
@@ -163,12 +250,41 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.2",
+              "version": "1.16.3",
               "versionCodes": {
-                "ARM64_V8A": 100
+                "ARM64_V8A": 103
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks Niagara Pro and skips the 7-day trial prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

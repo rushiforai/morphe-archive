@@ -227,7 +227,7 @@ val themePatch = bytecodePatch(
             "move-result-object p0",
         ).joinToString("\n")
         method.addInstructionsWithLabels(returnIndex, skinHookSmali.trimEnd())
-        println(
+        patchLog(
             "themePatch: loadSkinJNI hook installed - night $nightLabel, day $dayLabel",
         )
 
@@ -300,7 +300,7 @@ val themePatch = bytecodePatch(
             break
         }
         if (copyWriteIndex >= 0) {
-            println("themePatch: copy loop at $copyWriteIndex (read $copyReadIndex)")
+            patchLog("themePatch: copy loop at $copyWriteIndex (read $copyReadIndex)")
         }
         if (copyWriteIndex < 0) {
             throw PatchException(
@@ -341,11 +341,11 @@ val themePatch = bytecodePatch(
             appendLine("move-result v$lengthRegister")
         }
         copier.addInstructions(copyWriteIndex, callSmali.trimEnd())
-        println(
+        patchLog(
             "themePatch: copy-loop registers - buffer v$bufferRegister, length v$lengthRegister, " +
                 "entry v$entryRegister",
         )
-        println(
+        patchLog(
             "themePatch: resource-extractor hook installed - night $nightLabel, day $dayLabel",
         )
     }

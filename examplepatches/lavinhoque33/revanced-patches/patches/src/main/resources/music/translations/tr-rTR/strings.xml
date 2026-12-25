@@ -1839,10 +1839,9 @@ Yapay zekadan daha kısa kod isteyin veya kodu parçalar halinde yapıştırın.
     <string name="morphe_debug_feature_flags_manager_bisect_exhausted">"Bir özellik bayrağı bulunamadı.
 
 Uygulama davranışı bir özellik bayrağıyla denetleniyor gibi görünmüyor"</string>
-    <string name="morphe_debug_feature_flags_manager_bisect_exhausted_multiple">"Tek bir özellik bayrağı bulunamadı.
-
-Davranış aramanın daha önceki aşamasında kayboldu; birden fazla bayrak devrede olabilir ya da cevaplardan biri<!--
-    --> yanlıştı"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_exhausted_multiple">"Tek bir özellik bayrağı<!--
+    --> bulunamadı.\n\nDavranış aramanın daha önceki aşamasında kayboldu; birden fazla bayrak devrede olabilir ya da<!--
+    --> cevaplardan biri yanlıştı"</string>
     <string name="morphe_debug_feature_flags_manager_bisect_found">"%s özellik bayrağı davranışa neden oluyor.
 
 Şimdi engellendi"</string>
@@ -1853,12 +1852,9 @@ Davranış aramanın daha önceki aşamasında kayboldu; birden fazla bayrak dev
     <string name="morphe_debug_feature_flags_manager_bisect_present">Davranış mevcut</string>
     <string name="morphe_debug_feature_flags_manager_bisect_start_button">Başlat</string>
     <string name="morphe_debug_feature_flags_manager_bisect_start_message">"Hangi özellik bayrağının uygulama<!--
-    --> davranışına neden olduğunu bulur.
-
-%s bayrağın yarısı engellenir ve her yeniden başlatmadan sonra davranışın hâlâ mevcut olup olmadığını söylersiniz.
-
-Başlamadan önce davranışı bir kez yeniden üretin; aksi hâlde uygulamanın henüz istemediği bayraklar aramada yer<!--
-    --> almaz"</string>
+    --> davranışına neden olduğunu bulur.\n\n%s bayrağın yarısı engellenir ve her yeniden başlatmadan sonra<!--
+    --> davranışın hâlâ mevcut olup olmadığını söylersiniz.\n\nBaşlamadan önce davranışı bir kez yeniden üretin;<!--
+    --> aksi hâlde uygulamanın henüz istemediği bayraklar aramada yer almaz"</string>
     <string name="morphe_debug_feature_flags_manager_bisect_status">"Adım %1$s
 
 %2$s bayrak kaldı, bunlardan %3$s tanesi bu adım için engellendi.
@@ -1933,12 +1929,9 @@ Uygulamayı yeniden başlatın, davranışın mevcut olup olmadığına bakın, 
     --> göster. Spotify jetonu gerektirir.</string>
     <string name="morphe_music_spotify_canvas_title">Spotify Canvas</string>
     <string name="morphe_music_spotify_login_confirm">"Spotify oturum açma sayfası bu uygulamada açılır ve oturum<!--
-    --> açtığınızda sp_dc çerezi kaydedilir.
-
-Bir Spotify hesabının bu şekilde kullanımı Spotify kullanım koşulları tarafından desteklenmez; Spotify hesabı<!--
-    --> engelleyebilir veya devre dışı bırakabilir.
-
-E-posta ve parola ya da oturum açma koduyla giriş yapın. Google, Facebook veya Apple ile giriş burada<!--
+    --> açtığınızda sp_dc çerezi kaydedilir.\n\nBir Spotify hesabının bu şekilde kullanımı Spotify kullanım<!--
+    --> koşulları tarafından desteklenmez; Spotify hesabı engelleyebilir veya devre dışı bırakabilir.\n\nE-posta ve<!--
+    --> parola ya da oturum açma koduyla giriş yapın. Google, Facebook veya Apple ile giriş burada<!--
     --> çalışmayabilir."</string>
     <string name="morphe_music_spotify_login_title">Spotify\'a oturum aç</string>
     <string name="morphe_music_spotify_token_toast_rejected">Spotify: sp_dc artık çalışmıyor. Ayarlardan yeni bir<!--

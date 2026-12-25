@@ -18,3 +18,8 @@
     public *;
     public static *;
 }
+
+-keep class app.aapam.extension.cheq.** {
+    public *;
+    public static *;
+}

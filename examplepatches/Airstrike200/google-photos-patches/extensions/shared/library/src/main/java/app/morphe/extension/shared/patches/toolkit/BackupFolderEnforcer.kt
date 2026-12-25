@@ -24,14 +24,11 @@ internal object BackupFolderEnforcer {
     private const val READ_BUFFER = 256 * 1024
     private const val TASK_OK = 200
     private const val RESCAN_MIN_INTERVAL_MS = 10L * 60L * 1000L
-    private const val FILES_RESCAN_MIN_INTERVAL_MS = 2L * 60L * 1000L
     private const val FOLDER_TASK =
         "com.google.android.apps.photos.localmedia.ui.ChangeFolderBackupStatusTask"
 
     private val rescanRunning = AtomicBoolean()
     @Volatile private var lastRescanMs = 0L
-    private val filesScanRunning = AtomicBoolean()
-    @Volatile private var lastFilesScanMs = 0L
 
     @JvmStatic
     fun exportFolder(): File =
@@ -91,55 +88,6 @@ internal object BackupFolderEnforcer {
             }
         }
         return states
-    }
-
-    /**
-     * The cloud originals, still charging quota, of the given dedup keys, keyed by dedup key. A
-     * [filenames] entry names its item (the row has no name worth showing in the queue).
-     */
-    @JvmStatic
-    fun cloudOriginals(
-        account: StorageScanner.AccountInfo,
-        keys: Collection<String>,
-        filenames: Map<String, String> = emptyMap(),
-    ): Map<String, StorageScanner.MediaItem> {
-        val found = HashMap<String, StorageScanner.MediaItem>()
-        read(account, "cloud originals") { db ->
-            keys.forEach { key ->
-                db.rawQuery(
-                        "SELECT COALESCE(NULLIF(remote_media_key, ''), media_key) FROM remote_media " +
-                            "WHERE dedup_key = ? AND state = 0 AND quota_charged_bytes > 0 " +
-                            "AND trash_timestamp IS NULL LIMIT 1",
-                        arrayOf(key),
-                    )
-                    .use { c ->
-                        if (c.moveToFirst()) {
-                            found[key] =
-                                StorageScanner.MediaItem(
-                                    key,
-                                    c.getString(0),
-                                    filenames[key].orEmpty(),
-                                    0L,
-                                    0L,
-                                    0L,
-                                    null,
-                                    0L,
-                                    0,
-                                    0,
-                                    0L,
-                                    false,
-                                    false,
-                                    false,
-                                    "",
-                                    0.0,
-                                    0.0,
-                                    "",
-                                )
-                        }
-                    }
-            }
-        }
-        return found
     }
 
     /** Keys with an active remote row and no quota charged: uploads that did not use storage. */
@@ -231,39 +179,6 @@ internal object BackupFolderEnforcer {
         }
         lastRescanMs = now
         Thread({ scan(context, folder) }, "MorpheMediaRescan").start()
-    }
-
-    /**
-     * The same rescan for just [files], wherever they are, so a big folder is not walked for a few
-     * rewritten files. At most one runs, and not more than every two minutes unless [force].
-     */
-    fun rescanFiles(context: Context?, files: Collection<File>, force: Boolean = false) {
-        if (context == null || files.isEmpty()) {
-            return
-        }
-        val now = System.currentTimeMillis()
-        if (!force && now - lastFilesScanMs < FILES_RESCAN_MIN_INTERVAL_MS) {
-            return
-        }
-        if (!filesScanRunning.compareAndSet(false, true)) {
-            return
-        }
-        lastFilesScanMs = now
-        val paths = files.filter(File::isFile).map(File::getAbsolutePath)
-        Thread({ scanFiles(context, paths) }, "MorpheMediaRescan").start()
-    }
-
-    private fun scanFiles(context: Context, paths: List<String>) {
-        try {
-            paths.chunked(SCAN_BATCH).forEach {
-                MediaScannerConnection.scanFile(context, it.toTypedArray(), null, null)
-            }
-            Logger.printInfo { "Requested a rescan of ${paths.size} files" }
-        } catch (e: RuntimeException) {
-            Logger.printException({ "Could not rescan ${paths.size} files" }, e)
-        } finally {
-            filesScanRunning.set(false)
-        }
     }
 
     private fun scan(context: Context, folder: File) {

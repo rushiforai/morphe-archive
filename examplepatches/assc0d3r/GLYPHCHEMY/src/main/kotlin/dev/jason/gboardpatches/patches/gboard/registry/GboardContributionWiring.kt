@@ -47,6 +47,14 @@ import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinS
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorAnchorInfoBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorMagnifierFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.shiftcase.gboardShiftCaseFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.autofill.gboardAutofillToolbarFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.typingstats.gboardTypingStatsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardCircleToSearchEnterFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
 
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
@@ -238,6 +246,44 @@ internal object GboardContributionWiring {
             },
             unit("zhuyin_slide_input.pointer") {
                 arrayOf(gboardZhuyinSlidePointerAnchorPatch)
+            },
+        ),
+        "top_row_number_hints" to listOf(
+            unit("top_row_number_hints.soft_key") {
+                arrayOf(gboardTopRowNumberHintsSoftKeyPatch)
+            },
+        ),
+        "cursor_magnifier" to listOf(
+            unit("cursor_magnifier.resources") {
+                arrayOf(
+                    gboardCursorMagnifierFeatureMarkerPatch,
+                    gboardCursorAnchorInfoBytecodePatch,
+                )
+            },
+        ),
+        "shift_case_cycling" to listOf(
+            unit("shift_case_cycling.resources") {
+                arrayOf(gboardShiftCaseFeatureMarkerPatch)
+            },
+        ),
+        "autofill_toolbar_button" to listOf(
+            unit("autofill_toolbar_button.resources") {
+                arrayOf(gboardAutofillToolbarFeatureMarkerPatch)
+            },
+        ),
+        "typing_stats" to listOf(
+            unit("typing_stats.resources") {
+                arrayOf(gboardTypingStatsFeatureMarkerPatch)
+            },
+        ),
+        "whatsapp_enter_key" to listOf(
+            unit("whatsapp_enter_key.resources") {
+                arrayOf(gboardWhatsAppEnterFeatureMarkerPatch)
+            },
+        ),
+        "circle_to_search_enter_key" to listOf(
+            unit("circle_to_search_enter_key.resources") {
+                arrayOf(gboardCircleToSearchEnterFeatureMarkerPatch)
             },
         ),
     )

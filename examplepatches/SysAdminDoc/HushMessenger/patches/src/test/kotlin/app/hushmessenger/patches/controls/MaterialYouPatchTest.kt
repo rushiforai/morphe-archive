@@ -18,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import org.junit.jupiter.api.io.TempDir
 import org.w3c.dom.Element
 import java.nio.file.Path
-import kotlin.io.path.readText
 import kotlin.test.*
 
 class MaterialYouPatchTest {
@@ -64,17 +63,6 @@ class MaterialYouPatchTest {
             return v0
         """.trimIndent(), 3)
         assertFalse(isTokenColorMethod(withArgument))
-    }
-
-    @Test fun compatReportChecksWhatThePatchRewrites() {
-        // The compat report (its tables in scripts/compat/CompatReport.java) checks every build for these; a value changed on one side only fails here.
-        val report = Path.of("../scripts/compat/CompatReport.java").readText()
-        assertContains(report, "DARK_SCHEME = \"$DARK_SCHEME\";")
-        assertContains(report, "LIGHT_SCHEME = \"$LIGHT_SCHEME\";")
-        assertContains(report, "FDS_COLORS = \"$FDS_COLORS\";")
-        fun javaSet(name: String) = assertNotNull(Regex("""$name = Set\.of\((.*?)\);""", RegexOption.DOT_MATCHES_ALL).find(report), name).groupValues[1]
-        assertEquals(materialYouSurfaces.keys, javaSet("DARK_SURFACES").split(",").map { it.trim().removePrefix("0x").toLong(16).toInt() }.toSet())
-        assertEquals(materialYouColorCalls.keys, Regex("\"([^\"]+)\"").findAll(javaSet("COLOR_CALLS")).map { it.groupValues[1] }.toSet())
     }
 
     @Test fun onlyClassesWithThemeEditsBecomeMutable(@TempDir temporary: Path) {

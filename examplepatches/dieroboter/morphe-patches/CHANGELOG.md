@@ -1,3 +1,72 @@
+## [1.7.0](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0) (2026-12-25)
+
+### Bug Fixes
+
+* assert draw invoke opcode in Flappy Bird tagDrawCall ([0073568](https://github.com/dieroboter/morphe-patches/commit/00735683384da58d7e30a0796c534d48ed717f04))
+* assert register encoding bound in File Manager microG support ([c0fb2fa](https://github.com/dieroboter/morphe-patches/commit/c0fb2fa6da46d9b0d7d27a614e05e8797b1b801a))
+* assert removals in WiFi FTP Server strip and menu patches ([0fa32ce](https://github.com/dieroboter/morphe-patches/commit/0fa32cee5febd927d8ce41254e926d806c71a3b6))
+* bypass Play services availability check in File Manager microG support ([30e8dad](https://github.com/dieroboter/morphe-patches/commit/30e8dada76bef4a42c12a26ca6647c4a5a206caf))
+* delete subscribe item by DOM in MediaInfo menu patch ([98af63d](https://github.com/dieroboter/morphe-patches/commit/98af63d93dd7c4b219ac3e6c89791c210fed17a7))
+* guard refresh rate field and harden Flappy Bird patch anchors ([4ed2eca](https://github.com/dieroboter/morphe-patches/commit/4ed2ecac245ec924ec394c6bda031543b81d7770))
+* harden consent and strip anchors in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([8d63867](https://github.com/dieroboter/morphe-patches/commit/8d63867f1767bdb639dde5925f1123a06b39cdce))
+* harden File Manager microG support and hide premium anchors ([c3e7995](https://github.com/dieroboter/morphe-patches/commit/c3e799502933b498c2c10c6b485579ec124e50e7))
+* reroute account picker and auth strings in File Manager microG support ([949f6bf](https://github.com/dieroboter/morphe-patches/commit/949f6bfdabeda4dde66a71c1e3b3e634eaf3a5f4))
+* resolve MicroG-RE account directly in File Manager microG support ([1b72110](https://github.com/dieroboter/morphe-patches/commit/1b721109626bad541ec11965cc6df3090a942453))
+* scan sdk-23 permissions in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World strip patches ([0c5490e](https://github.com/dieroboter/morphe-patches/commit/0c5490ed28ba6b850249e615825f4510052817d4))
+* uppercase spoofed signature in File Manager microG support ([0b65e92](https://github.com/dieroboter/morphe-patches/commit/0b65e9257da7ff08c18a973cd5a7f72fc6a3e54d))
+
+### New Features
+
+* microG support patch for File Manager ([187b441](https://github.com/dieroboter/morphe-patches/commit/187b441d9f5f8d482fd60291961c905cf810d5c2))
+
+## [1.7.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-25)
+
+### Bug Fixes
+
+* assert draw invoke opcode in Flappy Bird tagDrawCall ([0073568](https://github.com/dieroboter/morphe-patches/commit/00735683384da58d7e30a0796c534d48ed717f04))
+* assert register encoding bound in File Manager microG support ([c0fb2fa](https://github.com/dieroboter/morphe-patches/commit/c0fb2fa6da46d9b0d7d27a614e05e8797b1b801a))
+* scan sdk-23 permissions in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World strip patches ([0c5490e](https://github.com/dieroboter/morphe-patches/commit/0c5490ed28ba6b850249e615825f4510052817d4))
+
+## [1.7.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-25)
+
+### Bug Fixes
+
+* assert removals in WiFi FTP Server strip and menu patches ([0fa32ce](https://github.com/dieroboter/morphe-patches/commit/0fa32cee5febd927d8ce41254e926d806c71a3b6))
+* delete subscribe item by DOM in MediaInfo menu patch ([98af63d](https://github.com/dieroboter/morphe-patches/commit/98af63d93dd7c4b219ac3e6c89791c210fed17a7))
+* guard refresh rate field and harden Flappy Bird patch anchors ([4ed2eca](https://github.com/dieroboter/morphe-patches/commit/4ed2ecac245ec924ec394c6bda031543b81d7770))
+* harden consent and strip anchors in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([8d63867](https://github.com/dieroboter/morphe-patches/commit/8d63867f1767bdb639dde5925f1123a06b39cdce))
+* harden File Manager microG support and hide premium anchors ([c3e7995](https://github.com/dieroboter/morphe-patches/commit/c3e799502933b498c2c10c6b485579ec124e50e7))
+
+## [1.7.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-24)
+
+### Bug Fixes
+
+* uppercase spoofed signature in File Manager microG support ([0b65e92](https://github.com/dieroboter/morphe-patches/commit/0b65e9257da7ff08c18a973cd5a7f72fc6a3e54d))
+
+## [1.7.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-24)
+
+### Bug Fixes
+
+* resolve MicroG-RE account directly in File Manager microG support ([1b72110](https://github.com/dieroboter/morphe-patches/commit/1b721109626bad541ec11965cc6df3090a942453))
+
+## [1.7.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-24)
+
+### Bug Fixes
+
+* reroute account picker and auth strings in File Manager microG support ([949f6bf](https://github.com/dieroboter/morphe-patches/commit/949f6bfdabeda4dde66a71c1e3b3e634eaf3a5f4))
+
+## [1.7.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-24)
+
+### Bug Fixes
+
+* bypass Play services availability check in File Manager microG support ([30e8dad](https://github.com/dieroboter/morphe-patches/commit/30e8dada76bef4a42c12a26ca6647c4a5a206caf))
+
+## [1.7.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0-dev.1) (2026-12-24)
+
+### New Features
+
+* microG support patch for File Manager ([187b441](https://github.com/dieroboter/morphe-patches/commit/187b441d9f5f8d482fd60291961c905cf810d5c2))
+
 ## [1.6.6](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6) (2026-12-22)
 
 ### Bug Fixes

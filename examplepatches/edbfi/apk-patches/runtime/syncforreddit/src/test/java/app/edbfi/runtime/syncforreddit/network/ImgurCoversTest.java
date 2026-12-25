@@ -84,16 +84,13 @@ public final class ImgurCoversTest {
 
     @Test
     public void loadsAnAlbumPreviewFromImgur() throws IOException {
-        // Also a cover Sync saved with a post from an earlier Reseam bundle.
-        for (String url : new String[] {ALBUM + "SrvAlb1", "https://imgur.com/a/SrvAlb1"}) {
-            Sync sync = new Sync(200, COVER, 200);
-            assertEquals(200, sync.get(url));
-            assertEquals(List.of("GET " + API + "album/SrvAlb1"), sync.asked);
-            assertEquals(1, sync.sent.size());
-            assertEquals("https://i.imgur.com/CoVeR12m.jpg", sync.sent.get(0).url().toString());
-            assertNull(sync.sent.get(0).header("Authorization"));
-            assertEquals(Http.systemUserAgent(), sync.sent.get(0).header("User-Agent"));
-        }
+        Sync sync = new Sync(200, COVER, 200);
+        assertEquals(200, sync.get(ALBUM + "SrvAlb1"));
+        assertEquals(List.of("GET " + API + "album/SrvAlb1"), sync.asked);
+        assertEquals(1, sync.sent.size());
+        assertEquals("https://i.imgur.com/CoVeR12m.jpg", sync.sent.get(0).url().toString());
+        assertNull(sync.sent.get(0).header("Authorization"));
+        assertEquals(Http.systemUserAgent(), sync.sent.get(0).header("User-Agent"));
     }
 
     @Test

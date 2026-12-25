@@ -94,6 +94,8 @@ public final class MenuInfo {
             rows.add(new String[]{"Open links in your browser (ChatGPT)", flag(flags, "app.loki.menu.extbrowser")});
             rows.add(new String[]{"Export chats as Markdown (ChatGPT)", flag(flags, "app.loki.menu.mdexport")});
             rows.add(new String[]{"GmsCore support (ChatGPT)", flag(flags, "app.loki.menu.gmscore")});
+            rows.add(new String[]{"Remove screenshot detection (ChatGPT)", flag(flags, "app.loki.menu.noscreenshot")});
+            rows.add(new String[]{"Disable Play Store updates (ChatGPT)", flag(flags, "app.loki.menu.noplayupdates")});
         } else if (pkg.startsWith("com.google.android.inputmethod.latin")) {
             rows.add(new String[]{"Pixel features (Gboard)", flag(flags, "app.loki.menu.gboardfeatures")});
             rows.add(new String[]{"Pixel look (Gboard)", flag(flags, "app.loki.menu.gboardlook")});

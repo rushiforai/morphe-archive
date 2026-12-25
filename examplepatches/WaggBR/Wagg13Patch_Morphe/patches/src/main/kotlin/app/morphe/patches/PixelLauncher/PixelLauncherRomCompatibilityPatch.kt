@@ -386,6 +386,12 @@ private object GestureExclusionUnregisterFingerprint : Fingerprint(
 private const val DESKTOP_FLAG_CTOR_3ARG =
     "Landroid/window/DesktopExperienceFlags\$DesktopExperienceFlag;-><init>(Ljava/util/function/BooleanSupplier;ZLjava/lang/String;)V"
 
+// Defining classes for DesktopExperienceFlag <clinit> fingerprints (Fingerprint.definingClass is internal in patcher 2.9.0)
+private const val RECENTS_WINDOW_FLAGS_CLASS = "Lcom/android/quickstep/window/RecentsWindowFlags;"
+private const val TASKBAR_DESKTOP_FLAGS_CLASS = "Lcom/android/launcher3/taskbar/TaskbarDesktopExperienceFlags;"
+private const val TOUCH_INTERACTION_HANDLER_CLASS = "Lcom/android/quickstep/TouchInteractionHandler;"
+private const val RECENTS_WINDOW_PROTO_LOG_CLASS = "Lcom/android/quickstep/util/RecentsWindowProtoLogProxy;"
+
 private const val SEARCH_SESSION_ORIGINAL =
     "Landroid/app/search/SearchUiManager;->createSearchSession(Landroid/app/search/SearchContext;)Landroid/app/search/SearchSession;"
 
@@ -609,12 +615,12 @@ private class Rewrite(
  * construção via reflexão no shim (funciona em frameworks com o ctor 2-arg ou 3-arg). O move-
  * result-object + check-cast tipa o registro para o sput que segue.
  */
-private fun BytecodePatchContext.rewriteDesktopFlagClinit(fingerprint: Fingerprint) {
+private fun BytecodePatchContext.rewriteDesktopFlagClinit(fingerprint: Fingerprint, definingClass: String) {
     val flagType = "Landroid/window/DesktopExperienceFlags\$DesktopExperienceFlag;"
     val method = fingerprint.methodOrNull
     if (method == null) {
         // variante sem essa classe: sem <clinit> não há crash — nada a fazer
-        println("Pixel Launcher: optional target not found in this build, skipped: ${fingerprint.definingClass}")
+        println("Pixel Launcher: optional target not found in this build, skipped: $definingClass")
         return
     }
     val impl = method.implementation!!
@@ -640,7 +646,7 @@ private fun BytecodePatchContext.rewriteDesktopFlagClinit(fingerprint: Fingerpri
         sites.add(Site(newInstanceIdx, index, ins))
     }
     if (sites.isEmpty()) {
-        throw PatchException("Pixel Launcher: no 3-arg DesktopExperienceFlag ctor found in ${fingerprint.definingClass}.")
+        throw PatchException("Pixel Launcher: no 3-arg DesktopExperienceFlag ctor found in $definingClass.")
     }
 
     // cirurgia de trás para frente: remoções não deslocam os índices dos sites anteriores
@@ -847,10 +853,10 @@ val pixelLauncherRomCompatibilityPatch = bytecodePatch(
 
         // 5c. DesktopExperienceFlag: o construtor mudou no meio do ciclo do Android 16 — nenhum
         //     existe nos dois lados. Os <clinit> passam a construir via reflexão no shim.
-        rewriteDesktopFlagClinit(DesktopFlagClinitRecentsWindowFingerprint)
-        rewriteDesktopFlagClinit(DesktopFlagClinitTaskbarFingerprint)
-        rewriteDesktopFlagClinit(DesktopFlagClinitTouchInteractionFingerprint)
-        rewriteDesktopFlagClinit(DesktopFlagClinitProtoLogFingerprint)
+        rewriteDesktopFlagClinit(DesktopFlagClinitRecentsWindowFingerprint, RECENTS_WINDOW_FLAGS_CLASS)
+        rewriteDesktopFlagClinit(DesktopFlagClinitTaskbarFingerprint, TASKBAR_DESKTOP_FLAGS_CLASS)
+        rewriteDesktopFlagClinit(DesktopFlagClinitTouchInteractionFingerprint, TOUCH_INTERACTION_HANDLER_CLASS)
+        rewriteDesktopFlagClinit(DesktopFlagClinitProtoLogFingerprint, RECENTS_WINDOW_PROTO_LOG_CLASS)
 
         // 5f. SearchSession: métodos chamados sem null-check com a session null (MIUI)
         rewriteAll(SearchSessionRegisterCallbackFingerprint, SEARCH_SESSION_SAFE_REWRITES)

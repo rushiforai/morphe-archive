@@ -1430,7 +1430,8 @@ public final class MaterialYouColorEngine {
     // ---- Material 3 Expressive Homepage Palette ----
 
     public static int getHomeShortcutCardBg() {
-        return snapshot().homeShortcutCardBg;
+        PaletteSnapshot snap = snapshot();
+        return withAlpha(snap.homeShortcutCardBg, snap.isLightMode ? 0xA6 : 0x99);
     }
 
     public static int getHomeVibeSelectedBg() {
@@ -1762,7 +1763,7 @@ public final class MaterialYouColorEngine {
             // Text / subtle gray tokens (Wave 2 + Market)
             case 0xF0F0F0:
             case 0xF7F7F7:
-                mapped = snap.palette[IDX_NEUTRAL1_50];
+                mapped = snap.onSurface;
                 break;
             case 0xE4E4E7:
             case 0xE5E5EA:
@@ -1775,11 +1776,11 @@ public final class MaterialYouColorEngine {
             case 0x9A9AA1:
             case 0x9B9B9B:
             case 0x959595:
-                mapped = snap.palette[IDX_NEUTRAL2_200];
+                mapped = snap.onSurfaceVariant;
                 break;
             case 0x787887:
             case 0x797982:
-                mapped = snap.palette[IDX_NEUTRAL2_400];
+                mapped = snap.outline;
                 break;
             default:
                 mapped = classifyUnmappedRgb(snap, rgb, alpha);
@@ -2560,7 +2561,7 @@ public final class MaterialYouColorEngine {
      */
     public static long resolveSurfaceBaseCompose(long original) {
         if (!MaterialYouConfig.isMaterialYouEnabled()) {
-            return original;
+            return isLightMode() ? (0xFFFFFFFFL << 32) : original;
         }
         return getSurfaceBaseCompose();
     }
@@ -2575,6 +2576,11 @@ public final class MaterialYouColorEngine {
             return original;
         }
         if (MaterialYouConfig.isExpressiveCollectionEnabled()) {
+            if (ExpressiveBlurKit.isHardwareBlurSupported()
+                    && MaterialYouConfig.isExpressiveBlurEnabled()
+                    && !isEffectiveAmoledBlack()) {
+                return 0L;
+            }
             int glowMode = MaterialYouConfig.getEffectiveHomeAmbientGlow();
             return ((long) getHomeAmbientGlowTopColor(glowMode)) << 32;
         }
@@ -2586,22 +2592,28 @@ public final class MaterialYouColorEngine {
      * ({@code ProfileHeaderView}) encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
      */
     public static long getArtistHeroFadeStopCompose(int stopIndex) {
-        int base = getSurfaceBase();
-        boolean light = isLightMode();
+        PaletteSnapshot snap = snapshot();
+        int base = snap.surfaceBase;
+        boolean light = snap.isLightMode;
+        int atmo = isEffectiveAmoledBlack()
+                ? base
+                : blendRgb(base, snap.primaryContainer, light ? 0.16f : 0.20f);
         int argb;
         switch (stopIndex) {
             case 0:
-            case 1:
                 argb = withAlpha(base, 0x00);
                 break;
+            case 1:
+                argb = withAlpha(atmo, light ? 0x18 : 0x10);
+                break;
             case 2:
-                argb = withAlpha(base, light ? 0x2E : 0x1A);
+                argb = withAlpha(atmo, light ? 0x48 : 0x38);
                 break;
             case 3:
-                argb = withAlpha(base, light ? 0x92 : 0x6E);
+                argb = withAlpha(blendRgb(atmo, base, 0.45f), light ? 0xA8 : 0x8C);
                 break;
             case 4:
-                argb = withAlpha(base, light ? 0xE6 : 0xD8);
+                argb = withAlpha(base, light ? 0xEC : 0xE2);
                 break;
             default:
                 argb = withAlpha(base, 0xFF);
@@ -2637,7 +2649,16 @@ public final class MaterialYouColorEngine {
         if (!MaterialYouConfig.isMaterialYouEnabled() || !MaterialYouConfig.isExpressiveArtistsEnabled()) {
             return original;
         }
-        return ((long) withAlpha(getSurfaceContainerHigh(), 0xD4)) << 32;
+        return ((long) withAlpha(
+                blendRgb(getSurfaceContainerHigh(), getPrimaryContainer(), 0.22f), 0xE6)) << 32;
+    }
+
+    /**
+     * Returns the translucent frosted tonal squircle background color for Artist Page top-bar
+     * icon buttons (Back, Share, Menu) so they stay crisp over both light and dark portraits.
+     */
+    public static long getArtistTopBarIconBgCompose() {
+        return ((long) withAlpha(getHomeAppBarIconBg(), 0xCC)) << 32;
     }
 
     /**
@@ -2683,6 +2704,18 @@ public final class MaterialYouColorEngine {
             long target = getSurfaceBaseCompose();
             logRemapThrottled("scaffold-empty", composeColor, target);
             return target;
+        }
+        if ((composeColor & 0x3FL) == 0L) {
+            int argb = (int) (composeColor >>> 32);
+            PaletteSnapshot snap = snapshot();
+            if (snap.isLightMode && (argb & 0xFF000000) == 0xFF000000) {
+                int rgb = argb & 0x00FFFFFF;
+                if (rgb == (snap.onSurface & 0x00FFFFFF) || rgb == (snap.onSurfaceMid & 0x00FFFFFF)) {
+                    long target = getSurfaceBaseCompose();
+                    logRemapThrottled("scaffold-light-ink", composeColor, target);
+                    return target;
+                }
+            }
         }
         long remapped = remapComposeColor(composeColor);
         if (remapped != composeColor) {

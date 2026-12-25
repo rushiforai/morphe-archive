@@ -54,6 +54,7 @@ import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -954,12 +955,18 @@ public final class FeedViewCountPatch {
      * or is below other content, such as the video of a channel post.
      * Must be called on the main thread.
      */
-    public static ThumbnailFrame findThumbnailFrame(ComponentHost host) {
-        CardInfo info = new CardInfo(getTextsTop(host));
-        findCardInfo(host, host, info, new Rect());
+    public static ThumbnailFrame findThumbnailFrame(ViewGroup host) {
+        NativeFeedCard nativeCard = NativeFeedCard.get(host);
+        if (nativeCard != null) {
+            return new ThumbnailFrame(nativeCard.hasTimer() ? nativeCard.duration : null,
+                    nativeCard.thumbnail, nativeCard.thumbnail, nativeCard.durationText);
+        }
+        if (!(host instanceof ComponentHost litho)) return new ThumbnailFrame(null, null, null, null);
+        CardInfo info = new CardInfo(getTextsTop(litho));
+        findCardInfo(litho, host, info, new Rect());
         Rect thumbnail = info.thumbnail;
         if (info.duration == null && thumbnail == null) {
-            final int squareBottom = findSquareThumbnailBottom(host, info.texts);
+            final int squareBottom = findSquareThumbnailBottom(litho, info.texts);
             if (squareBottom > 0) {
                 thumbnail = new Rect(0, 0, host.getWidth(), squareBottom);
             }
@@ -1120,7 +1127,7 @@ public final class FeedViewCountPatch {
      * @return If the view count of the video of a card is not known yet, as the texts below the title are not
      *         shown, so the like count badge waits for it. Must be called on the main thread.
      */
-    public static boolean isViewCountPending(ComponentHost host) {
+    public static boolean isViewCountPending(ViewGroup host) {
         return pendingViewCounts.containsKey(host);
     }
 
@@ -1138,7 +1145,7 @@ public final class FeedViewCountPatch {
      *         Must be called on the main thread.
      */
     @Nullable
-    public static Rect getBadgeBounds(ComponentHost host) {
+    public static Rect getBadgeBounds(ViewGroup host) {
         ViewCountBadge badge = badges.get(host);
         return badge == null || !badge.added ? null : new Rect(badge.getBounds());
     }
@@ -1148,7 +1155,7 @@ public final class FeedViewCountPatch {
      * as one badge. Then the view count badge has no rounded corners at its right.
      * Must be called on the main thread.
      */
-    public static void setBadgeJoined(ComponentHost host, boolean joined) {
+    public static void setBadgeJoined(ViewGroup host, boolean joined) {
         ViewCountBadge badge = badges.get(host);
         if (badge != null && badge.joined != joined) {
             badge.joined = joined;

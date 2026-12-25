@@ -1,15 +1,15 @@
 # Getting started with Craft
 
-Craft is an unofficial Morphe-compatible patch collection. The v1.5.0 unified bundle targets NeoFilm (FilmCraft) and Spotify (SongCraft); it does not distribute either original app. The FilmCraft feature baseline is v1.4.0, released December 6, 2026.
+Craft is an unofficial Morphe-compatible patch collection. The [v1.5.0 unified bundle](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0), published December 19, 2026, targets NeoFilm (FilmCraft) and Spotify (SongCraft); it does not distribute either original app. The FilmCraft feature baseline is v1.4.0, released December 6, 2026.
 
 ## Moving from FilmCraft to Craft
 
 The existing GitHub repository was renamed from `Idoatelunch/NeoFilm-patches` to [`Idoatelunch/Craft`](https://github.com/Idoatelunch/Craft). Historical releases and tags remain in the same repository. Existing installed patched apps are not automatically changed.
 
-Morphe sources using the old raw GitHub metadata URL may stop updating or show **Metadata N/A**. Cached v1.4.0 patches can remain usable locally; automatic source migration is not guaranteed.
+Existing Morphe sources were reported to update automatically after the rename, and the updated community catalog is available. If your source already loads v1.5.0 and shows both apps, you do not need to add it again. Old raw GitHub metadata URLs may stop working in the future; if your source shows **Metadata N/A** or remains on v1.4.0, follow these migration steps:
 
-1. Open Morphe and add the new **Craft — Creative Patches** source from its catalog once the updated listing is available, or add the repository `Idoatelunch/Craft` using Morphe's remote-source controls.
-2. Confirm that the new source loads and, once its v1.5.0 metadata is available, lists both NeoFilm and Spotify.
+1. Open Morphe and add the **Craft — Creative Patches** source from its catalog or use [Add Craft to Morphe](https://morphe.software/add-source?github=Idoatelunch/Craft). You can also enter `Idoatelunch/Craft` using Morphe's remote-source controls.
+2. Confirm that the source loads v1.5.0 and lists both NeoFilm and Spotify.
 3. If **Bring new apps** is disabled, open the source's **Apps** list and enable Spotify (which may show a **New** badge).
 4. Remove the old FilmCraft / NeoFilm-patches source only after confirming that the replacement works. Do not uninstall NeoFilm or clear its data to migrate a source.
 
@@ -19,7 +19,7 @@ Morphe sources using the old raw GitHub metadata URL may stop updating or show *
 - An authorized installation of NeoFilm — Vintage Film Camera, package `com.zerodev.neofilm`, and appropriate distribution permissions.
 - A supported exact NeoFilm version and build:
 
-| NeoFilm | Version code | FilmCraft v1.4.0 |
+| NeoFilm | Version code | Craft v1.5.0 / FilmCraft v1.4.0 |
 |---|---:|---|
 | 1.6.5 | 52 | Supported |
 | 1.6.6 | 53 | Supported |
@@ -27,7 +27,7 @@ Morphe sources using the old raw GitHub metadata URL may stop updating or show *
 
 Other versions/builds, including versions between those listed, are not supported. The release catalog declares these targets for all eight public photography patches. It does not establish device testing for all CPU architectures or Android versions.
 
-Use [Craft releases](https://github.com/Idoatelunch/Craft/releases) to select the published unified v1.5.0 bundle (`patches-1.5.0.mpp`) when available. The earlier [FilmCraft v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0) contains `patches-1.4.0.mpp` for NeoFilm only. Both releases retain the three listed NeoFilm targets; no separate version-specific FilmCraft download is required. The NeoFilm input is identified as XAPK in the [release catalog](https://github.com/Idoatelunch/Craft/blob/v1.4.0/patches-list.json). Consult your authorized distributor and [Morphe](https://github.com/MorpheApp) for supported installation procedures. Do not substitute a random modified APK for the authorized input.
+Use [Add Craft to Morphe](https://morphe.software/add-source?github=Idoatelunch/Craft) to add the remote source, or download the published unified v1.5.0 bundle [`patches-1.5.0.mpp`](https://github.com/Idoatelunch/Craft/releases/download/v1.5.0/patches-1.5.0.mpp) from [Craft releases](https://github.com/Idoatelunch/Craft/releases). The earlier [FilmCraft v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0) contains `patches-1.4.0.mpp` for NeoFilm only. Both releases retain the three listed NeoFilm targets; no separate version-specific FilmCraft download is required. The NeoFilm input is identified as XAPK in the [release catalog](https://github.com/Idoatelunch/Craft/blob/v1.4.0/patches-list.json). Consult your authorized distributor and [Morphe](https://github.com/MorpheApp) for supported installation procedures. Do not substitute a random modified APK for the authorized input.
 
 ## Protect your data before changing an installation
 
@@ -64,12 +64,12 @@ When reporting a problem, include your exact NeoFilm version/build, FilmCraft ve
 
 Back up your photos, edits, recipes and any other important app data before changing installations. Follow NeoFilm's [official Google Play listing](https://play.google.com/store/apps/details?id=com.zerodev.neofilm) or the publisher's authorized installation guidance. A signing-identity change can require uninstalling the current app and may remove app-private data. Restoring purchases or local recipes is not guaranteed simply by returning to stock.
 
-[FilmCraft releases](https://github.com/Idoatelunch/Craft/releases) · [User guide](USER_GUIDE.md) · [Compatibility](COMPATIBILITY.md)
+[Craft releases](https://github.com/Idoatelunch/Craft/releases) · [User guide](USER_GUIDE.md) · [Compatibility](COMPATIBILITY.md)
 
 ## SongCraft installation considerations
 
 - Use the exact authorized Spotify `9.2.4.2644` APK (build `148916300`) with ARM64-v8a support on Android 7.0/API 24 or newer; newer Spotify versions and 32-bit or x86-only devices are not supported by this release.
-- In Morphe, use the Craft v1.5.0 bundle when published. The downloader patch is on by default, the separate dev clone patch is off by default. The optional clone uses `com.spotify.music.filmcraftdev` rather than the original Spotify package.
+- In Morphe, use the published Craft v1.5.0 bundle. The downloader patch is on by default, the separate dev clone patch is off by default. The optional clone uses `com.spotify.music.filmcraftdev` rather than the original Spotify package.
 - Protect important local files, settings and app data before switching signing identities; uninstalling or clearing storage may erase app-private data. Stock Spotify's own offline cache is not portable local audio. The clone has independent app data; it is not an account protection guarantee.
 - Modified Spotify installations can affect account access. Use authorized testing arrangements and comply with service terms. Do not assume your important or Premium account is safe in a modified installation.
 - SongCraft has no bundled audio sources. Use only audio and provider extensions you have the right to use. The audio-read permission enables local playback; third-party extension code and network services are not audited or guaranteed by Craft.

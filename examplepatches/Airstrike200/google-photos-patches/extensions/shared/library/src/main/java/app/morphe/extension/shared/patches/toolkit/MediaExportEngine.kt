@@ -42,6 +42,9 @@ internal class MediaExportEngine private constructor(context: Context) {
     private val speedMeter = SpeedMeter()
     private val consecutiveTimeouts = AtomicInteger()
     private val sessionDownloadedDelta = AtomicLong()
+    // Counts what the queue is set up for. A run that ends after a newer one was set up must not
+    // write its own ending over it.
+    private val sessions = AtomicInteger()
     private var lastForceUploadMs = 0L
     private var lastVerifyMs = 0L
 
@@ -101,17 +104,6 @@ internal class MediaExportEngine private constructor(context: Context) {
 
     private val pipeline = ItemPipeline(appContext, ledger, downloadLink)
 
-    /** Safe Offload of files already in a folder; refused while an export is under way. */
-    val folderOffload =
-        FolderOffload(
-            appContext,
-            ledger,
-            verifier,
-            { hasResumableOrActiveSession() },
-            ::beginFolderOffload,
-            ::requestForceUpload,
-        )
-
     val snapshot: ExportSessionLedger.SessionSnapshot
         get() =
             ledger.buildSnapshot(
@@ -141,6 +133,7 @@ internal class MediaExportEngine private constructor(context: Context) {
         deleteFromCloudAfter: Boolean,
     ) =
         synchronized(controlLock) {
+            sessions.incrementAndGet()
             stopCurrentRunSync()
             verifier.forget()
             ledger.resetNewSession(
@@ -151,20 +144,13 @@ internal class MediaExportEngine private constructor(context: Context) {
             clearStop()
         }
 
-    // A folder offload is a new run: a cancelled or paused queue would otherwise hold its work.
-    private fun beginFolderOffload() =
-        synchronized(controlLock) {
-            ledger.phase = SessionPhase.Running
-            clearStop()
-            ledger.save(true)
-        }
-
     fun prepareResumeSession() =
         synchronized(controlLock) {
             if (ledger.state == ExportSessionLedger.SessionState.IDLE) {
                 ledger.loadFromDisk()
             }
             if (ledger.state == ExportSessionLedger.SessionState.PAUSED) {
+                sessions.incrementAndGet()
                 ledger.phase = SessionPhase.Running
                 clearStop()
                 ledger.save(true)
@@ -173,6 +159,7 @@ internal class MediaExportEngine private constructor(context: Context) {
 
     fun prepareRetryFailed(): Boolean =
         synchronized(controlLock) {
+            sessions.incrementAndGet()
             stopCurrentRunSync()
             val count = ledger.prepareRetryFailed()
             clearStop()
@@ -223,6 +210,9 @@ internal class MediaExportEngine private constructor(context: Context) {
         val removed =
             synchronized(controlLock) {
                 if (everything) {
+                    sessions.incrementAndGet()
+                    // Keeps a batch that is on its way to the trash from being sent.
+                    ledger.phase = SessionPhase.Cancelled
                     stopCurrentRunSync()
                     verifier.forget()
                 }
@@ -266,11 +256,12 @@ internal class MediaExportEngine private constructor(context: Context) {
         if (EngineState.runsLoop(before)) {
             return snapshot
         }
+        val session = sessions.get()
         return try {
-            run()
+            run(session)
         } catch (expected: Exception) {
             Logger.printException({ "Export run failed" }, expected)
-            finishSessionState()
+            finishSessionState(session)
         } finally {
             fire(EngineState.Event.LoopEnded)
         }
@@ -312,7 +303,7 @@ internal class MediaExportEngine private constructor(context: Context) {
         }
     }
 
-    private fun run(): ExportSessionLedger.SessionSnapshot {
+    private fun run(session: Int): ExportSessionLedger.SessionSnapshot {
         Logger.printInfo {
             "Export run starting: entries=${ledger.getAllEntriesCopy().size} " +
                 "mode=${ledger.mode}"
@@ -340,7 +331,7 @@ internal class MediaExportEngine private constructor(context: Context) {
             if (safeOffload()) {
                 verifier.restart()
             }
-            return finishSessionState()
+            return finishSessionState(session)
         }
 
         refreshAuthToken(false)
@@ -358,7 +349,7 @@ internal class MediaExportEngine private constructor(context: Context) {
         if (safeOffload()) {
             verifier.finish()
         }
-        return finishSessionState()
+        return finishSessionState(session)
     }
 
     private fun tick() {
@@ -380,7 +371,11 @@ internal class MediaExportEngine private constructor(context: Context) {
         }
     }
 
-    private fun finishSessionState(): ExportSessionLedger.SessionSnapshot {
+    private fun finishSessionState(session: Int): ExportSessionLedger.SessionSnapshot {
+        if (session != sessions.get()) {
+            Logger.printInfo { "Export run ended after a newer one was set up" }
+            return snapshot
+        }
         val outcome = EngineState.outcome(engineState.get())
         when (outcome) {
             EngineState.Outcome.Completed -> Unit

@@ -9,7 +9,7 @@ SongCraft is the Spotify patch family in Craft v1.5.0. It embeds the Mornye engi
 | Spotify | 9.2.4.2644, build 148916300 |
 | Input | Authorized `com.spotify.music` APK with ARM64-v8a |
 | Android | API 24 / Android 7.0 minimum (declared, not a comprehensive tested OS range) |
-| Craft bundle | v1.5.0 (when published) |
+| Craft bundle | [v1.5.0](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0) (published December 19, 2026) |
 | Optional dev clone | `com.spotify.music.filmcraftdev`, label SongCraft Spotify Dev |
 
 Use [installation and data protection](INSTALLATION.md) before changing an installation. Other Spotify builds and non-ARM64 devices are not supported. Re-signing can affect account access and updates; keep important accounts and data protected, use authorized testing arrangements and follow the service's terms. The optional clone separates app data and can coexist with stock Spotify; it does not guarantee account protection.

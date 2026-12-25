@@ -1,7 +1,146 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.17.1",
   "patches": [
+    {
+      "name": "Change character gender",
+      "description": "Experimental. Switches your character to the gender you choose when the game loads. The look is replaced by a random starter look, which you can edit in the wardrobe.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gender",
+          "title": "Gender",
+          "description": "Nothing changes if your character already has this gender.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "female",
+          "values": {
+            "Female": "female",
+            "Male": "male"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Easier lesson minigames",
+      "description": "Experimental. Adds the skip button to graded spell traces, slows the Focus circle down and widens its target, widens the green zone of the tapping bar, shows the best answer to questions in green, and makes card pairs, sorting and Quidditch targets much easier. Each part can be turned off.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "skipSpells",
+          "title": "Skip button on graded spells",
+          "description": "The skip button appears at once on every spell trace, including the graded ones of lessons. Skipping gives the best grade.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "easyCircle",
+          "title": "Slow circle, wide target",
+          "description": "The Focus circle is about 4.5 times slower and its outer dotted circle much larger. Tap while the moving line is between the two dotted circles.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "wideGreenZone",
+          "title": "Wide green zone on the tapping bar",
+          "description": "The green zone covers the top 85% of the bar. Tap quickly and the cursor stays in it.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "easyCards",
+          "title": "Card pairs shown",
+          "description": "Every card keeps showing its picture, and the time is three times longer.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "easySorting",
+          "title": "Sorting accepts any side",
+          "description": "An object counts as sorted in any of the areas, and the time is three times longer.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "easyTargets",
+          "title": "Easy Quidditch targets",
+          "description": "Any hit gets the best grade, from twice as far, in any order. Bludgers and barriers no longer count, and the time is twice as long.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "showAnswers",
+          "title": "Best answer in green",
+          "description": "Questions of lessons, dates and festivals, and choices of friendship activities.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Faster action feedback",
       "description": "Shortens the action button's local progress feedback from 0.3 to 0.125 seconds.",
@@ -24,7 +163,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -55,7 +194,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -86,7 +225,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -131,7 +270,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -139,6 +278,49 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Friendship experience multiplier",
+      "description": "Experimental. Multiplies the friendship experience you earn with characters by a whole number you choose. Romance experience is not changed.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "multiplier",
+          "title": "Multiplier",
+          "description": "Whole number from 1. With 10, 5 points become 50. One gain stops at the maximum level or, after it, at one friendship reward. \"No limit\" gets there every time. 1 keeps the original experience.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 10,
+          "values": {
+            "No limit": 2147483647
+          }
+        }
+      ]
     },
     {
       "name": "Full health in duels",
@@ -162,7 +344,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -193,7 +375,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -201,6 +383,80 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Immediate spell skip",
+      "description": "Experimental. Shows the game's skip button as soon as a spell has to be traced, without the usual wait. Skipping counts as a successful trace.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Maximum energy",
+      "description": "Experimental. Sets the maximum energy to a number you choose, from 1 with no upper limit. Energy already owned above it is kept.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "maximum",
+          "title": "Maximum energy",
+          "description": "Whole number from 1. \"No limit\" is 2147483647, the largest number this option can hold.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 100,
+          "values": {
+            "No limit": 2147483647
+          }
+        }
+      ]
     },
     {
       "name": "No energy consumption",
@@ -224,7 +480,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -245,6 +501,37 @@
           }
         }
       ]
+    },
+    {
+      "name": "No page consumption",
+      "description": "Experimental. Keeps your pages when you replay an event in the Memory Book or exchange pages for notebooks. Memory Book events can be started at any balance.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Quicker outfit previews",
@@ -268,7 +555,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -299,7 +586,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -358,7 +645,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -369,7 +656,7 @@
     },
     {
       "name": "Star rewards multiplier",
-      "description": "Experimental. Multiplies the reward you choose after each star of an activity by a whole number from 1 to 1000, on the choice screen and when it is granted.",
+      "description": "Experimental. Multiplies the reward you choose after each star of an activity by a whole number you choose, on the choice screen and when it is granted.",
       "default": false,
       "dependencies": [
         "RawResourcePatch"
@@ -389,7 +676,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -400,7 +687,7 @@
         {
           "key": "multiplier",
           "title": "Multiplier",
-          "description": "Whole number from 1 to 1000. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
+          "description": "Whole number from 1, with no upper limit. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
           "required": true,
           "type": "kotlin.Int",
           "default": 10,
@@ -410,7 +697,7 @@
     },
     {
       "name": "Unlimited timer toffees",
-      "description": "Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose, from 0 to 100.",
+      "description": "Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose.",
       "default": false,
       "dependencies": [
         "RawResourcePatch"
@@ -430,7 +717,7 @@
                 "ARM64_V8A": 7040200,
                 "X86_64": 7040200
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
             }
@@ -441,7 +728,7 @@
         {
           "key": "minimum",
           "title": "Minimum stock",
-          "description": "Whole number from 0 to 100. Opening a toffee screen tops up each kind of toffee to this number. 0 gives none.",
+          "description": "Whole number from 0, with no upper limit. Opening a toffee screen tops up each kind of toffee to this number. 0 gives none.",
           "required": true,
           "type": "kotlin.Int",
           "default": 1,

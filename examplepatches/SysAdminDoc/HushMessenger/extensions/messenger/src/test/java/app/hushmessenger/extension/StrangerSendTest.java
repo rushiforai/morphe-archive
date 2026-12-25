@@ -207,13 +207,14 @@ public class StrangerSendTest {
         assertNull(ShadowToast.getTextOfLatestToast());
     }
 
-    @Test public void theSwitchSitsUnderInboxBesideHidePeopleYouDontKnowAndStartsOff() {
+    @Test public void theSwitchSitsUnderInboxAndStartsOff() {
         int at = -1, search = -1;
         for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
             if (SettingsActivity.CONTROLS[i][0].equals(StrangerSend.KEY)) at = i;
             if (SettingsActivity.CONTROLS[i][0].equals(SearchSections.STRANGERS)) search = i;
         }
-        assertEquals(search + 1, at);
+        // Hide people you don't know in search moved to its own Search category when Inbox was split.
+        assertEquals("search", SettingsActivity.CONTROLS[search][3]);
         assertEquals("Ask before messaging people you don't know", SettingsActivity.CONTROLS[at][1]);
         assertEquals("inbox", SettingsActivity.CONTROLS[at][3]);
         assertTrue(Settings.installed.contains(StrangerSend.KEY));

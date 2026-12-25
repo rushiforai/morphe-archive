@@ -29,6 +29,7 @@ GROUPS = [
         "Change Emoji Size", "Glass Panel", "Glass Press Effect", "Immersive Keyboard", "Theme Follows Dark Mode",
         "Translucent Bottom Bar", "Gboard Default (Gradient) Listening Bar", "Candidate Emoji Vibrancy", "Typing Effects",
         "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel", "Material 3 Expressive Look",
+        "Z-Board UI & Glass", "Z-Board OnePlus Motion & Haptics",
     ]),
     ("⌨️ Typing, editing & suggestions", "Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.", [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
@@ -42,6 +43,7 @@ GROUPS = [
     "Expressive Keyboard", "Favemoji", "Swipe Selection",
     "Disable One-Handed Mode on Long-Press Enter", "Enable cursor trackpad mode", "Modern Keypress Haptics",
     "Long Press Quick Actions Pointer Owner", "Selection Caps Cycling", "Swipe Left Delete Pointer Owner",
+    "Circle to Search Enter Key", "Cursor Magnifier", "Shift Case Cycling", "Typing Statistics & Typo Analyze", "WhatsApp Enter Key",
     ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
@@ -53,6 +55,7 @@ GROUPS = [
         "AI Writing Tools", "Enable OCR / Scan Text", "Enable Inline Autofill Suggestions", "Grammar Checker",
         "Inline Suggestions", "Remove Translate Limit", "Field adaptation",
         "Rambler Bangla Lite Script Policy", "Rambler AI Write & Saved Prompts", "Learned words backup",
+        "One-Tap AI Rewrite Button",
     ]),
     ("📋 Clipboard, toolbar & productivity", "Clipboard controls, toolbar actions, quick insertion, local file transfer, scripts, backup and automation.", [
         "Enter Key Tasker Event", "Web Clipboard", "Toolbar Editing Buttons", "Backup & Restore",
@@ -61,6 +64,7 @@ GROUPS = [
         "Clipboard Drag-to-Reorder", "Clean clipboard links", "Clipboard Enhancements", "Simple Calculator", "Rambler Productivity Tools",
         "Rambler Toolbar & Revert Extras", "Toolbar Hotkeys", "Toolbar Hotkeys Resources", "Toolbar ID Admission",
         "Toolbar Text Action Buttons", "Toolbar Text Action Service Capture",
+        "Autofill Toolbar Button", "Z-Board Inline Calculator",
     ]),
     ("🌐 Layouts, languages & emoji", "Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.", [
         "Emojis, stickers & GIFs Tab Order", "Enable accessibility layout", "Enable split keyboard",
@@ -69,6 +73,7 @@ GROUPS = [
         "Latin Globe Key Ignore Interval", "Per-app keyboard language", "Zhuyin Slide Input Pointer Anchor",
         "Emoji Frequent Enhancements", "Emoji Search Fallback",
     "Hide Long-Press Accents", "Vietnamese Tone Style", "Emoji Kitchen Browse",
+    "Hide Top Row Number Hints", "Show All Emoji", "Stable Emoji Fast-Access Row", "Z-Board Fonts & Emoji Packs",
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
@@ -77,6 +82,7 @@ GROUPS = [
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
         "Hidden Flags Override", "Suggested Settings", "Install a Copy", "Add Gboard Signature Bypass",
         "Incognito Mode Toggle", "Custom Settings", "Gboard Flag Family Composer", "Gboard Pointer Owner Composer",
+        "App Name & ID", "Z-Board MicroG RE Support",
     ]),
 ]
 

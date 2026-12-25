@@ -68,10 +68,9 @@ A link post to an Imgur album that Reddit gave no thumbnail shows the album's co
 ## Website previews
 
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
-`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
-per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
-Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address kept for
-private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
+`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is off until you turn
+it on, for each account. The phone reads the page's head and the image from the site itself, over HTTPS and through
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. A page without an image isn't asked again
 for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 
 ## Translation
@@ -91,8 +90,7 @@ says why and closes, also when the image fails to load.
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
-- **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
-- **Website previews stay blank behind a proxy.** A proxy could reach addresses on your own network, which previews must never load.
+- **Website previews make your phone load every linked page they show.** Once you turn **Website previews** on, each linked site sees your IP address when a link scrolls into view, much as if you opened it. They used to be on by default, and Sync saved that as your choice if you opened Sync Ultra's settings or searched the settings: check the switch after updating.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
 - **Settings cloud backup is gone.** It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works.
 - **Restore comment is gone.** It read removed comments from Pushshift, which no longer serves apps.

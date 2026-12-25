@@ -90,14 +90,16 @@ public class SettingsEntryTest {
         }
     }
 
-    @Test public void onlyARealSectionOpensOrReachesTheStore() {
+    @Test public void onlyARealSectionOpens() {
         String huge = "a".repeat(100_000);
         for (String asked : new String[] {"no_such_section", huge, "Inbox", "inbox,privacy"}) {
             for (Intent launch : new Intent[] {throughTheAlias(), HostScreens.intentFor(app, HostScreens.SETTINGS)}) {
                 OpenSections.only();
                 try (var screen = Robolectric.buildActivity(SettingsActivity.class, launch.putExtra(SettingsActivity.OPEN_EXTRA, asked)).setup()) {
-                    assertEquals(asked.length() > 40 ? "huge" : asked, "", sectionStore().getString(SettingsActivity.OPEN_SECTIONS, ""));
-                    assertFalse(screen.get().getWindow().getDecorView().findViewWithTag("people").isShown());
+                    View root = screen.get().getWindow().getDecorView();
+                    assertTrue(asked.length() > 40 ? "huge" : asked, root.findViewWithTag("home_groups").isShown());
+                    assertFalse(root.findViewWithTag("people").isShown());
+                    assertEquals(java.util.Set.of(SettingsActivity.LIST_VIEW), sectionStore().getAll().keySet());
                 }
             }
         }
@@ -105,24 +107,23 @@ public class SettingsEntryTest {
             OpenSections.only();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class, launch.putExtra(SettingsActivity.OPEN_EXTRA, "inbox")).setup()) {
                 assertTrue(screen.get().getWindow().getDecorView().findViewWithTag("people").isShown());
-                assertEquals("inbox", sectionStore().getString(SettingsActivity.OPEN_SECTIONS, ""));
             }
         }
     }
 
-    /** Older versions stored any section a launch named. What can't be one leaves the store on the next open. */
-    @Test public void aStoreHoldingSomethingThatIsNoSectionIsCleanedUp() {
-        OpenSections.only("inbox", "x".repeat(5_000), "Bad-Id", "privacy");
+    /** Older versions stored any section a launch named. That list leaves the store on the next open. */
+    @Test public void theOldListOfOpenSectionsLeavesTheStore() {
+        sectionStore().edit().putString("open", "inbox," + "x".repeat(5_000)).commit();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            assertEquals("inbox,privacy", sectionStore().getString(SettingsActivity.OPEN_SECTIONS, ""));
-            assertTrue(screen.get().getWindow().getDecorView().findViewWithTag("people").isShown());
+            assertFalse(sectionStore().contains("open"));
+            assertTrue(screen.get().getWindow().getDecorView().findViewWithTag("home_groups").isShown());
         }
     }
 
     @Test public void theEntryPassesOnOnlyThePageAndASection() {
         Intent outside = new Intent().setClassName(app, SettingsEntry.class.getName())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .putExtra(SettingsReopen.EXTRA, "app").putExtra(SettingsActivity.OPEN_EXTRA, "about")
+            .putExtra(SettingsReopen.EXTRA, "privacy").putExtra(SettingsActivity.OPEN_EXTRA, "about")
             .putExtra(ScheduledMessages.OPEN_EXTRA, "ONE_TO_ONE:200:100").putExtra(ScheduledMessages.NAME_EXTRA, "Ana")
             .putExtra(MessageLogSheet.OPEN_EXTRA, true).putExtra(MessageLogSheet.THREAD_EXTRA, "t_ana");
         try (var entry = Robolectric.buildActivity(SettingsEntry.class, outside).setup()) {
@@ -130,29 +131,28 @@ public class SettingsEntryTest {
             Intent settings = Shadows.shadowOf(entry.get()).getNextStartedActivity();
             assertEquals(SettingsActivity.class.getName(), settings.getComponent().getClassName());
             assertEquals(java.util.Set.of(SettingsReopen.EXTRA, SettingsActivity.OPEN_EXTRA), settings.getExtras().keySet());
-            assertEquals("app", settings.getStringExtra(SettingsReopen.EXTRA));
+            assertEquals("privacy", settings.getStringExtra(SettingsReopen.EXTRA));
             assertEquals("about", settings.getStringExtra(SettingsActivity.OPEN_EXTRA));
             int fresh = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK;
             assertEquals(fresh, settings.getFlags() & fresh);
-            // And settings opened from it show the asked page and section, with no sheet over them.
+            // And settings opened from it show the asked section's page, with no sheet over it.
             try (var screen = Robolectric.buildActivity(SettingsActivity.class, settings).setup()) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
                 SettingsActivity page = screen.get();
                 assertFalse(page.onlyForTheLog());
                 assertFalse(page.onlyForTheSchedule());
                 assertNull(ShadowDialog.getLatestDialog());
-                assertTrue(page.getWindow().getDecorView().findViewWithTag("app_page").isShown());
-                assertEquals("about", sectionStore().getString(SettingsActivity.OPEN_SECTIONS, ""));
+                assertTrue(page.getWindow().getDecorView().findViewWithTag("about").isShown());
             }
         }
     }
 
     @Test public void theEntryDropsAPageOrSectionThatCanNeverBeOne() {
         Intent outside = new Intent().setClassName(app, SettingsEntry.class.getName())
-            .putExtra(SettingsReopen.EXTRA, "anything").putExtra(SettingsActivity.OPEN_EXTRA, "y".repeat(SettingsEntry.MAX_SECTION + 1));
+            .putExtra(SettingsReopen.EXTRA, "Any-Thing").putExtra(SettingsActivity.OPEN_EXTRA, "y".repeat(SettingsEntry.MAX_SECTION + 1));
         try (var entry = Robolectric.buildActivity(SettingsEntry.class, outside).setup()) {
             Intent settings = Shadows.shadowOf(entry.get()).getNextStartedActivity();
-            assertEquals("controls", settings.getStringExtra(SettingsReopen.EXTRA));
+            assertEquals("home", settings.getStringExtra(SettingsReopen.EXTRA));
             assertFalse(settings.hasExtra(SettingsActivity.OPEN_EXTRA));
             // Without a clearing start it joins whatever settings task there is, as a launcher tap would.
             assertEquals(0, settings.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK);

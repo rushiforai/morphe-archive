@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,9 +32,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShopeeFarmPolicyTest {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final ZoneId PH_ZONE = ZoneId.of("Asia/Manila");
 
     private static long vnMillis(int year, int month, int day, int hour, int minute, int second) {
         return ZonedDateTime.of(year, month, day, hour, minute, second, 0, VN_ZONE)
+                .toInstant()
+                .toEpochMilli();
+    }
+
+    private static long phMillis(int year, int month, int day, int hour, int minute, int second) {
+        return ZonedDateTime.of(year, month, day, hour, minute, second, 0, PH_ZONE)
                 .toInstant()
                 .toEpochMilli();
     }
@@ -54,6 +62,31 @@ class ShopeeFarmPolicyTest {
         assertTrue(ShopeeFarmDailyPolicy.due(atDue, null));
         assertFalse(ShopeeFarmDailyPolicy.due(atDue, "2026-12-20"));
         assertTrue(ShopeeFarmDailyPolicy.due(nextDay, "2026-12-20"));
+    }
+
+    @Test
+    void dailyPolicyUsesPhilippinesTimezoneForPhPackage() {
+        assertEquals("Asia/Ho_Chi_Minh", ShopeeFarmDailyPolicy.zoneFor("com.shopee.vn").getID());
+        assertEquals("Asia/Manila", ShopeeFarmDailyPolicy.zoneFor("com.shopee.ph").getID());
+
+        TimeZone phZone = ShopeeFarmDailyPolicy.zoneFor("com.shopee.ph");
+        // 2026-12-19 16:00:00 UTC is 2026-12-20 00:00:00 in Asia/Manila (UTC+8).
+        long phMidnight = phMillis(2026, 12, 20, 0, 0, 0);
+        assertEquals("2026-12-20", ShopeeFarmDailyPolicy.day(phMidnight, phZone));
+
+        long beforeDue = phMillis(2026, 12, 20, 8, 59, 59);
+        long atDue = phMillis(2026, 12, 20, 9, 0, 0);
+        long nextDay = phMillis(2026, 12, 21, 9, 0, 0);
+
+        assertFalse(ShopeeFarmDailyPolicy.due(beforeDue, null, phZone));
+        assertTrue(ShopeeFarmDailyPolicy.due(atDue, null, phZone));
+        assertFalse(ShopeeFarmDailyPolicy.due(atDue, "2026-12-20", phZone));
+        assertTrue(ShopeeFarmDailyPolicy.due(nextDay, "2026-12-20", phZone));
+
+        assertEquals(phMillis(2026, 12, 20, 9, 0, 0), ShopeeFarmDailyPolicy.next(beforeDue, phZone));
+        assertEquals(phMillis(2026, 12, 21, 9, 0, 0), ShopeeFarmDailyPolicy.next(atDue, phZone));
+        assertEquals(phMillis(2026, 12, 20, 15, 30, 0),
+                ShopeeFarmDailyPolicy.next(beforeDue, 15, 30, phZone));
     }
 
     @Test
@@ -136,21 +169,28 @@ class ShopeeFarmPolicyTest {
     }
 
     @Test
-    void allowedFarmUrlAcceptsOnlyCanonicalShopeeVnFarmUrls() {
+    void allowedFarmUrlAcceptsOnlyCanonicalShopeeVnAndPhFarmUrls() {
         assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn/farm/"));
         assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn/farm"));
         assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn/farm/?foo=bar"));
         assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("HTTPS://GAMES.SHOPEE.VN/farm/"));
         assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn:443/farm/"));
+        assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.ph/farm/"));
+        assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.ph/farm/?foo=bar"));
+        assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("HTTPS://GAMES.SHOPEE.PH/farm/"));
+        assertTrue(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.ph:443/farm/"));
 
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl(null));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl(""));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("http://games.shopee.vn/farm/"));
+        assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("http://games.shopee.ph/farm/"));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.com.my/farm/"));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn.evil.com/farm/"));
+        assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.ph.evil.com/farm/"));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn/other/"));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn/farm/extra"));
-        assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://user@games.shopee.vn/farm/"));
+        assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.ph/farm/extra"));
+        assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://user@games.shopee.ph/farm/"));
         assertFalse(ShopeeFarmPolicy.isAllowedFarmUrl("https://games.shopee.vn:8443/farm/"));
     }
 
@@ -277,10 +317,49 @@ class ShopeeFarmPolicyTest {
     }
 
     @Test
-    void helpUrlsUseOnlyVerifiedHelpShopeeVnArticles() {
+    void helpUrlsUseOnlyVerifiedHelpShopeeVnAndPhArticles() {
         assertEquals("https://help.shopee.vn/portal/4/article/79246", ShopeeFarmPolicy.HELP_CHECKIN_URL);
         assertEquals("https://help.shopee.vn/portal/4/article/79144", ShopeeFarmPolicy.HELP_COINS_FAQ_URL);
         assertEquals("https://help.shopee.vn/portal/4/article/79252", ShopeeFarmPolicy.HELP_PRIZES_URL);
+        assertEquals("https://help.shopee.ph/portal/4/article/79246", ShopeeFarmPolicy.HELP_CHECKIN_URL_PH);
+        assertEquals("https://help.shopee.ph/portal/4/article/79144", ShopeeFarmPolicy.HELP_COINS_FAQ_URL_PH);
+        assertEquals("https://help.shopee.ph/portal/4/article/79252", ShopeeFarmPolicy.HELP_PRIZES_URL_PH);
+    }
+
+    @Test
+    void regionForSelectsVerifiedRegionalConstants() {
+        assertEquals("com.shopee.vn", ShopeeFarmPolicy.PACKAGE_NAME);
+        assertEquals("com.shopee.ph", ShopeeFarmPolicy.PACKAGE_NAME_PH);
+        assertTrue(ShopeeFarmPolicy.isSupportedPackage("com.shopee.vn"));
+        assertTrue(ShopeeFarmPolicy.isSupportedPackage("com.shopee.ph"));
+        assertFalse(ShopeeFarmPolicy.isSupportedPackage("com.shopee.my"));
+        assertFalse(ShopeeFarmPolicy.isSupportedPackage(null));
+
+        ShopeeFarmPolicy.Region vn = ShopeeFarmPolicy.regionFor("com.shopee.vn");
+        assertEquals("com.shopee.vn", vn.packageName);
+        assertEquals("VN", vn.code);
+        assertEquals("Shopee VN", vn.appName);
+        assertEquals("Asia/Ho_Chi_Minh", vn.timeZoneId);
+        assertEquals("UTC+7", vn.utcOffset);
+        assertEquals("Xu", vn.currency);
+        assertEquals("https://shopee.vn/shopee-coins/", vn.coinsUrl);
+        assertEquals("games.shopee.vn", vn.farmHost);
+        assertEquals("help.shopee.vn", vn.helpHost);
+
+        ShopeeFarmPolicy.Region ph = ShopeeFarmPolicy.regionFor("com.shopee.ph");
+        assertEquals("com.shopee.ph", ph.packageName);
+        assertEquals("PH", ph.code);
+        assertEquals("Shopee PH", ph.appName);
+        assertEquals("Philippines", ph.countryName);
+        assertEquals("Asia/Manila", ph.timeZoneId);
+        assertEquals("UTC+8", ph.utcOffset);
+        assertEquals("Coins", ph.currency);
+        assertEquals("https://shopee.ph/shopee-coins/", ph.coinsUrl);
+        assertEquals("games.shopee.ph", ph.farmHost);
+        assertEquals("help.shopee.ph", ph.helpHost);
+        assertEquals(ShopeeFarmPolicy.HELP_CHECKIN_URL_PH, ph.helpCheckinUrl);
+        assertEquals(ShopeeFarmPolicy.HELP_COINS_FAQ_URL_PH, ph.helpCoinsFaqUrl);
+        assertEquals(ShopeeFarmPolicy.HELP_PRIZES_URL_PH, ph.helpPrizesUrl);
     }
 
     @Test
@@ -306,10 +385,14 @@ class ShopeeFarmPolicyTest {
     }
 
     @Test
-    void isMainProcessNameAcceptsOnlyExactShopeeVnProcess() {
+    void isMainProcessNameAcceptsOnlyExactShopeeVnOrPhProcess() {
         assertTrue(ShopeeFarmFeatures.isMainProcessName("com.shopee.vn", "com.shopee.vn"));
+        assertTrue(ShopeeFarmFeatures.isMainProcessName("com.shopee.ph", "com.shopee.ph"));
         assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.vn:phoenix", "com.shopee.vn"));
         assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.vn:CoreService", "com.shopee.vn"));
+        assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.ph:phoenix", "com.shopee.ph"));
+        assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.ph", "com.shopee.vn"));
+        assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.vn", "com.shopee.ph"));
         assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.my", "com.shopee.my"));
         assertFalse(ShopeeFarmFeatures.isMainProcessName("com.shopee.my", "com.shopee.vn"));
         assertFalse(ShopeeFarmFeatures.isMainProcessName(null, "com.shopee.vn"));

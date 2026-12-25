@@ -31,7 +31,7 @@ try {
 
     # The required steps follow the patches: the sheets only when their patch was applied.
     $all = @(Get-WalkRequiredSteps -AppliedPatches $WalkFixturePatches)
-    Assert-WalkContract (($all -join ' ') -ceq 'chat inbox settings-controls settings-app message-log auto-reply settings story-settings contact-settings') `
+    Assert-WalkContract (($all -join ' ') -ceq 'chat inbox settings-home settings-choices message-log auto-reply settings story-settings contact-settings') `
         "The required steps with both sheet patches read: $($all -join ' ')"
     $without = @(Get-WalkRequiredSteps -AppliedPatches @('Hide Meta AI'))
     Assert-WalkContract ($without -cnotcontains 'message-log' -and $without -cnotcontains 'auto-reply' -and $without.Count -eq 7) `
@@ -142,10 +142,10 @@ try {
                 "*contact-settings showed one of Messenger's first-run screens instead*"),
             @(@{}, { param($w) (Step $w 'story-settings').activity = 'com.facebook.orca/com.facebook.messaging.accountlogin.AccountLoginActivity' }, '*story-settings showed the login screen instead*'),
             # The wrong screen, or the right activity without its page.
-            @(@{}, { param($w) (Step $w 'settings-app').activity = 'com.facebook.orca/.auth.StartScreenActivity' }, "*settings-app reached com.facebook.orca/.auth.StartScreenActivity, not its own*"),
+            @(@{}, { param($w) (Step $w 'settings-choices').activity = 'com.facebook.orca/.auth.StartScreenActivity' }, "*settings-choices reached com.facebook.orca/.auth.StartScreenActivity, not its own*"),
             @(@{}, { param($w) (Step $w 'inbox').activity = 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' }, '*inbox reached*SettingsActivity, not its own*'),
             @(@{}, { param($w) (Step $w 'inbox').activity = 'com.android.launcher3/.Launcher' }, '*inbox reached com.android.launcher3/.Launcher, not its own*'),
-            @(@{}, { param($w, $f) Set-WalkFixtureEvidence $w $f 'settings-controls' (Get-WalkFixtureXml 'settings-app') }, "*settings-controls's screen doesn't show what it should*"),
+            @(@{}, { param($w, $f) Set-WalkFixtureEvidence $w $f 'settings-home' (Get-WalkFixtureXml 'settings-choices') }, "*settings-home's screen doesn't show what it should*"),
             @(@{}, { param($w, $f) Set-WalkFixtureEvidence $w $f 'auto-reply' '' }, '*auto-reply left no UI dump'),
             # A link Messenger drops: the inbox stays in front, or another Messenger screen, and the step names it.
             @(@{}, { param($w) (Step $w 'story-settings').activity = 'com.facebook.orca/.auth.StartScreenActivity' }, '*story-settings reached com.facebook.orca/.auth.StartScreenActivity, not its own*'),

@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_CONFIG_GETTER
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_CONFIG_HELPER
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_TAB_CATEGORY
@@ -62,6 +63,7 @@ val fixSignInPatch = patch(
     default = true,
 ) {
     compatibleWith(TRAKT)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         forceHttpsRedirect(HttpsAuthCallbackFingerprint.method)

@@ -35,10 +35,10 @@ import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lay
 //   - the list showed this same screen (not search results, not another tab);
 //   - its new markup equals the markup it was made from (__src), so every value it shows is unchanged;
 //   - nothing changed it after it settled: no class, attribute, style or child (listSeen, a mutation
-//     observer), and nothing in it is animating. A selection, a flash, a fold or a glide touches it;
-//   - it holds no locked setting (those are hidden, shown and unlocked by steps that expect a new card).
-// Headings are always new (they are tiny, and fold by their own rules). Returns the new cards: the steps
-// that only measure what was just drawn (fitOpts, fitSums) go over those alone.
+//     observer), and nothing in it is animating. A selection, a flash, a fold or a glide touches it.
+// Headings, notes and locked cards too (Dec 24: always new, 29 of the 30 cards one switch on Feed made): the steps
+// that hide, fold and join them (hideLocked, syncHeads, applyFolds) set both ways, on a new card or a kept one.
+// Returns the new cards: the steps that only measure what was just drawn (fitOpts, fitSums) go over those alone.
 const listTouched = new Set();
 const cardOf = n => { let e = n.nodeType === 1 ? n : n.parentElement; while (e && e.__src === undefined) e = e.parentElement; return e || null; };
 // (an attribute that ends where it started is no change: classList.remove of a class the card does not have, or a
@@ -86,9 +86,9 @@ selSeen.observe($("list"), { subtree: true, attributes: true, attributeFilter: [
 function listQuiet(fn) { listNote(listSeen.takeRecords().filter(r => !glassOwns(r) && !bandDraws(r))); const r = fn(); listSeen.takeRecords(); return r; }
 // renderList hands over the screen in pieces, so an unchanged card is recognised from its text alone and is
 // neither parsed nor compared in the page: a heading's markup, or a group as an array of its cards' markup.
-const cardKey = e => e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
+// (a drawn card by its markup: fitting an area box can put another of its rows first)
+const cardKey = e => e.__src !== undefined ? srcKey(e.__src) : e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
 const srcKey = t => { const r = /data-row="([^"]+)"/.exec(t); if (r) return (t.startsWith('<div class="unit"') ? "u:" : t.startsWith('<div class="shared"') ? "s:" : "r:") + r[1]; const h = /data-h="([^"]*)"/.exec(t); return h ? "h:" + h[1] : t.slice(0, 48); };
-const lockedCard = c => c.matches(".row.dis") || (c.matches(".unit") && !!c.firstElementChild?.matches(".dis"));
 // ("I don't understand why there are dropped frames at all", even on the low-end opening): a card tapped
 // in the menu drew its whole screen in the tap, and the page laid out the whole list several times (the draw, fitting
 // the pills, the descriptions, the growth's first measure) before the growth's first frame: Feed about 250 ms of
@@ -155,8 +155,10 @@ const GROW_DRIP_MS = 4;
 let growDrip = null;
 function growRelease(soon) {
   if (!growDrip && !growHeld) return;
-  const els = [...growDripStop(), ...(growHeld || [])];
+  let els = [...growDripStop(), ...(growHeld || [])];
   growHeld = tabHeld = null;
+  // (a group that waited whole comes card by card too: Feed's 89 cards came in one frame, the longest after its card opened)
+  if (soon) els = els.flatMap(el => { if (!el.classList.contains("group")) return [el]; const cs = [...el.children]; cs.forEach(c => c.classList.add("growwait")); el.classList.remove("growwait"); return cs; });
   if (soon && els.length) { growDrip = { els, batch: 1, ms: GROW_DRIP_MS, nodes: 180, raf: requestAnimationFrame(growDripStep) }; return; }
   growShow(els);
 }
@@ -212,10 +214,11 @@ function growPastResult(list, key, limit) {
     }
   }
 }
-function drawTab(draw, ms, key = null) {
+// (from: how far down the list stands)
+function drawTab(draw, ms, key = null, from = 0) {
   const m = MEMBERS[section];
   if (!INAPP || !m || (m.live.length + m.misc.length < TAB_LONG && !ready.has(section))) { draw(); return; }
-  growArm = readyRoom || $("scroller").clientHeight || innerHeight;
+  growArm = from + (readyRoom || $("scroller").clientHeight || innerHeight);
   growTarget = key;
   try { draw(); } finally { growArm = 0; growTarget = null; }
   const els = tabHeld = growHeld; if (els) setTimeout(() => { if (growHeld === els) growRelease(true); }, ms);
@@ -261,20 +264,20 @@ function paintList(list, parts, ...marks) {
   if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
   else list.textContent = "";
   const fresh = [], tpl = document.createElement("template");
-  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; if (same) n.classList.add("painting"); fresh.push(n); return n; };
+  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; fresh.push(n); return n; };
   const isGroup = e => e.classList.contains("group");
   // one level: what left the screen goes, what is unchanged stays, the rest is made new in its place
-  const walk = (box, items, keep) => {
+  const walk = (box, items) => {
     const keys = new Set(items.map(t => Array.isArray(t) ? "" : srcKey(t)));
     let cur = box.firstElementChild;
     for (const t of items) {
       while (cur && !isGroup(cur) && !keys.has(cardKey(cur))) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
       if (Array.isArray(t)) {
-        if (cur && isGroup(cur)) { walk(cur, t, true); cur = cur.nextElementSibling; }
+        if (cur && isGroup(cur)) { walk(cur, t); cur = cur.nextElementSibling; }
         else { const g = document.createElement("div"); g.className = "group"; t.forEach(c => g.appendChild(make(c))); box.insertBefore(g, cur); }
         continue;
       }
-      if (keep && cur && cur.__src === t && !listTouched.has(cur) && !lockedCard(cur) && !cur.matches(".subhead")) { cur = cur.nextElementSibling; continue; } // kept
+      if (cur && cur.__src === t && !listTouched.has(cur)) { cur = cur.nextElementSibling; continue; } // kept
       const n = make(t);
       if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) {
         const nx = cur.nextElementSibling, was = (cur.matches(".row.sel") ? [cur] : [...cur.querySelectorAll(".row.sel")]).map(r => r.dataset.row);
@@ -284,19 +287,14 @@ function paintList(list, parts, ...marks) {
     }
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
-  walk(list, parts, false);
-  // (a screen drawn new has nothing to move from: its marks go on before the first layout. Marked .painting as a redraw's
-  // cards are, every card on it had its styles worked out a second time when the mark came off)
-  if (!same) for (const m of marks) m(list);
+  walk(list, parts);
+  // (the marks go on before the browser first looks at the new cards, so nothing moves from how they were without them.
+  // Cards of a redraw waited one pass as .painting for that: each was then styled twice at every tap, Dec 24)
+  for (const m of marks) m(list);
   const held = growArm && !same ? growArm : 0;
   if (held && growTarget) growPastResult(list, growTarget, held);
   else if (held) growHold(list, held);
   growArm = 0;
-  if (same) {
-    for (const m of marks) m(list);
-    void list.offsetHeight;
-    fresh.forEach(n => n.classList.remove("painting"));
-  }
   growTrimAt = growTarget ? 0 : held;
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;
@@ -494,23 +492,23 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   fitLinesSoon: () => fitLinesSoon, lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, BAND_CLS: () => BAND_CLS,
   clsSet: () => clsSet, bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
   selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
-  srcKey: () => srcKey, lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld,
-  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow,
-  setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW, growHold: () => growHold, growTrim: () => growTrim,
-  growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip, growRelease: () => growRelease,
-  GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry, growPause: () => growPause, fitCards: () => fitCards,
-  growShow: () => growShow, TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld, growTarget: () => growTarget,
-  growPastResult: () => growPastResult, drawTab: () => drawTab, growDripStep: () => growDripStep,
-  growDripStop: () => growDripStop, growInput: () => growInput, discardPendingCards: () => discardPendingCards,
-  paintList: () => paintList, growState: () => growState, listTake: () => listTake, growTake: () => growTake,
-  secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater,
-  pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater,
-  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
-  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
-  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
-  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
-  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
-  tourLabel: () => tourLabel, tourOpen: () => tourOpen },
+  srcKey: () => srcKey, growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt,
+  growWaitArm: () => growWaitArm, growBelow: () => growBelow, setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW,
+  growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS,
+  growDrip: () => growDrip, growRelease: () => growRelease, GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry,
+  growPause: () => growPause, fitCards: () => fitCards, growShow: () => growShow, TAB_LONG: () => TAB_LONG,
+  tabHeld: () => tabHeld, growTarget: () => growTarget, growPastResult: () => growPastResult, drawTab: () => drawTab,
+  growDripStep: () => growDripStep, growDripStop: () => growDripStop, growInput: () => growInput,
+  discardPendingCards: () => discardPendingCards, paintList: () => paintList, growState: () => growState,
+  listTake: () => listTake, growTake: () => growTake, secInfo: () => secInfo, renderBar: () => renderBar,
+  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
+  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
+  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
+  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
+  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
+  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
+  tourOpen: () => tourOpen },
   { fitLinesRaf: v => (fitLinesRaf = v), fitLinesSoon: v => (fitLinesSoon = v), selOut: v => (selOut = v),
   listQuiet: v => (listQuiet = v), growArm: v => (growArm = v), growHeld: v => (growHeld = v),
   growTrimAt: v => (growTrimAt = v), growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v),

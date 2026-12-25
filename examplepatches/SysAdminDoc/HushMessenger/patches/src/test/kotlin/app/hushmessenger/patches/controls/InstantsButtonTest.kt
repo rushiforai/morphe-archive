@@ -95,11 +95,11 @@ class InstantsButtonTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INSTANTS_BUTTON).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(INSTANTS_BUTTON).map { it.hookId() }
 
     @Test fun bothStepsAreFoundByTheirShape() {
         assertEquals(setOf(INSTANTS_BUTTON_ATTACH, CHAT_HEAD_INSTANTS_BUTTON), found(instantsButtonFixture()).toSet())
-        validateControls(mirroredControls(instantsButtonFixture()), setOf(INSTANTS_BUTTON))
+        validateControls(findControls(instantsButtonFixture()), setOf(INSTANTS_BUTTON))
     }
 
     @Test fun lookalikesAreNotTheAttachStep() {
@@ -117,7 +117,7 @@ class InstantsButtonTest {
         )
         for ((case, classes) in cases) {
             assertEquals(listOf(CHAT_HEAD_INSTANTS_BUTTON), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INSTANTS_BUTTON)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(INSTANTS_BUTTON)) }
         }
     }
 
@@ -133,7 +133,7 @@ class InstantsButtonTest {
         )
         for ((case, classes) in cases) {
             assertEquals(listOf(INSTANTS_BUTTON_ATTACH), found(classes), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INSTANTS_BUTTON)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(INSTANTS_BUTTON)) }
         }
     }
 

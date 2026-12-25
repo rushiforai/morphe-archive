@@ -71,11 +71,11 @@ class BlockedListPicturesTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(BLOCKED_LIST_PICTURES).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(BLOCKED_LIST_PICTURES).map { it.hookId() }
 
     @Test fun findsTheRowBuilder() {
         assertEquals(listOf(SYNTHETIC_BLOCKED_ROWS), found(blockedListPicturesFixture()))
-        validateControls(mirroredControls(blockedListPicturesFixture()), setOf(BLOCKED_LIST_PICTURES))
+        validateControls(findControls(blockedListPicturesFixture()), setOf(BLOCKED_LIST_PICTURES))
         assertEquals(setOf(SYNTHETIC_BLOCKED_ROWS), SYNTHETIC_PROFILE.hooks.getValue(BLOCKED_LIST_PICTURES))
         assertEquals(setOf("LX/KEn;->call()Ljava/lang/Object;"), BASE_PROFILE.hooks.getValue(BLOCKED_LIST_PICTURES))
     }
@@ -102,7 +102,7 @@ class BlockedListPicturesTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(BLOCKED_LIST_PICTURES)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(BLOCKED_LIST_PICTURES)) }
         }
     }
 

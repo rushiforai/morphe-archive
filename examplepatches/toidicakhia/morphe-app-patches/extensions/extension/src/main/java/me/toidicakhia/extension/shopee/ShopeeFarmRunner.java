@@ -46,9 +46,10 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.UUID;
 
-/** Foreground runner operating solely on resumed Shopee VN views and the allowlisted Farm WebView. */
+/** Foreground runner operating solely on resumed Shopee VN/PH views and the allowlisted Farm WebView. */
 public final class ShopeeFarmRunner implements Application.ActivityLifecycleCallbacks {
     private static final String FARM_SCRIPT_ASSET = "shopee-farm/shopee-farm-runner.js";
     private static final String OPTIONS_PLACEHOLDER = "__FARM_OPTIONS__";
@@ -545,7 +546,8 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
                     lastAction = SystemClock.elapsedRealtime();
                     note("Farm: " + result.optString("action"));
                 } else if ("reward_confirmation".equals(state)) {
-                    stop("Shopee confirmed Farm reward: " + result.optString("reward") + ". Check Shopee Xu for credit.");
+                    stop("Shopee confirmed Farm reward: " + result.optString("reward") + ". Check Shopee "
+                            + ShopeeFarmPolicy.regionFor(activity.getPackageName()).currency + " for credit.");
                     return;
                 } else if ("needs_attention".equals(state)) {
                     stop("Needs your attention: captcha, sign-in, or unusual activity");
@@ -573,10 +575,11 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
             return;
         }
         long now = System.currentTimeMillis();
+        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(activity.getPackageName());
         int hour = ShopeeFarmActivity.prefs(activity).getInt("autoHour", 9);
         int minute = ShopeeFarmActivity.prefs(activity).getInt("autoMinute", 0);
         String lastDate = ShopeeFarmActivity.prefs(activity).getString(PREF_LAST_AUTO_DATE, "");
-        if (!ShopeeFarmDailyPolicy.due(now, lastDate, hour, minute)) {
+        if (!ShopeeFarmDailyPolicy.due(now, lastDate, hour, minute, zone)) {
             return;
         }
         KeyguardManager keyguard = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
@@ -587,7 +590,7 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         }
         ShopeeFarmActivity.prefs(activity)
                 .edit()
-                .putString(PREF_LAST_AUTO_DATE, ShopeeFarmDailyPolicy.day(now))
+                .putString(PREF_LAST_AUTO_DATE, ShopeeFarmDailyPolicy.day(now, zone))
                 .commit();
         begin(activity, true);
     }

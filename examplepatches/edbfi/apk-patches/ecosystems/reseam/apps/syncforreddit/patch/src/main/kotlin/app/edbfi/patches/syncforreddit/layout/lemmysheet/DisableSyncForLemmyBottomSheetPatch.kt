@@ -2,41 +2,25 @@
 
 package app.edbfi.patches.syncforreddit.layout.lemmysheet
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
+import app.edbfi.patches.shared.target
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
-import app.reseam.patch.Type
 import app.reseam.patch.dex.Opcode
-import app.reseam.patch.klass
-import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.skipWhen
 
-private val lemmyButtonLabel = method("Sync for Lemmy button label") {
-    strings("Signup to Sync for Lemmy")
-    params()
-    returns(Type.String)
-}
-
-private val startup = klass("com.laurencedawson.reddit_sync.ui.activities.MainActivity").method("onCreate") {
-    params("android.os.Bundle")
-    returns(Type.Void)
-}
-
-val disableSyncForLemmyBottomSheet = patch(SyncPatchStrings.disableSyncForLemmyBottomSheet) {
-    description(SyncPatchStrings.disableSyncForLemmyBottomSheetDescription)
+val disableSyncForLemmyBottomSheet = patch(SyncPatchStrings.lemmysheet) {
+    description(SyncPatchStrings.lemmysheetDescription)
     compatibleWith(syncForReddit)
 
     execute {
-        val sheet = lemmyButtonLabel.owner
-        startup.points("Show Sync for Lemmy bottom sheet") {
-            invokeStatic {
-                params("java.lang.Class", "androidx.fragment.app.FragmentManager")
-                returns(Type.Void)
-            }
+        SyncMembers.START.target().points("Show Sync for Lemmy bottom sheet") {
+            calls(SyncMembers.SHOW_SHEET.target())
             argument(0) {
                 opcode(Opcode.CONST_CLASS)
-                type(sheet)
+                type(SyncMembers.LEMMY_SHEET)
             }
         }.single().skipWhen { bool(true) }
     }

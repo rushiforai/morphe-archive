@@ -12,14 +12,14 @@ private val uiTarget = Compatibility(
     packageName = "ginlemon.flowerfree",
     targets = listOf(
         AppTarget(
-            "6.6 build 032",
-            versionCode = 660320,
-            description = "Universal APK, version code 660320."
+            "6.6 build 033",
+            versionCode = 660330,
+            description = "Universal APK, version code 660330."
         )
     )
 )
 
-internal fun smartLauncher032UiPatch(
+internal fun smartLauncherUiPatch(
     name: String,
     description: String,
     default: Boolean = true,

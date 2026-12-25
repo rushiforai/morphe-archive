@@ -27,16 +27,31 @@ const AMB_ART = `${AMB_TREES} bottom/100% 16% no-repeat,radial-gradient(circle a
 // BLURRED_SHARP_BLUR); from 0.9 film heights below (0.15 with all the blur) only the soft light is left, blurred by
 // W/10 (SOFT_DISTANCE, SOFT_BLUR_WIDTH_DIVISOR). b is Light blur from 0 to 1. (check Light blur
 // against the code; before, the whole picture was blurred by 6 to 66 px, top to bottom.)
-const AMB_W = 360, ambMix = (a, z, b) => a + (z - a) * b;
+// Drawn once into a small picture: as live blurs behind masks it was blurred again for every frame of the opening card
+// (Dec 24, Max on the Ambient mode tab: "when spawning a card with this tab it has a similar lag"). A quarter of the
+// size, no detail is finer than the least blur (11 px).
+const AMB_W = 360, AMB_H = 350, AMB_Q = 1 / 4, AMB_PAD = 60, ambMix = (a, z, b) => a + (z - a) * b;
+const AMB_COLUMNS = [["#5c2f5a", 0, 7], ["#9b4a62", 7, 19], ["#5c2f5a", 19, 27], ["#a5506a", 27, 52], ["#5c2f5a", 52, 57], ["#b45a63", 57, 80], ["#5c2f5a", 80, 89], ["#a5506a", 89, 100]]; // column averages of the film (the tree columns darker)
+const ambPics = new Map(); // by Light blur
 function ambLight(b, VT, VB) {
+  if (ambPics.has(b)) return ambPics.get(b);
   const VH = VB - VT, far = VH * ambMix(1, .3, b), soft = VH * ambMix(.9, .15, b), sharp = AMB_W / 32 * ambMix(1, 4, b), wide = AMB_W / 10;
-  const avg = "linear-gradient(90deg,#5c2f5a 0 7%,#9b4a62 7% 19%,#5c2f5a 19% 27%,#a5506a 27% 52%,#5c2f5a 52% 57%,#b45a63 57% 80%,#5c2f5a 80% 89%,#a5506a 89%)"; // column averages of the film (the tree columns darker)
-  const edge = `${AMB_TREES},linear-gradient(#3b2a7a,#3b2a7a)`; // the bottom row, stretched down
-  const below = `<div style="position:absolute;left:0;right:0;top:${VB}px;bottom:-60px;background:${edge}"></div><div style="position:absolute;left:0;right:0;top:${VB}px;bottom:-60px;background:${avg};-webkit-mask-image:linear-gradient(180deg,transparent,#000 ${far.toFixed(0)}px);mask-image:linear-gradient(180deg,transparent,#000 ${far.toFixed(0)}px)"></div>`;
-  const above = `<div style="position:absolute;left:-60px;right:-60px;top:-60px;height:${VT + 60}px;background:#ff8a3d"></div>`; // the top row (one colour), stretched up (past the edges, so the blur doesn't fade them)
-  const cut = (from, to) => `linear-gradient(180deg,${from} ${(VB + soft * .25).toFixed(0)}px,${to} ${(VB + soft).toFixed(0)}px)`;
-  return `<div class="amb-near" style="position:absolute;inset:0;filter:blur(${sharp.toFixed(1)}px) saturate(1.25);-webkit-mask-image:${cut("#000", "transparent")};mask-image:${cut("#000", "transparent")}">${above}${below}</div>`
-    + `<div class="amb-soft" style="position:absolute;inset:0;filter:blur(${wide}px) saturate(1.25);-webkit-mask-image:${cut("transparent", "#000")};mask-image:${cut("transparent", "#000")}">${above}${below}</div>`;
+  const sheet = pad => { const cv = document.createElement("canvas"); cv.width = (AMB_W + 2 * pad) * AMB_Q; cv.height = (AMB_H + 2 * pad) * AMB_Q; const g = cv.getContext("2d", { willReadFrequently: true }); g.scale(AMB_Q, AMB_Q); g.translate(pad, pad); return g; };
+  const fade = (g, y0, y1, from, to) => { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, `rgba(0,0,0,${from})`); f.addColorStop(1, `rgba(0,0,0,${to})`); g.globalCompositeOperation = "destination-in"; g.fillStyle = f; g.fillRect(-AMB_PAD, -AMB_PAD, AMB_W + 2 * AMB_PAD, AMB_H + 2 * AMB_PAD); };
+  const avg = sheet(AMB_PAD); for (const [c, x0, x1] of AMB_COLUMNS) { avg.fillStyle = c; avg.fillRect(x0 / 100 * AMB_W, VB, (x1 - x0) / 100 * AMB_W, AMB_H + AMB_PAD - VB); }
+  fade(avg, VB, VB + far, 0, 1);
+  const film = sheet(AMB_PAD), put = (g, from) => g.drawImage(from.canvas, -AMB_PAD, -AMB_PAD, AMB_W + 2 * AMB_PAD, AMB_H + 2 * AMB_PAD);
+  film.fillStyle = "#ff8a3d"; film.fillRect(-AMB_PAD, -AMB_PAD, AMB_W + 2 * AMB_PAD, VT + AMB_PAD); // the top row (one colour), stretched up (past the edges, so the blur doesn't fade them)
+  film.fillStyle = "#3b2a7a"; film.fillRect(0, VB, AMB_W, AMB_H + AMB_PAD - VB); // the bottom row, stretched down
+  film.save(); film.translate(0, VB); film.scale(AMB_W / 100, (AMB_H + AMB_PAD - VB) / 10); film.fillStyle = "#160d2c"; film.fill(new Path2D(AMB_PINES)); film.restore();
+  put(film, avg);
+  const out = sheet(0);
+  for (const [px, from, to] of [[sharp, 1, 0], [wide, 0, 1]]) {
+    const l = sheet(0); l.filter = `blur(${px * AMB_Q}px) saturate(1.25)`; put(l, film); l.filter = "none"; fade(l, VB + soft * .25, VB + soft, from, to);
+    out.drawImage(l.canvas, 0, 0, AMB_W, AMB_H);
+  }
+  const pic = `<div style="position:absolute;inset:0;background:url(${out.canvas.toDataURL()}) 0 0/100% 100% no-repeat"></div>`;
+  ambPics.set(b, pic); return pic;
 }
 const AMB_GLOW = "radial-gradient(ellipse at 50% 30%,rgba(255,138,61,.85) 0%,rgba(226,69,111,.55) 38%,transparent 70%)";
 SCENES.ambient = () => {
@@ -47,7 +62,7 @@ SCENES.ambient = () => {
   const light = enh ? `<div class="amb-light" style="position:absolute;inset:0;opacity:${strength.toFixed(2)}">${ambLight(blur / 100, 24, 126)}</div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,15,15,0) 0%,rgba(15,15,15,.25) 55%,rgba(15,15,15,.5) 100%)"></div>` : "";
   return `<div style="background:#0f0f0f;height:300px;position:relative;overflow:hidden">
     ${C("enhanced_ambient_mode", light, { also: "enhanced_ambient_mode_strength enhanced_ambient_mode_blur enhanced_ambient_mode_smoothing enhanced_ambient_mode_dim_while_scrolling enhanced_ambient_mode_dim_duration", cls: "shade", style: "position:absolute;inset:0" })}
-    ${C("disable_ambient_mode", enh ? "" : `<div style="position:absolute;inset:0;background:${AMB_GLOW};filter:blur(14px)"></div>`, { also: "bypass_ambient_mode_restrictions", cls: "shade", style: "position:absolute;left:-12%;right:-12%;top:104px;height:130px" })}
+    ${C("disable_ambient_mode", enh ? "" : `<div style="position:absolute;inset:0;background:${AMB_GLOW}"></div>`, { also: "bypass_ambient_mode_restrictions", cls: "shade", style: "position:absolute;left:-12%;right:-12%;top:104px;height:130px" })}
     <div style="position:relative;z-index:1;height:150px;background:${enh ? "transparent" : "#000"}"><div style="position:absolute;left:0;right:0;top:24px;bottom:24px;background:${AMB_ART}"></div></div>
     ${C("enhanced_ambient_mode_readable_text", `<div style="padding:12px 14px 0">
       <div class="t1">${esc(VIDEOS[0].t)}</div><div class="t2">${VIDEOS[0].v} · ${VIDEOS[0].a}</div>
@@ -60,5 +75,6 @@ SCENES.ambient = () => {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { AMB_ART, AMB_GLOW };
 expose({ AMB_PINES: () => AMB_PINES, AMB_TREES: () => AMB_TREES, AMB_ART: () => AMB_ART, AMB_W: () => AMB_W,
-  ambMix: () => ambMix, ambLight: () => ambLight, AMB_GLOW: () => AMB_GLOW },
+  AMB_H: () => AMB_H, AMB_Q: () => AMB_Q, AMB_PAD: () => AMB_PAD, ambMix: () => ambMix, AMB_COLUMNS: () => AMB_COLUMNS,
+  ambPics: () => ambPics, ambLight: () => ambLight, AMB_GLOW: () => AMB_GLOW },
   { ambLight: v => (ambLight = v) });

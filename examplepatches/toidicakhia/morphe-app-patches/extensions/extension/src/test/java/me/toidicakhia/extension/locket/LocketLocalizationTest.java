@@ -246,17 +246,16 @@ class LocketLocalizationTest {
         assertTrue(LocketSettings.DISPLAY_LANGUAGE.choices().contains("vi"));
         assertTrue(LocketSettings.DISPLAY_LANGUAGE.choices().contains("en"));
 
-        String dialogSrc = Files.readString(
-                Path.of("src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java"));
-        int masterStart = dialogSrc.indexOf("private void buildMasterAndPillSection(");
-        int toolsStart = dialogSrc.indexOf("private void buildToolsSection(", masterStart);
+        String dialogSrc = me.toidicakhia.extension.locket.extra.LocketExtraSources.readAll();
+        int masterStart = dialogSrc.indexOf("void buildMasterAndPillSection(");
+        int toolsStart = dialogSrc.indexOf("void buildToolsSection(", masterStart);
         assertTrue(masterStart >= 0 && toolsStart > masterStart);
         assertTrue(dialogSrc.substring(masterStart, toolsStart).contains("addDisplayLanguageRow(host, card);"));
-        int helperStart = dialogSrc.indexOf("private void addDisplayLanguageRow(");
-        int pickerStart = dialogSrc.indexOf("private void showDisplayLanguagePicker(", helperStart);
-        int applyStart = dialogSrc.indexOf("private void applyDisplayLanguage(", pickerStart);
+        int helperStart = dialogSrc.indexOf("void addDisplayLanguageRow(");
+        int pickerStart = dialogSrc.indexOf("void showDisplayLanguagePicker(", helperStart);
+        int applyStart = dialogSrc.indexOf("void applyDisplayLanguage(", pickerStart);
         assertTrue(helperStart > toolsStart && pickerStart > helperStart && applyStart > pickerStart);
-        String applyBody = dialogSrc.substring(applyStart, dialogSrc.indexOf("private void showLogLevelPicker(", applyStart));
+        String applyBody = dialogSrc.substring(applyStart, dialogSrc.indexOf("void showLogLevelPicker(", applyStart));
         assertTrue(applyBody.contains("LocketSettings.DISPLAY_LANGUAGE.set(host, value);"));
         assertTrue(applyBody.contains("LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());"));
         assertTrue(applyBody.contains("buildUi(host);"));

@@ -1,3 +1,15 @@
+## [1.11.0](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4...v1.11.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Twitter:** Hosts on their own row, Speaker avatar pulse and Smooth video seek bar ([0c80f9d](https://github.com/richomeless/x-swipe-patch/commit/0c80f9db01c169e496ee824990ace96bcdbb96a6))
+
+## [1.10.4](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3...v1.10.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Hosts on their own row, Speaker avatar pulse and Smooth video seek bar ([40edfe0](https://github.com/richomeless/x-swipe-patch/commit/40edfe0f6780bfd15b8370a15e1685b94ec8381c))
+
 ## [1.10.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3) (2026-12-24)
 
 ### 🐛 Bug Fixes

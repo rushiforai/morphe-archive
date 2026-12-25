@@ -13,6 +13,14 @@
       "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.photos&hl=en&gl=us"
     },
     {
+      "packageName": "com.lemon.lvoverseas",
+      "appName": "CapCut",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.lemon.lvoverseas&hl=en&gl=us"
+    },
+    {
       "packageName": "com.locket.Locket",
       "appName": "Locket Widget",
       "sourceType": "google-play",

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T15:41:38",
-  "description": "## [1.11.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0...v1.11.0) (2026-12-23)\n\n### ✨ New Features\n\n* **IconPackStudio:** support 3.0 build 000 ([7288c50](https://github.com/MrCool-888/mrcool-patches/commit/7288c503ed026ecaa985beb233163152571c87ac))",
-  "download_url": "https://github.com/MrCool-888/mrcool-patches/releases/download/v1.11.0/patches-1.11.0.mpp",
+  "created_at": "2026-12-24T22:09:39",
+  "description": "## [1.12.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.11.0...v1.12.0) (2026-12-24)\n\n### ✨ New Features\n\n* **SmartLauncher:** support 6.6 build 033 ([10da929](https://github.com/MrCool-888/mrcool-patches/commit/10da92973dc12cd43d02fc5025ad7fcf5ff2bd85))",
+  "download_url": "https://github.com/MrCool-888/mrcool-patches/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.0"
+  "version": "1.12.0"
 }

@@ -10,6 +10,7 @@ import ai.onnxruntime.OrtSession;
 import ai.onnxruntime.TensorInfo;
 import ai.onnxruntime.providers.NNAPIFlags;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Process;
 import android.os.SystemClock;
@@ -33,6 +34,7 @@ import java.nio.FloatBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -72,6 +74,9 @@ final class SingInference implements AutoCloseable {
     private Map<String, OnnxTensor> inputs;
     private Map<String, OnnxTensor> outputs;
     private boolean closed;
+    private SharedPreferences preferences;
+    private int threadMode;
+    private SingBackendPolicy.AdaptiveThreads adaptive;
 
     private SingInference(
             OrtEnvironment environment,
@@ -105,10 +110,33 @@ final class SingInference implements AutoCloseable {
     static SingInference open(Context context) throws IOException, NoSuchAlgorithmException, OrtException {
         File directory = ensureDataDirectory(context);
         File model = getVerifiedModel(directory);
-        return open(directory, model);
+        return open(directory, model, context.getSharedPreferences("voidhack_sing", Context.MODE_PRIVATE));
     }
 
-    static SingInference open(File dataDirectory, File model) throws IOException, OrtException {
+    static SingInference open(File dataDirectory, File model, SharedPreferences preferences)
+            throws IOException, OrtException {
+        int mode = readThreadMode(preferences);
+        SingInference inference = openWithMode(dataDirectory, model, mode);
+        inference.preferences = preferences;
+        inference.setMode(mode);
+        return inference;
+    }
+
+    private static int readThreadMode(SharedPreferences preferences) {
+        return SingBackendPolicy.threadMode(preferences.getInt("cpu_threads", SingBackendPolicy.AUTOMATIC));
+    }
+
+    private void setMode(int mode) {
+        threadMode = mode;
+        // A temporary slowdown must not permanently replace a verified single-thread pick.
+        adaptive = mode == SingBackendPolicy.ADAPTIVE
+                || (mode == SingBackendPolicy.AUTOMATIC && activeBackend == Backend.CPU_SINGLE)
+                ? new SingBackendPolicy.AdaptiveThreads() : null;
+        Log.i(TAG, "Vocal separation thread mode=" + mode + ", backend=" + activeBackend.id());
+    }
+
+    private static SingInference openWithMode(File dataDirectory, File model, int mode)
+            throws IOException, OrtException {
         OrtEnvironment environment = OrtEnvironment.getEnvironment();
         int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
         File cacheFile = new File(dataDirectory, CACHE_FILE_NAME);
@@ -119,6 +147,10 @@ final class SingInference implements AutoCloseable {
             saveCacheState(cacheFile, state);
         }
 
+        if (mode != SingBackendPolicy.AUTOMATIC) {
+            Backend cpu = SingBackendPolicy.initialBackend(mode, state.selected, cores);
+            return openBackendSession(environment, model, cacheFile, state, cores, cpu);
+        }
         if (state.selected != null) {
             try {
                 SingInference cached = openBackendSession(
@@ -132,7 +164,18 @@ final class SingInference implements AutoCloseable {
             }
         }
 
-        return calibrateAndOpen(environment, model, cacheFile, state, cores);
+        Backend winner = calibrate(environment, model, cacheFile, state, cores);
+        try {
+            return openBackendSession(environment, model, cacheFile, state, cores, winner);
+        } catch (Exception | LinkageError failure) {
+            if (!winner.isHardwareAccelerator() && winner != Backend.CPU_SINGLE) throw failure;
+            Log.w(TAG, "Opening selected backend " + winner.id() + " failed; falling back to CPU", failure);
+            state.block(winner);
+            Backend fallback = SingBackendPolicy.defaultCpuFallback(cores);
+            state.selected = fallback;
+            saveCacheState(cacheFile, state);
+            return openBackendSession(environment, model, cacheFile, state, cores, fallback);
+        }
     }
 
     Backend activeBackend() {
@@ -147,11 +190,11 @@ final class SingInference implements AutoCloseable {
         try {
             runAndValidate(vocals);
         } catch (IOException | OrtException | RuntimeException failure) {
-            if (!activeBackend.isHardwareAccelerator()) {
+            if (!activeBackend.isHardwareAccelerator() && activeBackend != Backend.CPU_SINGLE) {
                 throw failure;
             }
             boolean nonFinite = failure instanceof NonFiniteOutputException;
-            Log.w(TAG, "Hardware vocal backend " + activeBackend.id()
+            Log.w(TAG, "Vocal backend " + activeBackend.id()
                     + " failed during inference; falling back to CPU", failure);
             fallbackToCpu(nonFinite);
             spectrum.forward(stereoPcm, features);
@@ -172,11 +215,11 @@ final class SingInference implements AutoCloseable {
         try {
             runSpectrumAndValidate(mixSpecOut, vocalSpecOut);
         } catch (IOException | OrtException | RuntimeException failure) {
-            if (!activeBackend.isHardwareAccelerator()) {
+            if (!activeBackend.isHardwareAccelerator() && activeBackend != Backend.CPU_SINGLE) {
                 throw failure;
             }
             boolean nonFinite = failure instanceof NonFiniteOutputException;
-            Log.w(TAG, "Hardware vocal backend " + activeBackend.id()
+            Log.w(TAG, "Vocal backend " + activeBackend.id()
                     + " failed during multichannel inference; falling back to CPU", failure);
             fallbackToCpu(nonFinite);
             runSpectrumAndValidate(mixSpecOut, vocalSpecOut);
@@ -218,14 +261,59 @@ final class SingInference implements AutoCloseable {
         }
     }
 
-    private void fallbackToCpu(boolean immediateBlock) throws IOException, OrtException {
-        Backend failed = activeBackend;
-        cacheState.recordRuntimeFailure(failed, immediateBlock);
-        Backend fallback = SingBackendPolicy.defaultCpuFallback(availableProcessors);
-        cacheState.selected = fallback;
-        saveCacheState(cacheFile, cacheState);
+    // Called on the inference worker, never from AudioTrack or the settings callback.
+    synchronized void refreshThreadMode() {
+        if (closed) return;
+        int mode = readThreadMode(preferences);
+        if (mode == threadMode) return;
+        Backend next = SingBackendPolicy.initialBackend(mode, cacheState.selected, availableProcessors);
+        try {
+            if (next == null) {
+                next = calibrate(environment, modelFile, cacheFile, cacheState, availableProcessors);
+            }
+            if (next != activeBackend) switchBackend(next);
+            setMode(mode);
+        } catch (IOException | OrtException | RuntimeException | LinkageError failure) {
+            if (next != null && next.isHardwareAccelerator()) {
+                cacheState.block(next);
+                saveCacheState(cacheFile, cacheState);
+            }
+            Log.w(TAG, "Could not apply vocal separation thread mode " + mode, failure);
+        }
+    }
 
-        OrtSession replacement = createSessionForBackend(environment, modelFile, fallback, availableProcessors);
+    synchronized void recordWindowTime(long elapsedMs) {
+        if (closed || adaptive == null) return;
+        int limit = threadMode == SingBackendPolicy.AUTOMATIC ? Math.min(2, availableProcessors) : availableProcessors;
+        Backend next = adaptive.next(activeBackend, limit, elapsedMs);
+        if (next == activeBackend) return;
+        try {
+            switchBackend(next);
+            adaptive = new SingBackendPolicy.AdaptiveThreads();
+        } catch (IOException | OrtException | RuntimeException | LinkageError failure) {
+            // Keep the working session without attempting the same costly switch every window.
+            adaptive = null;
+            Log.w(TAG, "Could not adjust vocal separation CPU threads", failure);
+        }
+    }
+
+    private void fallbackToCpu(boolean immediateBlock) throws IOException, OrtException {
+        if (activeBackend.isHardwareAccelerator()) cacheState.recordRuntimeFailure(activeBackend, immediateBlock);
+        Backend fallback = SingBackendPolicy.defaultCpuFallback(availableProcessors);
+        if (threadMode == SingBackendPolicy.AUTOMATIC) {
+            adaptive = null;
+            cacheState.selected = fallback;
+            saveCacheState(cacheFile, cacheState);
+        }
+        switchBackend(fallback);
+    }
+
+    private void switchBackend(Backend backend) throws IOException, OrtException {
+        if (backend.isHardwareAccelerator()) {
+            cacheState.markPending(backend);
+            saveCacheState(cacheFile, cacheState);
+        }
+        OrtSession replacement = createSessionForBackend(environment, modelFile, backend, availableProcessors);
         String inputName;
         String outputName;
         try {
@@ -237,10 +325,14 @@ final class SingInference implements AutoCloseable {
         }
         closeQuietly(session);
         session = replacement;
-        activeBackend = fallback;
+        activeBackend = backend;
+        if (backend.isHardwareAccelerator()) {
+            cacheState.clearPending();
+            saveCacheState(cacheFile, cacheState);
+        }
         inputs = Collections.singletonMap(inputName, input);
         outputs = Collections.singletonMap(outputName, output);
-        Log.i(TAG, "Switched vocal separation backend to " + fallback.id());
+        Log.i(TAG, "Switched vocal separation backend to " + backend.id());
     }
 
     @Override
@@ -283,7 +375,7 @@ final class SingInference implements AutoCloseable {
         }
     }
 
-    private static SingInference calibrateAndOpen(
+    private static Backend calibrate(
             OrtEnvironment environment,
             File model,
             File cacheFile,
@@ -301,26 +393,37 @@ final class SingInference implements AutoCloseable {
              OnnxTensor outTensor = OnnxTensor.createTensor(environment, outBuf, SHAPE)) {
 
             Backend primaryCpu = SingBackendPolicy.defaultCpuFallback(cores);
-            ProbeResult primaryCpuResult = probeCpuBaseline(
-                    environment, model, cores, primaryCpu, inTensor, outTensor, outBuf, referenceOutput);
+            ProbeResult primaryCpuResult = runProbe(
+                    environment, model, cores, primaryCpu, inTensor, outTensor, outBuf,
+                    referenceOutput, candidateOutput, true);
             results.add(primaryCpuResult);
             logProbeResult(primaryCpuResult);
 
-            ProbeResult fastCpuResult = null;
-            if (primaryCpu == Backend.CPU_LOW_LOAD
-                    && (!primaryCpuResult.succeeded()
-                            || primaryCpuResult.wallMs > SingBackendPolicy.SMOOTH_WALL_BUDGET_MS)) {
+            if (SingBackendPolicy.shouldTrySingleCpu(primaryCpuResult)) {
                 checkInterrupted();
-                fastCpuResult = probeBackend(
-                        environment, model, cacheFile, state, cores, Backend.CPU_FAST,
-                        inTensor, outTensor, outBuf, referenceOutput, candidateOutput, false);
-                results.add(fastCpuResult);
-                logProbeResult(fastCpuResult);
+                ProbeResult single = probeBackend(
+                        environment, model, cacheFile, state, cores, Backend.CPU_SINGLE,
+                        inTensor, outTensor, outBuf, referenceOutput, candidateOutput);
+                logProbeResult(single);
+                if (SingBackendPolicy.preferSingleCpu(primaryCpuResult, single)) results.add(single);
+            } else if (SingBackendPolicy.shouldTryBalancedCpu(primaryCpuResult, cores)) {
+                checkInterrupted();
+                ProbeResult balanced = probeBackend(
+                        environment, model, cacheFile, state, cores, Backend.CPU_BALANCED,
+                        inTensor, outTensor, outBuf, referenceOutput, candidateOutput);
+                results.add(balanced);
+                logProbeResult(balanced);
             }
-
-            ProbeResult bestCpu = primaryCpu == Backend.CPU_LOW_LOAD
-                    ? SingBackendPolicy.selectBestCpu(primaryCpuResult, fastCpuResult)
-                    : SingBackendPolicy.selectBestCpu(null, primaryCpuResult);
+            ProbeResult bestCpu = SingBackendPolicy.selectBestCpu(results);
+            if (primaryCpu != Backend.CPU_FAST && SingBackendPolicy.shouldProbeHardwareAccelerators(bestCpu)) {
+                checkInterrupted();
+                ProbeResult fast = probeBackend(
+                        environment, model, cacheFile, state, cores, Backend.CPU_FAST,
+                        inTensor, outTensor, outBuf, referenceOutput, candidateOutput);
+                results.add(fast);
+                logProbeResult(fast);
+                bestCpu = SingBackendPolicy.selectBestCpu(results);
+            }
             if (!SingBackendPolicy.shouldProbeHardwareAccelerators(bestCpu)) {
                 Log.i(TAG, "CPU backend " + bestCpu.backend.id() + " meets real-time budget ("
                         + bestCpu.wallMs + "ms); skipping GPU/NNAPI probes to avoid system UI contention");
@@ -338,7 +441,7 @@ final class SingInference implements AutoCloseable {
                     checkInterrupted();
                     ProbeResult hwResult = probeBackend(
                             environment, model, cacheFile, state, cores, hardware,
-                            inTensor, outTensor, outBuf, referenceOutput, candidateOutput, true);
+                            inTensor, outTensor, outBuf, referenceOutput, candidateOutput);
                     results.add(hwResult);
                     logProbeResult(hwResult);
                 }
@@ -351,22 +454,10 @@ final class SingInference implements AutoCloseable {
         saveCacheState(cacheFile, state);
         Log.i(TAG, "Selected vocal separation backend: " + winner.id());
 
-        try {
-            return openBackendSession(environment, model, cacheFile, state, cores, winner);
-        } catch (Exception | LinkageError failure) {
-            if (!winner.isHardwareAccelerator()) {
-                throw failure;
-            }
-            Log.w(TAG, "Opening selected backend " + winner.id() + " failed; falling back to CPU", failure);
-            state.block(winner);
-            Backend fallback = SingBackendPolicy.defaultCpuFallback(cores);
-            state.selected = fallback;
-            saveCacheState(cacheFile, state);
-            return openBackendSession(environment, model, cacheFile, state, cores, fallback);
-        }
+        return winner;
     }
 
-    private static ProbeResult probeCpuBaseline(
+    private static ProbeResult runProbe(
             OrtEnvironment environment,
             File model,
             int cores,
@@ -374,7 +465,9 @@ final class SingInference implements AutoCloseable {
             OnnxTensor inTensor,
             OnnxTensor outTensor,
             FloatBuffer outBuf,
-            float[] referenceOutput) throws IOException, OrtException {
+            float[] referenceOutput,
+            float[] candidateOutput,
+            boolean baseline) throws IOException, OrtException {
         long openStart = SystemClock.elapsedRealtime();
         try (OrtSession session = createSessionForBackend(environment, model, backend, cores)) {
             long openMs = SystemClock.elapsedRealtime() - openStart;
@@ -383,19 +476,7 @@ final class SingInference implements AutoCloseable {
             Map<String, OnnxTensor> ins = Collections.singletonMap(inputName, inTensor);
             Map<String, OnnxTensor> outs = Collections.singletonMap(outputName, outTensor);
 
-            long wallStart = SystemClock.elapsedRealtime();
-            long cpuStart = Process.getElapsedCpuTime();
-            try (OrtSession.Result ignored = session.run(ins, outs)) {
-                outBuf.position(0);
-                outBuf.get(referenceOutput);
-            }
-            long wallMs = SystemClock.elapsedRealtime() - wallStart;
-            long cpuMs = Math.max(0L, Process.getElapsedCpuTime() - cpuStart);
-            FidelityMetrics selfCheck = SingBackendPolicy.compareOutputs(referenceOutput, referenceOutput);
-            if (!selfCheck.isAcceptable()) {
-                return ProbeResult.failure(backend, "baseline fidelity failed: " + selfCheck);
-            }
-            return ProbeResult.success(backend, openMs, wallMs, wallMs, cpuMs, selfCheck);
+            return measureProbe(session, backend, openMs, ins, outs, outBuf, referenceOutput, candidateOutput, baseline);
         }
     }
 
@@ -410,56 +491,16 @@ final class SingInference implements AutoCloseable {
             OnnxTensor outTensor,
             FloatBuffer outBuf,
             float[] referenceOutput,
-            float[] candidateOutput,
-            boolean twoRuns) {
+            float[] candidateOutput) throws InterruptedIOException {
         if (backend.isHardwareAccelerator()) {
             state.markPending(backend);
             saveCacheState(cacheFile, state);
         }
         try {
-            long openStart = SystemClock.elapsedRealtime();
-            try (OrtSession session = createSessionForBackend(environment, model, backend, cores)) {
-                long openMs = SystemClock.elapsedRealtime() - openStart;
-                String inputName = tensorName(session.getInputInfo());
-                String outputName = tensorName(session.getOutputInfo());
-                Map<String, OnnxTensor> ins = Collections.singletonMap(inputName, inTensor);
-                Map<String, OnnxTensor> outs = Collections.singletonMap(outputName, outTensor);
-
-                long warmStart = SystemClock.elapsedRealtime();
-                long warmCpuStart = Process.getElapsedCpuTime();
-                try (OrtSession.Result ignored = session.run(ins, outs)) {
-                    outBuf.position(0);
-                    outBuf.get(candidateOutput);
-                }
-                long warmupWallMs = SystemClock.elapsedRealtime() - warmStart;
-                long warmupCpuMs = Math.max(0L, Process.getElapsedCpuTime() - warmCpuStart);
-
-                FidelityMetrics fidelity = SingBackendPolicy.compareOutputs(referenceOutput, candidateOutput);
-                if (!fidelity.isAcceptable()) {
-                    return ProbeResult.failure(backend, "fidelity rejected: " + fidelity);
-                }
-                if (twoRuns && warmupWallMs > SingBackendPolicy.MAX_WARMUP_WALL_MS) {
-                    return ProbeResult.failure(backend, "warmup too slow: " + warmupWallMs + "ms");
-                }
-
-                long steadyWallMs = warmupWallMs;
-                long steadyCpuMs = warmupCpuMs;
-                if (twoRuns) {
-                    long runStart = SystemClock.elapsedRealtime();
-                    long runCpuStart = Process.getElapsedCpuTime();
-                    try (OrtSession.Result ignored = session.run(ins, outs)) {
-                        outBuf.position(0);
-                        outBuf.get(candidateOutput);
-                    }
-                    steadyWallMs = SystemClock.elapsedRealtime() - runStart;
-                    steadyCpuMs = Math.max(0L, Process.getElapsedCpuTime() - runCpuStart);
-                    fidelity = SingBackendPolicy.compareOutputs(referenceOutput, candidateOutput);
-                    if (!fidelity.isAcceptable()) {
-                        return ProbeResult.failure(backend, "steady fidelity rejected: " + fidelity);
-                    }
-                }
-                return ProbeResult.success(backend, openMs, warmupWallMs, steadyWallMs, steadyCpuMs, fidelity);
-            }
+            return runProbe(environment, model, cores, backend, inTensor, outTensor, outBuf,
+                    referenceOutput, candidateOutput, false);
+        } catch (InterruptedIOException interrupted) {
+            throw interrupted;
         } catch (Exception | LinkageError failure) {
             return ProbeResult.failure(backend, failure.getClass().getSimpleName() + ": " + failure.getMessage());
         } finally {
@@ -467,6 +508,48 @@ final class SingInference implements AutoCloseable {
                 state.clearPending();
                 saveCacheState(cacheFile, state);
             }
+        }
+    }
+
+    private static ProbeResult measureProbe(
+            OrtSession session,
+            Backend backend,
+            long openMs,
+            Map<String, OnnxTensor> ins,
+            Map<String, OnnxTensor> outs,
+            FloatBuffer outBuf,
+            float[] reference,
+            float[] candidate,
+            boolean baseline) throws OrtException, InterruptedIOException {
+        long warmupMs = 0;
+        for (int pass = 0; ; pass++) {
+            checkInterrupted();
+            float[] output = baseline && pass == 0 ? reference : candidate;
+            long start = SystemClock.elapsedRealtime();
+            long cpuStart = Process.getElapsedCpuTime();
+            try (OrtSession.Result ignored = session.run(ins, outs)) {
+                outBuf.position(0);
+                outBuf.get(output);
+            }
+            long wallMs = SystemClock.elapsedRealtime() - start;
+            long cpuMs = Math.max(0L, Process.getElapsedCpuTime() - cpuStart);
+            if (backend == Backend.CPU_SINGLE && !Arrays.equals(reference, output)) {
+                return ProbeResult.failure(backend, "single-thread output differs from the two-thread reference");
+            }
+            FidelityMetrics fidelity = SingBackendPolicy.compareOutputs(reference, output);
+            if (!fidelity.isAcceptable()) {
+                return ProbeResult.failure(backend, "fidelity rejected: " + fidelity);
+            }
+            if (pass == 0) {
+                warmupMs = wallMs;
+                if (backend.isHardwareAccelerator() && wallMs > SingBackendPolicy.MAX_WARMUP_WALL_MS) {
+                    return ProbeResult.failure(backend, "warmup too slow: " + wallMs + "ms");
+                }
+                // A cold arena can make a viable CPU pool look too slow. Retry borderline
+                // results in the same session before committing to more workers.
+                if (backend.isHardwareAccelerator() || SingBackendPolicy.isNearCpuBudget(wallMs)) continue;
+            }
+            return ProbeResult.success(backend, openMs, warmupMs, wallMs, cpuMs, fidelity);
         }
     }
 
@@ -502,8 +585,7 @@ final class SingInference implements AutoCloseable {
                     webgpu.put("maxNumPendingDispatches", "16");
                     options.addWebGPU(webgpu);
                 }
-                case CPU_LOW_LOAD -> options.setIntraOpNumThreads(SingBackendPolicy.lowLoadCpuThreads(cores));
-                case CPU_FAST -> options.setIntraOpNumThreads(SingBackendPolicy.fastCpuThreads(cores));
+                case CPU_SINGLE, CPU_LOW_LOAD, CPU_BALANCED, CPU_FAST -> options.setIntraOpNumThreads(backend.cpuThreads(cores));
             }
             return environment.createSession(model.getAbsolutePath(), options);
         }

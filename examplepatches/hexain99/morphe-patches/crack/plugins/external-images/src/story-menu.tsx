@@ -1,11 +1,10 @@
 // An item in the menu that "…" opens on a story's page.
 //
-// In Crack, both layouts of the page get the menu from useStoryUserActions (module 7496),
-// whose onPressActions passes the items to ActionSheet.show (module 4607) before it returns. The
-// items are ActionSheetItem elements (module 4623), which close the sheet before their onPress.
-import { crackExport } from '../../lib/chat-screen.ts';
+// In Crack, both layouts of the page get the menu from useStoryUserActions (module 7495),
+// whose onPressActions passes the items to ActionSheet.show (module 4950) before it returns. The
+// items are ActionSheetItem elements (module 4966), which close the sheet before their onPress.
 import type { IconProps } from '../../lib/crack.ts';
-import { defines } from '../../lib/modules.ts';
+import { crackExport, defines } from '../../lib/modules.ts';
 import { h } from '../../lib/react.ts';
 import type { Component, Element } from '../../lib/react.ts';
 import { isFunction } from '../../lib/util.ts';

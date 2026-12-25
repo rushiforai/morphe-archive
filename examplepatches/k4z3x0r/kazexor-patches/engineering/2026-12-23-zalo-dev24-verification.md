@@ -1,0 +1,3 @@
+# Zalo 26.12.01 dev.24 verification
+
+Source 41cff92a, release edd7c69d, feed 26d97603. GitHub CI 51347654582, CodeQL 51347654575 and Release 51347654792 PASS. SHA-256 339a69c9233752c610188ca234e58caaf53c009b67899fb28904e3cd624f1e46 matched downloaded asset, release digest and attestation. ZIP and catalog PASS. Confirmed PhotoTextReview, manual check text, OCR limitations and isStylePromotion in the packaged extension. Checklist verified 36 source commits and 79 unique selections including 72 recommended and 7 optional. Synthetic tests and rollback documented in the guarded OCR checkpoint. #397 remains unverified on device. No clone or phone changes.

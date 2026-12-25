@@ -80,7 +80,7 @@ private val firebaseOffPatch = resourcePatch(
                 node.setAttribute("android:value", value)
                 written += "$key=$value"
             }
-            println("removeTelemetryPatch: manifest flags $written")
+            patchLog("removeTelemetryPatch: manifest flags $written")
         }
     }
 }
@@ -99,6 +99,6 @@ val removeTelemetryPatch = bytecodePatch(
     execute {
     markPresent("remove-telemetry")
         CrashlyticsInitFingerprint.method.addInstruction(0, "return-void")
-        println("removeTelemetryPatch: crash init silenced, Firebase flags set")
+        patchLog("removeTelemetryPatch: crash init silenced, Firebase flags set")
     }
 }

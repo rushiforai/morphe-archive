@@ -1,5 +1,27 @@
 ## Unreleased
 
+## [1.75.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.74.0...v1.75.0) (2026-12-24)
+
+### Features
+
+* **YouTube – Feed:** Optionally hide hashtags in playlist Shorts without leaving a title blank.
+* **YouTube and YouTube Music – GmsCore support:** Choose Morphe MicroG 8 or newer when patching.
+  ReVanced MicroG stays the default.
+
+### Bug Fixes
+
+* **YouTube – Home:** Show thumbnail actions on live cards with localized badges and attached details.
+* **YouTube – Theme:** Use the selected background color on Home video cards, including AMOLED black.
+* **YouTube – Feed:** Show Mark as watched in the menu of the video you selected on Home.
+* **YouTube – Home:** Open the video menu instead of playing the video on a long press.
+* **YouTube – Home:** Restore Watch later, playlist and queue controls, ratings and glass badges on 21.49.
+* **Settings:** Remove stray comment tags and line breaks from descriptions in both apps.
+* **YouTube – Overlay buttons:** Match the background to the new row when moving or resetting a button.
+* **YouTube – Queue:** Keep rows translucent while dragging and allow dropping a video at the end.
+* **YouTube and YouTube Music – Settings:** Clear the pressed row highlight after switching a setting.
+
+## [1.74.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.73.0...v1.74.0) (2026-12-24)
+
 ### Features
 
 * **YouTube – Captions:** Hide captions while dragging the fullscreen player without changing the selected track.
@@ -54,6 +76,12 @@
 
 ### Bug Fixes
 
+* **YouTube Music – Animated artwork:** When full-screen controls are hidden, tapping the lyrics preview
+  brings the controls back without opening the Lyrics panel.
+* **YouTube Music – Downloads:** Reopening Music keeps a downloaded song in Song mode when **Start downloaded
+  songs in audio mode** is on, even if the queue saved the music video ID.
+* **YouTube Music – Light theme:** Keep the player’s rating, Lyrics and other buttons readable over dark artwork.
+* **YouTube Music – Downloads:** Select a saved song directly on its album page without an internet connection.
 * **YouTube and YouTube Music – Downloads:** Use the video or song title instead of its ID when a title is
   available from another source.
 * **YouTube and YouTube Music – Appearance:** Avoid loading menu settings too early during startup.

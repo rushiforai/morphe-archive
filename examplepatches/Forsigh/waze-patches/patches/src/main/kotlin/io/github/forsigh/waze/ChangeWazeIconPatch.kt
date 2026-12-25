@@ -258,7 +258,7 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.writeIconArtwork(bytes
         // themed launcher keeps showing the old glyph on top of the new one.
         val monochrome = root.getElementsByTagName("monochrome").item(0) as? Element
         monochrome?.setAttribute("android:drawable", "@mipmap/morphe_waze_icon")
-        println("Change Waze icon: $label installed as @mipmap/morphe_waze_icon (in $iconPath)")
+        patchLog("Change Waze icon: $label installed as @mipmap/morphe_waze_icon (in $iconPath)")
     }
 }
 
@@ -283,7 +283,7 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.paintGhostBackdrop(col
             backdrop.setAttributeNS(ANDROID_NS, "android:pathData", "M0,0H108V108H0Z")
             backdrop.setAttributeNS(ANDROID_NS, "android:fillColor", argb)
             root.insertBefore(backdrop, root.firstChild)
-            println("Change Waze icon: stock ghost kept, backdrop $argb prepended to $foreground")
+            patchLog("Change Waze icon: stock ghost kept, backdrop $argb prepended to $foreground")
         }
         return
     }
@@ -306,7 +306,7 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.paintGhostBackdrop(col
         val background = it.documentElement.getElementsByTagName("background").item(0) as? Element
             ?: throw PatchException("Change Waze icon: $iconPath has no <background> layer")
         background.setAttribute("android:drawable", "@drawable/morphe_icon_backdrop")
-        println("Change Waze icon: stock ghost kept, backdrop $argb set as the icon background")
+        patchLog("Change Waze icon: stock ghost kept, backdrop $argb set as the icon background")
     }
 }
 

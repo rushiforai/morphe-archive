@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -1089,7 +1090,7 @@ public final class TdtuM3eApiClient {
                             @Override
                             public void onResult(String staleJson) {
                                 if (isCurrentGen(expectedGen)) {
-                                    deliverIfGen(callback, ApiResult.success(TdtuM3eModels.parseExams(staleJson), true), expectedGen);
+                                    deliverIfGen(callback, ApiResult.interim(TdtuM3eModels.parseExams(staleJson)), expectedGen);
                                 }
                             }
                         }
@@ -1107,6 +1108,119 @@ public final class TdtuM3eApiClient {
                 deliverIfGen(callback, ApiResult.wrap(TdtuM3eModels.parseExams(jsonRes.data), jsonRes), expectedGen);
             }
         });
+    }
+
+    // =========================================================================
+    // Schedule snapshot (home screen widgets)
+    // =========================================================================
+
+    public static final class ScheduleSnapshot {
+        public final boolean signedIn;
+        /** Null when nothing is cached or loaded. */
+        public final TimetableBundle timetable;
+        /** Never null. */
+        public final List<ExamItem> exams;
+
+        public ScheduleSnapshot(boolean signedIn, TimetableBundle timetable, List<ExamItem> exams) {
+            this.signedIn = signedIn;
+            this.timetable = timetable;
+            this.exams = exams != null ? exams : Collections.<ExamItem>emptyList();
+        }
+    }
+
+    /** Blocking; call off the main thread. network=false reads cache only (any age). */
+    public ScheduleSnapshot loadScheduleSnapshot(boolean network, boolean force) {
+        final int expectedGen = SESSION_GENERATION.get();
+        String account = TdtuM3eSession.getAccountCacheScope();
+        String token = TdtuM3eSession.getToken();
+        if (isBlank(token)) {
+            return new ScheduleSnapshot(false, null, null);
+        }
+        TimetableBundle timetable = loadTimetableBlocking(token, network, force, expectedGen);
+        List<ExamItem> exams = loadExamsBlocking(token, network, force, expectedGen);
+        // A 401, logout or account switch always advances the generation. The account changes just
+        // before that, so compare it too: old account data must never leave this method. The token
+        // alone proves nothing, since it can be renewed for the same student.
+        if (!isCurrentGen(expectedGen) || !account.equals(TdtuM3eSession.getAccountCacheScope())) {
+            return new ScheduleSnapshot(false, null, null);
+        }
+        return new ScheduleSnapshot(true, timetable, exams);
+    }
+
+    private TimetableBundle loadTimetableBlocking(String token, boolean network, boolean force, int expectedGen) {
+        long refreshTtl = getRefreshIntervalMs();
+        String rawTerms = loadJsonBlocking("tkb_terms", "ThoiKhoaBieu/GetListTerm", deviceBody(),
+                token, Math.max(TTL_TERMS_MS, refreshTtl), network, force, expectedGen);
+        if (rawTerms == null) {
+            return null;
+        }
+        List<TermData> terms = TdtuM3eModels.parseTerms(rawTerms);
+        TermData term = resolveTerm(null, terms, rawTerms);
+        if (term == null) {
+            return null;
+        }
+        String baseBody = deviceBody() + "&termID=" + enc(term.termId) + "&year=" + enc(term.year);
+        String cn1 = loadJsonBlocking("tkb_" + term.termId + "_cn1", "ThoiKhoaBieu/GetThoiKhoaBieuV2",
+                baseBody + "&cn=1", token, refreshTtl, network, force, expectedGen);
+        if (cn1 == null) {
+            return null;
+        }
+        List<ScheduleClassItem> classes = new ArrayList<>(TdtuM3eModels.parseTimetableClasses(cn1));
+        String cn2 = loadJsonBlocking("tkb_" + term.termId + "_cn2", "ThoiKhoaBieu/GetThoiKhoaBieuV2",
+                baseBody + "&cn=2", token, refreshTtl, network, force, expectedGen);
+        if (cn2 != null) {
+            classes.addAll(TdtuM3eModels.parseTimetableClasses(cn2));
+        }
+        List<WeekData> weeks = TdtuM3eModels.parseWeeks(rawTerms);
+        if (weeks.isEmpty()) {
+            weeks = TdtuM3eModels.parseWeeks(cn1);
+        }
+        return TdtuM3eModels.buildTimetableBundle(terms, weeks, classes, term);
+    }
+
+    private List<ExamItem> loadExamsBlocking(String token, boolean network, boolean force, int expectedGen) {
+        long refreshTtl = getRefreshIntervalMs();
+        String rawTerms = loadJsonBlocking("exam_terms", "LichThi/GetListTerm", deviceBody(),
+                token, Math.max(TTL_TERMS_MS, refreshTtl), network, force, expectedGen);
+        List<TermData> terms = TdtuM3eModels.parseTerms(rawTerms);
+        if (terms.isEmpty()) {
+            return Collections.emptyList();
+        }
+        TermData term = TdtuM3eModels.selectActiveTerm(
+                terms,
+                Collections.<WeekData>emptyList(),
+                TdtuTodayScheduleEngine.todayIsoDateVietnam(),
+                TdtuRuntimeConfig.m3eDefaultSemester
+        );
+        String termId = (term != null ? term : terms.get(0)).termId.trim();
+        String json = loadJsonBlocking("exams_" + termId, "LichThi/GetLichThi",
+                deviceBody() + "&termID=" + enc(termId), token, refreshTtl, network, force, expectedGen);
+        return json != null ? TdtuM3eModels.parseExams(json) : Collections.<ExamItem>emptyList();
+    }
+
+    /** JSON body, or null when unavailable or when the session changed since expectedGen. */
+    private String loadJsonBlocking(
+            String keySuffix,
+            String relativeUrl,
+            String formBody,
+            String token,
+            long ttlMs,
+            boolean network,
+            boolean force,
+            int expectedGen
+    ) {
+        if (!isCurrentGen(expectedGen)) {
+            return null;
+        }
+        String key = scopedKey(keySuffix);
+        if (!network) {
+            CacheEntry entry = readCache(key, ttlMs, true, true, expectedGen);
+            return entry != null && entry.data != null ? new String(entry.data, StandardCharsets.UTF_8) : null;
+        }
+        ApiResult<String> res = fetchCachedPost(
+                key, relativeUrl, formBody, token, ttlMs, force, true, expectedGen
+        );
+        return res.ok ? res.data : null;
     }
 
     // =========================================================================
@@ -3471,9 +3585,6 @@ public final class TdtuM3eApiClient {
         });
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 
     // --- Safe unit-test helpers ---
 

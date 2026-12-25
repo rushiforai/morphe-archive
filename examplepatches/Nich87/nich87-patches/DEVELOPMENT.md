@@ -4,7 +4,7 @@
 
 - JDK 21 for Gradle, matching the upstream release workflow.
 - Android SDK Platform 36, Android SDK Build Tools 36.0.0, and an Android NDK
-  installation (for compiling `libvoidhack_usb_audio.so`). The Morphe extension
+  installation (for compiling `libvoidhack_usb_audio.so` and `libvoidhack_sing_fft.so`). The Morphe extension
   plugin currently selects `compileSdk = 36`.
 - Git, GitHub CLI, and a GitHub account with access to GitHub Packages.
 - Optional: Android Studio or IntelliJ IDEA with Kotlin support, jadx,
@@ -89,6 +89,31 @@ URI matcher and the diagnostic attachment FileProvider. This avoids a runtime
 context lookup during class initialization and honors `updateProviders=false`.
 Without a rename the patch leaves the original authorities, shared UID and
 layout behaviors intact.
+
+### Wear OS media controls
+
+`Fix Wear OS media controls` is enabled by default. On Android 11 and later,
+package visibility can prevent Media3 from recognizing a watch companion
+with notification access. Apple Music then shares song information but
+withholds playback commands. See [AndroidX Media issue #3507](https://github.com/androidx/media/issues/3507).
+
+The patch adds two manifest queries. Some companions export a notification
+listener. Others, including the Galaxy Watch6 and Watch7 plugins, keep that
+listener private and export a companion device service. Apple Music still
+checks the caller's permissions and decides which commands the queue supports.
+
+Apple Music leaves Media3's `seekTo(index, positionMs)` empty. The patch routes
+selections of upcoming songs to Apple's `seekToDefaultPosition(index)`, which
+looks up the queue ID and plays the selected song from the start. The index
+belongs to the published queue, where row zero is the current song. The patch
+leaves row zero, in-track seeking and Android Auto's extra queue IDs alone.
+
+To verify, grant the watch companion notification access on the phone and
+play track three of a five-track album. From the watch, tap track five in
+the queue and check that the phone switches directly to track five. Skip
+back, pause, resume and skip forward. Check the playback state and track
+on the phone after each step. With a Media3 controller, repeat the jump using
+`seekTo(2, 0L)` and `seekTo(2, C.TIME_UNSET)`, starting on track three each time.
 
 ### Mini-player previous button
 
@@ -253,6 +278,15 @@ Either patch can be installed standalone or together. When both are installed,
 sub-menus for **Local lyrics** and **LRCLIB**. Turning LRCLIB off stops its
 lookups and prefetches. Local lyrics work offline.
 
+### Keep playback controls visible in lyrics
+
+Select the standalone `Keep playback controls visible in lyrics` patch, then turn on
+**Lyrics settings → Keep playback controls visible**. The switch defaults to off.
+When enabled, the seek bar and playback buttons stay visible while lyrics play
+and scroll. Up Next, the embedded landscape preview and split-view controls
+retain their usual behavior. The switch works with Apple Music lyrics alone
+and with either external lyrics provider.
+
 ### Lyrics frame rate limit
 
 Select the standalone `Lyrics frame rate limit` patch and choose **60 fps** or
@@ -328,15 +362,53 @@ bypassed when the device provides a platform `MediaCodec` decoder so decoded
 PCM flows through `SingAudioProcessor`; multichannel streams run one MDX-Net
 pass on the stereo downmix and apply per-bin Wiener masks to all audible
 non-LFE channels (skipping silent channels) to preserve spatial placement and
-subwoofer bass without extra neural inference passes. On first model preparation, calibration prefers GPU-free low-load CPU
-(2 threads at `nice +6`, escalating to 4 threads if needed) whenever CPU
-inference comfortably meets real-time, avoiding shared mobile GPU contention
-with `SurfaceFlinger` and system UI rendering. Only when CPU alone exceeds the
-real-time budget does Android 10+ probe hardware accelerators (NNAPI FP16 with
-CPU disabled, then WebGPU over Vulkan batched with `maxNumPendingDispatches=16`
-and capped at 1.2 s) against the CPU reference output, caching the verified
-backend per OS build, blocking accelerators that fail or crash natively, and
-falling back to CPU at runtime on failure. Memory pattern allocation is disabled
+subwoofer bass without extra neural inference passes.
+
+Under Nich87 Patches → Audio → Vocal separation CPU threads, Automatic
+uses the calibration below by default. Adaptive starts from the cached CPU
+choice or two threads and adjusts between one and four workers. Fixed
+modes request one to four workers, capped by the available processors.
+Changes apply before the next active inference window and preserve the
+automatic calibration cache. Switching back to Automatic without a cached
+result runs calibration once.
+
+The dedicated inference thread sets its Linux nice value to +15 before
+creating the ONNX Runtime pool. This gives interactive work priority without
+pinning workers to specific cores. If the native helper is unavailable, the
+worker uses Android nice +9. AudioTrack and the UI keep their own priorities.
+
+On devices with at least four cores, calibration starts with two CPU threads.
+A probe over 2.9 s and at most 3.9 s runs once more in the same session to
+account for cold starts. If two threads remain in that range, calibration
+tries three before four. Slower results go straight to four. If two threads
+meet the 2.9 s budget, calibration also tries a single thread. The single
+worker must reproduce the reference output exactly and meet the same budget
+at lower estimated CPU cost. Its CPU time is bounded by elapsed time to
+exclude excess process CPU usage from concurrent playback and rendering.
+Older multi-thread CPU choices are rechecked once, retaining verified single
+workers and blocked accelerators.
+
+Playback allows 3.2 s per 4.92 s stride, including resampling and surround
+processing. In Adaptive mode two consecutive windows over 3.2 s or one at
+least 3.9 s add a worker. Six consecutive windows projected to take at most
+2.6 s with one fewer worker remove one. Automatic uses the same recovery
+rules between one and two workers when calibration selected a single thread.
+A temporary slowdown leaves the saved choice intact.
+
+On arm64, `libvoidhack_sing_fft.so` runs the radix-2 stages of the forward
+and inverse FFTs. The kernel uses the Java sine and cosine coefficients and
+disables floating-point contraction to preserve rounding. It copies one FFT
+into bounded native scratch so that preemption does not hold a JNI critical
+section across a scheduling delay. The Java FFT remains available if the
+native library cannot load.
+
+To avoid GPU contention with `SurfaceFlinger` and system UI rendering,
+Android 10+ probes hardware accelerators only if CPU inference exceeds the
+budget. It compares NNAPI FP16 with CPU disabled, then WebGPU over Vulkan
+with `maxNumPendingDispatches=16` and a 1.2 s cap, against the CPU reference
+output. It caches the verified backend per OS build, blocks accelerators
+that fail or crash natively, and falls back to CPU on runtime failure.
+Memory pattern allocation is disabled
 to avoid duplicate large buffers while keeping the CPU/NNAPI arena warm during
 playback to prevent per-window page-fault stalls. Playback paces output frames
 against decoded input to preserve lookahead pipelining across 1024/1536-frame
@@ -363,6 +435,18 @@ downsample pass therefore offsets its output tile inside the capture and moves
 the capture back by the same amount. This keeps the atlas coordinates fixed
 while refreshing the first affected half-resolution column and the top row of
 the adjacent mip stack when a child scrolls inside a stationary source.
+
+Animated artwork can dirty just one card while both bottom bars stay still.
+On a dirty backdrop frame, the visible bars re-record their existing capture
+before drawing. This refreshes all sampled tiles without rebuilding the filter
+chain or scheduling another frame. To check this, pause a song and scroll
+Home until the animated New Music card sits behind both bars. Stop scrolling
+and watch a full loop. The glass should follow the artwork across the width
+of the card, with no vertical seam, flashes or frozen text from earlier frames.
+In a wide window, open the sidebar over an animated station in Top Picks
+and leave it still. The artwork should keep moving through the glass without
+flashing. Close and reopen the sidebar, then repeat over static album covers.
+
 In compact mode only solid off-target gutters
 are cropped; the sampling grid and edge padding stay fixed. During a row
 animation eight alpha texels below the tiles carry four little-endian 16-bit
@@ -449,17 +533,24 @@ The two appearance patches can be selected independently in Morphe.
 ### Tablet split-view Now Playing
 
 Select `Tablet split-view Now Playing` to let Apple Music follow the device's
-rotation setting. Landscape phones with at least 480 dp of available width and
-a smallest width of 320 dp put artwork beside track details and playback controls,
-with an embedded native lyrics preview above the track metadata when lyrics are
-available. Opening lyrics or Up Next places that panel beside the artwork and
-track details. Playback buttons sit directly below the timeline, all three Now
-Playing views (song, lyrics and Up Next) share the same 5-button bottom row
+rotation setting and adapt to the current app window in fullscreen, split-screen
+and freeform modes. A window wider than it is tall uses the tablet drawer,
+top tabs and two-column player. Square and taller windows use the phone's
+bottom tabs and single-column player. The patch compares window bounds in
+pixels so rounding to dp cannot change the decision near a square. It requests
+recreation only when a retained window crosses that boundary. Android still
+reloads size-specific resources as needed, including compact player controls.
+
+Compact wide windows put artwork beside track details and playback controls.
+On phones, an embedded native lyrics preview appears above the track metadata
+when lyrics are available. Opening lyrics or Up Next places that panel beside
+the artwork and track details. Playback buttons sit directly below the timeline.
+All three Now Playing views (song, lyrics and Up Next) share the same 5-button bottom row
 (translation/pronunciation, lyrics, cast, Up Next and vocal separation), and the
 translation/pronunciation menu opens above the button when anchored at the
 bottom edge. The lyrics source button sits below the lyrics.
 
-Landscape tablets with at least 720 dp of available width and a smallest width
+Wide windows with at least 720 dp of available width and a smallest width
 of 600 dp show the same unified 5-button row on the song view and in the left
 column of both lyrics and Up Next, giving the right-hand lyrics and Up Next
 panels full top-to-bottom height with a compact 12 dp edge fade and a centered
@@ -485,6 +576,67 @@ parties.
 Tap a song to play it in place while keeping the existing queue. Tap the
 current song to pause or resume. Songs without a usable Apple Music
 catalog ID remain visible with playback disabled.
+
+### Local smart playlists
+
+Enable **Local smart playlists** and open **Library → Playlists**. Tap **+**
+or the empty screen’s **New Playlist** button. Choose **New Playlist** for
+Apple Music’s usual creation flow or **New Smart Playlist** to build a local
+mix. If Apple Music hides regular creation, **+** opens the smart playlist
+editor directly.
+
+For a mix of recent additions, name the playlist, tap **Choose Playlists**,
+select several mixes from your Library and leave **Match any** selected.
+Each song appears once. Turn on **Limit selection** and choose **25 songs**
+and **Most recently added**. Tap **Preview** to see the songs in order
+before saving. The addition date comes from Apple Music's Library metadata.
+
+- **Match all** requires every rule. For example, combine a playlist rule
+  with **Artist** and a range of release years.
+- **Add Group** lets each group use its own matching mode. To combine
+  Commute and Weekend and exclude Listen Later, put the first two in a
+  **Match any** group. Add a **Playlist** → **is not in** → **Listen Later**
+  rule outside the group and select **Match all** at the top level.
+- **Add Rule** also supports title, album, composer, genre, duration in
+  seconds, play count, date added, last played, favorite, downloaded and
+  explicit status. Dates accept fixed days, ranges or rolling periods.
+  Metadata availability depends on the Android library. Genre comes from
+  the album. Android does not expose the desktop checked-item flag.
+- Turn off **Match rules** to choose from your entire Library. Selection
+  limits support song count, minutes, hours, MB and GB. A time or size
+  limit skips songs whose duration or file size is unknown, and any song
+  that would exceed the remaining budget.
+
+Tap **?** for interactive diagrams with sample songs and examples of groups
+and limits. Existing local mixes retain their original inclusion and
+exclusion logic when edited in the new rule editor.
+
+Saved mixes appear above ordinary playlists with Apple Music’s smart
+playlist artwork. Searching filters them by name. They stay out of playlist
+folders, Favorites, Downloaded Music and the screens for adding music.
+Long-press a mix or open **More** on its playlist page to play, shuffle,
+edit rules, change artwork, delete the mix or open the diagrams. **Change
+Artwork** saves a square center crop of the selected image on this device.
+**Reset Artwork** restores the default icon. Neither action changes the
+original image or any song artwork.
+
+The patch saves names and rules on this device. With **Live Updating** on,
+it evaluates them on open and again when starting playback. Turn it off
+to save the matching track IDs and order each time you save the rules.
+Songs no longer accessible through the Library or source playlists are
+skipped. Apple Music’s playlist screen displays
+the matching songs. **Play**, **Shuffle** and song taps queue the playable
+tracks in Apple Music. While searching within a mix, only playable search
+results enter the queue, in displayed order. An empty search result leaves
+playback unchanged. The standard mini player and Now Playing remain available.
+
+Use the **More** menu to edit or delete a rule. If a source disappears,
+choose **Edit Rules** to remove or replace it. Saving reloads the mix.
+**Close** returns to Playlists. If the screen rotates during editing, reopen
+the same editor to resume the draft. Going back discards unsaved changes.
+
+Editing or deleting a mix leaves the original playlists and song ratings
+unchanged. Desktop smart playlist rules are not imported or synced.
 
 ### Music recommendations
 

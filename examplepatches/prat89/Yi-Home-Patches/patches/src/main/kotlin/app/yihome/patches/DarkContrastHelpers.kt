@@ -44,11 +44,124 @@ internal fun installDarkContrast() {
     fun nightXml(name: String, type: String = "drawable", recolor: (Element) -> Unit) {
         val source = resourceFile("res/$type/$name.xml")
         val output = resourceFile("res/$type-night/$name.xml", copy = false)
-        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(source)
+        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+            .parse(if (output.isFile && output.length() > 0L) output else source)
         val nodes = doc.getElementsByTagName("*")
         for (i in 0 until nodes.length) recolor(nodes.item(i) as Element)
         output.parentFile.mkdirs()
         TransformerFactory.newInstance().newTransformer().transform(DOMSource(doc), StreamResult(output))
+    }
+    // Brand accent aliases used by stock native UI, including controls and links.
+    // These are exact app-specific aliases (no shared SDK/payment palette or red
+    // warning colors). Android chooses them only for the night configuration.
+    val accentColors = linkedMapOf(
+        "accent" to "#00BAAD", "accent_secondary" to "#5C00BAAD",
+        "color_003B70" to "#00BAAD", "page_indicator_active" to "#00BAAD",
+        "blue_link" to "#00BAAD", "color_alert_motion" to "#00BAAD",
+    )
+    val stockColors = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(resourceFile("res/values/colors.xml")).getElementsByTagName("color")
+    val stockNames = (0 until stockColors.length).map { (stockColors.item(it) as Element).getAttribute("name") }.toSet()
+    if (!stockNames.containsAll(accentColors.keys)) throw PatchException("[YI Dark] Original accent aliases changed")
+    // ARSCLib expects its canonical colors.xml filename for a values type.
+    // Append to the existing night table; never create a second resource type.
+    document("res/values-night/colors.xml").use { doc ->
+        val root = doc.documentElement
+        val entries = doc.getElementsByTagName("color")
+        val existing = (0 until entries.length).map { entries.item(it) as Element }
+            .associateBy { it.getAttribute("name") }
+        for ((key, value) in accentColors) {
+            val node = existing[key] ?: doc.createElement("color").also {
+                it.setAttribute("name", key)
+                root.appendChild(it)
+            }
+            node.textContent = value
+        }
+    }
+
+    // Only the stock brand-navy pigment is changed inside these vectors/shapes.
+    // Preserve all glyph geometry, opacity, non-blue fills and brand artwork.
+    val navyDrawables = listOf(
+        "ic_add_camera", "ic_dollar", "ic_discover_icon", "ic_plus",
+        "ic_pm_cloud_storage", "ic_pm_download_video", "ic_pm_share_video",
+        "ic_pm_unlimited_alarm", "ic_pm_disarm_passcode_blue", "ic_close_upsell",
+        "ic_sharing_user_list", "ic_sharing_email_list", "ic_sharing_camera",
+        "ic_shared_camera_settings", "ic_security_camera", "ic_security_setup_selected",
+        "ic_shield", "ic_via_email", "ic_via_chat", "icon_contact_support",
+        "bg_plan_detail", "bg_pm_badge_solid", "bg_account_cloud", "bg_dismiss_btn",
+        "bg_sharing_invite", "bg_solid_12", "img_cloud_background",
+    )
+    val colorAttributes = listOf("color", "fillColor", "strokeColor", "startColor", "endColor", "centerColor", "tint")
+    for (name in navyDrawables) {
+        var changed = false
+        nightXml(name) { node ->
+            for (attr in colorAttributes) {
+                val value = node.getAttributeNS(NIGHT_NS, attr)
+                val lower = value.lowercase()
+                if (lower.endsWith("003b70") || lower.endsWith("003c71")) {
+                    if (value.startsWith("#") && value.length in listOf(7, 9)) {
+                        node.setAttributeNS(NIGHT_NS, "android:$attr", value.dropLast(6) + "00BAAD")
+                        changed = true
+                    }
+                }
+            }
+        }
+        if (!changed) throw PatchException("[YI Dark] Brand navy pigment missing: $name")
+    }
+    // Motion alert only: other event types (person, pet, fall, doorbell, etc.)
+    // retain their stock semantic colors. Keep selector/shape and alpha intact.
+    for (name in listOf("bg_corner_round_motion", "bg_motion_detection", "seekbar_progress_motion_detected")) {
+        var changed = false
+        nightXml(name) { node ->
+            for (attr in colorAttributes) {
+                val value = node.getAttributeNS(NIGHT_NS, attr)
+                val lower = value.lowercase()
+                val color = when {
+                    lower.endsWith("85c8ff") -> "27D1BD"
+                    lower.endsWith("40a9ff") -> "00BAAD"
+                    else -> null
+                }
+                if (color != null && value.startsWith("#") && value.length in listOf(7, 9)) {
+                    node.setAttributeNS(NIGHT_NS, "android:$attr", value.dropLast(6) + color)
+                    changed = true
+                }
+            }
+        }
+        if (!changed) throw PatchException("[YI Dark] Motion pigment missing: $name")
+    }
+    // Inline brand navy in native plan/account/sharing screens. Retain every
+    // dimension, drawable, visibility state, listener and non-navy pigment.
+    for (name in listOf(
+        "fragment_cloud_features",
+        "item_plan_detail",
+        "item_service_info",
+        "user_account_cloud_view",
+        "item_manage_device",
+        "item_add_device_header",
+        "item_sharing",
+        "activity_sharing",
+        "activity_pm_invite_householdmember",
+        "activity_pm_addbackupcontact",
+        "activity_fd_contactsupport",
+        "activity_fd_verifysetup_one",
+        "activity_fd_verifysetup_two",
+        "activity_cloud_compatibility",
+        "layout_security_learn_more_cd",
+        "layout_security_learn_more_ab",
+        "layout_pro_sec_upsell_a",
+        "fragment_pm_decision_bottom_sheet_dialog",
+        "dialog_smart_ai_purchase",
+        "activity_generate_phone_camera_barcode",
+        "fragment_user_account_v1",
+    )) {
+        nightXml(name, "layout") { node ->
+            for (attr in listOf("textColor", "background", "backgroundTint", "tint", "drawableTint", "textColorLink")) {
+                val value = node.getAttributeNS(NIGHT_NS, attr)
+                if (value.matches(Regex("#(?:[0-9a-fA-F]{2})?003(?:[bB]70|[cC]71)"))) {
+                    node.setAttributeNS(NIGHT_NS, "android:$attr", value.dropLast(6) + "00BAAD")
+                }
+            }
+        }
     }
     // v0.1.44: use the same night-resource generator for all native contrast
     // corrections. Do not replace stock selectors, listeners or enabled states.
@@ -69,6 +182,163 @@ internal fun installDarkContrast() {
         }
         if (seen != colors.keys) throw PatchException("[YI Dark] Missing text IDs in $layout: ${colors.keys - seen}")
     }
+    // dev.8: keep the original SD button shape, icon, white text and native
+    // click. Apply only to this specific night layout, not the shared gradient
+    // resource used by other buttons. Prevent a second Force Dark transform.
+    var sdButtonFound = false
+    nightXml("fragment_alert_video_player", "layout") { node ->
+        if (nightId(node) == "tv_view_onsdcard") {
+            nightAttr(node, "backgroundTint", "#FF00BAAD")
+            protect(node)
+            sdButtonFound = true
+        }
+    }
+    if (!sdButtonFound) throw PatchException("[YI Dark] Native SD button missing")
+
+    // The list adapter assigns the motion gradient programmatically. Protect
+    // ONLY the motion stripe/overlay and the selected motion badge from
+    // Android's second color transform. The adapter recycles rows, so reset
+    // Force Dark on other types and on the stock unselected white badge.
+    // No tint or image modifications to camera thumbnails themselves.
+    val motionAdapter = "Lcom/ants360/yicamera/fragment/PlayerMessageFragment\$ListViewAdapter;"
+    val motionHolder = "Lcom/ants360/yicamera/fragment/PlayerMessageFragment\$n;"
+    val motionAlert = "Lcom/ants360/yicamera/alert/Alert;"
+    val motionBind = mutableClassDefBy(motionAdapter).methods.singleOrNull {
+        it.name == "getItemView" &&
+            it.parameterTypes.joinToString("") == "IILandroid/view/View;Landroid/view/ViewGroup;" &&
+            it.returnType == "Landroid/view/View;"
+    } ?: throw PatchException("[YI Dark] Motion event adapter missing")
+    val motionCode = motionBind.implementation!!.instructions
+    val stripRef = (motionCode.getOrNull(219) as? ReferenceInstruction)?.reference as? MethodReference
+    val overlayRef = (motionCode.getOrNull(222) as? ReferenceInstruction)?.reference as? MethodReference
+    val holderRef = (motionCode.getOrNull(220) as? ReferenceInstruction)?.reference as? FieldReference
+    if (motionBind.implementation!!.registerCount != 22 || motionCode.size != 731 ||
+        stripRef?.name != "setBackgroundResource" || overlayRef?.name != "setBackgroundResource" ||
+        holderRef?.definingClass != motionHolder || holderRef.name != "n" ||
+        (motionCode[220] as? TwoRegisterInstruction)?.registerB != 4 ||
+        (motionCode[221] as? com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction)?.registerA != 9) {
+        throw PatchException("[YI Dark] Motion event binding changed")
+    }
+    mutableClassDefBy(motionAdapter).methods.add(renderingMethod(motionAdapter,
+        "yiPatchPreserveMotionAccents", listOf(motionHolder, "I", motionAlert), "V", 8, 0xA, """
+        sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+        const/16 v1, 0x1d
+        if-lt v0, v1, :done
+        iget-object v0, p0, $motionHolder->g:Landroid/widget/ImageView;
+        if-eqz v0, :done
+        const/4 v2, 0x1
+        const/4 v3, 0x1
+        invoke-virtual {v0}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+        move-result-object v1
+        invoke-virtual {v1}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+        move-result-object v1
+        iget v1, v1, Landroid/content/res/Configuration;->uiMode:I
+        and-int/lit8 v1, v1, 0x30
+        const/16 v4, 0x20
+        if-ne v1, v4, :apply
+        sget v1, Lcom/ants360/yicamera/R${'$'}drawable;->bg_motion_detection:I
+        if-ne p1, v1, :apply
+        const/4 v2, 0x0
+        invoke-virtual {p2}, $motionAlert->x3()Z
+        move-result v1
+        if-eqz v1, :apply
+        const/4 v3, 0x0
+        :apply
+        invoke-virtual {v0, v3}, Landroid/view/View;->setForceDarkAllowed(Z)V
+        iget-object v0, p0, $motionHolder->m:Landroid/view/View;
+        invoke-virtual {v0, v2}, Landroid/view/View;->setForceDarkAllowed(Z)V
+        iget-object v0, p0, $motionHolder->e:Landroid/widget/ImageView;
+        invoke-virtual {v0, v2}, Landroid/view/View;->setForceDarkAllowed(Z)V
+        iget-object v0, p0, $motionHolder->n:Landroid/view/View;
+        invoke-virtual {v0, v2}, Landroid/view/View;->setForceDarkAllowed(Z)V
+        :done
+        nop
+        """))
+    motionBind.addInstructions(223, "invoke-static {v4, v9, v2}, $motionAdapter->yiPatchPreserveMotionAccents(${motionHolder}I$motionAlert)V")
+
+    // dev.7: visual-only refinement of native Bookmarks / Controls.
+    // The disabled pencil and PTZ action bitmaps have baked-in low opacity.
+    // Use the higher-opacity original glyph in the NIGHT selector only, with
+    // separate tints for enabled/disabled/pressed. Preserve the selector states,
+    // native bitmap dimensions, hit boxes, enabled flags and all light resources.
+    fun nightIconStates(name: String, sourceDir: String, targetDir: String,
+                        glyph: String, normal: String, disabled: String, pressed: String = normal) {
+        val source = resourceFile("res/$sourceDir/$name.xml")
+        val output = resourceFile("res/$targetDir/$name.xml", copy = false)
+        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(source)
+        val items = doc.getElementsByTagName("item")
+        if (doc.documentElement.tagName != "selector" || items.length == 0) {
+            throw PatchException("[YI Dark] Original control selector changed: $name")
+        }
+        for (i in 0 until items.length) {
+            val item = items.item(i) as Element
+            val original = item.getAttributeNS(NIGHT_NS, "drawable")
+            if (!original.startsWith("@drawable/${name}_")) {
+                throw PatchException("[YI Dark] Unexpected control glyph: $name ($original)")
+            }
+            val color = when {
+                item.getAttributeNS(NIGHT_NS, "state_enabled") == "false" -> disabled
+                item.getAttributeNS(NIGHT_NS, "state_pressed") == "true" -> pressed
+                item.getAttributeNS(NIGHT_NS, "state_enabled") == "true" -> normal
+                else -> disabled // pencil selector's original default branch
+            }
+            item.removeAttributeNS(NIGHT_NS, "drawable")
+            val bitmap = doc.createElement("bitmap")
+            nightAttr(bitmap, "src", "@drawable/$glyph")
+            nightAttr(bitmap, "tint", color)
+            nightAttr(bitmap, "tintMode", "src_in")
+            item.appendChild(bitmap)
+        }
+        output.parentFile.mkdirs()
+        TransformerFactory.newInstance().newTransformer().transform(DOMSource(doc), StreamResult(output))
+    }
+    nightIconStates("yh_icon_edit", "drawable-xhdpi-v4", "drawable-night-xhdpi-v4",
+        "yh_icon_edit_enable", "#FF27D1BD", "#FFB0B0B0")
+    nightIconStates("yh_icon_add_preset", "drawable", "drawable-night",
+        "yh_icon_add_preset_nor", "#FFB0B0B0", "#FF777777", "#FF00BAAD")
+    nightIconStates("yh_icon_panorama_capture", "drawable", "drawable-night",
+        "yh_icon_panorama_capture_nor", "#FFB0B0B0", "#FF777777", "#FF00BAAD")
+
+    // Keep parent Force Dark and the original backgrounds. Protect only these
+    // explicit night colors so the platform does not invert them a second time.
+    val bookmarkTargets = mutableSetOf<String>()
+    nightXml("fragment_preset_manage", "layout") { node ->
+        when (val id = nightId(node)) {
+            "imageEdit", "ivPresetEmpty" -> { protect(node); bookmarkTargets.add(id) }
+            "cancelTv", "choosTv" -> { textContrast(node, "#FF00BAAD"); bookmarkTargets.add(id) }
+        }
+        when (val label = node.getAttributeNS(NIGHT_NS, "text")) {
+            "@string/preset_favorite" -> { textContrast(node, "#FFEEEEEE"); bookmarkTargets.add(label) }
+            "@string/camera_cruise_hint_preset_nothing" -> { textContrast(node); bookmarkTargets.add(label) }
+        }
+    }
+    if (bookmarkTargets != setOf("imageEdit", "ivPresetEmpty", "cancelTv", "choosTv",
+            "@string/preset_favorite", "@string/camera_cruise_hint_preset_nothing")) {
+        throw PatchException("[YI Dark] Original Bookmarks layout changed")
+    }
+
+    val controlTargets = mutableSetOf<String>()
+    nightXml("fragment_dirction_ctrl", "layout") { node ->
+        when (val id = nightId(node)) {
+            "addPresetImage", "startPanoramaCapture" -> { protect(node); controlTargets.add(id) }
+        }
+        if (node.tagName == "View" &&
+            node.getAttributeNS(NIGHT_NS, "layout_alignParentBottom") == "true" &&
+            node.getAttributeNS(NIGHT_NS, "background") == "@color/line_color") {
+            nightAttr(node, "background", "#FF404040")
+            protect(node)
+            controlTargets.add("bottomDivider")
+        }
+        if (node.getAttributeNS(NIGHT_NS, "text") == "@string/cameraNavigation_controls_label") {
+            textContrast(node, "#FFEEEEEE")
+            controlTargets.add("title")
+        }
+    }
+    if (controlTargets != setOf("addPresetImage", "startPanoramaCapture", "title", "bottomDivider")) {
+        throw PatchException("[YI Dark] Original Controls layout changed")
+    }
+
     nightXml("activity_scene_setting", "layout") { node ->
         when (nightId(node)) {
             "tvSelect" -> textContrast(node, "#FFEEEEEE")
@@ -272,6 +542,7 @@ internal fun installDarkContrast() {
         return-void
     """))
     pageFinished.addInstructions(1, "invoke-static {p1}, $serviceOwner->yiPatchNightCustomerService(Landroid/webkit/WebView;)V")
+    installNightCloudPlanAccent(serviceOwner, pageFinished)
     // About Us uses LabelLayout descriptions assigned in code. Preserve the
     // stock red update warning while brightening the neutral version labels.
     val aboutOwner = "Lcom/ants360/yicamera/account/activity/AboutUsActivity;"
@@ -787,4 +1058,75 @@ internal fun installDarkContrast() {
         }
         homeUiLog.info("[YI Dark] ${spec.owner}: $sites native timeline color reads")
     }
+}
+
+// Dark-only palette on the vendor plan feature screen. No interaction with billing or media.
+private fun installNightCloudPlanAccent(owner: String, callback: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    val cls = mutableClassDefBy(owner)
+    val js = """
+        (function(){
+          if(location.protocol!=='https:'||location.hostname!=='kamiapp.kamihome.com'||location.pathname!=='/')return;
+          var d=document, id='yi-patch-plan-accent', active=false, pending=false;
+          if(d.getElementById(id))return;
+          var sheet=d.createElement('style');sheet.id=id;
+          sheet.textContent='[data-yi-plan-bg]{background-color:#00BAAD!important}[data-yi-plan-fg]{color:#00BAAD!important}[data-yi-plan-border]{border-color:#00BAAD!important}[data-yi-plan-fill]{fill:#00BAAD!important}[data-yi-plan-stroke]{stroke:#00BAAD!important}';
+          (d.head||d.documentElement).appendChild(sheet);
+          var attrs=['bg','fg','border','fill','stroke'];
+          var selector=attrs.map(function(a){return '[data-yi-plan-'+a+']';}).join(',');
+          function clear(){d.querySelectorAll(selector).forEach(function(e){attrs.forEach(function(a){e.removeAttribute('data-yi-plan-'+a);});});}
+          function scope(){
+            if(/^#\/serviceList(?:[/?]|$)/i.test(location.hash))return true;
+            if(!d.body)return false;
+            var text=d.body.innerText||'';
+            return (/your plan.s features/i.test(text)&&/camera plan|day history|share all your cameras/i.test(text))||(/my plans/i.test(text)&&/see plan features|purchase additional plan/i.test(text));
+          }
+          function blue(c){
+            var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return false;
+            var r=+m[0],g=+m[1],b=+m[2],a=m.length>3?+m[3]:1;
+            return a>=0.95&&r<=130&&b>=55&&b>=g+20&&g>=r+13&&b-r>=38&&g>=b*0.30;
+          }
+          function mark(e,a,c){if(blue(c))e.setAttribute('data-yi-plan-'+a,'');}
+          function scan(){
+            pending=false;var yes=scope();
+            if(!yes){if(active)clear();active=false;return;}
+            active=true;
+            d.querySelectorAll('header,nav,main,section,div,span,p,h1,h2,h3,h4,a,button,li,svg,path,rect,circle,line,polyline,polygon').forEach(function(e){
+              var c=getComputedStyle(e);
+              if(!e.hasAttribute('data-yi-plan-bg'))mark(e,'bg',c.backgroundColor);
+              if(!e.hasAttribute('data-yi-plan-fg'))mark(e,'fg',c.color);
+              if(!e.hasAttribute('data-yi-plan-border'))mark(e,'border',c.borderTopColor);
+              if(e instanceof SVGElement){if(!e.hasAttribute('data-yi-plan-fill'))mark(e,'fill',c.fill);if(!e.hasAttribute('data-yi-plan-stroke'))mark(e,'stroke',c.stroke);}
+            });
+            
+          }
+          function queue(){if(!pending){pending=true;requestAnimationFrame(scan);}}
+          new MutationObserver(queue).observe(d.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','src']});
+          window.addEventListener('hashchange',function(){clear();active=false;queue();});
+          d.addEventListener('load',queue,true);queue();
+        })();
+    """.trimIndent().replace("\\","\\\\").replace("\"","\\\"").replace("\n"," ")
+    cls.methods.add(renderingMethod(owner, "yiPatchNightCloudPlanAccent", listOf("Landroid/webkit/WebView;"), "V", 4, 0xa, """
+        if-eqz p0, :light
+        move-object v0, p0
+        $nightGuard
+        invoke-virtual {p0}, Landroid/webkit/WebView;->getUrl()Ljava/lang/String;
+        move-result-object v0
+        if-eqz v0, :light
+        invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+        move-result-object v0
+        invoke-virtual {v0}, Landroid/net/Uri;->getHost()Ljava/lang/String;
+        move-result-object v1
+        const-string v2, "kamiapp.kamihome.com"
+        invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v1
+        if-eqz v1, :light
+        const-string/jumbo v0, "$js"
+        const/4 v1, 0x0
+        invoke-virtual {p0, v0, v1}, Landroid/webkit/WebView;->evaluateJavascript(Ljava/lang/String;Landroid/webkit/ValueCallback;)V
+        :light
+        return-void
+    """))
+    // At the original callback entry p1 is still the WebView, not the scratch
+    // register it becomes later. Both independent host-scoped hooks run here.
+    callback.addInstructions(1, "invoke-static {p1}, $owner->yiPatchNightCloudPlanAccent(Landroid/webkit/WebView;)V")
 }

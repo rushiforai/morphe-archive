@@ -274,6 +274,13 @@ internal object ProfileSecondaryActionFingerprint : Fingerprint(
     ),
 )
 
+internal object ProfileAppBarIconFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.profile.ui.v2.AppBarIcon (ProfileScreen.kt:", StringComparisonType.STARTS_WITH),
+    ),
+)
+
 // ---- Compose Collection Screen (MyCollectionScreenKt) ----
 
 private const val MY_COLLECTION_SCREEN_KT_TYPE =
@@ -300,6 +307,22 @@ internal object MyCollectionToolbarActionsFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
         string("com.aspiro.wamp.mycollectionscreen.presentation.MyCollectionToolbarActions (MyCollectionScreen.kt:453)"),
+    ),
+)
+
+internal object MyCollectionTopBarTitleLambdaFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string(
+            "com.aspiro.wamp.mycollectionscreen.presentation.ComposableSingletons\$MyCollectionScreenKt.",
+            StringComparisonType.STARTS_WITH,
+        ),
+        fieldAccess(
+            definingClass = "Lcom/aspiro/wamp/R\$string;",
+            name = "collection_title",
+        ),
     ),
 )
 
@@ -365,6 +388,15 @@ internal const val ACTIVITY_ROW_KT_TYPE =
 internal const val ACTIVITY_CONTENT_VIEW_KT_TYPE =
     "Lcom/tidal/android/feature/activity/ui/ActivityContentViewKt;"
 
+internal object SaveForLaterScreenScaffoldFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.SaveForLaterScreen.<anonymous> (SaveForLaterScreen.kt:92)"),
+    ),
+)
+
 internal object SaveForLaterBackButtonFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     filters = listOf(
@@ -401,6 +433,15 @@ internal object SaveForLaterLoadingFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
         string("com.tidal.android.feature.saveforlater.ui.LoadingContent (SaveForLaterScreen.kt:143)"),
+    ),
+)
+
+internal object PurchasesScreenScaffoldFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.marketplace.ui.paygating.purchases.PurchasesScreen.<anonymous> (PurchasesScreen.kt:81)"),
     ),
 )
 

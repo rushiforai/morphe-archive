@@ -211,6 +211,33 @@ public class SeeThroughTabBarTest {
         assertTrue(Settings.hookErrors.containsKey(SeeThroughTabBar.KEY));
     }
 
+    /** #296: 591 sits the pill alone in the bar's own holder, with a bare view behind the bar there and the chats further out. */
+    @Test public void theChatsFurtherOutWinOverABareViewInTheBarsOwnHolder() {
+        pick(true, "frosted");
+        screen = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = screen.get();
+        FrameLayout root = new FrameLayout(activity);
+        chats = new FrameLayout(activity);
+        chats.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120));
+        root.addView(chats, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout bar = new FrameLayout(activity);
+        backdrop = new View(activity);
+        bar.addView(backdrop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout holder = new FrameLayout(activity);
+        pill = new FrameLayout(activity);
+        pill.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        holder.addView(pill, new FrameLayout.LayoutParams(PILL_WIDTH, PILL_HEIGHT, Gravity.CENTER));
+        bar.addView(holder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160, Gravity.BOTTOM));
+        activity.setContentView(root);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1));
+
+        SeeThroughTabBar.pill(pill);
+        assertSame(chats, ((SeeThroughTabBar.Frost) pill.getBackground()).behind());
+        chats.setVisibility(View.GONE);
+        assertSame("the bare view only once the chats are gone", backdrop, SeeThroughTabBar.behindOf(pill));
+    }
+
     @Test public void withNothingUnderThePillYetTheBlurWaitsForIt() {
         pick(true, "frosted");
         openTabs();

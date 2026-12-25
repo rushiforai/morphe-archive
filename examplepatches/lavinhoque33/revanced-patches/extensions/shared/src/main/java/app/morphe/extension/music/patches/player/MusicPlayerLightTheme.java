@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -14,6 +15,7 @@ import static app.morphe.extension.music.patches.utils.MusicLightTheme.SURFACE;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.LightingColorFilter;
 import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -420,6 +422,7 @@ public final class MusicPlayerLightTheme {
         private static final int CONTAINER_TEXT = id("container_text");
         private static final int ACTION_BAR = id("video_action_bar");
         private static final int ACTION_ROW = id("action_row");
+        private static final int CAST = id("media_route_button");
         private static final int[] TOP_ICONS = ids("player_collapse_button", "contextual_menu",
                 "ask_music_global_entry_button");
         private static final int[] PLAYBACK_ICONS = ids("player_control_previous_button", "player_control_next_button",
@@ -445,6 +448,7 @@ public final class MusicPlayerLightTheme {
         private static final WeakHashMap<View, ColorStateList> stockLinks = new WeakHashMap<>();
         private static final WeakHashMap<View, ColorStateList> pillBackgrounds = new WeakHashMap<>();
         private static final WeakHashMap<View, Boolean> actionRoots = new WeakHashMap<>();
+        private static final WeakHashMap<View, Boolean> liftedActions = new WeakHashMap<>();
 
         private static final View.OnLayoutChangeListener ACTION_BINDING =
                 (view, l, t, r, b, oldL, oldT, oldR, oldB) -> tintActionViews(view);
@@ -478,7 +482,8 @@ public final class MusicPlayerLightTheme {
             // The top row and the pill sit on the page or the artwork; the rest sits where the scrim can rise.
             final boolean pale = paleChrome();
             final View top = find(page, TOP);
-            tintViews(top, TOP_ICONS, PRIMARY, lightBackdrop);
+            tintViews(top, TOP_ICONS, PRIMARY, pale);
+            setActionContrast(find(top, CAST), darkScrim);
             tintText(find(page, CONTAINER_TEXT), MUTED, true, lightBackdrop);
 
             final View metadata = find(page, METADATA);
@@ -493,7 +498,9 @@ public final class MusicPlayerLightTheme {
 
             bindPill(find(top, PILL_VIEW));
             bindActionRow(find(page, ACTION_ROW));
-            bindActionRow(find(page, ACTION_BAR));
+            View bar = find(page, ACTION_BAR);
+            bindActionRow(bar);
+            setActionContrast(bar, !pale);
         }
 
         private static void bindPill(View pill) {
@@ -550,6 +557,30 @@ public final class MusicPlayerLightTheme {
                 }
             } else if (stockColors.containsKey(view)) {
                 icon.setImageTintList(stockColors.remove(view));
+            }
+        }
+
+        /**
+         * Elements paints its own labels, glyphs and Like animation, not TextViews or ImageViews.
+         * On a dark scrim lift the dark pixels in that row only, keeping the capsule's original alpha.
+         * Do not take over a layer already owned by the player.
+         */
+        private static void setActionContrast(View bar, boolean dark) {
+            if (bar == null) return;
+            if (dark) {
+                if (bar.getLayerType() != View.LAYER_TYPE_NONE || !bar.isHardwareAccelerated()) return;
+                bar.setLayerType(View.LAYER_TYPE_HARDWARE, ActionPaint.LIGHT);
+                liftedActions.put(bar, Boolean.TRUE);
+            } else if (liftedActions.remove(bar) != null && bar.getLayerType() == View.LAYER_TYPE_HARDWARE) {
+                bar.setLayerType(View.LAYER_TYPE_NONE, null);
+            }
+        }
+
+        private static final class ActionPaint {
+            static final Paint LIGHT = new Paint();
+
+            static {
+                LIGHT.setColorFilter(new LightingColorFilter(0xFFFFFF, 0xC0C0C0));
             }
         }
 
@@ -618,6 +649,8 @@ public final class MusicPlayerLightTheme {
 
             title = new WeakReference<>(null);
             cover = new WeakReference<>(null);
+            Chrome.setActionContrast(Chrome.find(view, Chrome.ACTION_BAR), false);
+            Chrome.setActionContrast(Chrome.find(Chrome.find(view, Chrome.TOP), Chrome.CAST), false);
             if (darkScrim) {
                 darkScrim = false;
                 refreshLowerChrome();

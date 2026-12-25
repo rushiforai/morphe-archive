@@ -83,20 +83,20 @@ val launchScreenPatch = resourcePatch(
                 if (backdrop.getAttribute("android:drawable") != argb) {
                     throw PatchException("launchScreen: could not repaint the splash backdrop")
                 }
-                println("launchScreen: launch drawable $before -> $argb")
+                patchLog("launchScreen: launch drawable $before -> $argb")
             }
         } catch (e: PatchException) {
             throw e
         } catch (e: Exception) {
-            println("launchScreen: res/drawable/splash_logo.xml not present - skipping the drawable")
+            patchLog("launchScreen: res/drawable/splash_logo.xml not present - skipping the drawable")
         }
 
         try {
             putSplashThemeItem("android:windowSplashScreenBackground", argb)
             putSplashThemeItem("android:forceDarkAllowed", "false")
-            println("launchScreen: system splash background -> $argb (Android 12+)")
+            patchLog("launchScreen: system splash background -> $argb (Android 12+)")
         } catch (e: Exception) {
-            println("launchScreen: res/values-v31/styles.xml not present - system splash left stock")
+            patchLog("launchScreen: res/values-v31/styles.xml not present - system splash left stock")
         }
     }
 }

@@ -80,7 +80,7 @@ final class RamblerBanglaAiSection {
             addToggle(act, container, "Use safe clipboard text as reply prompt", "Opt-in: inspects safe non-sensitive clipboard text as incoming message context for Smart Replies (OFF by default).",
                     snap.clipboardReplyContextEnabled, v -> { RamblerBanglaAiSettings.writeClipboardReplyContextEnabled(act, v); if (onRefresh != null) onRefresh.run(); });
         }
-        addToggle(act, container, "Context-Aware Bangla Suggestions", "Uses visible app/notification context (when enabled) + RBLM v5 + personal writing-style profile." + stripNote,
+        addToggle(act, container, "Context-Aware Suggestions", "Bangla keyboards use notification context, RBLM v5, and writing style. English (US) phrase chips such as \"say that\" after \"I wanted to\" stay available separately." + stripNote,
                 snap.contextSuggestionsEnabled, v -> { RamblerBanglaAiSettings.writeContextSuggestionsEnabled(act, v); if (onRefresh != null) onRefresh.run(); });
         if (snap.contextSuggestionsEnabled) {
             addToggle(act, container, "Prioritize Bangla context chips", "Prioritize context-aware Bangla chips on Gboard's native suggestion strip when available.",

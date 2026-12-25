@@ -32,9 +32,9 @@ public final class RedgifsRequests {
      * token could be had, and for a URL that isn't a gif lookup.
      */
     public static Http.Reply answer(String url, RedgifsApi api) throws Exception {
-        if (url.startsWith(CLIENT_TOKEN_URL)) return json("access_token", api.session(0).token);
+        if (url.startsWith(CLIENT_TOKEN_URL)) return json("access_token", api.session(null).token);
         if (url.startsWith(ADDRESS_URL)) {
-            String addr = api.session(0).addr;
+            String addr = api.session(null).addr;
             return json("remote-addr", addr == null ? "" : addr);
         }
         String id = idFromApiUrl(url);

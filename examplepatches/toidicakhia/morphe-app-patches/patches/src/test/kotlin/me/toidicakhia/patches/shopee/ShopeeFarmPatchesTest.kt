@@ -32,14 +32,16 @@ class ShopeeFarmPatchesTest {
         assertEquals("Shopee Farm assistant", shopeeFarmAssistantPatch.name)
         assertTrue(shopeeFarmAssistantPatch.default)
         assertTrue(
-            shopeeFarmAssistantPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            shopeeFarmAssistantPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true
+                && shopeeFarmAssistantPatch.compatibility?.contains(Constants.SHOPEE_PH_COMPATIBILITY) == true,
             "Expected Shopee Farm assistant to declare Constants.SHOPEE_COMPATIBILITY",
         )
 
         assertEquals("Daily Farm schedule", shopeeDailyFarmSchedulePatch.name)
         assertTrue(shopeeDailyFarmSchedulePatch.default)
         assertTrue(
-            shopeeDailyFarmSchedulePatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            shopeeDailyFarmSchedulePatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true
+                && shopeeDailyFarmSchedulePatch.compatibility?.contains(Constants.SHOPEE_PH_COMPATIBILITY) == true,
             "Expected Daily Farm schedule to declare Constants.SHOPEE_COMPATIBILITY",
         )
         assertTrue(
@@ -50,7 +52,8 @@ class ShopeeFarmPatchesTest {
         assertEquals("Daily check-in", shopeeDailyCheckinPatch.name)
         assertTrue(shopeeDailyCheckinPatch.default)
         assertTrue(
-            shopeeDailyCheckinPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            shopeeDailyCheckinPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true
+                && shopeeDailyCheckinPatch.compatibility?.contains(Constants.SHOPEE_PH_COMPATIBILITY) == true,
             "Expected Daily check-in to declare Constants.SHOPEE_COMPATIBILITY",
         )
         assertTrue(
@@ -61,7 +64,8 @@ class ShopeeFarmPatchesTest {
         assertEquals("Farm rainwater", shopeeFarmRainwaterPatch.name)
         assertTrue(shopeeFarmRainwaterPatch.default)
         assertTrue(
-            shopeeFarmRainwaterPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            shopeeFarmRainwaterPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true
+                && shopeeFarmRainwaterPatch.compatibility?.contains(Constants.SHOPEE_PH_COMPATIBILITY) == true,
             "Expected Farm rainwater to declare Constants.SHOPEE_COMPATIBILITY",
         )
         assertTrue(
@@ -72,7 +76,8 @@ class ShopeeFarmPatchesTest {
         assertEquals("Farm visible friends", shopeeFarmFriendsPatch.name)
         assertFalse(shopeeFarmFriendsPatch.default)
         assertTrue(
-            shopeeFarmFriendsPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            shopeeFarmFriendsPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true
+                && shopeeFarmFriendsPatch.compatibility?.contains(Constants.SHOPEE_PH_COMPATIBILITY) == true,
             "Expected Farm visible friends to declare Constants.SHOPEE_COMPATIBILITY",
         )
         assertTrue(
@@ -82,12 +87,13 @@ class ShopeeFarmPatchesTest {
     }
 
     @Test
-    fun `bundled shopee-farm-runner js resource targets VN with upstream attribution`() {
+    fun `bundled shopee-farm-runner js resource targets VN and PH with upstream attribution`() {
         val stream = javaClass.getResourceAsStream("/shopee/shopee-farm-runner.js")
         assertNotNull(stream, "Missing bundled /shopee/shopee-farm-runner.js resource")
         val script = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         assertTrue(script.isNotBlank(), "Bundled shopee-farm-runner.js must not be empty")
         assertTrue(script.contains("https://games.shopee.vn"), "Runner must target https://games.shopee.vn")
+        assertTrue(script.contains("https://games.shopee.ph"), "Runner must target https://games.shopee.ph")
         assertTrue(script.contains("HeavyRain"), "Runner must handle HeavyRain rainwater flow")
         assertTrue(script.contains("CollectNowBtn"), "Runner must target CollectNowBtn for rainwater collection")
         assertTrue(script.contains("Ask4Help"), "Runner must target Ask4Help for visible friends watering")

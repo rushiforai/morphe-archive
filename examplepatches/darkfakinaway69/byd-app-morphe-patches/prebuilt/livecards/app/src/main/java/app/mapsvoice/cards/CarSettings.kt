@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
     val own = values.getBundle("destroyer05")
-    CardTheme(values.getBoolean("dark", true), fonts) {
+    CardTheme(values.getBoolean("dark", true), fonts, values.getString("theme")) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)) {
                 Row(Modifier.padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

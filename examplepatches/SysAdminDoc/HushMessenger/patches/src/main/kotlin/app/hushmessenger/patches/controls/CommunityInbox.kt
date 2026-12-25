@@ -103,7 +103,7 @@ private fun List<Instruction>.communityTrimmedSwitch(): Boolean {
 
 /**
  * Family B's coordinator scope getter: its lifecycle field, a null test that throws, the lifecycle's config, and the
- * config's scope, with the result's own null test before the return. CompatReport's coordinatorScopeGetter matches the same shape.
+ * config's scope, with the result's own null test before the return.
  */
 private fun Method.communityCoordinatorGetter(): Boolean {
     val c = communityCode()
@@ -125,7 +125,7 @@ private fun Method.communityCoordinatorGetter(): Boolean {
 
 /**
  * Family B's joined predicate with the key test inlined: a null key, or a type that's neither of the two compared,
- * returns false; either type returns the subscribed flag. CompatReport's inlineJoinedShape matches the same shape.
+ * returns false; either type returns the subscribed flag.
  */
 private fun Method.communityInlineJoined(): Boolean {
     val b = communityCode()
@@ -250,7 +250,7 @@ internal fun findCommunityInbox(classes: Iterable<ClassDef>): CommunityInboxCont
         val (keyRef, keyTypes, keyParts) = if (inlineJoined) Triple(p[2].communityRef() as? FieldReference ?: throw CommunityChanged(),
             listOf(p[3].communityRef().toString(), p[5].communityRef().toString()), emptyList<String>())
         else communitySplitKey(byType, predicate, p)
-        // The key's own and only instance field of that enum type, as CompatReport checks.
+        // The key's own and only instance field of that enum type.
         val keyFields = (byType[THREAD_KEY] ?: throw CommunityChanged()).instanceFields.filter { it.type == keyRef.type }
         communityRequire(keyRef.definingClass == THREAD_KEY && keyFields.size == 1 && keyFields[0].name == keyRef.name)
         val keyType = keyRef.type
@@ -474,7 +474,7 @@ internal data class CommunityLayout(val read: Int, val list: Int, val alias: Int
  * search icon flag moved into one static getter; 587 read it into v1, aliased it into v17 for the sink's twelfth and
  * moved the $onThreadInViewport after it. Family B (22 registers)
  * inlines the section builder's helpers, reads the list into v2 at 76, aliases it into v18 and moves the callback and
- * the data key after it, with v3 holding the builder and v0 and v1 free. CompatReport's communityLayout keeps the same table.
+ * the data key after it, with v3 holding the builder and v0 and v1 free.
  */
 internal fun Method.communityLayout(): CommunityLayout? = if (implementation == null || AccessFlags.STATIC.isSet(accessFlags)) null
     else when (implementation!!.registerCount) {

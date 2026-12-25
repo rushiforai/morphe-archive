@@ -156,9 +156,10 @@ class LocketHookIntegrityTest {
 
     @Test
     fun `cache cleaner row is gated on its patch being applied`() {
-        val dialog = File(
-            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java",
-        ).readText()
+        val dialog = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket/extra")
+            .listFiles { f -> f.name.startsWith("LocketExtra") && f.name.endsWith(".java") }!!
+            .sortedBy { it.name }
+            .joinToString("\n") { it.readText() }
         assertTrue(dialog.contains("LocketSettings.isCacheCleanerPatchApplied()"),
             "Expected the cache cleaner row to be gated on isCacheCleanerPatchApplied()")
     }
@@ -319,7 +320,11 @@ class LocketHookIntegrityTest {
         val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
         for (rel in listOf("history/LocketBookmarksDialog.java", "history/LocketVipDialog.java",
             "history/LocketQuickActionPill.java",
-            "history/LocketHistoryEmptyState.java", "extra/LocketExtraDialog.java")) {
+            "history/LocketHistoryEmptyState.java", "extra/LocketExtraDialog.java",
+            "extra/LocketExtraToolsSections.java", "extra/LocketExtraMediaSections.java",
+            "extra/LocketExtraSystemSections.java", "extra/LocketExtraPickers.java",
+            "extra/LocketExtraSearch.java", "extra/LocketExtraSubtitles.java",
+            "extra/LocketExtraFormat.java")) {
             val text = File(extRoot, rel).readText()
             assertTrue(!text.contains("\"com.locket.Locket\""),
                 "Hardcoded com.locket.Locket package literal found in $rel")

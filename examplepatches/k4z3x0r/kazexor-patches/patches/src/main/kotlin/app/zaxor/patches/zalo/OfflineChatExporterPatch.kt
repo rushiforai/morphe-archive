@@ -134,9 +134,58 @@ internal val offlineChatExporterPatch = patch {
         bakeStringStub(CHAT_EXPORTER, "bakedListMessagesMethod", listMethod.name)
         bakeStringStub(CHAT_EXPORTER, "bakedMessageTextField", textField)
 
+        // Optional calendar navigation. Derive both handlers from the same ChatView call site.
+        // A missing or ambiguous route must leave the existing offline reader usable.
+        val idField = classDefBy(messageType).fields.singleOrNull { it.type == EXPORT_MESSAGE_ID }
+        val route = resolveCalendarRoute()
+        if (idField != null && route != null) {
+            bakeStringStub(CHAT_EXPORTER, "bakedCalendarIdField", idField.name)
+            bakeStringStub(CHAT_EXPORTER, "bakedCalendarRoute", route)
+        }
+
         installSharedConversationMenuHook(PatchId.OFFLINE_CHAT_EXPORTER)
         enableConversationMenuContributor("isChatExporterPatchApplied")
         registerChatInfoRowFeature(PatchId.OFFLINE_CHAT_EXPORTER, CHAT_EXPORTER)
         attachZaxorSettings("attachOfflineChatExporter")
     }
+}
+
+private const val OPEN_PARAM = "Lcom/zing/zalo/ui/chat/transfer/ChatOpenParam;"
+
+private fun resolveCalendarRoute(): String? {
+    val pair = classDefBy(ZALO_CHAT_VIEW).methods.mapNotNull { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
+        val routes = code.indices.mapNotNull route@{ i ->
+            if (i == 0 || code[i].opcode != Opcode.INVOKE_STATIC || code[i - 1].opcode != Opcode.IGET_OBJECT) {
+                return@route null
+            }
+            val call = (code[i] as ReferenceInstruction).reference as? MethodReference ?: return@route null
+            val field = (code[i - 1] as ReferenceInstruction).reference as? FieldReference ?: return@route null
+            if (call.returnType != "V" || call.parameterTypes.map(CharSequence::toString) !=
+                listOf(EXPORT_STRING, field.type, OPEN_PARAM)) return@route null
+            field to call
+        }
+        routes.takeIf { it.size == 2 && it[0].first == it[1].first &&
+            it[0].second.definingClass == it[1].second.definingClass && it[0].second.name != it[1].second.name }
+    }.singleOrNull() ?: return null
+    val host = pair.first().first
+    val owner = pair.first().second.definingClass
+    val methods = classDefBy(owner).methods.filter { method -> pair.any { it.second == method } }
+    if (methods.size != 2) return null
+    fun com.android.tools.smali.dexlib2.iface.Method.hasText(value: String) =
+        implementation?.instructions?.any { ins ->
+            ((ins as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+                ?.string == value
+        } == true
+    val key = "STR_EXTRA_JUMP_TO_MESSAGE_ID"
+    val direct = methods.singleOrNull { it.hasText(key) } ?: return null
+    val group = methods.single { it != direct }
+    val delegate = group.implementation?.instructions?.mapNotNull {
+        (it as? ReferenceInstruction)?.reference as? MethodReference
+    }?.singleOrNull { it.definingClass == owner && it.parameterTypes.lastOrNull()?.toString() == OPEN_PARAM }
+        ?: return null
+    if (classDefBy(owner).methods.none { it == delegate && it.hasText(key) && it.hasText("group_") }) return null
+    fun binary(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+    return listOf(binary(host.definingClass), host.name, binary(host.type), binary(owner), direct.name, group.name)
+        .joinToString("|")
 }

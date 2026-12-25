@@ -1,5 +1,7 @@
 package app.hushmessenger.extension;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
@@ -17,13 +19,19 @@ import java.util.List;
  * first. Saving runs Messenger's own voice download, which finds the cached file or fetches it, and keeps the file where
  * {@link VoiceMessages} keeps its copies. Android 9 lets no app write to shared folders without the storage permission, so
  * the row doesn't show there.
+ * <p>
+ * Copy voice message transcripts (#399) adds a Copy transcript row to the same More sheet, through the same hooks. It shows
+ * only once Messenger has finished the transcript, which is when the bubble shows its words, and copies those words.
  */
 public final class SaveVoiceMenu {
     private SaveVoiceMenu() {}
 
     static final String KEY = "save_voice_menu";
+    static final String COPY_KEY = "copy_transcript";
     /** Spells "Hush". Messenger's own rows use small ids, so this one can't be mistaken for any of them. */
     static final int ROW_ID = 0x48757368;
+    /** The Copy transcript row, one past the Save row. */
+    static final int COPY_ROW_ID = ROW_ID + 1;
     /** In the older list, after Reply, Forward and Set a reminder, which take the bar along the bottom, so this one sits under More. */
     static final int POSITION = 3;
     private static final String ROW_MESSAGE = "rowMessage";
@@ -40,6 +48,7 @@ public final class SaveVoiceMenu {
         Object sheetSession(Object tap);
         Uri voiceUri(Object hold);
         Uri fetchUri(Object session, Uri voice);
+        String transcript(Object hold);
     }
 
     static Menu menu = new Menu() {
@@ -53,6 +62,7 @@ public final class SaveVoiceMenu {
         @Override public Object sheetSession(Object tap) { return SaveVoiceMenu.sheetSession(tap); }
         @Override public Uri voiceUri(Object hold) { return SaveVoiceMenu.voiceUri(hold); }
         @Override public Uri fetchUri(Object session, Uri voice) { return SaveVoiceMenu.fetchUri(session, voice); }
+        @Override public String transcript(Object hold) { return SaveVoiceMenu.transcript(hold); }
     };
 
     /** A new menu row with this title and id, using Messenger's Save video icon. The patch writes its body. */
@@ -85,19 +95,39 @@ public final class SaveVoiceMenu {
     /** The file behind a voice message's Uri, from Messenger's cache or its download. Runs on a worker. The patch writes its body. */
     static Uri fetchUri(Object session, Uri voice) { return null; }
 
-    /** A held message's More sheet, just made and still empty. A voice message's gets the row first, where a video has Save video. */
+    /** The held voice message's transcript, once Messenger has finished it, or null. The patch writes its body. */
+    static String transcript(Object hold) { return null; }
+
+    /**
+     * A held message's More sheet, just made and still empty. A voice message's gets the Save row first, where a video has
+     * Save video, and then Copy transcript when its transcript is showing.
+     */
     public static void sheetRow(Object builder, Object hold) {
+        if (builder == null) return;
         try {
-            if (builder == null || Build.VERSION.SDK_INT < 29 || !Settings.enabled(KEY) || menu.voiceUri(hold) == null) return;
-            Object row = menu.row(label(), ROW_ID);
-            if (row != null) menu.addRow(builder, row);
+            if (Build.VERSION.SDK_INT >= 29 && Settings.enabled(KEY) && menu.voiceUri(hold) != null) {
+                Object row = menu.row(label(), ROW_ID);
+                if (row != null) menu.addRow(builder, row);
+            }
         } catch (Throwable error) {
             Settings.hookFailed(KEY, "Can't add the voice message Save row", error);
+        }
+        try {
+            if (Settings.enabled(COPY_KEY) && hasWords(menu.transcript(hold))) {
+                Object row = menu.row(text("copy_transcript_row"), COPY_ROW_ID);
+                if (row != null) menu.addRow(builder, row);
+            }
+        } catch (Throwable error) {
+            Settings.hookFailed(COPY_KEY, "Can't add the voice message's Copy transcript row", error);
         }
     }
 
     /** The More sheet asks this first. False for its own rows, which it then handles as before. True for ours. */
     public static boolean sheetClicked(Object tap, Object item) {
+        if (copyRow(item)) {
+            copyTranscript(tap);
+            return true;
+        }
         if (!ours(item)) return false;
         Context context = Settings.appContext;
         if (context == null) return true;
@@ -186,6 +216,48 @@ public final class SaveVoiceMenu {
             Settings.hookFailed(KEY, "Can't read a chat menu row", error);
             return false;
         }
+    }
+
+    private static boolean copyRow(Object item) {
+        try {
+            return item != null && menu.rowId(item) == COPY_ROW_ID;
+        } catch (Throwable error) {
+            Settings.hookFailed(COPY_KEY, "Can't read a chat menu row", error);
+            return false;
+        }
+    }
+
+    private static boolean hasWords(CharSequence words) {
+        return words != null && words.toString().trim().length() > 0;
+    }
+
+    /**
+     * Puts the held voice message's transcript on the clipboard, the words exactly as Messenger shows them. Android 13 and
+     * newer confirm a copy on their own, so only older phones get a toast for it. A transcript that's gone since the sheet
+     * opened, or a clipboard that refuses it, says so.
+     */
+    static void copyTranscript(Object tap) {
+        Context context = Settings.appContext;
+        if (context == null) return;
+        boolean copied = false;
+        try {
+            String words = menu.transcript(menu.held(tap));
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (hasWords(words) && clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText(text("copy_transcript_row"), words));
+                copied = true;
+            }
+        } catch (Throwable error) {
+            // The words themselves never go in the record.
+            Settings.hookFailedPrivately(COPY_KEY, "Can't copy a voice message's transcript", error);
+        }
+        if (copied && Build.VERSION.SDK_INT >= 33) return;
+        Toast.makeText(context, text(copied ? "copy_transcript_copied" : "copy_transcript_failed"), Toast.LENGTH_SHORT).show();
+    }
+
+    private static String text(String id) {
+        Context context = Settings.appContext;
+        return context == null ? SettingsText.ENGLISH.get(id) : new SettingsText(context).get(id);
     }
 
     private static void done(Context context, boolean kept) {

@@ -18,10 +18,12 @@
 //
 // updateBundle downloads nothing but the pinned bundle, in case anything calls it directly.
 //
-// It also stops the forced update from Google Play. MinVersionControlProvider (module 11248) wraps the
+// It also stops the forced update from Google Play. MinVersionControlProvider (module 11286) wraps the
 // app, watches the minimum version in Crack's Firestore, and covers everything with a screen that only
-// opens the store when the app is older. Its module's other export, checkStoreForceUpdateRequired, has
+// opens the store when the app is older. Its module's export checkStoreForceUpdateRequired has
 // HotUpdaterProvider skip a forced hot update, which the pinned bundle is, while that screen is due.
+// Its other export, checkForceUpdateAtBoot, reads the same minimum at launch and hands the provider
+// the answer as isBlockedAtBoot; with the provider replaced, nothing uses it.
 import type { HotUpdater } from '@hot-updater/react-native';
 import { defines } from '../../lib/modules.ts';
 import { isFunction, isRecord } from '../../lib/util.ts';

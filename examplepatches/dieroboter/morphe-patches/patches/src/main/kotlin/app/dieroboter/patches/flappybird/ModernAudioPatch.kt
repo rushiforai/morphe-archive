@@ -168,16 +168,30 @@ val modernAudioPatch = bytecodePatch(
                     val instruction = instructions[index]
                     // Most-specific first: ThreeRegisterInstruction extends
                     // TwoRegisterInstruction extends OneRegisterInstruction.
+                    // Wide (long/double) operands occupy a register pair, so
+                    // the high half counts as mentioned too: setsWideRegister
+                    // covers the destination, the opcode name the sources
+                    // (move-wide, aget-wide, add-long, cmp-double, ...).
+                    val wide = instruction.opcode.setsWideRegister() ||
+                        instruction.opcode.name.contains("WIDE") ||
+                        instruction.opcode.name.contains("LONG") ||
+                        instruction.opcode.name.contains("DOUBLE")
+                    fun withWideHighHalves(registers: List<Int>) =
+                        if (wide) registers + registers.map { it + 1 } else registers
                     val mentioned = when (instruction) {
                         is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction ->
-                            listOf(
-                                instruction.registerA, instruction.registerB,
-                                instruction.registerC
+                            withWideHighHalves(
+                                listOf(
+                                    instruction.registerA, instruction.registerB,
+                                    instruction.registerC
+                                )
                             )
                         is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
-                            listOf(instruction.registerA, instruction.registerB)
+                            withWideHighHalves(
+                                listOf(instruction.registerA, instruction.registerB)
+                            )
                         is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
-                            listOf(instruction.registerA)
+                            withWideHighHalves(listOf(instruction.registerA))
                         is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
                             listOf(
                                 instruction.registerC, instruction.registerD,

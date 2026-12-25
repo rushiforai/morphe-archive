@@ -109,6 +109,8 @@ public final class LiquidGlassButtons {
             // V12.25.4: where the cell was when the circle was last placed, and since when its icon is missing.
             int cellX, cellY;
             long missingSince;
+            // V12.29: where the icon is in its view if the view draws it itself, or null if the view is the icon.
+            RectF drawn;
             WeakReference<View> label = new WeakReference<>(null);
             // Label we have translated, and the translationY we applied (0 when untouched).
             WeakReference<View> shifted = new WeakReference<>(null);
@@ -120,6 +122,32 @@ public final class LiquidGlassButtons {
                 this.icon = new WeakReference<>(icon);
             }
         }
+
+        // V12.29: RenderNext buttons draw icon and label themselves, so there is no icon view to follow and
+        // the label cannot be moved. The circles are a little smaller then, all of the column alike, so that
+        // they end above the drawn label (measured: label starts 19-20dp below the centre of the icon).
+        private static final float DRAWN_CIRCLE_DIAMETER_DP = 34f;
+        private boolean drawnIcons;
+
+        /** The place of an icon the view draws itself, or null if it draws none or its place is not known. */
+        private RectF drawnIcon(View view) {
+            if (view instanceof ImageView) return null;
+            RectF b = ShortsActionButtonsPatch.findGlassIconBounds(view);
+            float min = 16f*density, max = 36f*density;
+            return b.width() >= min && b.width() <= max && b.height() >= min && b.height() <= max
+                    && b.left >= 0f && b.top >= 0f && b.right <= view.getWidth() && b.bottom <= view.getHeight() ? b : null;
+        }
+
+        /** If the button draws its icon itself. Stays true while an animation takes the place of the icon. */
+        boolean drawsIcon(View button) {
+            if (drawnIcon(button) != null) return true;
+            for (Target t : targets)
+                if (t.cell.get() == button && t.icon.get() == button && t.drawn != null) return true;
+            return false;
+        }
+
+        private static float centerX(Target t, View icon) { return t.drawn != null ? t.drawn.centerX() : icon.getWidth()/2f; }
+        private static float centerY(Target t, View icon) { return t.drawn != null ? t.drawn.centerY() : icon.getHeight()/2f; }
 
         // Undo only our own translation; a label whose translationY was changed by the
         // app in the meantime is left alone.
@@ -146,6 +174,7 @@ public final class LiquidGlassButtons {
             if(next==null||next==cell||next==t.icon.get()||next.getWidth()<=0||next.getHeight()<=0) return;
             releaseIcon(t);
             t.icon=new WeakReference<>(next);
+            t.drawn=null;
         }
 
         // The circle stays for a moment if the cell is still in place but has no icon yet.
@@ -198,6 +227,7 @@ public final class LiquidGlassButtons {
 
         public void setTargets(List<View> cells, List<View> icons) {
             try { scanShortsToolbar(this); } catch (RuntimeException ignored) {}
+            diagCircles();
             // Preserve the same target objects on ordinary 250ms scans.
             boolean same = cells.size() == targets.size();
             for (int i=0; same && i<cells.size(); i++)
@@ -209,9 +239,17 @@ public final class LiquidGlassButtons {
                     targets.add(new Target(cells.get(i),icons.get(i)));
                 invalidate();
             }
+            drawnIcons=false;
             for (Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 if(cell==null||icon==null) continue;
+                // A child view of icon size is the icon, wherever it draws it (V12.9.3 layout).
+                if(icon==cell||icon.getHeight()>36f*density) {
+                    RectF drawn=drawnIcon(icon);
+                    if(drawn!=null) t.drawn=drawn;
+                    else if(icon!=cell) t.drawn=null;
+                }
+                drawnIcons|=t.drawn!=null;
                 icon.getLocationInWindow(location);
                 int center=location[1]+icon.getHeight()/2;
                 labelBudget=48;
@@ -224,6 +262,17 @@ public final class LiquidGlassButtons {
                 }
                 nearestLabel=null;
             }
+        }
+
+        // V12.29 TEMPORARY diagnostics: what the last frame drew for each target.
+        private void diagCircles() {
+            if(diagLines>=DIAG_MAX||diagChecks>=400||targets.isEmpty()||!isShown()) return;
+            diagChecks++;
+            StringBuilder out=new StringBuilder("circles layer=").append(getWidth()).append('x').append(getHeight())
+                    .append(" video=").append(videoGlass!=null);
+            for(Target t:targets) out.append(" | r=").append(Math.round(t.radius)).append(" a=").append(Math.round(t.opacity*100f))
+                    .append(t.label.get()!=null?" label":"");
+            diag(out.toString());
         }
 
         private int labelBudget, nearestTop;
@@ -274,8 +323,8 @@ public final class LiquidGlassButtons {
                 cell.getLocationInWindow(location);
                 t.cellX=location[0]; t.cellY=location[1];
                 icon.getLocationInWindow(location);
-                float x=location[0]-layerLocation[0]+icon.getWidth()/2f;
-                float nativeY=location[1]-layerLocation[1]+icon.getHeight()/2f;
+                float x=location[0]-layerLocation[0]+centerX(t,icon);
+                float nativeY=location[1]-layerLocation[1]+centerY(t,icon);
                 boolean ownsIcon=icon.getTranslationY()==t.iconOffset;
                 if(!ownsIcon) t.iconOffset=0f;
                 float baseY=nativeY-t.iconOffset;
@@ -283,7 +332,7 @@ public final class LiquidGlassButtons {
                 float gap=LABEL_GAP_DP*density;
                 // Fixed-size circle, always concentric with the native icon (the icon is
                 // centered in it, like YTXTube's Box(contentAlignment = Center)).
-                float want=CIRCLE_DIAMETER_DP*density/2f;
+                float want=(drawnIcons?DRAWN_CIRCLE_DIAMETER_DP:CIRCLE_DIAMETER_DP)*density/2f;
                 float y=nativeY;
                 float radius=Math.min(want,Math.min(
                         Math.min(x-stroke,getWidth()-x-stroke),
@@ -291,7 +340,7 @@ public final class LiquidGlassButtons {
                 // Lowest y the rim's outer edge may reach before touching the label.
                 // Without a usable label view, keep clear of the icon's lower edge instead
                 // (the count may be drawn by Litho and cannot be moved).
-                float limit=baseY+icon.getHeight()/2f+3.5f*density-gap-stroke;
+                float limit=t.drawn!=null ? baseY+want+stroke : baseY+icon.getHeight()/2f+3.5f*density-gap-stroke;
                 View label=t.label.get();
                 boolean labelUsable=label!=null&&label.getHeight()>0&&visibleAlpha(label,cell)>0.01f;
                 if(labelUsable) {
@@ -330,7 +379,7 @@ public final class LiquidGlassButtons {
                 // and no label View. Keep that text untouched; lift the icon and circle
                 // together using only available space above the icon in its own cell.
                 float liftRoom=0f;
-                if(!labelUsable && ownsIcon && cell.getClass().getName().equals("com.facebook.litho.ComponentHost")
+                if(!labelUsable && ownsIcon && t.drawn==null && cell.getClass().getName().equals("com.facebook.litho.ComponentHost")
                         && icon.getHeight()>=20f*density && icon.getHeight()<=32f*density
                         && cell.getHeight()>=58f*density) {
                     cell.getLocationInWindow(location);
@@ -356,7 +405,7 @@ public final class LiquidGlassButtons {
                     View otherIcon=other.icon.get();
                     if(otherIcon==null||visibleAlpha(otherIcon,overlay)<=0.01f) continue;
                     otherIcon.getLocationInWindow(location);
-                    float otherY=location[1]-layerLocation[1]+otherIcon.getHeight()/2f;
+                    float otherY=location[1]-layerLocation[1]+centerY(other,otherIcon);
                     float otherBase=otherY-(otherIcon.getTranslationY()==other.iconOffset?other.iconOffset:0f);
                     if(otherBase<baseY && baseY-otherBase<=64f*density) {
                         // For the measured 60dp Litho pitch, the preceding label occupies
@@ -1059,7 +1108,24 @@ public final class LiquidGlassButtons {
             shortsToolbar = new WeakReference<>(toolbar);
             if (toolbar == null) return;
         }
-        if (toolbar.isShown()) visitShortsToolbar(toolbar, 0, from.getResources().getDisplayMetrics().density);
+        toolbarScanned = android.os.SystemClock.uptimeMillis();
+        diagScan = true;
+        try {
+            if (toolbar.isShown()) visitShortsToolbar(toolbar, 0, from.getResources().getDisplayMetrics().density);
+        } finally {
+            diagScan = false;
+        }
+    }
+
+    // V12.29: the header changes its buttons when a Short is paused or resumed. The toolbar found by a
+    // recent scan is checked again in the same frame, so a new button is never drawn without its circle.
+    private static long toolbarScanned = -10000L;
+
+    private static void refreshShortsToolbar() {
+        View toolbar = shortsToolbar.get();
+        if (toolbar == null || !toolbar.isAttachedToWindow() || !toolbar.isShown()
+                || android.os.SystemClock.uptimeMillis() - toolbarScanned > 600L) return;
+        visitShortsToolbar(toolbar, 0, toolbar.getResources().getDisplayMetrics().density);
     }
 
     private static void visitShortsToolbar(View v, int depth, float density) {
@@ -1073,13 +1139,86 @@ public final class LiquidGlassButtons {
                     && icon.getWidth() > 0 && icon.getWidth() <= 32f * density) {
                 installBound(cell, icon, desc.toString());
             } else {
+                if (diagScan && child.isClickable()) diagSkippedCell(child);
                 visitShortsToolbar(child, depth + 1, density);
             }
         }
     }
 
+    // V12.29 TEMPORARY diagnostics: what the Shorts action buttons look like to the circles. Upstream 250ms scan only,
+    // changed lines only, at most 40 lines and 400 checks per process. Class names, sizes and states only,
+    // never the text of a view. No pixels, no extra frames.
+    private static final int DIAG_MAX = 40;
+    private static int diagLines, diagChecks, diagTopChecks, diagTopLines;
+    private static boolean diagScan;
+    private static final java.util.Set<String> diagSeen = new java.util.HashSet<>();
+
+    private static void diag(String line) {
+        if (diagLines >= DIAG_MAX || !diagSeen.add(line)) return;
+        diagLines++;
+        android.util.Log.i("LiquidGlassNavigation", "SHORTS_DIAG " + line);
+    }
+
+    private static String diagView(View v) {
+        CharSequence desc = v.getContentDescription();
+        return v.getClass().getName() + " " + v.getWidth() + "x" + v.getHeight() + "@" + v.getLeft() + "," + v.getTop()
+                + (v.isClickable() ? " click" : "") + (desc != null && desc.length() > 0 ? " desc" : "")
+                + (v.getVisibility() == View.VISIBLE ? "" : " hidden") + (v.getAlpha() == 1f ? "" : " a=" + v.getAlpha());
+    }
+
+    private static void diagTree(View v, int depth, int maxDepth, int[] budget, StringBuilder out) {
+        if (budget[0]-- <= 0) return;
+        out.append(depth == 0 ? "" : " ").append(depth).append(":[").append(diagView(v)).append(']');
+        if (depth < maxDepth && v instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) diagTree(group.getChildAt(i), depth + 1, maxDepth, budget, out);
+        }
+    }
+
+    private static void diagSkippedCell(View cell) {
+        // Has its own small budget, so it cannot use up the one of the action buttons.
+        if (diagTopChecks >= 300 || diagTopLines >= 10) return;
+        diagTopChecks++;
+        StringBuilder out = new StringBuilder("top skipped ");
+        diagTree(cell, 0, 2, new int[]{6}, out);
+        final int before = diagLines;
+        diag(out.toString());
+        if (diagLines != before) diagTopLines++;
+    }
+
+    /** Called from the upstream button scan with every action button it found (the last one is the sound). */
+    static void diagShortsButtons(ViewGroup overlay, List<View> buttons, int targets) {
+        if (diagLines >= DIAG_MAX || diagChecks >= 400 || !overlay.isShown()) return;
+        diagChecks++;
+        try {
+            StringBuilder out = new StringBuilder("buttons=").append(buttons.size()).append(" targets=").append(targets)
+                    .append(" overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight());
+            for (View button : buttons) {
+                View icon = ShortsActionButtonsPatch.findGlassIcon(button);
+                out.append(" | ").append(button.getWidth()).append('x').append(button.getHeight()).append(" icon=")
+                        .append(icon == button ? "self" : icon.getClass().getSimpleName() + " " + icon.getWidth() + "x" + icon.getHeight())
+                        .append(" drawn=").append(ShortsActionButtonsPatch.findGlassIconBounds(icon).toShortString());
+            }
+            diag(out.toString());
+            if (!buttons.isEmpty()) {
+                StringBuilder tree = new StringBuilder("first ");
+                diagTree(buttons.get(0), 0, 4, new int[]{10}, tree);
+                diag(tree.toString());
+            } else {
+                StringBuilder tree = new StringBuilder("overlay ");
+                diagTree(overlay, 0, 8, new int[]{30}, tree);
+                diag(tree.toString());
+            }
+        } catch (RuntimeException ex) {
+            diagLines = DIAG_MAX;
+        }
+    }
+
     /** Called from the upstream Shorts pre-draw listener. */
     public static void onShortsFrame(boolean scan) {
+        try {
+            refreshShortsToolbar();
+        } catch (RuntimeException ignored) {
+        }
         if (posts.isEmpty()) return;
         try {
             for (PostGlass glass : posts.values()) glass.update(scan);
@@ -1444,7 +1583,12 @@ public final class LiquidGlassButtons {
         private float labelBottom;
         private String boundDesc;
 
-        void bind(String desc) { boundDesc = desc; }
+        // V12.29: a reused cell keeps its icon view, so nothing else redraws the circle for the new content.
+        void bind(String desc) {
+            if (java.util.Objects.equals(boundDesc, desc)) return;
+            boundDesc = desc;
+            invalidateSelf();
+        }
 
         GlassSurface(float density, boolean shorts, boolean dark, View owner, View icon) {
             this.density = density;

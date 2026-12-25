@@ -81,7 +81,7 @@ class LongerNotesTest {
     private fun hook(method: MutableMethod) = injectControl(LONGER_NOTES, mapOf(LONGER_NOTES to listOf(method)))
 
     @Test fun theFinderAndItsMirrorTakeTheStockHook() {
-        assertEquals(setOf(SYNTHETIC_LONGER_NOTES), mirroredControls(longerNotesFixture()).getValue(LONGER_NOTES).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_LONGER_NOTES), findControls(longerNotesFixture()).getValue(LONGER_NOTES).map { it.hookId() }.toSet())
     }
 
     @Test fun theLimitPassesThroughTheExtensionRightBeforeTheComposerStoresIt() {

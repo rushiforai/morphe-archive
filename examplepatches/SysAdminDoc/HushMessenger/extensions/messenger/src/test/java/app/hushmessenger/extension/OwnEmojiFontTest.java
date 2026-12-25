@@ -191,6 +191,25 @@ public class OwnEmojiFontTest {
         assertNull(Settings.hookErrors.get("use_system_emoji"));
     }
 
+    /** #349: an emoji sent on its own is drawn big, and Messenger then swaps in its own picture of it from this address. */
+    @Test public void aBigEmojiStaysInYourEmojiFontWhileUseSystemEmojiIsOn() throws Exception {
+        String meta = "emoji/1f602/128";
+        Settings.preferences.edit().putBoolean("use_system_emoji", true).commit();
+        assertNull("no picture of Meta's goes over the emoji drawn in your font", Settings.remoteEmojiPicture(meta));
+        assertNull(Settings.remoteEmojiPicture(null));
+
+        // Off, Pause and a font that didn't load hand Messenger its picture back.
+        Settings.preferences.edit().putBoolean("use_system_emoji", false).commit();
+        assertEquals(meta, Settings.remoteEmojiPicture(meta));
+        Settings.preferences.edit().putBoolean("use_system_emoji", true).putBoolean("paused", true).commit();
+        assertEquals(meta, Settings.remoteEmojiPicture(meta));
+        Settings.preferences.edit().putBoolean("paused", false).commit();
+        assertNull(Settings.remoteEmojiPicture(meta));
+        Settings.systemEmojiMissing = true;
+        assertEquals(meta, Settings.remoteEmojiPicture(meta));
+        assertNull(Settings.hookErrors.get("use_system_emoji"));
+    }
+
     @Test public void withNoPickOrACopyThatsGoneOrBrokenThePhonesEmojiStay() throws Exception {
         Settings.preferences.edit().putBoolean("use_system_emoji", true).commit();
         assertNotNull(Settings.systemEmojiTypeface());

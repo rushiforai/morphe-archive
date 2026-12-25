@@ -30,7 +30,10 @@ tasks {
 
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
-        dependsOn(build)
+        // Must depend on buildAndroid, not build: buildAndroid appends
+        // classes.dex to the bundle, and a later plain jar run would
+        // overwrite the bundle without it (Android Manager cannot load it).
+        dependsOn("buildAndroid")
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
     }

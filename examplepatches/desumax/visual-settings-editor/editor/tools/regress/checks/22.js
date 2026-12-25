@@ -130,7 +130,7 @@ module.exports = [{
   }
 }, {
   name: "glass-fast-band",
-  report: "The dropdown arrow should reverse a fold on every quick tap without a glass copy.",
+  report: "The dropdown arrow should reverse a fold on every quick tap, and plays its glass each time (Dec 24: the short press in its place looked different).",
   async run() {
     const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
     try {
@@ -148,7 +148,7 @@ module.exports = [{
         });
         await p.touchscreen.tap(...xy);
         ok(await p.evaluate(i => testBand.getAttribute("aria-expanded") === String(i % 2 === 1) &&
-          !testBand.querySelector(".lqbub") && testBand.querySelector(".bandbtn").getAnimations().some(a => a.id === "glass-tap"), i), "arrow tap " + i);
+          !!testBand.querySelector(".bandbtn > .lqbub"), i), "arrow tap " + i);
         await p.waitForTimeout(85);
       }
       await p.waitForTimeout(400);
@@ -158,7 +158,7 @@ module.exports = [{
   }
 }, ...[false, true].map(light => ({
   name: "glass-list-tap-release" + (light ? "-light" : ""),
-  report: "A quick tap should settle sooner without speeding up holds or changing a switch twice.",
+  report: "Quick taps, one after another or after a hold, never lose a tap nor change a switch twice.",
   async run() {
     const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, light });
     try {
@@ -170,12 +170,8 @@ module.exports = [{
         return [r.left + r.width / 2, r.top + r.height / 2];
       });
       const initial = await p.evaluate(() => testSwitch().getAttribute("aria-checked"));
-      const duration = () => p.evaluate(() => {
-        const s = [...liquidSessions].find(s => s.kind.name === "switch");
-        return s && [s.releaseMs, RELEASE_MS];
-      });
       await p.touchscreen.tap(...xy);
-      ok(await p.evaluate(() => !liquidSessions.size && testSwitch().querySelector("i").getAnimations().some(a => a.id === "glass-slide")), "missing fast thumb animation");
+      ok(await p.evaluate(() => !!testSwitch().querySelector(".lqbub")), "no glass on a quick tap");
       await p.waitForFunction(() => !liquidSessions.size);
       ok(await p.evaluate(() => testSwitch().getAttribute("aria-checked")) !== initial, "tap lost");
       for (let i = 0; i < 4; i++) {
@@ -188,8 +184,6 @@ module.exports = [{
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: xy[0], y: xy[1] }] });
       await p.waitForTimeout(240);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      const hold = await duration();
-      ok(hold && hold[0] === hold[1], "hold inherited quick release " + JSON.stringify(hold));
       await p.waitForFunction(() => !liquidSessions.size);
       ok(await p.evaluate(() => testSwitch().getAttribute("aria-checked")) === initial, "hold did not restore the switch");
       ok(!errors.length, errors.join("; "));

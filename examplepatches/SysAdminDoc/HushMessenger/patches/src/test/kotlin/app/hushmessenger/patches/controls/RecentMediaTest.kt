@@ -59,11 +59,11 @@ class RecentMediaTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(RECENT_MEDIA).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(RECENT_MEDIA).map { it.hookId() }
 
     @Test fun theDetectorIsFoundByTheEventItBuildsAndThePhotosItReads() {
         assertEquals(listOf(RECENT_MEDIA_DETECTOR), found(recentMediaFixture()))
-        validateControls(mirroredControls(recentMediaFixture()), setOf(RECENT_MEDIA))
+        validateControls(findControls(recentMediaFixture()), setOf(RECENT_MEDIA))
     }
 
     @Test fun lookalikesAreNotTheDetector() {
@@ -81,7 +81,7 @@ class RecentMediaTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(RECENT_MEDIA)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(RECENT_MEDIA)) }
         }
     }
 

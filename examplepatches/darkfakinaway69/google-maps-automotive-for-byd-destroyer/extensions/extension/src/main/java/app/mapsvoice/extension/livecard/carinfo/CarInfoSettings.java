@@ -61,6 +61,7 @@ public final class CarInfoSettings {
         final Runnable update = () -> {
             Bundle values = new Bundle();
             values.putBoolean("dark", dark);
+            values.putString("theme", CarInfo.theme);
             if (Destroyer05.is(info)) values.putBundle("destroyer05", Destroyer05.page(preferences, info));
             try {
                 module.update(page[0], values);

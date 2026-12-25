@@ -3,11 +3,13 @@ package app.zaxor.extension.zalo.navigation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -17,8 +19,10 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import app.zaxor.extension.zalo.appearance.ChatTextColor;
+import app.zaxor.extension.zalo.messages.InboxFilter;
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.ui.ZaloUi;
@@ -32,6 +36,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 
 /**
  * When the chat header and composer are styled directly (the glass strips are not installed), the
@@ -54,6 +59,28 @@ public class ChatScreenGlassElevationRobolectricTest {
         public ChatInputBar(Context context) { super(context); }
     }
 
+    public static class ClassicTabs extends FrameLayout {
+        public final TextView[] c;
+        public final View k;
+        public final View e;
+
+        public ClassicTabs(Context context) {
+            super(context);
+            c = new TextView[] { new TextView(context) };
+            k = new View(context);
+            e = new View(context);
+        }
+    }
+
+    public static final class ClassicTabsWithScroll extends ClassicTabs {
+        public final View d;
+
+        public ClassicTabsWithScroll(Context context) {
+            super(context);
+            d = new View(context);
+        }
+    }
+
     private ActivityController<Activity> controller;
     private Activity activity;
     private ViewGroup root;
@@ -63,8 +90,97 @@ public class ChatScreenGlassElevationRobolectricTest {
     private Drawable composerBackground;
     private float zaloHeaderElevation;
 
+    @Test
+    public void classicSearchKeepsNativeTabsWhenScrollFieldIsMissing() {
+        ClassicTabs tabs = new ClassicTabs(activity);
+        ColorDrawable tabsBackground = new ColorDrawable(0xFF112233);
+        ColorDrawable rowBackground = new ColorDrawable(0xFF445566);
+        tabs.setBackground(tabsBackground);
+        tabs.e.setBackground(rowBackground);
+        tabs.k.setAlpha(0.8f);
+        tabs.setLayoutParams(new FrameLayout.LayoutParams(320, 92));
+
+        SearchScreenGlass.installTabs(tabs, new View(activity));
+
+        assertEquals(0.8f, tabs.k.getAlpha(), 0f);
+        assertSame(tabsBackground, tabs.getBackground());
+        assertSame(rowBackground, tabs.e.getBackground());
+        assertEquals(92, tabs.getLayoutParams().height);
+        assertEquals(0, tabs.getChildCount());
+    }
+
+    @Test
+    public void compatibleClassicSearchInstallsOneLens() {
+        ClassicTabsWithScroll tabs = new ClassicTabsWithScroll(activity);
+        View pager = new View(activity);
+
+        SearchScreenGlass.installTabs(tabs, pager);
+        SearchScreenGlass.installTabs(tabs, pager);
+
+        assertEquals(0f, tabs.k.getAlpha(), 0f);
+        assertEquals(View.OVER_SCROLL_NEVER, tabs.d.getOverScrollMode());
+        assertEquals(1, tabs.getChildCount());
+    }
+
+    @Test
+    public void classicSearchRestoresOwnedTabStylesAndLeavesHostUpdatesAlone() {
+        ClassicTabsWithScroll tabs = new ClassicTabsWithScroll(activity);
+        View pager = new View(activity);
+        Drawable original = new ColorDrawable(0xFF112233);
+        Drawable updated = new ColorDrawable(0xFF445566);
+        tabs.setBackground(original);
+        tabs.k.setAlpha(0.8f);
+        tabs.d.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+        tabs.setLayoutParams(new FrameLayout.LayoutParams(320, 92));
+
+        SearchScreenGlass.TabStyle style = SearchScreenGlass.installTabs(tabs, pager);
+        tabs.e.setBackground(updated);
+        style.restore();
+        style.restore();
+
+        assertSame(original, tabs.getBackground());
+        assertSame(updated, tabs.e.getBackground());
+        assertEquals(0.8f, tabs.k.getAlpha(), 0f);
+        assertEquals(View.OVER_SCROLL_ALWAYS, tabs.d.getOverScrollMode());
+        assertEquals(92, tabs.getLayoutParams().height);
+        assertEquals(0, tabs.getChildCount());
+        SearchScreenGlass.installTabs(tabs, pager);
+        assertEquals(1, tabs.getChildCount());
+    }
+
+    @Test
+    public void searchHeaderKeepsLatestHostBackgroundAndRelativePadding() {
+        View headerView = new View(activity);
+        View editorView = new View(activity);
+        Drawable before = new ColorDrawable(0xFF112233);
+        Drawable themeUpdate = new ColorDrawable(0xFF445566);
+        Drawable hostOverride = new ColorDrawable(0xFF778899);
+        headerView.setBackground(before);
+        headerView.setPaddingRelative(5, 6, 7, 8);
+        editorView.setBackground(new ColorDrawable(0xFF112233));
+        SearchScreenGlass.SearchBackgrounds backgrounds = new SearchScreenGlass.SearchBackgrounds();
+
+        backgrounds.clear(headerView);
+        backgrounds.clear(editorView);
+        assertNull(headerView.getBackground());
+        headerView.setBackground(themeUpdate);
+        backgrounds.clear(headerView);
+        backgrounds.clear(headerView);
+        editorView.setBackground(hostOverride);
+        backgrounds.restore();
+        backgrounds.restore();
+
+        assertSame(themeUpdate, headerView.getBackground());
+        assertSame(hostOverride, editorView.getBackground());
+        assertTrue(headerView.isPaddingRelative());
+        assertEquals(5, headerView.getPaddingStart());
+        assertEquals(7, headerView.getPaddingEnd());
+    }
+
     @Before
     public void setUp() {
+        // The simulated host hook is process-wide; Robolectric can reuse the sandbox.
+        ReflectionHelpers.setStaticField(ChatBubbleGlass.class, "chatHookSeen", false);
         controller = Robolectric.buildActivity(Activity.class).setup();
         activity = controller.get();
     }
@@ -73,6 +189,7 @@ public class ChatScreenGlassElevationRobolectricTest {
     public void tearDown() {
         // Detaches this test's views, so later refreshes skip them.
         controller.pause().stop().destroy();
+        ReflectionHelpers.setStaticField(ChatBubbleGlass.class, "chatHookSeen", false);
     }
 
     /** A chat root like Zalo's: the header in its own wrapper, raised by Zalo, then the composer. */
@@ -118,6 +235,48 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     private void turnGlassOff() {
         ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.CHAT_SCREEN_GLASS, false).commit();
+    }
+
+    @Test
+    public void glassSurfacesInheritTheDockAndRespectSavedOverridesAndPause() {
+        SharedPreferences prefs = ZaxorPrefs.of(activity);
+        // Robolectric uses the unpatched extension: the suite's baked default is absent.
+        assertFalse(LiquidGlassNav.isEnabled(activity));
+        assertFalse(InboxFilter.isGlassBarEnabled(activity));
+        assertFalse(ChatBubbleGlass.isEnabled(activity));
+
+        assertTrue(prefs.edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true).commit());
+        assertTrue(LiquidGlassNav.isFullBleedEnabled(activity));
+        assertTrue(ChatScreenGlass.isChatScreenGlassEnabled(activity));
+        assertTrue(ChatScreenGlass.isStatusBarGlassEnabled(activity));
+        assertTrue(InboxFilter.isGlassBarEnabled(activity));
+        assertFalse(ChatScreenGlass.isSoftBlurEnabled(activity));
+        assertFalse(LiquidGlassNav.isDockX0rShortcutEnabled(activity));
+        assertFalse(ChatBubbleGlass.isEnabled(activity));
+
+        assertTrue(prefs.edit().putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, true).commit());
+        ChatTextColor.syncFromPrefs(activity);
+        assertFalse("An imported preference must not activate an unhooked patch",
+            ChatTextColor.isBubbleGlassCachedEnabled());
+        assertFalse(ChatBubbleGlass.isEnabled(activity));
+
+        ChatScreenGlass.attachChat(new View(activity));
+        assertTrue(prefs.edit()
+            .putBoolean(ZaxorPrefs.INBOX_FILTER_GLASS, false)
+            .putBoolean(ZaxorPrefs.MASTER_PAUSE, true).commit());
+        assertFalse(LiquidGlassNav.isFullBleedEnabled(activity));
+        assertFalse(ChatScreenGlass.isStatusBarGlassEnabled(activity));
+        assertFalse(ChatBubbleGlass.isEnabled(activity));
+
+        assertTrue(prefs.edit().putBoolean(ZaxorPrefs.MASTER_PAUSE, false).commit());
+        assertTrue(ChatBubbleGlass.isEnabled(activity));
+        assertFalse(InboxFilter.isGlassBarEnabled(activity));
+        assertTrue(prefs.edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false).commit());
+        assertTrue(LiquidGlassNav.isEnabled(activity));
+        assertFalse(LiquidGlassNav.isFullBleedEnabled(activity));
+        assertTrue(prefs.edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, false).commit());
+        assertTrue(ChatBubbleGlass.isEnabled(activity));
+        assertFalse(ChatScreenGlass.isChatScreenGlassEnabled(activity));
     }
 
     private static boolean hasGlassUnderlay(ViewGroup parent) {
@@ -176,12 +335,14 @@ public class ChatScreenGlassElevationRobolectricTest {
     }
 
     @Test
-    public void searchBarIsStillRaised() {
+    public void searchGlassRestoresTheStockElevationWhenTurnedOff() {
         turnGlassOn();
         root = new FrameLayout(activity);
         ZdsActionBar bar = new ZdsActionBar(activity);
         Drawable barBackground = new ColorDrawable(0xFFFFFFFF);
         bar.setBackground(barBackground);
+        float stockElevation = 31f;
+        bar.setElevation(stockElevation);
         root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120));
         activity.setContentView(root);
 
@@ -189,6 +350,7 @@ public class ChatScreenGlassElevationRobolectricTest {
         ShadowLooper.idleMainLooper();
         assertNotSame(barBackground, bar.getBackground());
         assertTrue(bar.getElevation() > 0f);
+        assertTrue(bar.getElevation() != stockElevation);
 
         // A refresh raises it again.
         bar.setElevation(0f);
@@ -198,13 +360,13 @@ public class ChatScreenGlassElevationRobolectricTest {
         turnGlassOff();
         refreshAll();
         assertSame(barBackground, bar.getBackground());
-        assertEquals(0f, bar.getElevation(), 0f);
+        assertEquals(stockElevation, bar.getElevation(), 0f);
     }
 
     @Test
     public void deferredAttachChatRootAppliesBubbleGlassImmediatelyWithoutRotation() {
         ZaxorPrefs.of(activity).edit()
-            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, false)
             .putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, true)
             .commit();
 
@@ -240,7 +402,7 @@ public class ChatScreenGlassElevationRobolectricTest {
     @Test
     public void togglingBubbleGlassLiveUpdatesOpenChatAndNeverStaysStuckFrosted() {
         ZaxorPrefs.of(activity).edit()
-            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, false)
             .putBoolean(ZaxorPrefs.CHAT_SCREEN_GLASS, false)
             .putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
             .commit();

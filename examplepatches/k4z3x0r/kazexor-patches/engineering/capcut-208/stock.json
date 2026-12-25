@@ -1,0 +1,158 @@
+{
+  "package": "com.lemon.lvoverseas",
+  "versionName": "20.8.0",
+  "versionCode": 20800100,
+  "source": "Installed APKs, ByteDance signer and Google source stamp verified by Android build-tools 36.0.0.",
+  "extractionDate": "2026-12-24",
+  "updateVerification": {
+    "status": "BLOCKED",
+    "reason": "Play Store opened on FPT Play, capture 20261224-011752-cfbc52. The observation lease cannot navigate to CapCut or install updates. No device-specific update conclusion."
+  },
+  "baseSha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
+  "signingCertificateSha256": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+  "sourceStampCertificateSha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+  "splits": [
+    {
+      "file": "base.apk",
+      "sha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
+      "sizeBytes": 124822216,
+      "package": "com.lemon.lvoverseas",
+      "split": "base",
+      "versionName": "20.8.0",
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": false,
+      "abis": [],
+      "archiveEntries": 19290,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "requiredSplitTypes(0x0101064e)=\"base__abi,base__density\" (Raw: \"base__abi,base__density\")",
+        "splitTypes(0x0101064f)=\"\""
+      ]
+    },
+    {
+      "file": "split_config.arm64_v8a.apk",
+      "sha256": "4cf11ebb7b3fff770a6661d13a1ad89264d7e9d7815b5c06f3341bde29ee9058",
+      "sizeBytes": 83542518,
+      "package": "com.lemon.lvoverseas",
+      "split": "config.arm64_v8a",
+      "versionName": null,
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": true,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "archiveEntries": 168,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "splitTypes(0x0101064f)=\"base__abi\" (Raw: \"base__abi\")"
+      ]
+    },
+    {
+      "file": "split_config.vi.apk",
+      "sha256": "fa61b89e5babd3f2ffc4ad83f7d14facdfee9d988ca3cf1551397658c36f0c80",
+      "sizeBytes": 1155557,
+      "package": "com.lemon.lvoverseas",
+      "split": "config.vi",
+      "versionName": null,
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": true,
+      "abis": [],
+      "archiveEntries": 7,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "splitTypes(0x0101064f)=\"\""
+      ]
+    },
+    {
+      "file": "split_config.xxhdpi.apk",
+      "sha256": "fb6484fbf58bd39fe6b6423dcfd95f89348da95b3ee595e8662406bed8a57355",
+      "sizeBytes": 2759724,
+      "package": "com.lemon.lvoverseas",
+      "split": "config.xxhdpi",
+      "versionName": null,
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": true,
+      "abis": [],
+      "archiveEntries": 1657,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "splitTypes(0x0101064f)=\"base__density\" (Raw: \"base__density\")"
+      ]
+    },
+    {
+      "file": "split_df_lyra_cli.apk",
+      "sha256": "b6b95cdb4438567d1846bea5a8aab6c115e3a7e4c56202f54092121f65b6a676",
+      "sizeBytes": 33253,
+      "package": "com.lemon.lvoverseas",
+      "split": "df_lyra_cli",
+      "versionName": "20.8.0",
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": false,
+      "abis": [],
+      "archiveEntries": 7,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "requiredSplitTypes(0x0101064e)=\"df_lyra_cli__abi\" (Raw: \"df_lyra_cli__abi\")",
+        "splitTypes(0x0101064f)=\"df_lyra_cli__module\" (Raw: \"df_lyra_cli__module\")"
+      ]
+    },
+    {
+      "file": "split_df_lyra_cli.config.arm64_v8a.apk",
+      "sha256": "7ecca47261c64f7b08086d2115bfc577639217398bc2bfb1857f23d2645ee88b",
+      "sizeBytes": 3105199,
+      "package": "com.lemon.lvoverseas",
+      "split": "df_lyra_cli.config.arm64_v8a",
+      "versionName": null,
+      "versionCode": 20800100,
+      "minSdk": 23,
+      "targetSdk": 36,
+      "sdkInherited": true,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "archiveEntries": 6,
+      "crc": "PASS",
+      "signer": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "stamp": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "splitAttributes": [
+        "splitTypes(0x0101064f)=\"df_lyra_cli__abi\" (Raw: \"df_lyra_cli__abi\")",
+        "A: configForSplit=\"df_lyra_cli\" (Raw: \"df_lyra_cli\")"
+      ]
+    }
+  ],
+  "artifactSha256": "4dae01408171fac9e91ce2c680908cfa66d0c37a30588c26e2088e3279b2e060",
+  "device": {
+    "model": "22081212G",
+    "sdk": 35,
+    "abi": "arm64-v8a",
+    "root": true,
+    "android": "15",
+    "freeBytes": null
+  },
+  "repeatPull": "20261224-011826",
+  "runtime": {
+    "stockLaunchAfter3s": "running",
+    "fatalExceptionFilteredTail": "empty",
+    "patched": "NOT_RUN"
+  }
+}

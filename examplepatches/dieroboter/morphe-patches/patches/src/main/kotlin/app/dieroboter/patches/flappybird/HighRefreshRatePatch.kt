@@ -11,7 +11,9 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
 
@@ -227,11 +229,27 @@ private val BEGIN = """
     sput-object v1, $C->fbxCur:[F
     sget v0, $C->fbxCurN:I
     sput v0, $C->fbxPrevN:I
+    sget-object v1, $C->fbxCur:[F
+    if-eqz v1, :clamped
+    array-length v1, v1
+    div-int/lit8 v1, v1, 0xf
+    if-le v0, v1, :clamped
+    sput v1, $C->fbxPrevN:I
+    :clamped
     return-void
 """
 
+// Record the sprite count, clamped to the pool size: PREDICT and the
+// emitters index the pool and the record buffers by it, so a count past
+// the pool (recordMethod already drops those sprites) must not survive.
 private val END = """
     sget v0, $C->c:I
+    sget-object v1, $C->a:[Lorg/andengine/c/d/a;
+    if-eqz v1, :store
+    array-length v1, v1
+    if-le v0, v1, :store
+    move v0, v1
+    :store
     sput v0, $C->fbxCurN:I
     return-void
 """
@@ -400,7 +418,63 @@ private val BIRD_TAG = """
     return-void
 """
 
+// Ask the display for 120 Hz. preferredRefreshRate is API 21 and the
+// patched manifest declares minSdk 14, so the field write is guarded;
+// below API 21 the display simply keeps its default rate. A fresh helper
+// method, so the forward branch label assembles as written.
+private val REFRESH_RATE = """
+    sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v1, 0x15
+    if-lt v0, v1, :done
+    invoke-virtual {p0}, $GAME_ACTIVITY->getWindow()Landroid/view/Window;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
+    move-result-object v1
+    const/high16 v2, 0x42f00000
+    iput v2, v1, Landroid/view/WindowManager${'$'}LayoutParams;->preferredRefreshRate:F
+    invoke-virtual {v0, v1}, Landroid/view/Window;->setAttributes(Landroid/view/WindowManager${'$'}LayoutParams;)V
+    :done
+    return-void
+"""
+
 private fun hex(v: Int) = "0x" + v.toString(16)
+
+/**
+ * Tags the draw call at [index] replace-in-place: the tag call takes the
+ * draw's slot (so any branch label targeting the draw lands on the tag,
+ * not past it), then the original draw and the tag clear follow. The
+ * original invoke is rebuilt from its register operands; both the
+ * five-register and range forms occur at the tagged draws.
+ */
+private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
+    val draw = getInstruction(index)
+    // The reconstruction below hardcodes invoke-virtual; refuse any other
+    // invoke kind so the re-emitted call cannot diverge from the original.
+    if (draw.opcode != Opcode.INVOKE_VIRTUAL &&
+        draw.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+    ) {
+        throw PatchException("Tagged draw at $index is not invoke-virtual: ${draw.opcode}")
+    }
+    val original = when (draw) {
+        is FiveRegisterInstruction -> {
+            val registers = listOf(draw.registerC, draw.registerD, draw.registerE, draw.registerF, draw.registerG)
+                .take(draw.registerCount)
+                .joinToString(", ") { "v$it" }
+            "invoke-virtual {$registers}, ${draw.refString()}"
+        }
+        is RegisterRangeInstruction ->
+            "invoke-virtual/range {v${draw.startRegister} .. v${draw.startRegister + draw.registerCount - 1}}, ${draw.refString()}"
+        else -> throw PatchException("Tagged draw at $index is not an invoke: ${draw.opcode}")
+    }
+    replaceInstruction(index, tagCall)
+    addInstructions(
+        index + 1,
+        """
+            $original
+            invoke-static {}, $C->fbxTagClear()V
+        """,
+    )
+}
 
 @Suppress("unused")
 val highRefreshRatePatch = bytecodePatch(
@@ -430,7 +504,7 @@ val highRefreshRatePatch = bytecodePatch(
         scene.addSmaliMethod("fbxPredict", listOf("F"), "V", 22, PREDICT)
         scene.addSmaliMethod("fbxTick", listOf("F"), "I", 4, TICK)
         scene.addSmaliMethod("fbxBegin", emptyList(), "V", 2, BEGIN)
-        scene.addSmaliMethod("fbxEnd", emptyList(), "V", 1, END)
+        scene.addSmaliMethod("fbxEnd", emptyList(), "V", 2, END)
         scene.addSmaliMethod("fbxPost", emptyList(), "V", 2, POST)
         scene.addSmaliMethod("fbxTagClear", emptyList(), "V", 1, TAG_CLEAR)
         scene.addSmaliMethod("fbxReset", emptyList(), "V", 1, RESET)
@@ -441,21 +515,47 @@ val highRefreshRatePatch = bytecodePatch(
         scene.requireMethod("a", *f10.toTypedArray())
             .addInstructions(0, "invoke-static/range {p0 .. p9}, $C->fbxRec10(IIIIFFFFFF)V")
 
-        // Mirror the queued-tap flag (scene field h) into a static the bird prediction can read.
-        scene.methods.forEach { method ->
-            val impl = method.implementation ?: return@forEach
-            val sites = impl.instructions.withIndex()
-                .filter { (_, insn) -> insn.opcode == Opcode.IPUT_BOOLEAN && insn.refString() == "$C->h:Z" }
-                .map { it.index }
-            sites.reversed().forEach { i ->
-                val reg = method.getInstruction<TwoRegisterInstruction>(i).registerA
-                method.addInstructions(i + 1, "sput-boolean v$reg, $C->fbxTap:Z")
+        // Mirror the queued-tap flag (scene field h) into a static the bird
+        // prediction can read. Scan every class, not just the scene: a
+        // writer anywhere else would leave fbxTap stale.
+        var tapSites = 0
+        val tapClasses = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+        classDefForEach { classDef ->
+            val writes = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.IPUT_BOOLEAN && insn.refString() == "$C->h:Z"
+                } == true
+            }
+            if (writes) tapClasses.add(classDef)
+        }
+        tapClasses.forEach { classDef ->
+            mutableClassDefBy(classDef).methods.forEach { method ->
+                val impl = method.implementation ?: return@forEach
+                val sites = impl.instructions.withIndex()
+                    .filter { (_, insn) -> insn.opcode == Opcode.IPUT_BOOLEAN && insn.refString() == "$C->h:Z" }
+                    .map { it.index }
+                sites.reversed().forEach { i ->
+                    val reg = method.getInstruction<TwoRegisterInstruction>(i).registerA
+                    method.addInstructions(i + 1, "sput-boolean v$reg, $C->fbxTap:Z")
+                    tapSites++
+                }
             }
         }
+        if (tapSites == 0) throw PatchException("No queued-tap (scene field h) writers found")
 
         // Scene update: run 0..4 fixed logic steps, then redraw at the current time.
         //   a(F): super.a(F); [tick -> steps; loop { begin; <original body>; end }; post]
         scene.requireMethod("a", "F").apply {
+            // The step loop below uses v0 and v1 as scratch. v1 is live
+            // across the super call (the body's const/4 v1, 0), so the loop
+            // header restores it each step; v0 is rewritten by the body
+            // before any read. Both must be locals, not parameters.
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (implementation!!.registerCount - paramRegisters < 2) {
+                throw PatchException("Scene update has insufficient local scratch registers")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString() == "Lorg/andengine/c/b/e;->a(F)V"
             }
@@ -473,13 +573,24 @@ val highRefreshRatePatch = bytecodePatch(
             val ret = returns.single()
             replaceInstruction(ret, "invoke-static {}, $C->fbxEnd()V")
             val bodyStart = getInstruction(superCall + 1)
+            // Tail first, so the head's forward branch targets it through an
+            // ExternalLabel: in-text labels in a block inserted into an
+            // existing method have assembled to wrong targets before (see
+            // WidescreenPatch's onCreate window block).
+            addInstructions(
+                superCall + 1,
+                """
+                    invoke-static {}, $C->fbxPost()V
+                    return-void
+                """,
+            )
+            val postStart = getInstruction(superCall + 1)
             addInstructionsWithLabels(
                 superCall + 1,
                 """
                     invoke-static {p1}, $C->fbxTick(F)I
                     move-result v0
                     sput v0, $C->fbxSteps:I
-                    :fbx_check
                     sget v0, $C->fbxSteps:I
                     if-lez v0, :fbx_post
                     add-int/lit8 v0, v0, -0x1
@@ -487,11 +598,9 @@ val highRefreshRatePatch = bytecodePatch(
                     const/4 v1, 0x0
                     invoke-static {}, $C->fbxBegin()V
                     goto :fbx_body
-                    :fbx_post
-                    invoke-static {}, $C->fbxPost()V
-                    return-void
                 """,
                 ExternalLabel("fbx_body", bodyStart),
+                ExternalLabel("fbx_post", postStart),
             )
             val check = getInstruction(superCall + 4) // "sget v0, fbxSteps" at :fbx_check
             if (check.refString() != "$C->fbxSteps:I") throw PatchException("Step-loop header misplaced")
@@ -528,8 +637,7 @@ val highRefreshRatePatch = bytecodePatch(
                 throw PatchException("Pipe / ground draws not found in the scene update")
             }
             tagged.sortedByDescending { it.first }.forEach { (i, tag) ->
-                addInstructions(i + 1, "invoke-static {}, $C->fbxTagClear()V")
-                addInstructions(i, "invoke-static {p0}, $SCENE_CLASS->$tag($SCENE_CLASS)V")
+                tagDrawCall(i, "invoke-static {p0}, $SCENE_CLASS->$tag($SCENE_CLASS)V")
             }
         }
 
@@ -541,8 +649,7 @@ val highRefreshRatePatch = bytecodePatch(
         bird.addSmaliMethod("fbxTagBird", listOf(BIRD_CLASS), "V", 8, BIRD_TAG)
         bird.requireMethod("a", "Lcom/dotgears/g;").apply {
             val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->a(Lcom/dotgears/i;IIFI)V" }
-            addInstructions(call + 1, "invoke-static {}, $C->fbxTagClear()V")
-            addInstructions(call, "invoke-static {p0}, $BIRD_CLASS->fbxTagBird($BIRD_CLASS)V")
+            tagDrawCall(call, "invoke-static {p0}, $BIRD_CLASS->fbxTagBird($BIRD_CLASS)V")
         }
 
         // ---- engine: 60 fps cap -> 120; ask the display for 120 Hz ----
@@ -551,27 +658,18 @@ val highRefreshRatePatch = bytecodePatch(
             val reg = getInstruction<OneRegisterInstruction>(i).registerA
             replaceInstruction(i, "const/16 v$reg, 0x78")
         }
+        mutableClassDefBy(GAME_ACTIVITY)
+            .addSmaliMethod("fbxRefreshRate", listOf(GAME_ACTIVITY), "V", 3, REFRESH_RATE)
         GameActivityOnCreateFingerprint.method.apply {
-            val paramRegisters = parameterTypes.sumOf {
-                if (it.toString() == "J" || it.toString() == "D") 2 else 1
-            } + 1
-            if (implementation!!.registerCount - paramRegisters < 3) {
-                throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
-            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
+            // No scratch registers needed: both calls take only p0 / nothing.
             addInstructions(
                 superCall + 1,
                 """
                     invoke-static {}, $C->fbxReset()V
-                    invoke-virtual {p0}, $GAME_ACTIVITY->getWindow()Landroid/view/Window;
-                    move-result-object v0
-                    invoke-virtual {v0}, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
-                    move-result-object v1
-                    const/high16 v2, 0x42f00000
-                    iput v2, v1, Landroid/view/WindowManager${'$'}LayoutParams;->preferredRefreshRate:F
-                    invoke-virtual {v0, v1}, Landroid/view/Window;->setAttributes(Landroid/view/WindowManager${'$'}LayoutParams;)V
+                    invoke-static {p0}, $GAME_ACTIVITY->fbxRefreshRate($GAME_ACTIVITY)V
                 """,
             )
         }

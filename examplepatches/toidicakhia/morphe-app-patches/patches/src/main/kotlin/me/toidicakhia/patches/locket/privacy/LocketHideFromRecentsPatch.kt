@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -16,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
+// Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
 // Hides Locket from the Android recents/overview screen.
 
 package me.toidicakhia.patches.locket.privacy

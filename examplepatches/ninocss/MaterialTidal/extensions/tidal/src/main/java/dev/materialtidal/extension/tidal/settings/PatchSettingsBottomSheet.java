@@ -97,6 +97,7 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_EXPRESSIVE_SHAPES,
             PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SHAPES,
             PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN,
+        PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS,
     };
     private static final int[] OPT_IDS_THEME_GLASS = {
             PatchSettingsPrefs.OPT_EXPRESSIVE_GLASS_BLUR,
@@ -808,6 +809,17 @@ public final class PatchSettingsBottomSheet {
                         false,
                         null
                 ));
+                monetGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SHAPES,
+                        de ? "Morphende Ladeanzeige" : "Morphing loading indicator",
+                        de ? "M3-Expressive-Formwandler statt Standard-Ladekreis (Spinner, Lyrics, Buffering)"
+                                : "M3 Expressive shape-morphing spinner for loading, lyrics & buffering",
+                        MaterialYouConfig::isExpressiveLoadingIndicatorsEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS, v),
+                        RELOAD_NONE,
+                        false,
+                        null
+                ));
                 addGroupedSection(monetGroup);
             }
         }
@@ -1285,9 +1297,9 @@ public final class PatchSettingsBottomSheet {
             ));
             playlistGroup.add(createToggleRow(
                     PatchSettingsIcons.ICON_EYE_OFF,
-                    de ? "Playlist-Aktionsleiste ausblenden" : "Hide playlist action buttons",
-                    de ? "Blendet Favorit, Bearbeiten, Download, Privat & Teilen aus"
-                            : "Hides Favorite, Edit, Download, Privacy & Share row",
+                    de ? "Aktionsleiste ausblenden" : "Hide action buttons",
+                    de ? "Blendet die Aktionsleiste in Playlists & Alben aus (Favorit, Download, Credits, Teilen…)"
+                            : "Hides the secondary action row on Playlists & Albums (Favorite, Download, Credits, Share…)",
                     MaterialYouConfig::isHidePlaylistActionButtonsEnabled,
                     v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_HIDE_PLAYLIST_ACTION_BUTTONS, v),
                     RELOAD_NONE,
@@ -2520,6 +2532,7 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isExpressiveShapesEnabled() != MaterialYouConfig.defaultExpressiveShapesEnabled()) c++;
                         if (MaterialYouConfig.isExpressiveCoverShapesEnabled() != MaterialYouConfig.defaultExpressiveCoverShapesEnabled()) c++;
                         if (MaterialYouConfig.isExpressiveCoverSpinEnabled() != MaterialYouConfig.defaultExpressiveCoverSpinEnabled()) c++;
+                        if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled() != MaterialYouConfig.defaultExpressiveLoadingIndicatorsEnabled()) c++;
                     }
                     return c;
                 }

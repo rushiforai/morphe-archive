@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **14 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -44,6 +44,19 @@
 | **Force system font** | Uses the device's system font for UI text. |
 | **Force system font (including monospace)** | Uses the device's system font for UI and monospace text. |
 | **Round splash icon** | Fixes the square GitHub splash screen icon on HyperOS/MIUI by using a self-contained circular icon. |
+
+---
+
+## VLC for Android (org.videolan.vlc)
+
+<img src="https://publicmetadata.co.uk/org.videolan.vlc" width="48" height="48" alt="">
+
+**Supported versions:** `3.7.2`
+
+| Patch | Details |
+|---|---|
+| **Custom subtitle font** | Uses a custom font for VLC text subtitles. Bitmap subtitles and tracks with their own styling may be unaffected.<br><sub>Options: Subtitle font</sub> |
+| **Decouple subtitle scaling** | Prevents subtitles from resizing or moving off-screen when changing the video aspect ratio or crop mode. |
 
 ---
 

@@ -221,9 +221,9 @@ class MessageLogTest {
 
     @Test fun theConstructorIsFoundAndItsFieldsResolvePerBuild() {
         val classes = messageLogFixture()
-        val found = mirroredControls(classes).getValue(MESSAGE_LOG).map { it.hookId() }
+        val found = findControls(classes).getValue(MESSAGE_LOG).map { it.hookId() }
         assertEquals(activeProfile.hooks.getValue(MESSAGE_LOG).toList(), found)
-        validateControls(mirroredControls(classes), setOf(MESSAGE_LOG))
+        validateControls(findControls(classes), setOf(MESSAGE_LOG))
         val contract = messageLogContract!!
         assertEquals(BODY_FIELD, contract.bodyField)
         assertEquals(SECRET_FIELD, contract.secretField)
@@ -235,7 +235,7 @@ class MessageLogTest {
 
     @Test fun theHookReadsTheMessageAndThreadAndKeepsTheOriginalBody() {
         val classes = messageLogFixture()
-        mirroredControls(classes)
+        findControls(classes)
         val ctor = ctorOf(classes)
         val before = ctor.code()
         injectControl(MESSAGE_LOG, mapOf(MESSAGE_LOG to listOf(ctor)))
@@ -292,7 +292,7 @@ class MessageLogTest {
 
     @Test fun autoReplyReadsTheSameMessageBehindItsOwnGate() {
         val classes = messageLogFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(found.getValue(MESSAGE_LOG).map { it.hookId() }, found.getValue(AUTO_REPLY).map { it.hookId() })
         assertEquals(activeProfile.hooks.getValue(AUTO_REPLY).toList(), found.getValue(AUTO_REPLY).map { it.hookId() })
         validateControls(found, setOf(AUTO_REPLY))
@@ -331,7 +331,7 @@ class MessageLogTest {
      */
     @Test fun hidingMessagesSharesTheLogsNotificationHook() {
         val classes = messageLogFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         validateControls(found, setOf(MESSAGE_LOG))
         val ctor = ctorOf(classes)
         val before = ctor.code()
@@ -352,7 +352,7 @@ class MessageLogTest {
 
     @Test fun aMissingTextGetterRefusesTheSwitchBeforeAnyEdit() {
         val classes = messageLogFixture(bodyGetter = "const-string v0, \"snippet\"\niget-object v0, v1, $BODY_FIELD\nreturn-object v0")
-        mirroredControls(classes)
+        findControls(classes)
         assertEquals(null, messageLogContract)
         val ctor = ctorOf(classes)
         val before = ctor.code()
@@ -371,7 +371,7 @@ class MessageLogTest {
             messageLogFixture(bodyFlags = 0),
             messageLogFixture(secretFlags = 0),
         )) {
-            mirroredControls(classes)
+            findControls(classes)
             assertEquals(null, messageLogContract)
             val ctor = ctorOf(classes)
             val before = ctor.code()
@@ -392,7 +392,7 @@ class MessageLogTest {
             "class not public" to messageLogFixture(unsentOwnerFlags = AccessFlags.ABSTRACT.value),
         )
         for ((case, classes) in cases) {
-            mirroredControls(classes)
+            findControls(classes)
             assertEquals(null, messageLogContract, case)
             val ctor = ctorOf(classes)
             val before = ctor.code()
@@ -418,7 +418,7 @@ class MessageLogTest {
         for ((case, shape) in cases) {
             val (classes, fields) = shape
             assertEquals(fields, findMessageIdFields(classes).size, case)
-            mirroredControls(classes)
+            findControls(classes)
             assertEquals(null, messageLogContract, case)
             val ctor = ctorOf(classes)
             val before = ctor.code()
@@ -468,7 +468,7 @@ class MessageLogTest {
         for ((case, shape) in cases) {
             val (classes, fields) = shape
             assertEquals(fields, findHiddenTextFields(classes).size, case)
-            mirroredControls(classes)
+            findControls(classes)
             assertEquals(null, messageLogContract, case)
             val ctor = ctorOf(classes)
             val before = ctor.code()
@@ -485,7 +485,7 @@ class MessageLogTest {
      */
     @Test fun bothUnsentControlsShareOneRecallerHook() {
         val classes = unsentRecallFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(UNSENT_RECALL).toList(), found.getValue(UNSENT_RECALL).map { it.hookId() })
         validateControls(found, setOf(UNSENT_RECALL))
         val recaller = classes.single { it.type == RECALLER_TYPE }.methods.single()
@@ -532,7 +532,7 @@ class MessageLogTest {
      */
     @Test fun bothUnsentControlsShareOneClearHookThatSkipsOnlyTheClearCall() {
         val classes = messageLogFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(UNSENT_CLEAR).toList(), found.getValue(UNSENT_CLEAR).map { it.hookId() })
         validateControls(found, setOf(UNSENT_CLEAR))
         val clear = clearOf(classes)
@@ -599,7 +599,7 @@ class MessageLogTest {
 
     @Test fun aConstructorWithoutARoomForTheHookIsRefused() {
         val classes = messageLogFixture(ctorRegisters = 22)
-        mirroredControls(classes)
+        findControls(classes)
         assertTrue(messageLogContract != null)
         val ctor = ctorOf(classes)
         val before = ctor.code()

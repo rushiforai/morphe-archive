@@ -57,7 +57,6 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.music.patches.AppleMusicPlayerPatch;
-import app.morphe.extension.music.patches.lyrics.LyricsPanelInstaller;
 import app.morphe.extension.music.shared.ArtworkOverlayCleaner;
 import app.morphe.extension.music.shared.ParentClipping;
 import app.morphe.extension.music.shared.PlayerPage;
@@ -717,10 +716,8 @@ final class AnimatedArtworkView extends TextureView
 
             @Override
             public boolean onSingleTapUp(@NonNull MotionEvent e) {
-                FullscreenPlayerOverlay overlay = fullscreenOverlay;
-                final boolean onLyrics = overlay != null && overlay.isOnLyrics(e.getRawX(), e.getRawY());
+                // The preview occupies the old playback button positions. A tap here only reveals the controls.
                 setControlsHidden(false);
-                if (onLyrics) LyricsPanelInstaller.openLyricsTab();
                 return true;
             }
         });

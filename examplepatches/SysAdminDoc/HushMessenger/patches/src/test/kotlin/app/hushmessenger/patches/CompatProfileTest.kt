@@ -6,8 +6,7 @@ import app.hushmessenger.patches.controls.ControlProfile
 import app.hushmessenger.patches.controls.PROFILE_348119478
 import app.hushmessenger.patches.controls.PROFILE_348119500
 import app.hushmessenger.patches.controls.controlProfileFor
-import com.android.tools.smali.dexlib2.Opcode
-import java.io.File
+import app.hushmessenger.tools.CompatTool
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
@@ -27,8 +26,8 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * scripts/profiles records each build CompatReport.java checked. The Kotlin tables must say the
- * same, and CompatReport must turn a record back into the Kotlin that's in the source.
+ * scripts/profiles records each build CompatTool checked. The Kotlin tables must say the
+ * same, and CompatTool must turn a record back into the Kotlin that's in the source.
  */
 class CompatProfileTest {
     private val profiles = Path.of("../scripts/profiles")
@@ -55,22 +54,18 @@ class CompatProfileTest {
     private fun source(file: String) =
         Path.of("src/main/kotlin/app/hushmessenger/patches/$file").readText().replace("\r\n", "\n")
 
-    /** A copy of the report in [dir], the launcher with its scripts/compat sources, so it reads [dir]'s profiles. */
-    private fun copyReport(dir: Path) {
-        Files.copy(Path.of("../scripts/CompatReport.java"), dir.resolve("CompatReport.java"))
-        val compat = dir.resolve("compat").createDirectories()
-        for (source in Path.of("../scripts/compat").listDirectoryEntries("*.java")) Files.copy(source, compat.resolve(source.fileName))
+    /** Runs one CompatTool command in this JVM: its exit code and what it printed. */
+    private fun compatTool(vararg args: String): Pair<Int, String> {
+        val lines = mutableListOf<String>()
+        val exit = CompatTool.run(args.toList(), { lines += it }, { lines += it })
+        return exit to lines.joinToString("\n", postfix = "\n")
     }
 
-    /** Runs scripts/CompatReport.java (or a copy) as a source file, with the dexlib2 and Guava this build resolved. */
-    private fun compatReport(vararg args: String, script: String = "../scripts/CompatReport.java"): Pair<Int, String> {
-        val classpath = listOf(Opcode::class.java, Class.forName("com.google.common.collect.ImmutableList"))
-            .joinToString(File.pathSeparator) { File(it.protectionDomain.codeSource.location.toURI()).path }
-        val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
-        val process = ProcessBuilder(java, "-Dstdout.encoding=UTF-8", "-cp", classpath, script, *args)
-            .redirectErrorStream(true).start()
-        val output = process.inputStream.readAllBytes().toString(Charsets.UTF_8).replace("\r\n", "\n")
-        return process.waitFor() to output
+    /** A copy of [codes]' records in [dir]/scripts/profiles, a repository root with no patch sources, so every block prints. */
+    private fun recordsIn(dir: Path, vararg codes: Int): Path {
+        val records = dir.resolve("scripts/profiles").createDirectories()
+        for (code in codes) Files.copy(profiles.resolve("$code.txt"), records.resolve("$code.txt"))
+        return records
     }
 
     @Test fun everyRecordedBuildMatchesTheKotlinTables() {
@@ -97,13 +92,8 @@ class CompatProfileTest {
 
     private fun assertRecordGeneratesTheSource(code: Int, profile: ControlProfile, dir: Path) {
         assertSame(profile, controlProfileFor("$code"))
-        // A copy of the script that knows only this record prints the blocks.
-        copyReport(dir)
-        dir.resolve("profiles").createDirectories()
-        Files.copy(profiles.resolve("$code.txt"), dir.resolve("profiles/$code.txt"))
-        val (exit, output) = compatReport(
-            "--kotlin", dir.resolve("profiles/$code.txt").toString(), script = dir.resolve("CompatReport.java").toString(),
-        )
+        // A root that knows only this record and has no patch sources prints the blocks.
+        val (exit, output) = compatTool("kotlin", recordsIn(dir, code).resolve("$code.txt").toString(), dir.toString())
         assertEquals(0, exit, output)
         val blocks = output.split("\n\n").filter { it.startsWith("internal val ") }.map { it.trimEnd() + "\n" }
         assertEquals(2, blocks.size, output)
@@ -124,12 +114,9 @@ class CompatProfileTest {
 
     @Test fun aRecordLikeAnotherBuildsReusesItsProfileAndSites(@TempDir dir: Path) {
         assertEquals(BASE_PROFILE.lines(), controlLines(348119500))
-        copyReport(dir)
-        dir.resolve("profiles").createDirectories()
-        Files.copy(profiles.resolve("348119500.txt"), dir.resolve("profiles/348119500.txt"))
-        val twin = dir.resolve("profiles/348119502.txt")
+        val twin = recordsIn(dir, 348119500).resolve("348119502.txt")
         twin.writeLines(record(348119500).map { if (it == "code 348119500") "code 348119502" else it })
-        val (exit, output) = compatReport("--kotlin", twin.toString(), script = dir.resolve("CompatReport.java").toString())
+        val (exit, output) = compatTool("kotlin", twin.toString(), dir.toString())
         assertEquals(0, exit, output)
         assertFalse("internal val" in output, output)
         assertContains(output, "the controls match build 348119500.")
@@ -141,7 +128,7 @@ class CompatProfileTest {
         broken.writeLines(profiles.resolve("348119500.txt").readLines()
             .filterNot { it.startsWith("hook ai_fab ") || it.startsWith("browserPreferenceIndex ") }
             .map { if (it == "code 348119500") "code 346999999" else it } + "hook people LX/Extra;->A00()Z")
-        val (exit, output) = compatReport("--kotlin", broken.toString())
+        val (exit, output) = compatTool("kotlin", broken.toString(), "..")
         assertEquals(1, exit, output)
         assertContains(output, "No profile generated. These controls did not resolve:")
         assertContains(output, "ai_fab: expected 1 hooks, found 0")
@@ -154,11 +141,13 @@ class CompatProfileTest {
         val apk = dir.resolve("changed.apk")
         ZipOutputStream(Files.newOutputStream(apk)).use { it.putNextEntry(ZipEntry("resources.arsc")); it.closeEntry() }
         val saved = dir.resolve("saved").createDirectories()
-        val (exit, output) = compatReport(apk.toString(), "--save", saved.toString())
+        val (exit, output) = compatTool("report", apk.toString(), "..", "--save", saved.toString())
         assertEquals(1, exit, output)
         assertContains(output, "PROFILE: not written. These controls did not resolve:")
         for (key in listOf("ai_fab", "stories", "menu_settings")) assertContains(output, "       $key: expected")
         assertContains(output, "Install beside Meta apps: expected 3 permission loads, found 0")
+        // Each check is named after the patch it stands for.
+        assertContains(output, "[FAIL] Clone install under another package name\n       no clone sites\n")
         assertEquals(emptyList(), saved.listDirectoryEntries())
     }
 
@@ -166,37 +155,46 @@ class CompatProfileTest {
         val apk = dir.resolve("unsigned.apk")
         ZipOutputStream(Files.newOutputStream(apk)).use { it.putNextEntry(ZipEntry("resources.arsc")); it.closeEntry() }
         val saved = dir.resolve("saved").createDirectories()
-        val (exit, output) = compatReport(apk.toString(), "--save", saved.toString())
+        val (exit, output) = compatTool("report", apk.toString(), "..", "--save", saved.toString())
         assertEquals(1, exit, output)
         assertContains(output, "[FAIL] Signer: apksigner couldn't read it, and --save records only an APK signed by Facebook or Meta")
         assertEquals(emptyList(), saved.listDirectoryEntries())
         // Without --save the report only reads the APK, so the signer stays a warning there.
-        val (_, report) = compatReport(apk.toString())
+        val (_, report) = compatTool("report", apk.toString(), "..")
         assertFalse("[FAIL] Signer" in report, report)
     }
 
     @Test fun aTruncatedApkIsNamedInOneLineAndExitsTwo(@TempDir dir: Path) {
         val apk = dir.resolve("truncated.apk")
         Files.write(apk, byteArrayOf(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00))
-        val (exit, output) = compatReport(apk.toString())
+        val (exit, output) = compatTool("report", apk.toString(), "..")
         assertEquals(2, exit, output)
         assertContains(output, "$apk: isn't a readable APK")
         assertFalse("\tat " in output || "Exception in thread" in output, output)
     }
 
     @Test fun aMalformedRecordIsNamedInOneLineAndExitsTwo(@TempDir dir: Path) {
-        copyReport(dir)
-        val record = dir.resolve("profiles").createDirectories().resolve("348119500.txt")
+        val record = recordsIn(dir).resolve("348119500.txt")
         record.writeLines(profiles.resolve("348119500.txt").readLines() + "hook people")
         val apk = dir.resolve("any.apk")
         ZipOutputStream(Files.newOutputStream(apk)).use { it.putNextEntry(ZipEntry("resources.arsc")); it.closeEntry() }
-        val (exit, output) = compatReport(apk.toString(), script = dir.resolve("CompatReport.java").toString())
+        val (exit, output) = compatTool("report", apk.toString(), dir.toString())
         assertEquals(2, exit, output)
         assertContains(output, "$record: malformed line hook people")
         assertFalse("\tat " in output || "Exception in thread" in output, output)
-        // The same record read for --kotlin says the same.
-        val (kotlinExit, kotlin) = compatReport("--kotlin", record.toString(), script = dir.resolve("CompatReport.java").toString())
-        assertEquals(2, kotlinExit, kotlin)
-        assertContains(kotlin, "$record: malformed line hook people")
+    }
+
+    @Test fun aMalformedRecordIsNamedInOneLineAndRefusedForItsKotlin(@TempDir dir: Path) {
+        val record = recordsIn(dir).resolve("348119500.txt")
+        record.writeLines(profiles.resolve("348119500.txt").readLines() + "hook people")
+        val (exit, output) = compatTool("kotlin", record.toString(), dir.toString())
+        assertEquals(2, exit, output)
+        assertEquals("$record: malformed line hook people\n", output)
+    }
+
+    @Test fun anUnknownCommandPrintsTheUsageAndExitsTwo() {
+        val (exit, output) = compatTool("--kotlin")
+        assertEquals(2, exit, output)
+        assertContains(output, "Usage: CompatTool record-control <control>")
     }
 }

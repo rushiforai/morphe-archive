@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -24,6 +24,14 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 
+/**
+ * LED torch toggle for the camera screen (switch in Locket Extra, off
+ * by default): lights the back-camera torch while the camera controls
+ * are visible, and turns it off on pause. Uses the platform
+ * CameraManager torch mode, so it also lights while Locket previews.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketFlashlightPatch = locketActivityHookPatch(
     name = "Flashlight toggle",

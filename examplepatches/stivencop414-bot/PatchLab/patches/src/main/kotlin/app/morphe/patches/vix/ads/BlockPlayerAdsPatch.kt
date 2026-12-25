@@ -1,5 +1,7 @@
 package app.morphe.patches.vix.ads
 
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructions
@@ -9,8 +11,8 @@ import app.morphe.util.returnEarlyNull
 @Suppress("unused")
 val blockPlayerAdsPatch = patch(
     name = "Block player ads",
-    description = "Disables Lura client-side prerolls, pause ads, GAM pod-serve DAI configurations, " +
-        "clip ad tags, and Google IMA ad tag resolution in ViX players.",
+    description = "Disables Lura client-side prerolls, pause ads, non-linear overlays, SGAI flags, " +
+        "GAM pod-serve DAI configurations, Amazon APS bidding, clip ad tags, and Google IMA ad tag resolution in ViX players.",
     default = true,
 ) {
     category("Ads")
@@ -55,5 +57,38 @@ val blockPlayerAdsPatch = patch(
         )
 
         ImaAdTagUriBuilderFingerprint.method.returnEarlyNull()
+
+        val pauseAdsDtoClass = mutableClassDefBy(PauseAdsConfigDtoFingerprint.classDef.type)
+        val pauseAdsBooleanMethods = pauseAdsDtoClass.methods.filter {
+            it.returnType == "Z" && it.parameterTypes.isEmpty()
+        }
+        if (pauseAdsBooleanMethods.isEmpty()) {
+            throw PatchException("No boolean getters found in ${pauseAdsDtoClass.type}")
+        }
+        pauseAdsBooleanMethods.forEach { it.returnEarly(false) }
+
+        LuraNonLinearConfigFingerprint.method.returnEarlyNull()
+
+        LuraSgaiConfigEnabledFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                return-object v0
+            """.trimIndent(),
+        )
+
+        val featuresClass = mutableClassDefBy(VideoFeaturesDtoFingerprint.classDef.type)
+        val apsField = resolveBooleanFieldFromToString(
+            VideoFeaturesDtoFingerprint.method,
+            ", shouldEnabledAmazonAPS=",
+        )
+        val apsGetters = findBooleanFieldGetters(featuresClass, apsField)
+        if (apsGetters.isEmpty()) {
+            throw PatchException("No getters found for $apsField in ${featuresClass.type}")
+        }
+        apsGetters.forEach { getter ->
+            featuresClass.methods.first { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                .returnEarly(false)
+        }
     }
 }

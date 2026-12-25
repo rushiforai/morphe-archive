@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val QUALITY_PLAYER = "Lcom/ants360/yicamera/fragment/CameraPlayerFragment;"
 private const val QUALITY_CLICK = "Lcom/ants360/yicamera/fragment/CameraPlayerFragment${'$'}m;"
@@ -79,6 +80,142 @@ val videoQualitySelectionPatch = patch(
                 move-result v$reg
             """.trimIndent())
         }
-        homeUiLog.info("[YI Quality] Direct live FHD/4K requests enabled; existing stock camera commands and other paths retained")
+        installNativeQualityLimits()
+        homeUiLog.info("[YI Quality] Direct live quality selection and per-device native resolution limits")
+    }
+}
+
+// Native quality codes are Auto=0, High=1, SD=2, 4K=4. High has a
+// device-specific label; a physical HD camera must never receive code 4
+// just because the previous camera stored it in CAMERA_PLAYER_HD.
+private fun installNativeQualityLimits() {
+    val player = mutableClassDefBy(QUALITY_PLAYER)
+    // Ordered preference profiles: Auto=1, SD=2, HD=3, FHD=4, 2K=5,
+    // 2.5K=6, 3K=7, 4K=8. Use the same capability precedence as stock I8/s8.
+    player.methods.add(renderingMethod(QUALITY_PLAYER, "yiPatchNativeHighRank", emptyList(), "I", 3, 1, """
+        iget-object v0, p0, $QUALITY_PLAYER->z:$QUALITY_DEVICE
+        if-eqz v0, :unknown
+        invoke-virtual {v0}, $QUALITY_DEVICE->isSupportTranscode3k()Z
+        move-result v1
+        if-nez v1, :three
+        invoke-virtual {v0}, $QUALITY_DEVICE->show2K5Support()Z
+        move-result v1
+        if-nez v1, :twohalf
+        invoke-virtual {v0}, $QUALITY_DEVICE->show2KSupport()Z
+        move-result v1
+        if-nez v1, :two
+        invoke-virtual {v0}, $QUALITY_DEVICE->isPhone()Z
+        move-result v1
+        if-nez v1, :fhd
+        const/4 v0, 0x3
+        return v0
+        :fhd
+        const/4 v0, 0x4
+        return v0
+        :two
+        const/4 v0, 0x5
+        return v0
+        :twohalf
+        const/4 v0, 0x6
+        return v0
+        :three
+        const/4 v0, 0x7
+        return v0
+        :unknown
+        const/4 v0, 0x0
+    """))
+    player.methods.add(renderingMethod(QUALITY_PLAYER, "yiPatchNativeHas4k", emptyList(), "Z", 3, 1, """
+        iget-object v0, p0, $QUALITY_PLAYER->z:$QUALITY_DEVICE
+        if-eqz v0, :no
+        invoke-virtual {v0}, $QUALITY_DEVICE->isSupportReal4k()Z
+        move-result v1
+        if-nez v1, :yes
+        invoke-virtual {v0}, $QUALITY_DEVICE->isPhone()Z
+        move-result v1
+        if-eqz v1, :no
+        # Stock phone menu exposes 4K in its FHD branch even without physical-camera flag.
+        invoke-virtual {p0}, $QUALITY_PLAYER->yiPatchNativeHighRank()I
+        move-result v0
+        const/4 v1, 0x4
+        if-ne v0, v1, :no
+        :yes
+        const/4 v0, 0x1
+        return v0
+        :no
+        const/4 v0, 0x0
+    """.lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n")))
+    player.methods.add(renderingMethod(QUALITY_PLAYER, "yiPatchNativeHasAuto", emptyList(), "Z", 2, 1, """
+        iget-object v0, p0, $QUALITY_PLAYER->z:$QUALITY_DEVICE
+        if-eqz v0, :no
+        invoke-virtual {v0}, $QUALITY_DEVICE->isPhone()Z
+        move-result v0
+        if-nez v0, :no
+        invoke-static {}, Lcom/ants360/yicamera/config/u;->K()Z
+        move-result v0
+        if-nez v0, :no
+        const/4 v0, 0x1
+        return v0
+        :no
+        const/4 v0, 0x0
+    """))
+    player.methods.add(renderingMethod(QUALITY_PLAYER, "yiPatchNormalizeNativeQuality", listOf("I"), "I", 4, 1, """
+        const/4 v0, 0x2
+        if-eq p1, v0, :done
+        if-eqz p1, :auto
+        const/4 v1, 0x4
+        if-ne p1, v1, :high
+        invoke-virtual {p0}, $QUALITY_PLAYER->yiPatchNativeHas4k()Z
+        move-result v1
+        if-eqz v1, :fallback
+        const/4 v0, 0x4
+        goto :done
+        :auto
+        invoke-virtual {p0}, $QUALITY_PLAYER->yiPatchNativeHasAuto()Z
+        move-result v1
+        if-eqz v1, :done
+        const/4 v0, 0x0
+        goto :done
+        :high
+        const/4 v1, 0x1
+        if-ne p1, v1, :done
+        :fallback
+        invoke-virtual {p0}, $QUALITY_PLAYER->yiPatchNativeHighRank()I
+        move-result v1
+        if-eqz v1, :done
+        const/4 v0, 0x1
+        :done
+        nop
+    """))
+    player.methods.add(renderingMethod(QUALITY_PLAYER, "yiPatchClampStoredQuality", emptyList(), "V", 2, 1, """
+        iget v0, p0, $QUALITY_PLAYER->O1:I
+        invoke-virtual {p0, v0}, $QUALITY_PLAYER->yiPatchNormalizeNativeQuality(I)I
+        move-result v0
+        iput v0, p0, $QUALITY_PLAYER->O1:I
+    """))
+    // Clamp all writes from the shared preference / camera metadata *before*
+    // either SDK command path consumes O1. Also protect native menu/command parameters.
+    for ((name, params, count) in listOf(
+        Triple("onViewCreated", "Landroid/view/View;Landroid/os/Bundle;", 2),
+        Triple("v7", "Z", 5),
+        Triple("receiveConnectingProgress", "I", 3)
+    )) {
+        val method = player.methods.singleOrNull { it.name == name &&
+            it.parameterTypes.joinToString("") == params && it.returnType == "V" }
+            ?: throw PatchException("[YI Quality] Missing $name")
+        val sites = method.implementation!!.instructions.withIndex().filter { (_, ins) ->
+            val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference
+            ins.opcode == Opcode.IPUT && ref?.definingClass == QUALITY_PLAYER &&
+                ref.name == "O1" && ref.type == "I"
+        }
+        if (sites.size != count) throw PatchException("[YI Quality] Unexpected $name resolution stores")
+        for (site in sites.asReversed()) method.addInstructions(site.index + 1,
+            "invoke-virtual {p0}, $QUALITY_PLAYER->yiPatchClampStoredQuality()V")
+    }
+    for (name in listOf("r8", "s8")) {
+        val method = player.methods.single { it.name == name && it.parameterTypes.joinToString("") == "IZ" && it.returnType == "V" }
+        method.addInstructions(0, """
+            invoke-virtual {p0, p1}, $QUALITY_PLAYER->yiPatchNormalizeNativeQuality(I)I
+            move-result p1
+        """.trimIndent())
     }
 }

@@ -75,7 +75,7 @@ public final class ComposerTools {
                 io.execute(()->{try{Method m=MessageTranslator.class.getDeclaredMethod("fetchTranslation",String.class,String.class);m.setAccessible(true);
                     MessageTranslator.TranslationResult result=(MessageTranslator.TranslationResult)m.invoke(null,source,langs[i]);
                     if(result==null||result.text==null||result.text.isEmpty())throw new IllegalStateException();
-                    main.post(()->{if(a.isFinishing()||a.isDestroyed()||!enabled(a,"translate")||!Objects.equals(ac,account())||a!=ZaloEnv.topActivity(a))return;
+                    main.post(()->{if(a.isFinishing()||a.isDestroyed()||!enabled(a,"translate")||!Objects.equals(ac,account())||a!=ZaloEnv.resumedActivity(a))return;
                         if(editor!=null&&(!editor.isAttachedToWindow()||!editor.isShown()||!original.contentEquals(editor.getText())))return;
                         AlertDialog.Builder preview=new AlertDialog.Builder(a).setTitle(label(a,"Translation","Bản dịch")).setMessage(result.text).setNegativeButton(android.R.string.cancel,null);
                         if(editor!=null)preview.setPositiveButton(label(a,"Insert into draft","Thay đoạn đã chọn"),(p,w)->{
@@ -90,9 +90,12 @@ public final class ComposerTools {
             List<Integer> ids=new ArrayList<>();List<String> labels=new ArrayList<>();
             for(int i=0;i<SHORTCUTS.length;i++)if((i==0?enabled(c,"translate"):enabled(c,"toolbar"))&&(!enabled(c,"toolbar")||ZaxorPrefs.of(c).getBoolean(PREFIX+"button_"+i,true))){ids.add(i);labels.add(label(c,EN[i],VI[i]));}
             if(LocalPolicy.onHere(c,"copy")){ids.add(6);labels.add(label(c,"Checked copy","Sao chép có kiểm tra"));}
+            if(enabled(c,"shelf")){ids.add(7);labels.add(Studio.title(c,"shelf"));}
             if(ids.isEmpty()){note(c,label(c,"Select a shortcut in Settings","Chọn nút trong Cài đặt"));return;}
             new AlertDialog.Builder(a).setItems(labels.toArray(new String[0]),(d,j)->{
-                int action=ids.get(j);if(!e.isShown()||!(action==6?LocalPolicy.onHere(c,"copy"):enabled(c,action==0?"translate":"toolbar")))return;
+                int action=ids.get(j);
+                if(action==7){if(enabled(c,"shelf"))DraftShelf.open(a,e);return;}
+                if(!e.isShown()||!(action==6?LocalPolicy.onHere(c,"copy"):enabled(c,action==0?"translate":"toolbar")))return;
                 int left=Math.max(0,Math.min(e.getSelectionStart(),e.getSelectionEnd())),right=Math.max(left,Math.max(e.getSelectionStart(),e.getSelectionEnd()));
                 if(left==right&&action!=1&&action!=2){left=0;right=e.length();}
                 if(action==6){LocalPolicy.copy(a,e,left,right);return;}Transparency.hit(action==0?"translate":"toolbar");
@@ -104,9 +107,9 @@ public final class ComposerTools {
     public static void toolbar(FrameLayout bar,LinearLayout group){
         if(bar==null||group==null)return;group.post(()->{try{
             Context c=bar.getContext();String tag="lab901d.shortcuts";View prior=group.findViewWithTag(tag);if(prior!=null)group.removeView(prior);
-            if(!enabled(c,"toolbar")&&!enabled(c,"translate")&&!LocalPolicy.onHere(c,"copy"))return;
+            if(!enabled(c,"toolbar")&&!enabled(c,"translate")&&!LocalPolicy.onHere(c,"copy")&&!enabled(c,"shelf"))return;
             ImageButton b=new ImageButton(c);b.setTag(tag);b.setImageResource(android.R.drawable.ic_menu_edit);b.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            b.setContentDescription(label(c,"Composer shortcuts","Công cụ soạn tin"));b.setOnClickListener(v->actions(bar));int side=(int)(40*c.getResources().getDisplayMetrics().density);
+            b.setContentDescription(label(c,"Composer shortcuts","Công cụ soạn tin"));b.setOnClickListener(v->actions(bar));int side=(int)(48*c.getResources().getDisplayMetrics().density);
             group.addView(b,new LinearLayout.LayoutParams(side,side));
         }catch(RuntimeException ignored){}});
     }

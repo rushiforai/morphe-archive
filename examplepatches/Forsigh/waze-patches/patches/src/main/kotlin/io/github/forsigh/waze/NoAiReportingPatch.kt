@@ -53,6 +53,6 @@ val noAiReportingPatch = bytecodePatch(
             "CONFIG_VALUE_REPORTING_CONVERSATIONAL_REPORTING_AGENT_NEW_UI_ENABLED",
             "CONFIG_VALUE_REPORTING_CONVERSATIONAL_REPORTING_AAOS_ENABLED",
         )
-        println("noAiReportingPatch: 13 conversational-reporting keys recorded (starts off in Forsigh Patches)")
+        patchLog("noAiReportingPatch: 13 conversational-reporting keys recorded (starts off in Forsigh Patches)")
     }
 }

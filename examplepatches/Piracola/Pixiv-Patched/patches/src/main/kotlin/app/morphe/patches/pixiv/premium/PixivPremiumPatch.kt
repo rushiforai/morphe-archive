@@ -11,10 +11,12 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 val pixivPremiumPatch: BytecodePatch = bytecodePatch(
     name = "Pixiv Premium Features",
-    description = "Emulates client-side Pixiv Premium membership status and removes the mute list limits.",
+    description = "Emulates Premium in the app. New tag and artist mutes are saved per account " +
+        "on this device and do not sync to other devices.",
     default = true
 ) {
     compatibleWith(PixivConstants.PIXIV)
+    dependsOn(muteNoticePatch)
 
     extendWith("extensions/pixiv.mpe")
 
@@ -60,29 +62,6 @@ val pixivPremiumPatch: BytecodePatch = bytecodePatch(
             )
         }
 
-        val muteSettingClass = mutableClassDefByOrNull("Ljp/pxv/android/data/mute/remote/dto/MuteSettingResponse;")
-        muteSettingClass?.let { cls ->
-            val limitMethod = cls.methods.firstOrNull { it.name == "a" && it.returnType == "I" }
-            limitMethod?.addInstructions(
-                1,
-                """
-                const/16 v0, 0x270f
-                return v0
-                """.trimIndent()
-            )
-        }
-
-        val muteTextLimitClass = mutableClassDefByOrNull("Ljp/pxv/android/data/mute/remote/dto/MuteLimitForTextApiModel;")
-        muteTextLimitClass?.let { cls ->
-            for (name in listOf("a", "b")) {
-                cls.methods.firstOrNull { it.name == name && it.returnType == "I" }?.addInstructions(
-                    1,
-                    """
-                    const/16 v0, 0x270f
-                    return v0
-                    """.trimIndent()
-                )
-            }
-        }
+        patchLocalMutes()
     }
 }

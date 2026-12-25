@@ -19,9 +19,10 @@ import org.w3c.dom.Element
 
 class GrokSettingsTargetsTest {
     @Test
-    fun `compatibility supports both Grok release targets`() {
+    fun `compatibility supports all Grok release targets`() {
         assertEquals("ai.x.grok", GROK_COMPATIBILITY.packageName)
-        assertEquals(2, GROK_COMPATIBILITY.targets.size)
+        assertEquals(3, GROK_COMPATIBILITY.targets.size)
+        assertTrue(GROK_COMPATIBILITY.supports("1.2.67-release.01", 11267201L))
         assertTrue(GROK_COMPATIBILITY.supports("1.2.66-release.00", 11266200L))
         assertTrue(GROK_COMPATIBILITY.supports("1.2.60-release.01", 11260201L))
     }

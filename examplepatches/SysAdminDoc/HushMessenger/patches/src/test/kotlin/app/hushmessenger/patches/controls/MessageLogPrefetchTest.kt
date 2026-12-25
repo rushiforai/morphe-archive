@@ -81,7 +81,7 @@ class MessageLogPrefetchTest {
      */
     @Test fun theLookupTaskGoesToTheExtensionRightAfterItsBuilt() {
         val classes = mediaPrefetcherFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(MESSAGE_LOG_PREFETCH).toList(), found.getValue(MESSAGE_LOG_PREFETCH).map { it.hookId() })
         validateControls(found, setOf(MESSAGE_LOG_PREFETCH))
         val method = queuingOf(classes)
@@ -126,8 +126,7 @@ class MessageLogPrefetchTest {
             "a static method" to mediaPrefetcherFixture(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
         )
         for ((case, classes) in cases) {
-            // The Java mirror refuses it too: mirroredControls holds the two finders to the same answer.
-            assertEquals(emptyList(), mirroredControls(classes)[MESSAGE_LOG_PREFETCH].orEmpty(), case)
+            assertEquals(emptyList(), findControls(classes)[MESSAGE_LOG_PREFETCH].orEmpty(), case)
             val method = queuingOf(classes)
             val before = method.code()
             assertFailsWith<PatchException>(case) { injectControl(MESSAGE_LOG_PREFETCH, mapOf(MESSAGE_LOG_PREFETCH to listOf(method))) }

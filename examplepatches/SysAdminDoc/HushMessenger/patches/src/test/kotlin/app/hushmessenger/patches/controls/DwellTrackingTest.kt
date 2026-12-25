@@ -79,11 +79,11 @@ class DwellTrackingTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(DWELL_TRACKING).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(DWELL_TRACKING).map { it.hookId() }.toSet()
 
     @Test fun theReportIsFoundByItsShapeAndTheTwoNamesItFiles() {
         assertEquals(setOf(SYNTHETIC_DWELL_REPORT), found(dwellTrackingFixture()))
-        validateControls(mirroredControls(dwellTrackingFixture()), setOf(DWELL_TRACKING))
+        validateControls(findControls(dwellTrackingFixture()), setOf(DWELL_TRACKING))
     }
 
     @Test fun everyProfileHooksTheReport() {

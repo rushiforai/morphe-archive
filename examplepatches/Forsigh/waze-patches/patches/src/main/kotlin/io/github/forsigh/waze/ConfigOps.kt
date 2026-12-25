@@ -385,7 +385,7 @@ internal fun recordNativeBoolean(prefix: String, value: Boolean, vararg keys: St
         Overrides.nativeBooleans[it] = value
         Overrides.owners.getOrPut(prefix) { mutableSetOf() } += it
     }
-    println("${prefix}Native: native config writes = ${keys.joinToString()}")
+    patchLog("${prefix}Native: native config writes = ${keys.joinToString()}")
 }
 
 /**
@@ -423,7 +423,7 @@ internal fun recordNativeLong(prefix: String, vararg entries: Pair<String, Long>
         Overrides.nativeLongs[key] = value
         Overrides.owners.getOrPut(prefix) { mutableSetOf() } += key
     }
-    println("${prefix}NativeLong: absolute native writes = ${entries.joinToString { it.first }}")
+    patchLog("${prefix}NativeLong: absolute native writes = ${entries.joinToString { it.first }}")
 }
 
 /** smali block writing String keys into the native config store. v0 = ConfigManager, v1 = key, v2 = value. */

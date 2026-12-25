@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-21T15:15:48",
-  "description": "## [1.13.3](https://github.com/ch3thanhs/stylus/compare/v1.13.2...v1.13.3) (2026-12-21)\n\n### 🚀 Updated App Support\n\n* **ChatGPT:** Update app support to 1.2026.349 ([bb154b2](https://github.com/ch3thanhs/stylus/commit/bb154b2b89c9cccb780c2dc8b3ab91e952c56d33))\n* **GitHub:** Update app support to 1.289.1 ([8a91275](https://github.com/ch3thanhs/stylus/commit/8a91275739cc550c883c66b42aa85899dcd6844f))",
-  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.13.3/patches-1.13.3.mpp",
+  "created_at": "2026-12-25T02:46:26",
+  "description": "## [1.14.0](https://github.com/ch3thanhs/stylus/compare/v1.13.3...v1.14.0) (2026-12-25)\n\n### ✨ New Features\n\n* **VLC:** Add `Custom subtitle font` patch ([9a1885e](https://github.com/ch3thanhs/stylus/commit/9a1885e59639e77eeb7551d1f3b49095a8fc0263))\n* **VLC:** Add `Decouple subtitle scaling` patch ([57ba8f7](https://github.com/ch3thanhs/stylus/commit/57ba8f760dfb657ead69d7c6a5f6f95aadce9f25))\n\n### 🐛 Bug Fixes\n\n* **VLC:** Show the file picker for `Custom subtitle font` ([a113b34](https://github.com/ch3thanhs/stylus/commit/a113b34caa33d3e256ebfe8afb0378f808f6bcd9))",
+  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.13.3",
+  "version": "1.14.0",
   "public_key": "cWGf3WaVbkfbXxmHi+zYBAhD/stTunPUMpe/xsR7TdM="
 }

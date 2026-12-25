@@ -29,10 +29,10 @@ private const val DQ_CLICK = "Lcom/ants360/yicamera/fragment/CameraPlayerFragmen
 private const val DQ_RATE = "Lcom/ants360/yicamera/fragment/q;"
 private const val DQ_CAMERA = "Lcom/xiaoyi/camera/sdk/AntsCamera;"
 private const val DQ_DEVICE = "Lcom/ants360/yicamera/bean/DeviceInfo;"
-private const val DQ_FRAME = "Lcom/tutk/IOTC/AVFrame;"
 private const val DQ_PREF = "yi_home_patch_preferences"
 private const val DQ_ENABLED = "default_video_quality_enabled"
-private const val DQ_CAP = "default_video_quality_cap"
+private const val DQ_LEGACY_CAP = "default_video_quality_cap"
+private const val DQ_CAP = "default_video_quality_profile"
 private const val DQ_ROW = "yi_home_patch_video_quality"
 private const val DQ_DEFAULT = "yi_home_patch_default_quality"
 private const val DQ_TOGGLE = "yi_home_patch_video_quality_switch"
@@ -40,7 +40,7 @@ private const val DQ_SPINNER = "yi_home_patch_video_quality_spinner"
 
 val defaultVideoQualityPatch = patch(
     name = "Default video quality",
-    description = "Automatically requests the highest available live video quality up to a preferred limit on supported direct camera connections.",
+    description = "Selects Auto or the highest supported live quality up to your preference for each direct camera connection.",
     default = false,
 ) {
     category("\u200BVideo & Playback")
@@ -57,11 +57,12 @@ val defaultVideoQualityPatch = patch(
 private fun installDefaultQualitySettings() {
     document("res/layout/activity_app_settings.xml").use { doc ->
         val group = (0 until doc.documentElement.childNodes.length).mapNotNull { doc.documentElement.childNodes.item(it) as? Element }
-            .singleOrNull { it.tagName == "LinearLayout" && it.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..8 }
+            .singleOrNull { it.tagName == "LinearLayout" && it.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11 }
             ?: throw PatchException("[YI Default quality] Missing native settings group")
         val rows = (0 until group.childNodes.length).mapNotNull { group.childNodes.item(it) as? Element }
         fun row(id: String) = rows.single { it.getAttributeNS(DQ_NS, "id").substringAfterLast('/') == id }
         val decode = row("llDecode")
+        val anchor = rows.singleOrNull { it.getAttributeNS(DQ_NS, "tag") == "yi_home_patch_sd_autoplay" } ?: decode
         fun clone(template: Element, title: String, tag: String): Element {
             val result = template.cloneNode(true) as Element
             result.removeAttributeNS(DQ_NS, "id")
@@ -70,12 +71,45 @@ private fun installDefaultQualitySettings() {
             result.setAttributeNS(DQ_NS, "android:visibility", "gone")
             return result
         }
-        group.insertBefore(clone(row("llOptOutSplash"), "Video Quality", DQ_ROW), decode)
-        group.insertBefore(clone(row("llNetWork"), "Default Video Quality", DQ_DEFAULT), decode)
+        group.insertBefore(clone(row("llOptOutSplash"), "Video Quality", DQ_ROW), anchor)
+        group.insertBefore(clone(row("llNetWork"), "Default Video Quality", DQ_DEFAULT), anchor)
     }
     val base = mutableClassDefBy(DQ_BASE)
-    // Return 0 when disabled, otherwise a 1..3 maximum. No preference writes here.
-    base.methods.add(renderingMethod(DQ_BASE, "yiPatchDefaultQualityCap", listOf("Landroid/content/Context;"), "I", 5, 9, """
+    // Keep previously saved SD/FHD/4K preferences when adding more options.
+    // Profile ranks: 1=Auto, 2=SD, 3=HD, 4=FHD, 5=2K, 6=2.5K, 7=3K, 8=4K.
+    // 0 is reserved for disabled and never stored as a profile.
+    base.methods.add(renderingMethod(DQ_BASE, "yiPatchReadQualityProfile", listOf("Landroid/content/Context;"), "I", 5, 9, """
+        const/4 v0, 0x4
+        if-eqz p0, :done
+        const-string/jumbo v1, "$DQ_PREF"
+        const/4 v2, 0x0
+        invoke-virtual {p0, v1, v2}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+        move-result-object v1
+        const-string/jumbo v2, "$DQ_CAP"
+        const/4 v3, 0x0
+        invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+        move-result v0
+        if-lez v0, :legacy
+        const/16 v3, 0x8
+        if-le v0, v3, :done
+        :legacy
+        const-string/jumbo v2, "$DQ_LEGACY_CAP"
+        const/4 v3, 0x2
+        invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+        move-result v1
+        const/4 v2, 0x1
+        if-ne v1, v2, :legacy_fhd
+        const/4 v0, 0x2
+        goto :done
+        :legacy_fhd
+        const/4 v0, 0x4
+        const/4 v2, 0x3
+        if-ne v1, v2, :done
+        const/16 v0, 0x8
+        :done
+        nop
+    """))
+    base.methods.add(renderingMethod(DQ_BASE, "yiPatchDefaultQualityCap", listOf("Landroid/content/Context;"), "I", 4, 9, """
         const/4 v0, 0x0
         if-eqz p0, :done
         const-string/jumbo v1, "$DQ_PREF"
@@ -85,15 +119,7 @@ private fun installDefaultQualitySettings() {
         invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
         move-result v2
         if-eqz v2, :done
-        const-string/jumbo v2, "$DQ_CAP"
-        const/4 v3, 0x2
-        invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
-        move-result v0
-        const/4 v1, 0x1
-        invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
-        move-result v0
-        const/4 v1, 0x3
-        invoke-static {v0, v1}, Ljava/lang/Math;->min(II)I
+        invoke-static {p0}, $DQ_BASE->yiPatchReadQualityProfile(Landroid/content/Context;)I
         move-result v0
         :done
         nop
@@ -163,11 +189,32 @@ private fun installDefaultQualitySettings() {
         invoke-virtual {v8, v0}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
         const-string/jumbo v0, "Default Video Quality"
         invoke-virtual {v8, v0}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
-        const-string/jumbo v0, "SD"
+        const/16 v10, 0x8
+        new-array v0, v10, [Ljava/lang/String;
+        const/4 v10, 0x0
+        const-string/jumbo v9, "Auto"
+        aput-object v9, v0, v10
+        const/4 v10, 0x1
+        const-string/jumbo v9, "SD"
+        aput-object v9, v0, v10
+        const/4 v10, 0x2
+        const-string/jumbo v9, "HD"
+        aput-object v9, v0, v10
+        const/4 v10, 0x3
         const-string/jumbo v9, "FHD"
-        const-string/jumbo v10, "4K"
-        filled-new-array {v0, v9, v10}, [Ljava/lang/String;
-        move-result-object v0
+        aput-object v9, v0, v10
+        const/4 v10, 0x4
+        const-string/jumbo v9, "2K"
+        aput-object v9, v0, v10
+        const/4 v10, 0x5
+        const-string/jumbo v9, "2.5K"
+        aput-object v9, v0, v10
+        const/4 v10, 0x6
+        const-string/jumbo v9, "3K"
+        aput-object v9, v0, v10
+        const/4 v10, 0x7
+        const-string/jumbo v9, "4K"
+        aput-object v9, v0, v10
         new-instance v9, $DQ_ADAPTER
         sget v10, Lcom/ants360/yicamera/R${'$'}layout;->spinner_list_item:I
         invoke-direct {v9, v4, v10, v0}, $DQ_ADAPTER-><init>(Landroid/content/Context;I[Ljava/lang/Object;)V
@@ -175,21 +222,9 @@ private fun installDefaultQualitySettings() {
         invoke-virtual {v9, v10}, Landroid/widget/ArrayAdapter;->setDropDownViewResource(I)V
         invoke-virtual {v8, v9}, Landroid/widget/Spinner;->setAdapter(Landroid/widget/SpinnerAdapter;)V
         invoke-virtual {p0, v8}, $DQ_SETTINGS->yiPatchStyleQualitySpinner(Landroid/widget/Spinner;)V
-        const-string/jumbo v0, "$DQ_PREF"
-        const/4 v9, 0x0
-        invoke-virtual {p0, v0, v9}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
-        move-result-object v0
-        const-string/jumbo v9, "$DQ_CAP"
-        const/4 v10, 0x2
-        invoke-interface {v0, v9, v10}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+        invoke-static {p0}, $DQ_BASE->yiPatchReadQualityProfile(Landroid/content/Context;)I
         move-result v0
         add-int/lit8 v0, v0, -0x1
-        const/4 v9, 0x0
-        invoke-static {v0, v9}, Ljava/lang/Math;->max(II)I
-        move-result v0
-        const/4 v9, 0x2
-        invoke-static {v0, v9}, Ljava/lang/Math;->min(II)I
-        move-result v0
         invoke-virtual {v8, v0}, Landroid/widget/AdapterView;->setSelection(I)V
         invoke-virtual {v6, v3}, Landroid/view/ViewGroup;->removeView(Landroid/view/View;)V
         new-instance v0, Landroid/widget/LinearLayout${'$'}LayoutParams;
@@ -302,7 +337,7 @@ private fun installDefaultQualitySettings() {
         invoke-virtual {v0}, Landroid/widget/AdapterView;->getSelectedItemPosition()I
         move-result v2
         if-ltz v2, :done
-        const/4 v1, 0x2
+        const/4 v1, 0x7
         if-gt v2, v1, :done
         add-int/lit8 v2, v2, 0x1
         const-string/jumbo v0, "$DQ_PREF"
@@ -358,240 +393,147 @@ private fun installDefaultQualitySettings() {
         val r = (i as? ReferenceInstruction)?.reference as? MethodReference
         i.opcode == Opcode.INVOKE_VIRTUAL && r?.definingClass == DQ_SWITCH && r.name == "setChecked" && r.parameterTypes.joinToString("") == "Z" && r.returnType == "V"
     }
-    if (sites.size != 1 || touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..20) throw PatchException("[YI Default quality] Switch changed")
+    if (sites.size != 1 || touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..21) throw PatchException("[YI Default quality] Switch changed")
     touch.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $DQ_SWITCH->yiPatchToggleDefaultQuality()V")
     val create = settings.methods.single { it.name == "onCreate" && it.parameterTypes.joinToString("") == "Landroid/os/Bundle;" && it.returnType == "V" }
     val init = create.implementation!!.instructions.withIndex().filter { (_, i) ->
         val r = (i as? ReferenceInstruction)?.reference as? MethodReference
         i.opcode == Opcode.INVOKE_DIRECT && r?.definingClass == DQ_SETTINGS && r.name == "initView" && r.parameterTypes.isEmpty() && r.returnType == "V"
     }
-    if (init.size != 1 || create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..22) throw PatchException("[YI Default quality] Settings init changed")
+    if (init.size != 1 || create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..23) throw PatchException("[YI Default quality] Settings init changed")
     create.addInstructions(init.single().index + 1, "invoke-virtual {p0}, $DQ_SETTINGS->yiPatchInitDefaultQuality()V")
 }
 
 private fun installDefaultQualityPlayer() {
     val player = mutableClassDefBy(DQ_PLAYER)
-    // State: 0 not started; 1/2/3 last requested rank; -1 finished/manual.
-    player.fields.add(renderingField(DQ_PLAYER, "yiPatchDefaultQualityState", "I", 2))
-    player.fields.add(renderingField(DQ_PLAYER, "yiPatchDefaultQualityDeadline", "J", 2))
-    player.fields.add(renderingField(DQ_PLAYER, "yiPatchDefaultQualityDispatch", "Z", 2))
+    // 0 pending; -1 applied or manually overridden. No guessed resolution
+    // retries, timers, synthetic clicks or writes to shared CAMERA_PLAYER_HD.
+    val state = renderingField(DQ_PLAYER, "yiPatchDefaultQualityState", "I", 2)
+    player.fields.add(state)
+    player.instanceFields.add(state)
     player.methods.add(renderingMethod(DQ_PLAYER, "yiPatchDefaultQualityManual", emptyList(), "V", 2, 1, """
-        iget-boolean v0, p0, $DQ_PLAYER->yiPatchDefaultQualityDispatch:Z
-        if-nez v0, :done
         const/4 v0, -0x1
         iput v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
-        :done
-        nop
     """))
     val click = mutableClassDefBy(DQ_CLICK).methods.single { it.name == "onClick" && it.parameterTypes.joinToString("") == "Landroid/view/View;" && it.returnType == "V" }
     if (click.implementation!!.registerCount != 7) throw PatchException("[YI Default quality] Native quality click changed")
-    // v0 is a scratch local at the start of stock onClick. The original listener only handles quality selections.
     click.addInstructions(0, """
         iget-object v0, p0, $DQ_CLICK->h:$DQ_PLAYER
         invoke-virtual {v0}, $DQ_PLAYER->yiPatchDefaultQualityManual()V
     """.trimIndent())
-    // Reset only on a newly created player view; never on PiP or normal resume.
     val created = player.methods.single { it.name == "onViewCreated" && it.parameterTypes.joinToString("") == "Landroid/view/View;Landroid/os/Bundle;" && it.returnType == "V" }
     if (created.implementation!!.registerCount != 10) throw PatchException("[YI Default quality] Player view changed")
     created.addInstructions(0, """
         const/4 v0, 0x0
         iput v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
-        iput-boolean v0, p0, $DQ_PLAYER->yiPatchDefaultQualityDispatch:Z
     """.trimIndent())
-    // Use the existing rate-update Runnable already dispatched on UI thread by stock onDataRateChanged.
-    // First video-info callback can start the same tick early; rate updates retain bounded fallback. No timers or worker threads.
-    player.methods.add(renderingMethod(DQ_PLAYER, "yiPatchDefaultQualityTick", emptyList(), "V", 12, 1, """
+
+    // Map the preference to one of the four SDK codes. High can mean HD,
+    // FHD, 2K, 2.5K or 3K depending on the exact native camera capabilities.
+    player.methods.add(renderingMethod(DQ_PLAYER, "yiPatchChooseDefaultQuality", listOf("I"), "I", 5, 1, """
+        const/4 v0, 0x2
+        const/4 v1, 0x1
+        if-ne p1, v1, :fixed
+        invoke-virtual {p0}, $DQ_PLAYER->yiPatchNativeHasAuto()Z
+        move-result v1
+        if-eqz v1, :done
+        const/4 v0, 0x0
+        goto :done
+        :fixed
+        const/16 v1, 0x8
+        if-ne p1, v1, :high
+        invoke-virtual {p0}, $DQ_PLAYER->yiPatchNativeHas4k()Z
+        move-result v1
+        if-eqz v1, :high
+        const/4 v0, 0x4
+        goto :done
+        :high
+        invoke-virtual {p0}, $DQ_PLAYER->yiPatchNativeHighRank()I
+        move-result v1
+        if-eqz v1, :done
+        if-gt v1, p1, :done
+        const/4 v0, 0x1
+        :done
+        nop
+    """))
+
+    // Stock rate-update Runnable already runs on the UI thread. Only apply
+    // after a real live frame, on a connected direct session, outside seeks,
+    // and only once per view. The SDK and native manual click are unchanged.
+    player.methods.add(renderingMethod(DQ_PLAYER, "yiPatchDefaultQualityTick", emptyList(), "V", 10, 1, """
         iget v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
         if-ltz v0, :done
         invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isResumed()Z
-        move-result v1
-        if-eqz v1, :done
+        move-result v0
+        if-eqz v0, :done
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isHidden()Z
+        move-result v0
+        if-nez v0, :done
         invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
         move-result-object v1
         if-eqz v1, :done
         invoke-virtual {v1}, Landroid/app/Activity;->hasWindowFocus()Z
-        move-result v2
-        if-eqz v2, :done
-        iget-object v2, p0, $DQ_PLAYER->t1:Landroid/widget/PopupWindow;
-        if-eqz v2, :no_popup
-        invoke-virtual {v2}, Landroid/widget/PopupWindow;->isShowing()Z
-        move-result v2
-        if-nez v2, :done
+        move-result v0
+        if-eqz v0, :done
+        iget-object v0, p0, $DQ_PLAYER->t1:Landroid/widget/PopupWindow;
+        if-eqz v0, :no_popup
+        invoke-virtual {v0}, Landroid/widget/PopupWindow;->isShowing()Z
+        move-result v0
+        if-nez v0, :done
         :no_popup
         invoke-static {v1}, $DQ_BASE->yiPatchDefaultQualityCap(Landroid/content/Context;)I
         move-result v1
         if-eqz v1, :finish
-        iget-object v2, p0, $DQ_PLAYER->w:$DQ_CAMERA
-        if-eqz v2, :done
-        invoke-virtual {v2}, $DQ_CAMERA->isConnected()Z
-        move-result v3
-        if-eqz v3, :done
-        const/4 v3, 0x0
-        invoke-virtual {p0, v3}, $DQ_PLAYER->yiPatchDirectLiveQuality(Z)Z
-        move-result v3
-        if-eqz v3, :done
-        if-nez v0, :processed_frame
-        iget-object v2, p0, $DQ_PLAYER->O0:$DQ_FRAME
-        goto :frame_ready
-        :processed_frame
-        iget-object v2, p0, $DQ_PLAYER->v:Lcom/xiaoyi/camera/sdk/AntsVideoPlayer3;
-        if-eqz v2, :done
-        invoke-virtual {v2}, Lcom/xiaoyi/camera/sdk/AntsVideoPlayer3;->getLastAvframe()$DQ_FRAME
-        move-result-object v2
-        :frame_ready
-        if-eqz v2, :done
-        invoke-virtual {v2}, $DQ_FRAME->isLive()Z
-        move-result v3
-        if-eqz v3, :finish
-        invoke-virtual {v2}, $DQ_FRAME->getVideoWidth()I
-        move-result v3
-        invoke-virtual {v2}, $DQ_FRAME->getVideoHeight()I
-        move-result v4
-        if-lez v3, :done
-        if-lez v4, :done
-        # Compare long edge (landscape/portrait) to the target. Intermediate resolutions stay distinct.
-        invoke-static {v3, v4}, Ljava/lang/Math;->max(II)I
-        move-result v3
-        invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
-        move-result-wide v5
-        if-eqz v0, :first
-        # Give stock camera command time to settle before descending.
-        iget-wide v7, p0, $DQ_PLAYER->yiPatchDefaultQualityDeadline:J
-        cmp-long v9, v5, v7
-        if-ltz v9, :done
-        add-int/lit8 v1, v0, -0x1
-        # The requested rank may have succeeded; use delivered frame dimensions, not menu text.
+        iget v0, p0, $DQ_PLAYER->o0:I
         const/4 v2, 0x3
-        if-ne v0, v2, :test_fhd
-        const/16 v2, 0xf00
-        if-ge v3, v2, :finish
-        goto :select
-        :test_fhd
-        const/4 v2, 0x2
-        if-ne v0, v2, :finish
-        const/16 v2, 0x780
-        if-lt v3, v2, :select
-        if-eq v3, v2, :finish
-        # Higher intermediate resolutions can be valid only under a 4K cap.
-        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
-        move-result-object v2
-        invoke-static {v2}, $DQ_BASE->yiPatchDefaultQualityCap(Landroid/content/Context;)I
-        move-result v2
-        const/4 v4, 0x3
-        if-ne v2, v4, :select
-        goto :finish
-        :first
-        iget-object v2, p0, $DQ_PLAYER->z:$DQ_DEVICE
-        if-eqz v2, :done
-        const/4 v4, 0x3
-        if-ne v1, v4, :select
-        invoke-virtual {v2}, $DQ_DEVICE->isSupportReal4k()Z
-        move-result v4
-        if-nez v4, :select
-        invoke-virtual {v2}, $DQ_DEVICE->isPhone()Z
-        move-result v4
-        if-nez v4, :select
-        const/4 v1, 0x2
-        :select
-        if-lez v1, :finish
-        # Stock high option can represent 2K/2.5K/3K: it is valid under a 4K cap, not under FHD.
-        const/4 v2, 0x3
-        if-ne v1, v2, :high
-        const/16 v2, 0xf00
-        if-ge v3, v2, :finish
-        iget-object v4, p0, $DQ_PLAYER->r1:Landroid/widget/TextView;
-        goto :dispatch
-        :high
-        iget v2, p0, $DQ_PLAYER->O1:I
-        const/4 v4, 0x2
-        if-gt v2, v4, :finish
-        if-ltz v2, :finish
-        const/4 v2, 0x2
-        if-ne v1, v2, :sd
-        iget-object v2, p0, $DQ_PLAYER->z:$DQ_DEVICE
-        if-eqz v2, :done
-        invoke-virtual {v2}, $DQ_DEVICE->isSupportTranscode3k()Z
-        move-result v4
-        if-nez v4, :intermediate
-        invoke-virtual {v2}, $DQ_DEVICE->show2K5Support()Z
-        move-result v4
-        if-nez v4, :intermediate
-        invoke-virtual {v2}, $DQ_DEVICE->show2KSupport()Z
-        move-result v4
-        if-nez v4, :intermediate
-        const/16 v2, 0x780
-        if-ne v3, v2, :high_button
-        if-eqz v0, :finish
-        goto :high_button
-        :intermediate
-        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
-        move-result-object v2
-        invoke-static {v2}, $DQ_BASE->yiPatchDefaultQualityCap(Landroid/content/Context;)I
-        move-result v2
-        const/4 v4, 0x3
-        if-ne v2, v4, :sd
-        # Stock high label can be above FHD but below the 4K limit. Do not re-request an already delivered intermediate stream.
-        const/16 v2, 0x780
-        if-gt v3, v2, :intermediate_upper
-        goto :high_button
-        :intermediate_upper
-        const/16 v2, 0xf00
-        if-ge v3, v2, :high_button
-        if-eqz v0, :finish
-        :high_button
-        iget-object v4, p0, $DQ_PLAYER->q1:Landroid/widget/TextView;
-        goto :dispatch
-        :sd
-        const/4 v1, 0x1
-        const/16 v2, 0x3c0
-        if-gt v3, v2, :sd_button
-        if-eqz v0, :finish
-        :sd_button
-        iget-object v4, p0, $DQ_PLAYER->p1:Landroid/widget/TextView;
-        :dispatch
-        if-eqz v4, :not_ready
-        invoke-virtual {v4}, Landroid/view/View;->isEnabled()Z
-        move-result v2
-        if-eqz v2, :not_ready
-        iget-object v2, p0, $DQ_PLAYER->W3:Landroid/view/View${'$'}OnClickListener;
-        if-eqz v2, :not_ready
-        iput v1, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
-        const-wide/16 v7, 0x1388
-        add-long/2addr v5, v7
-        iput-wide v5, p0, $DQ_PLAYER->yiPatchDefaultQualityDeadline:J
-        const/4 v0, 0x1
-        iput-boolean v0, p0, $DQ_PLAYER->yiPatchDefaultQualityDispatch:Z
-        invoke-interface {v2, v4}, Landroid/view/View${'$'}OnClickListener;->onClick(Landroid/view/View;)V
-        const/4 v0, 0x0
-        iput-boolean v0, p0, $DQ_PLAYER->yiPatchDefaultQualityDispatch:Z
-        goto :done
-        :not_ready
+        if-ne v0, v2, :done
+        iget-boolean v0, p0, $DQ_PLAYER->M0:Z
+        if-nez v0, :done
+        iget-boolean v0, p0, $DQ_PLAYER->L0:Z
+        if-nez v0, :done
+        iget-object v0, p0, $DQ_PLAYER->z:$DQ_DEVICE
         if-eqz v0, :done
+        iget-object v0, p0, $DQ_PLAYER->w:$DQ_CAMERA
+        if-eqz v0, :done
+        invoke-virtual {v0}, $DQ_CAMERA->isConnected()Z
+        move-result v0
+        if-eqz v0, :done
+        const/4 v0, 0x0
+        invoke-virtual {p0, v0}, $DQ_PLAYER->yiPatchDirectLiveQuality(Z)Z
+        move-result v0
+        if-eqz v0, :done
+        invoke-static {}, Lcom/ants360/yicamera/config/u;->K()Z
+        move-result v0
+        if-eqz v0, :allowed
+        invoke-static {}, Lcom/xiaoyi/cloud/newCloud/manager/m2;->U2()Lcom/xiaoyi/cloud/newCloud/manager/m2;
+        move-result-object v0
+        invoke-virtual {v0}, Lcom/xiaoyi/cloud/newCloud/manager/m2;->K4()Z
+        move-result v0
+        if-eqz v0, :finish
+        :allowed
+        invoke-virtual {p0, v1}, $DQ_PLAYER->yiPatchChooseDefaultQuality(I)I
+        move-result v2
+        iget v0, p0, $DQ_PLAYER->O1:I
+        if-eq v0, v2, :finish
+        # The same sequence used by stock resolution click (without recording
+        # a global preference, showing first-use help or synthetic click).
+        const/4 v0, -0x1
+        iput v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
+        const/4 v3, 0x0
+        invoke-direct {p0, v2, v3}, $DQ_PLAYER->s8(IZ)V
+        iget-boolean v3, p0, $DQ_PLAYER->X:Z
+        iget-object v4, p0, $DQ_PLAYER->M2:Lcom/ants360/yicamera/config/p;
+        const/4 v5, 0x1
+        invoke-direct {p0, v3, v4, v5}, $DQ_PLAYER->t6(ZLcom/ants360/yicamera/config/p;Z)V
+        invoke-direct {p0, v2, v5}, $DQ_PLAYER->r8(IZ)V
+        invoke-direct {p0}, $DQ_PLAYER->x6()V
+        goto :done
         :finish
         const/4 v0, -0x1
         iput v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
         :done
         nop
     """.lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n")))
-    player.methods.add(renderingMethod(DQ_PLAYER, "yiPatchDefaultQualityFirstFrame", emptyList(), "V", 3, 1, """
-        iget v0, p0, $DQ_PLAYER->yiPatchDefaultQualityState:I
-        if-nez v0, :done
-        invoke-static {}, Landroid/os/Looper;->myLooper()Landroid/os/Looper;
-        move-result-object v0
-        invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
-        move-result-object v1
-        if-ne v0, v1, :done
-        invoke-virtual {p0}, $DQ_PLAYER->yiPatchDefaultQualityTick()V
-        :done
-        nop
-    """))
-    val firstFrame = player.methods.single { it.name == "receiveVideoInfoChanged" && it.parameterTypes.joinToString("") == DQ_FRAME && it.returnType == "V" }
-    val frameIns = firstFrame.implementation!!.instructions.toList()
-    val exits = frameIns.indices.filter { frameIns[it].opcode == Opcode.RETURN_VOID }
-    if (firstFrame.implementation!!.registerCount != 8 || exits.size != 1 || exits.single() != frameIns.lastIndex)
-        throw PatchException("[YI Default quality] Native video info callback changed")
-    firstFrame.addInstructions(exits.single(), "invoke-virtual {p0}, $DQ_PLAYER->yiPatchDefaultQualityFirstFrame()V")
-    // Stock Runnable.run is public final (ACC_PUBLIC | ACC_FINAL).
     val rate = resolveUi(DQ_RATE, "run", 4, 0x11)
     val ins = rate.implementation!!.instructions
     val site = ins.withIndex().singleOrNull { (_, i) ->

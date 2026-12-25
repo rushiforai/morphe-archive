@@ -5,23 +5,43 @@
 import type { AiChoice } from '../../ai/src/api.ts';
 import type { ScreenChat } from '../../lib/chat-screen.ts';
 import type { StoredDocuments } from '../../lib/documents.ts';
-import { errorMessage, isRecord } from '../../lib/util.ts';
+import { createSettingsStore } from '../../lib/settings.ts';
+import { isRecord } from '../../lib/util.ts';
 import { readSetup } from './template.ts';
 import type { Setup } from './template.ts';
 
 /**
  * The connection and model that draft templates: '' for the first connection that writes, and for
  * its default model. `reasoning` is how hard the model thinks, with the thinking tokens for "budget".
+ * `instructions` is what the user adds to the prompt of every draft.
  */
 export interface AiSettings {
   credential: string;
   model: string;
   reasoning: string;
   reasoningBudget: number;
+  instructions: string;
 }
 
 export const draftChoice = (settings: AiSettings): AiChoice =>
   settings.credential ? { kind: 'explicit', id: settings.credential } : { kind: 'automatic' };
+
+/** What the document `settings` holds. */
+interface StoredSettings extends AiSettings {
+  preventSpoilers: boolean;
+}
+
+function readSettings(stored: unknown): StoredSettings {
+  const from = isRecord(stored) ? stored : {};
+  return {
+    credential: typeof from.credential === 'string' ? from.credential : '',
+    model: typeof from.model === 'string' ? from.model : '',
+    reasoning: typeof from.reasoning === 'string' ? from.reasoning : 'default',
+    reasoningBudget: typeof from.reasoningBudget === 'number' ? from.reasoningBudget : 2048,
+    instructions: typeof from.instructions === 'string' ? from.instructions : '',
+    preventSpoilers: from.preventSpoilers === true,
+  };
+}
 
 /** A chat, whose setup is its story's when it has one, or a story. */
 export type Room = { chatId: string; storyId?: string } | { chatId?: undefined; storyId: string };
@@ -48,12 +68,15 @@ export interface Store {
   /** Rejects when the setup could not be removed, and the room keeps it. */
   clear(room: Room): Promise<void>;
   ai(): AiSettings;
-  setAi(settings: AiSettings): void;
+  /** Stores the fields given, and leaves the others as they are stored. */
+  setAi(change: Partial<AiSettings>): void;
   /** Whether galleries blur the images the chat has not shown yet. */
-  preventSpoilers(): boolean;
+  preventSpoilers: () => boolean;
   setPreventSpoilers(on: boolean): void;
   /** Settles once the stored settings have been read, after which `ai` and `preventSpoilers` answer them. */
   settingsLoaded: Promise<void>;
+  /** Calls back when `ai` or `preventSpoilers` may answer something else. Returns the unsubscribe. */
+  onSettingsChange: (listener: () => void) => () => void;
   /** A draft the AI screen made for the room, handed to the editor once. */
   takeDraft(room: Room): Setup | null;
   offerDraft(room: Room, setup: Setup): void;
@@ -65,10 +88,7 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
   const rooms = new Map<string, Promise<Setup | null>>();
   const known = new Map<string, Setup | null>();
   const drafts = new Map<string, Setup>();
-  let ai: AiSettings = { credential: '', model: '', reasoning: 'default', reasoningBudget: 2048 };
-  let aiChosen = false;
-  let preventSpoilers = false;
-  let spoilersChosen = false;
+  const settings = createSettingsStore({ documents, parse: readSettings, report: warn });
   let writing: Promise<unknown> = Promise.resolve();
   /** Runs after the writes before it, whether or not they succeeded. */
   const write = (work: () => Promise<void>): Promise<void> => {
@@ -77,45 +97,14 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
     return done;
   };
 
-  const settingsLoaded = documents
-    .read('settings')
-    .then((text) => {
-      const stored: unknown = text == null ? null : JSON.parse(text);
-      if (!isRecord(stored)) {
-        return;
-      }
-      // A choice made while the read ran is newer than what was read.
-      if (!aiChosen) {
-        ai = {
-          credential: typeof stored.credential === 'string' ? stored.credential : '',
-          model: typeof stored.model === 'string' ? stored.model : '',
-          reasoning: typeof stored.reasoning === 'string' ? stored.reasoning : ai.reasoning,
-          reasoningBudget:
-            typeof stored.reasoningBudget === 'number'
-              ? stored.reasoningBudget
-              : ai.reasoningBudget,
-        };
-      }
-      if (!spoilersChosen) {
-        preventSpoilers = stored.preventSpoilers === true;
-      }
-    })
-    .catch((error: unknown) => warn(`Cannot read the settings: ${errorMessage(error)}`));
-
-  const saveSettings = () => {
-    const text = JSON.stringify({ ...ai, preventSpoilers });
-    write(() => documents.write('settings', text)).catch((error: unknown) =>
-      warn(`Cannot save the settings: ${errorMessage(error)}`),
-    );
-  };
-
   const remember = (name: string, setup: Setup | null) => {
     known.set(name, setup);
     rooms.set(name, Promise.resolve(setup));
   };
 
   return {
-    settingsLoaded,
+    settingsLoaded: settings.settled(),
+    onSettingsChange: settings.subscribe,
     setup(room) {
       const name = nameOf(room);
       let reading = rooms.get(name);
@@ -161,18 +150,13 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
         drafts.delete(name);
       });
     },
-    ai: () => ai,
-    setAi(settings) {
-      ai = settings;
-      aiChosen = true;
-      saveSettings();
+    ai() {
+      const { preventSpoilers: _, ...ai } = settings.get();
+      return ai;
     },
-    preventSpoilers: () => preventSpoilers,
-    setPreventSpoilers(on) {
-      preventSpoilers = on;
-      spoilersChosen = true;
-      saveSettings();
-    },
+    setAi: (change) => settings.change((current) => ({ ...current, ...change })),
+    preventSpoilers: () => settings.get().preventSpoilers,
+    setPreventSpoilers: (on) => settings.change((current) => ({ ...current, preventSpoilers: on })),
     takeDraft(room) {
       const name = nameOf(room);
       const draft = drafts.get(name) ?? null;

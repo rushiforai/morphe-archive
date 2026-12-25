@@ -1,0 +1,116 @@
+package app.hushmessenger.extension;
+
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Looper;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Switch;
+import android.widget.TextView;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+
+/** #345: the red ! and "Meta can see this." on the switches that change what Messenger tells Meta, and on no others. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 36, qualifiers = "w411dp-h914dp-mdpi")
+public class MetaSeesTest {
+    @Before public void reset() {
+        Settings.initialize(RuntimeEnvironment.getApplication());
+        Settings.preferences.edit().clear().commit();
+        OpenSections.only();
+    }
+
+    @Test public void everyMarkedKeyIsASwitchSettingsShows() {
+        Set<String> switches = new HashSet<>(Settings.SUB_SWITCHES.keySet());
+        for (String[] spec : SettingsActivity.CONTROLS) switches.add(spec[0]);
+        for (String key : MetaSees.KEYS) assertTrue(key, switches.contains(key));
+        // The ones #345 names, each by what it holds back.
+        for (String key : new String[] {"hide_read_receipts", Settings.HIDE_DELIVERED, "typing", "appear_offline", "anonymous_stories",
+                "mark_read_locally"}) assertTrue(key, MetaSees.marked(key));
+        // Changes to what this phone shows stay unmarked.
+        for (String key : new String[] {"keep_unsent", "people", "stories", "tab_badges", "custom_font", "message_log", "read_chats_locally"})
+            assertFalse(key, MetaSees.marked(key));
+    }
+
+    @Test public void aMarkedSwitchHasTheRedBangAndLineOnItsPageAndAnUnmarkedOneHasNeither() {
+        for (boolean light : new boolean[] {false, true}) {
+            Settings.preferences.edit().clear().putBoolean("light", light).commit();
+            try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+                View root = screen.get().getWindow().getDecorView();
+                SettingsUi ui = new SettingsUi(screen.get(), light);
+                int red = light ? ui.error : RiskNotice.DARK_RED;
+                root.findViewWithTag("category_privacy").performClick();
+                for (String key : new String[] {"hide_read_receipts", "appear_offline", "anonymous_stories", Settings.HIDE_DELIVERED}) {
+                    String look = (light ? "light " : "dark ") + key;
+                    Drawable icon = icon(root, key);
+                    assertTrue(look + ": the ! in the icon's place", icon instanceof RiskNotice.Bang);
+                    assertEquals(look, red, ((RiskNotice.Bang) icon).color());
+                    TextView line = root.findViewWithTag("meta_sees_" + key);
+                    assertTrue(look, line.isShown());
+                    assertEquals("Meta can see this.", line.getText().toString());
+                    assertEquals(look, red, line.getCurrentTextColor());
+                    assertTrue(look + ": read on the card", contrast(red, ui.card) >= 4.5);
+                    String spoken = ((Switch) root.findViewWithTag(key)).getContentDescription().toString();
+                    assertTrue(look + ": " + spoken, spoken.contains("Meta can see this."));
+                }
+                for (String key : new String[] {"keep_unsent", "message_log", "secure_chat"}) {
+                    assertFalse(key, icon(root, key) instanceof RiskNotice.Bang);
+                    assertNull(key, root.findViewWithTag("meta_sees_" + key));
+                }
+            }
+        }
+    }
+
+    @Test public void theMarksShowInTheLongListAndInSearchToo() {
+        OpenSections.all();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            assertTrue("Long list", root.findViewWithTag("meta_sees_typing").isShown());
+            assertTrue(root.findViewWithTag("meta_sees_analytics_uploads").isShown());
+            EditText search = root.findViewWithTag("find_control");
+            search.setText("typing indicator");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("Search", root.findViewWithTag("meta_sees_typing").isShown());
+            // A search for the line itself doesn't list every marked switch: it isn't one of a row's words.
+            search.setText("Meta can see");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(root.findViewWithTag("meta_sees_appear_offline").isShown());
+        }
+    }
+
+    @Test public void aSwitchThatCantBeUsedKeepsItsBangAtHalfStrength() {
+        SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), false);
+        assertEquals(RiskNotice.DARK_RED, ((RiskNotice.Bang) MetaSees.bang(ui, true)).color());
+        assertEquals(SettingsUi.half(RiskNotice.DARK_RED), ((RiskNotice.Bang) MetaSees.bang(ui, false)).color());
+    }
+
+    /** The icon a row's background draws at its start. */
+    private static Drawable icon(View root, String key) {
+        LinearLayout row = (LinearLayout) root.findViewWithTag(key).getParent();
+        return ((LayerDrawable) row.getBackground()).getDrawable(1);
+    }
+
+    private static double contrast(int a, int b) {
+        double one = luminance(a), two = luminance(b);
+        return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    }
+
+    private static double luminance(int color) {
+        double[] parts = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double channel = ((color >> (16 - 8 * i)) & 0xff) / 255.0;
+            parts[i] = channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+    }
+}

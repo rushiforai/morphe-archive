@@ -118,7 +118,7 @@ $WalkDefaultScreens = [string[]]@($WalkSteps | Where-Object { $_.Kind -ceq 'link
 # SettingsActivity isn't exported, so adb opens it through the entry other apps use, which passes on the two extras below.
 $WalkSettingsEntry = 'app.hushmessenger.extension.SettingsEntry'
 $WalkPageExtra = 'app.hushmessenger.page'
-# SettingsActivity.OPEN_EXTRA: settings sections start closed, so a sheet step opens the one holding its button.
+# SettingsActivity.OPEN_EXTRA: a sheet step opens the category page holding its button.
 $WalkSectionExtra = 'app.hushmessenger.open'
 
 function Resolve-WalkOutcome {
@@ -347,10 +347,11 @@ function Select-WalkDevice {
         The first device on -Config's HushMessenger walk list that adb has attached and no one leases, with the key,
         model, chat, Android user (users) and restore choice the config gives it, or a throw naming why each one was passed over.
         With -FixtureCodes and -ReadInstalledCode it also passes over a device whose installed Messenger build has
-        no stock APK to patch, and -OnlySerial keeps the list to that one device. Skipped lists each one passed over.
+        no stock APK to patch, and -OnlySerial keeps the list to that one device. With -ReadSignedOut it passes over a
+        device whose own Messenger opens on its login screen. Skipped lists each one passed over.
     #>
     param($Config, [string]$Package, [string[]]$Attached = @(), [string]$LeaseDirectory, [string[]]$FixtureCodes,
-        [scriptblock]$ReadInstalledCode, [string]$OnlySerial)
+        [scriptblock]$ReadInstalledCode, [scriptblock]$ReadSignedOut, [string]$OnlySerial)
     $entry = $Config.HushMessenger
     $order = @($entry.walk.$Package | Where-Object { $_ })
     if ($order.Count -eq 0) { throw "The release config has no HushMessenger walk list for $Package. Pass -Serial." }
@@ -377,6 +378,13 @@ function Select-WalkDevice {
                     continue
                 }
             }
+        }
+        if ($ReadSignedOut -and $model) {
+            # A signed-out Messenger stops the walk at its login screen minutes in, after the patch and install.
+            $signedOut = $false
+            try { $signedOut = [bool](& $ReadSignedOut $candidate $model ([string]$entry.users.$candidate)) }
+            catch { $reasons.Add("$candidate couldn't be read ($($_.Exception.Message))"); continue }
+            if ($signedOut) { $reasons.Add("$candidate's Messenger is signed out (it opens on the login screen)"); continue }
         }
         $key = if ($entry.keys.$candidate) { $entry.keys.$candidate } else { $entry.keys.default }
         return [pscustomobject]@{
@@ -492,6 +500,55 @@ function Get-WalkInstalledVersionCode {
             throw "$Serial answers as $reportedSerial, model $deviceModel, not the expected $ExpectedModel. Nothing was changed on it."
         }
         return Read-WalkVersionCode @(& $AdbExe -s $Serial shell dumpsys package $Package 2>$null)
+    } finally {
+        Exit-WalkLease $lease
+    }
+}
+
+function Test-WalkLoginActivity([string[]]$Lines, [string]$Package) {
+    # Whether dumpsys activity's resumed-activity lines put -Package's login screen in front.
+    $login = @($WalkBlockingActivities | Where-Object { $_.Name -ceq 'the login screen' })[0]
+    foreach ($line in $Lines) {
+        if ($line -cmatch '(topResumedActivity|mResumedActivity|ResumedActivity:)' -and
+            $line.Contains("$Package/") -and $line -match $login.Pattern) { return $true }
+    }
+    return $false
+}
+
+function Test-WalkLoginScreen([AllowEmptyString()][string]$Xml) {
+    # Whether a UI dump shows the login screen, by the same pattern a walk step fails on. Messenger can draw its login
+    # inside StartScreenActivity (the signed-in inbox shows there too), so the activity alone can miss it.
+    $login = @($WalkBlockingScreens | Where-Object { $_.Name -ceq 'the login screen' })[0]
+    return [string]$Xml -match $login.Pattern
+}
+
+function Test-WalkSignedOut {
+    <#
+    .SYNOPSIS
+        Whether the device's own Messenger opens on its login screen: starts it with no input, waits, then reads the
+        resumed activity and one UI dump. Holds the lease only for the read, after checking the device is the expected one.
+    #>
+    param([string]$AdbExe, [string]$Serial, [string]$ExpectedModel, [string]$Package, [string]$LeaseDirectory,
+        [string]$AndroidUser, [int]$WaitSeconds = 12)
+    $lease = Enter-WalkLease -Directory $LeaseDirectory -Serial $Serial -ExpectedModel $ExpectedModel
+    try {
+        $reportedSerial = [string]@(& $AdbExe -s $Serial get-serialno 2>$null)[0]
+        $deviceModel = [string]@(& $AdbExe -s $Serial shell getprop ro.product.model 2>$null)[0]
+        if ($reportedSerial.Trim() -cne $Serial -or $deviceModel.Trim() -cne $ExpectedModel) {
+            throw "$Serial answers as $reportedSerial, model $deviceModel, not the expected $ExpectedModel. Nothing was changed on it."
+        }
+        $userArgs = if ($AndroidUser) { @('--user', $AndroidUser) } else { @() }
+        $started = @(& $AdbExe -s $Serial shell am start @userArgs -n "$Package/.auth.StartScreenActivity" 2>&1) -join "`n"
+        if ($started -cmatch 'Error|does not exist') { throw "Messenger didn't start: $started" }
+        Start-Sleep -Seconds $WaitSeconds
+        if (Test-WalkLoginActivity -Lines @(& $AdbExe -s $Serial shell dumpsys activity activities 2>$null) -Package $Package) { return $true }
+        # A dump that fails (an animation, a busy screen) leaves the activity's answer standing.
+        $dump = '/sdcard/hm-walk-pick.xml'
+        & $AdbExe -s $Serial shell rm -f $dump 2>$null | Out-Null
+        & $AdbExe -s $Serial shell uiautomator dump $dump 2>$null | Out-Null
+        $xml = @(& $AdbExe -s $Serial exec-out cat $dump 2>$null) -join "`n"
+        & $AdbExe -s $Serial shell rm -f $dump 2>$null | Out-Null
+        return $xml -cmatch '<hierarchy' -and (Test-WalkLoginScreen $xml)
     } finally {
         Exit-WalkLease $lease
     }
@@ -947,9 +1004,9 @@ function Invoke-WalkApp {
             switch ($definition.Kind) {
                 'settings' { $launch = Start-WalkSettings $definition.Page }
                 'sheet' {
-                    $launch = Start-WalkSettings 'controls' $definition.Section
+                    $launch = Start-WalkSettings 'home' $definition.Section
                     Start-Sleep -Seconds $SettleSeconds
-                    if (-not (Invoke-WalkFindAndTap $definition.Button)) { $problem = "$($definition.Id): couldn't find its $($definition.Button) button on the Controls page" }
+                    if (-not (Invoke-WalkFindAndTap $definition.Button)) { $problem = "$($definition.Id): couldn't find its $($definition.Button) button on its $($definition.Section) page" }
                 }
                 default { $launch = Start-WalkMessenger $definition $uri }
             }
@@ -1070,8 +1127,9 @@ if ($MyInvocation.InvocationName -ne '.') {
                 ForEach-Object { if ($_.Name -cmatch '-(\d+)\.apk\z') { $Matches[1] } })
         }
         $readInstalled = { param($candidate, $model) Get-WalkInstalledVersionCode -AdbExe $Adb -Serial $candidate -ExpectedModel $model -Package $Package -LeaseDirectory $LeaseDirectory }
+        $readSignedOut = { param($candidate, $model, $user) Test-WalkSignedOut -AdbExe $Adb -Serial $candidate -ExpectedModel $model -Package $Package -LeaseDirectory $LeaseDirectory -AndroidUser $user }
         $pick = Select-WalkDevice -Config (Get-Content -LiteralPath $ReleaseConfig -Raw | ConvertFrom-Json) -Package $Package -Attached $attached `
-            -LeaseDirectory $LeaseDirectory -FixtureCodes $fixtureCodes -ReadInstalledCode $readInstalled -OnlySerial $ListedSerial
+            -LeaseDirectory $LeaseDirectory -FixtureCodes $fixtureCodes -ReadInstalledCode $readInstalled -ReadSignedOut $readSignedOut -OnlySerial $ListedSerial
         foreach ($reason in $pick.Skipped) { Write-Host "[walk] passed over $reason" }
         $Serial = $pick.Serial
         if (-not $PSBoundParameters.ContainsKey('ExpectedModel') -and $pick.Model) { $ExpectedModel = $pick.Model }

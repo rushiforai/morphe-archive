@@ -58,6 +58,40 @@ internal fun enableObsidianFeature(featureKey: String) {
     featuresFile.writeText(gson.toJson(obj), Charsets.UTF_8)
 }
 
+internal fun rejectIncompleteSplitBaseApk() {
+    document("AndroidManifest.xml").use { xml ->
+        val root = xml.documentElement
+        val requiredSplitTypes = root.getAttributeNS(ANDROID_NS, "requiredSplitTypes")
+            .ifEmpty { root.getAttribute("android:requiredSplitTypes") }
+        val isSplitRequired = root.getAttributeNS(ANDROID_NS, "isSplitRequired")
+            .ifEmpty { root.getAttribute("android:isSplitRequired") }
+        var splitsRequiredMeta = false
+        val metas = root.getElementsByTagName("meta-data")
+        for (i in 0 until metas.length) {
+            val el = metas.item(i) as? Element ?: continue
+            val name = el.getAttributeNS(ANDROID_NS, "name").ifEmpty { el.getAttribute("android:name") }
+            val value = el.getAttributeNS(ANDROID_NS, "value").ifEmpty { el.getAttribute("android:value") }
+            if (name == "com.android.vending.splits.required" && value.equals("true", ignoreCase = true)) {
+                splitsRequiredMeta = true
+                break
+            }
+        }
+        val reasons = buildList {
+            if (requiredSplitTypes.isNotBlank()) add("android:requiredSplitTypes=\"$requiredSplitTypes\"")
+            if (isSplitRequired.equals("true", ignoreCase = true)) add("android:isSplitRequired=\"true\"")
+            if (splitsRequiredMeta) add("com.android.vending.splits.required=\"true\"")
+        }
+        if (reasons.isNotEmpty()) {
+            throw PatchException(
+                "Incomplete split base APK detected (${reasons.joinToString(", ")}). " +
+                    "Patching a standalone split APK omits required native libs (libfs.so/libink.so) and " +
+                    "resources, causing INSTALL_FAILED_MISSING_SPLIT on install. " +
+                    "Please patch the full Obsidian .xapk bundle or the universal .apk from Obsidian's official GitHub Releases.",
+            )
+        }
+    }
+}
+
 internal fun ensureManifestPermission(permissionName: String) {
     document("AndroidManifest.xml").use { xml ->
         val root = xml.documentElement

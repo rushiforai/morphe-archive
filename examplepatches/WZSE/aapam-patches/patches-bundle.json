@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T13:09:56",
-  "description": "## [1.12.1](https://github.com/WZSE/aapam-patches/compare/v1.12.0...v1.12.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **jiohotstartv:** block pause banner ads ([706ec9d](https://github.com/WZSE/aapam-patches/commit/706ec9d3c73cddda81878bd6c16e9481278529a9))\n* **jiohotstartv:** potential fix for incorrect title playing on mobile only accounts ([6e32ab1](https://github.com/WZSE/aapam-patches/commit/6e32ab1e3a88a917af8ba1e0fd557a20851c0cca))\n* **jiohotstartv:** preserve extended settings focus ([72f6cc2](https://github.com/WZSE/aapam-patches/commit/72f6cc27bfff0d0994a59cc1a37310174cb4cd18))\n* **jiohotstartv:** support ads patch changes in v26.12.07.0 ([4be438e](https://github.com/WZSE/aapam-patches/commit/4be438e354addbeb20809c7a17a70819c746e742))",
-  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.12.1/patches-1.12.1.mpp",
+  "created_at": "2026-12-25T04:52:54",
+  "description": "## [1.13.0](https://github.com/WZSE/aapam-patches/compare/v1.12.1...v1.13.0) (2026-12-25)\n\n### ✨ New Features\n\n* **cheq:** disable spying, security checks, and asset DEX protection ([0754db3](https://github.com/WZSE/aapam-patches/commit/0754db39084ffb35f138acaf4c9e7514018d645e))\n* **jiohotstartv:** add hide 4K badge patch ([76b6c94](https://github.com/WZSE/aapam-patches/commit/76b6c94916aa020fd6bcb12e661ba4c07627142d))\n* **truephone:** add disable ads patch and strip ad SDK payloads ([419035d](https://github.com/WZSE/aapam-patches/commit/419035dbc081f9e39d03f6f9830e5bd0112e4f4b))",
+  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.13.0/patches-1.13.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.1"
+  "version": "1.13.0"
 }

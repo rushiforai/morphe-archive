@@ -3,24 +3,28 @@
 controls	Функции
 app	Приложение
 inbox	Входяща кутия
+search	Търсене
 chat_menu	Меню на чата
+chat_previews	Преглед на чат
 navigation	Навигация
 tab_bar	Лента с раздели
 stickers	Стикери
 conversations	Разговори
+business_chats	Бизнес чатове
 notifications	Известия
 calls	Обаждания
 photos_videos	Снимки и видеоклипове
+voice_messages	Гласови съобщения
 links_bubbles	Връзки и балончета
 privacy	Поверителност
 tracking	Проследяване
 theme	Тема
+fonts_screen	Шрифтове и екран
 settings	Настройки на HushMessenger
 preview_title	Преглед на интерфейса на HushMessenger
 preview_notice	Преглед на интерфейса. Тези функции не променят Messenger.
 mounted_build_mismatch	Корекциите са приложени към Messenger %1$d, но в Android е инсталиран %2$d. Приложете корекциите към %2$d за Root Mount, иначе чат главите и други екрани може да се сриват.
 gmscore_without_microg	Поддръжката на GmsCore е добавена, но microG-RE не е инсталиран или е изключен, затова Messenger не може да получава известия през push услугата на Google. Инсталирайте microG-RE или приложете корекциите отново без поддръжка на GmsCore.
-open	Отваряне
 open_messenger	Отваряне на Messenger
 back	Назад
 page_up	Страница нагоре
@@ -28,6 +32,8 @@ page_down	Страница надолу
 search_settings	Търсене в настройките
 show_as_list	Всички настройки в списък
 show_by_category	Настройки по категории
+show_as_grid	Категориите в мрежа
+show_as_rows	Категориите в редове
 header_version	Версия %1$s за Messenger %2$s
 header_version_alone	Версия %s
 reopen	Някои промени влизат в сила след Приложение > Рестартиране на Messenger.
@@ -73,7 +79,6 @@ way_logo	Задръжте логото на Messenger горе в Чатове, 
 way_drawer	Отворете настройките на HushMessenger от списъка с приложения.
 way_shortcuts_hidden	Patch controls и Restart Messenger са скрити от иконата на Messenger на началния екран.
 drawer_search	Настройки на иконата в списъка с приложения
-reset_search	Нулиране на настройките
 drawer_root	Скриване на иконата в списъка с приложения не е нужно при Root Mount. Няма отделна икона за настройки, която да се скрие.
 drawer_missing	Скриване на иконата в списъка с приложения не е налично. Този пакет с корекции няма икона за настройки, която да се скрие.
 drawer_requires_menu	За да скриете иконата в списъка с приложения, първо добавете корекцията Open settings from menu, за да можете пак да намирате тези настройки. Без нея иконата остава.
@@ -87,7 +92,6 @@ settings_open_failed	Настройките на HushMessenger не се отв�
 settings_open_instead	Patch controls: задръжте иконата на Messenger
 restart_save_failed	Запазването не успя, затова няма рестарт. Опитайте пак.
 paused	Пауза на всички промени
-search	Търсене на функция
 empty_title	Няма съвпадащи функции
 empty_help	Опитайте с друга дума или изчистете филтъра. Показани са само функциите в този пакет с корекции.
 clear	Изчистване на филтрите
@@ -119,6 +123,12 @@ call_recording_resume	Продължаване
 call_recording_on	Обаждането се записва
 call_recording_stop	Стоп
 call_recording_channel	Запис на обаждания
+voice_keep_channel	Гласови съобщения
+voice_keep_now_playing	Пуска се гласово съобщение
+voice_keep_now_paused	Гласовото съобщение е на пауза
+voice_keep_pause	Пауза
+voice_keep_play	Пускане
+voice_keep_stop	Спиране
 call_recording_saved	Обаждането е запазено в %1$s
 call_recording_failed	Обаждането не можа да се запише
 call_recording_scope	Обаждания за запис
@@ -153,6 +163,8 @@ call_recording_keep_help	Проверява се след запазване н�
 call_recording_keep_picked	Пазене на записите: %1$s
 call_recording_notify	Известие при запазено обаждане
 call_recording_notify_help	Известие, щом записът е готов, с името на файла. Докоснете го, за да пуснете записа, Изпращане в чат, за да го сложите в свой чат, или Споделяне, за да го изпратите другаде.
+call_recording_hide_buttons	Скрий Пауза и Стоп по време на запис
+call_recording_hide_buttons_help	Пауза и Стоп не се показват на екрана на обаждането, докато то се записва. Спрете записа от известието за запис или като затворите. Ако Messenger не може да показва известия или плъзнете известието встрани, бутоните се връщат.
 call_recording_saved_channel	Запазени записи на обаждания
 call_recording_saved_title	Записът на обаждането е запазен
 call_recording_share	Споделяне
@@ -189,8 +201,16 @@ call_captions_no_voice	Телефонът ви няма глас за този �
 save_voice_menu_row	Запазване на гласовото съобщение
 save_voice_menu_saved	Запазено в %1$s
 save_voice_menu_failed	Гласовото съобщение не се запази
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	Копиране на транскрипцията
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	Транскрипцията е копирана
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	Транскрипцията не се копира
 local_pin_kept	Закачено на този телефон
 local_pin_removed	Откачено
+pinned_chats_by_activity	Подреждане на закачените чатове по последно съобщение
+pinned_chats_by_activity_help	Подрежда закачените ви чатове по последното им съобщение, най-новите първи, както тези, които пази Messenger, така и тези, закачени на този телефон. Останалите ви чатове остават на мястото си.
 hidden_chats_hide	Скриване от списъка с чатове
 hidden_chats_show	Показване в списъка с чатове
 hidden_chats_hidden	Скрит от списъка с чатове
@@ -209,6 +229,8 @@ remove_contact_row	Премахване на контакта
 remove_contact_done	Премахнат от контактите ви
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Контактът не можа да се премахне
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	Този човек не е запазен в контактите ви
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	Избери всички
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -229,6 +251,8 @@ unsend_more_no_text	Снимка, стикер или файл
 unsend_more_done	Отменени %1$d от %2$d
 # context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
 unsend_more_stopped	Спряно. Отменени %1$d от %2$d
+# context: unsend_more_nothing, the toast when Select all in Messenger's Delete messages picking mode finds no messages in the chat. Keep it under 28 characters.
+unsend_more_nothing	Няма съобщения за избиране
 special_contacts_track	Проследяване на човека
 special_contacts_untrack	Спиране на проследяването
 special_contacts_tracked	Човекът вече се проследява
@@ -272,6 +296,20 @@ scheduled_messages_exact	Разреши точен час
 scheduled_messages_exact_help	Android може да ги изпраща с няколко минути закъснение, докато не разрешите Будилници и напомняния за Messenger.
 scheduled_messages_exact_missing	Разрешете го в настройките за приложения на Android
 scheduled_messages_unsupported	Тази версия на Messenger още не може да ги изпраща. Изборът ви е запазен.
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	Експортиране на чата
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	Запазено в Download/Messenger
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	Няма запазени съобщения в този чат
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	Чатът не можа да се експортира
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	Експортирано на %1$s от съобщенията, които Messenger е запазил на този телефон. Снимките и другите съобщения без думи не са включени.
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	Във файла се побират само най-новите %1$d съобщения.
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	Чат
 message_actions_sent	Изпратени от вас съобщения
 message_actions_got	Получени съобщения
 message_actions_empty_sent	Докоснете и задръжте съобщение, което сте изпратили, и действията му ще се появят тук.
@@ -417,20 +455,30 @@ tab_icons_tab_montage	Истории
 tab_icons_tab_people	Хора или Истории
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	Приятели (Instants)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Камера на Instants
 tab_icons_tab_calls	Обаждания
 tab_icons_tab_metaai	Meta AI
-tab_icons_tab_jewel	Facebook
+tab_icons_tab_jewel	Известия
 tab_icons_tab_more	Меню
 tab_icons_tab_mesetting	Вашият профил
 tab_icons_size	Размер на иконите
 tab_icons_size_help	Вашите изображения и контурните икони се рисуват в този размер. %1$s запълва цялото място, което Messenger дава на иконата, а %2$s е горе-долу колкото собствените икони на Messenger. Рестартирайте Messenger, за да видите промяната.
 tab_icons_size_picked	Иконите ще са на %1$s след рестарт на Messenger
-own_chat_sounds_help	„Изпращане“ звучи, докато съобщението ви излиза, „Изпратено“, когато то е стигнало, а „Съобщение в приложението“, когато дойде съобщение, докато Messenger е отворен. „Видяно“ звучи, когато някой види съобщението ви, а „Пише“, когато започне да пише, и двата само в отворения чат и само когато Messenger би пуснал своя звук. Изберете файл .ogg, .mp3, .m4a или .wav до %1$d MB за всеки от тях или „Без звук“, за да остане тих. Всички звучат със системната сила на звука на телефона, както и тези на Messenger.
+own_chat_sounds_help	„Изпращане“ звучи, докато съобщението ви излиза, „Изпратено“, когато то е стигнало, а „Съобщение в приложението“, когато дойде съобщение, докато Messenger е отворен. „Видяно“ звучи, когато някой види съобщението ви, а „Пише“, когато започне да пише, и двата само в отворения чат и само когато Messenger би пуснал своя звук. „Доставено“ звучи, когато съобщението ви бъде доставено в отворения чат. Messenger няма звук за това, затова е тихо, докато не изберете файл. Изберете файл .ogg, .mp3, .m4a или .wav до %1$d MB за всеки от тях или „Без звук“, за да остане тих. Известие за ново съобщение звъни, когато дойде известие за съобщение, със силата на звука за известия, от собствен канал в настройките за известия на Android. Останалите звучат със силата на звука, избрана по-горе. Ако не я промените, това е системната сила на звука на телефона, и важи и за звуците на Messenger.
 own_chat_sounds_sound_send	Изпращане
 own_chat_sounds_sound_sent	Изпратено
 own_chat_sounds_sound_in_app	Съобщение в приложението
 own_chat_sounds_sound_seen	Видяно
 own_chat_sounds_sound_typing	Пише
+own_chat_sounds_sound_new_message	Известие за ново съобщение
+own_chat_sounds_channel	%1$s (ваш звук)
+own_chat_sounds_sound_delivered	Доставено
+own_chat_sounds_volume_title	Сила на звука за тях
+own_chat_sounds_volume_system	Системна сила на звука
+own_chat_sounds_volume_notification	Сила на звука за известия
+own_chat_sounds_volume_media	Сила на звука за медия
+own_chat_sounds_volume_picked	Звуци в чата: %1$s
 own_chat_sounds_choose	Избор
 own_chat_sounds_remove	Премахване
 own_chat_sounds_silent	Без звук
@@ -466,6 +514,7 @@ quiet_mode_how_long	За колко време?
 quiet_mode_how_long_hint	Съобщенията и обажданията пак пристигат. Телефонът ви просто не издава звук за тях.
 quiet_mode_end	Край на почивката
 quiet_mode_channel	Тих режим
+chat_groups_count	%1$d чата
 tab_badges_keep_chats	Запазване на значката на Чатове
 tab_badges_keep_people	Запазване на значката на Хора
 tab_badges_keep_notifications	Запазване на значката на Известия
@@ -574,27 +623,6 @@ report	Съобщаване за проблем
 report_help	Отваря публичен доклад в GitHub с попълнени версии и включени функции. Прегледайте го и добавете какво се е случило.
 restart_waiting_one	%d промяна чака рестарт
 restart_waiting_many	%d промени чакат рестарт
-quick_setups	Бързи набори
-quick_setups_help	Превключва група функции с едно докосване. После можете да промените всяка поотделно. Докоснете и задръжте, за да скриете тази секция.
-quick_setups_hidden	Скрито. Вижте %s във %s.
-quick_setups_home	Секция Бързи набори
-quick_setups_home_shown	Показва се. Докоснете, за да я скриете.
-quick_setups_home_hidden	Скрита. Докоснете, за да я покажете отново.
-quick_quiet	Тишина
-quick_quiet_help	Скрива рекламите, промоциите, предложените хора и подканите за растеж.
-quick_privacy	Поверителност
-quick_privacy_help	Спира качванията, които казват на Meta как използвате Messenger, включително рекламния ви идентификатор.
-quick_iphone	Като на iPhone
-quick_iphone_help	Слага заглавие Чатове горе в списъка с чатове вместо надписа, оставя лентата за търсене под него и размазва екрана зад менютата (Android 12 или по-нов), както изглежда Messenger на iPhone. Рестартирайте Messenger, за да го видите.
-quick_iphone_words	Чатове
-quick_defaults	Към стандартните
-quick_defaults_help	Изключва всички функции. Пауза и темата остават както са.
-quick_changed_one	Променена е %d функция
-quick_changed_many	Променени са %d функции
-quick_unchanged	Няма какво да се променя. Функциите вече са зададени.
-quick_missing	Функциите не са инсталирани. Нищо не се промени.
-quick_undone_one	Върната е %d функция
-quick_undone_many	Върнати са %d функции
 undo	Отмяна
 undo_action	Отмяна на %s
 credits	GPL-3.0. Включва работа от Morphe, De-Vanced, ReVanced, Doom и Messenger Cleaner.
@@ -679,8 +707,10 @@ tab_notifications_pending_on	Разделът Известия се скрива
 tab_notifications_pending_off	Разделът Известия се връща след рестарт на Messenger
 tab_stories_pending_on	Разделът Истории се скрива след рестарт на Messenger
 tab_stories_pending_off	Разделът Истории се връща след рестарт на Messenger
-error_now	Спря с грешка току-що. Подробности има в Копиране на конфигурацията в раздела Приложение.
-error_ago	Спря с грешка преди %s. Подробности има в Копиране на конфигурацията в раздела Приложение.
+tab_instants_pending_on	Разделът Instants се скрива след рестарт на Messenger
+tab_instants_pending_off	Разделът Instants се връща след рестарт на Messenger
+error_now	Спря с грешка току-що. Подробности има в Копиране на конфигурацията под Вашите настройки.
+error_ago	Спря с грешка преди %s. Подробности има в Копиране на конфигурацията под Вашите настройки.
 changes_paused	Промени на пауза
 changes_resumed	Промените вървят
 safe_mode	Безопасен режим
@@ -714,7 +744,6 @@ system_camera_ask	Питане за снимка или видео
 system_camera_ask_help	Бутонът на камерата пита дали искате снимка или видео, после отваря приложението за камера за това.
 gallery_missing	Няма приложение за галерия, което да избира снимки.
 gallery_failed	Галерията не завърши избора. Опитайте пак.
-instant_gallery_shutter	Докоснете бутона за снимане, за да изпратите снимката.
 message_log_clear	Изчистване на дневника
 message_log_close	Затваряне
 message_log_title	Дневник на съобщенията
@@ -901,6 +930,18 @@ font_adjust_saved	%1$s. Рестартирайте Messenger, за да го в�
 font_adjust_failed	Не се запази. Шрифтът не се промени.
 hide_delivered	Скриване на Доставено
 hide_delivered_help	Задържа и отметката Доставено, така че получено от вас съобщение не се показва като доставено на телефона на другия. Важи за обикновените чатове. Шифрованите чатове изпращат Доставено по свой начин и пак го показват.
+keep_seen_on_reply	Без Видяно при отговор
+keep_seen_on_reply_help	Отговорът обикновено изпраща задържаното Видяно за този чат. Когато това е включено, след отговор чатът остава без Видяно, макар самият отговор да показва, че сте го прочели.
+keep_seen_on_react	Без Видяно при реакция
+keep_seen_on_react_help	Реакцията обикновено изпраща задържаното Видяно за този чат. Когато това е включено, след реакция чатът остава без Видяно.
+hide_read_receipts_scope	Чатове без Видяно
+hide_read_receipts_scope_all	Всички чатове
+hide_read_receipts_scope_except	Всички чатове без избраните по-долу
+hide_read_receipts_scope_only	Само избраните по-долу чатове
+hide_read_receipts_scope_help	Чат извън избора изпраща Видяно, когато го отворите, както прави Messenger. Скриване на индикатора за писане и Скриване на Доставено продължават да важат за всички чатове, каквото и да изберете.
+hide_read_receipts_scope_picked	Чатове без Видяно: %1$s
+hide_read_receipts_chats_empty	Чатовете се появяват тук, след като списъкът с чатове ги покаже, най-новите първи.
+hide_read_receipts_chats_unlisted	Тази версия не може да чете списъка с чатове, затова тук не се появяват чатове. За да избирате чатове, включете Скриване на избрани чатове или Специални контакти при пачването.
 mark_read	Маркиране като прочетено
 mark_read_done	Маркирано като прочетено
 mark_read_nothing	Няма нищо ново за маркиране като прочетено
@@ -940,6 +981,13 @@ chat_jump_unread	Първото непрочетено съобщение
 chat_jump_unread_seeking	Търсене на първото непрочетено съобщение
 chat_jump_unread_found	Ето първото ви непрочетено съобщение
 chat_jump_unread_none	Няма непрочетени съобщения в този чат
+# context: story_reaction_pick_title to story_reaction_pick_failed, the box that + opens to send a story reaction with any emoji: its title, the field's hint, its two buttons, the +'s spoken name, and the toast when the reaction couldn't go out
+story_reaction_pick_title	Реагирайте с всяко емоджи
+story_reaction_pick_hint	Въведете или поставете емоджи
+story_reaction_pick_send	Изпращане
+story_reaction_pick_cancel	Отказ
+story_reaction_pick_button	Реакция с друго емоджи
+story_reaction_pick_failed	Реакцията не можа да бъде изпратена
 chat_page_buttons	Бутони за страница нагоре и надолу
 chat_page_buttons_help	Слага два бутона над стрелката, които местят чата с по един екран нагоре или надолу, за да четете назад дълъг чат, без да плъзгате отново и отново.
 chat_page_up	Страница нагоре
@@ -959,6 +1007,12 @@ growth.title	Скриване на подканите за растеж
 growth.description	Скрива подканите да добавите още хора, съветите в бележките като Направете бележките ми публични и картата Споделете своя история.
 inbox_promotions.title	Скриване на промоциите във входящите
 inbox_promotions.description	Скрива промоционалните банери в списъка с чатове.
+# context: qr_code, the chat list switch that takes Messenger's QR code button and entries away. QR code is Messenger's own name for it.
+qr_code.title	Скриване на QR кода
+qr_code.description	Премахва бутона за QR код от горната лента и лентата за търсене на списъка с чатове, както и QR кода от страничното меню и профила ви. Рестартирайте Messenger, за да видите промяната.
+# context: get_started_tip, the chat list switch that hides the prompt on an empty chat list. Get started and Tap to send a message are Messenger's own words there: use Messenger's labels for them.
+get_started_tip.title	Скриване на съвета „Да започнем“
+get_started_tip.description	Премахва заглавието „Да започнем“ и реда „Докоснете, за да изпратите съобщение“ от празен списък с чатове. Рестартирайте Messenger, за да видите промяната.
 stories.title	Скриване на историите и бележките
 stories.description	Скрива реда с истории и бележки над чатовете ви и кръговете на историите около профилните снимки.
 story_create_tile.title	Скриване на Създаване на история
@@ -998,6 +1052,8 @@ special_contacts.title	Специални контакти
 special_contacts.description	Добавя Проследяване на човека в менюто, което се отваря, когато докоснете и задържите чат с един човек. След това HushMessenger пази история кога човекът влиза онлайн, излиза офлайн, пише ви и сменя името си, от това, което Messenger вече ви показва. Историята остава на този телефон и можете да я прочетете в настройките на HushMessenger.
 scheduled_messages.title	Насрочени съобщения
 scheduled_messages.description	Добавя Насрочи съобщение в менюто, което се отваря, когато докоснете и задържите чат. Напишете съобщението и изберете ден и час, и HushMessenger го изпраща от този телефон тогава чрез собствения отговор от известие на Messenger, така че работи и в шифровани чатове. Телефонът трябва да е включен, а можете да видите или отмените чакащите в настройките на HushMessenger.
+chat_export.title	Експортиране на чата
+chat_export.description	Добавя „Експортиране на чата“ към менюто, което се отваря, когато задържите чат. Записва съобщенията с текст, които Messenger вече пази на този телефон за този чат, в текстов файл в Download/Messenger. Нищо не се изтегля и не се превърта за него, така че по-стари съобщения, които телефонът ви не е запазил, не са във файла. Android 10 или по-нов.
 chat_menu_items.title	Скриване на елементи от менюто на чата
 chat_menu_items.description	Скрива избраните от вас елементи от менюто, което се отваря, когато докоснете и задържите чат в списъка с чатове. Докоснете и задръжте веднъж който и да е чат и елементите на това меню ще се появят под този превключвател, за да ги изберете.
 profile_menu_items.title	Скриване на редове от менюто на профила
@@ -1039,6 +1095,8 @@ tab_icons.title	Собствени икони на разделите
 tab_icons.description	Заменя иконите в лентата долу с обикновени контурни и ви позволява да сложите свое изображение на всеки раздел. Рестартирайте Messenger, за да видите промяната.
 tab_stories.title	Скриване на раздела Истории
 tab_stories.description	Скрива раздела Истории от лентата долу. Рестартирайте Messenger, за да видите как изчезва разделът.
+tab_instants.title	Скриване на раздела Instants
+tab_instants.description	Скрива раздела Instants, който някои акаунти имат в средата на лентата долу, молива, който отваря камерата на Instants. Рестартирайте Messenger, за да видите как изчезва разделът.
 tab_notifications.title	Скриване на раздела Известия
 tab_notifications.description	Скрива раздела Известия от лентата долу. Рестартирайте Messenger, за да видите как изчезва разделът.
 tab_bar_scroll_away.title	Скриване на лентата при превъртане
@@ -1053,6 +1111,9 @@ chat_animation.title	Плъзгащо отваряне на чатовете
 chat_animation.description	Плъзга чата отстрани, когато го отворите, и обратно, когато се върнете. Чат главите и балончетата не се засягат.
 story_hold.title	Задържане на историите в края
 story_hold.description	Оставя историята на екрана, когато свърши, вместо да преминава към следващата, така че продължавате с докосване или плъзгане. И снимките, и видеоклиповете чакат, а последната история остава отворена, докато не я затворите.
+# context: story_reaction_pick, the switch that adds a + to the emoji row under a story in Messenger's story viewer. Use Messenger's own words for story and reaction.
+story_reaction_pick.title	Реакция с всяко емоджи в историите
+story_reaction_pick.description	Добавя + в края на реда с емоджита под историята. Докоснете го, въведете или поставете което и да е емоджи и то се изпраща като ваша реакция. Последните няколко избрани остават в реда.
 ai_stickers.title	Скриване на инструментите за ИИ стикери
 ai_stickers.description	Скрива бутоните Генериране и Генериране на ИИ стикер, раздела с ИИ стикери и предложенията за ИИ стикери. Персонализираните и музикалните стикери в менюто Генериране изчезват заедно с тях.
 avatar_stickers.title	Скриване на стикерите с аватари
@@ -1082,9 +1143,9 @@ disappearing_swipe.title	Без плъзгане за изчезващи съо�
 disappearing_swipe.description	Плъзгането нагоре в долната част на чата вече не включва изчезващите съобщения. Превъртането работи както обикновено, а можете пак да ги включите от настройките на чата.
 message_actions.title	Персонализиране на действията със съобщения
 message_actions.description	Изберете подредбата на действията, които получавате при докосване и задържане на съобщение, и скрийте тези, които не използвате, отделно за изпратени и получени съобщения. Първите се показват в реда под съобщението, а останалите под Още. Докоснете и задръжте веднъж съобщение и действията му ще се появят по-долу.
-# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend, Delete, Delete messages and Select all labels.
 unsend_more.title	Отмяна на няколко съобщения
-unsend_more.description	Добавя бутон „Избери още“ в прозореца за отмяна на изпращането, който се отваря, когато задържите изпратено от вас съобщение. Показва съобщенията ви, които чатът е заредил, с „Избери всички“, и отменя изпращането на избраните едно след друго, както „Отмени изпращането“ прави за едно. Първо превъртете нагоре в чата, за да стигнете до по-старите.
+unsend_more.description	Добавя бутон „Избери още“ в прозореца за отмяна на изпращането, който се отваря, когато задържите изпратено от вас съобщение. Показва съобщенията ви, които чатът е заредил, с „Избери всички“, и отменя изпращането на избраните едно след друго, както „Отмени изпращането“ прави за едно. Където задържането на съобщение предлага „Изтриване“, режимът „Изтриване на съобщения“ също получава „Избери всички“. Първо превъртете нагоре в чата, за да стигнете до по-старите.
 auto_reply.title	Автоматичен отговор
 auto_reply.description	Отговаря на съобщение с отговор, който напишете по-долу, когато в него има избрани от вас думи, или на всяко съобщение, ако оставите думите празни. Отговорите се изпращат чрез отговора от известието на самия Messenger, и в шифровани чатове, веднъж на всеки пет минути за чат, освен ако не изберете друго изчакване по-долу. Само в чатове един на един, освен ако не разрешите групи. Чат с включени изчезващи съобщения не получава отговор от известие от Messenger, затова на него не се отговаря.
 text_style.title	Удебелен и курсивен текст
@@ -1093,18 +1154,30 @@ quiet_calls.title	Тихи входящи обаждания
 quiet_calls.description	Обажданията пак идват, но Messenger не звъни, не вибрира и не показва обаждането върху екрана ви. Обаждането чака в панела с известия с Отговор и Отказ. Пропуснатото обаждане пак се показва в чата. Само избрани чатове ограничава това до чатовете, които изберете, а всички други обаждания звънят. Ако на телефона ви е приложението Facebook, то пак може да звъни за същото обаждане.
 quiet_mode.title	Тих режим
 quiet_mode.description	Почивка от Messenger. Изберете 15 минути, един час, два часа, осем часа или докато сами я прекратите, и през това време нищо от Messenger не издава звук и не вибрира. Съобщенията и обажданията пак пристигат и чакат в панела с известия, така че нищо не се губи, докато ви няма. Всяка нощ, под него, прави същото между началния и крайния час, които изберете. Всеки от списъка ви Специални контакти пак може да ви достигне, независимо дали ви пише или се обажда.
+notification_chat_list.title	Отваряне на списъка с чатове от известия
+notification_chat_list.description	Докосването на известие за съобщение отваря Messenger в списъка с чатове вместо в чата, така че чатът не се отваря и не се маркира като Видяно, докато не го изберете от списъка. Messenger започва отначало от списъка с чатове, така че екран, който сте оставили отворен в него, се затваря. Отговор и другите бутони на известието работят както преди.
+chat_groups.title	Групиране на известията за чатове
+chat_groups.description	Чатовете от различни хора се показват като едно известие от Messenger, което се разгъва и показва всеки чат, вместо отделно известие за всеки. Всеки чат звъни както досега и Отговор работи за всеки.
 car_messages.title	Съобщения в Android Auto
 car_messages.description	Позволява на Android Auto да чете съобщенията ви на глас и да изпраща отговорите, които изговорите, на собствения си екран за съобщения. Android Auto показва само приложения от Play Store. Неизвестни източници в настройките му за програмисти отваря това в Desktop Head Unit, а истинска кола може пак да не покаже Messenger. Пускането на съобщение на глас маркира чата като прочетен и показва Видяно, дори при включено Скриване на потвържденията за прочитане.
+quiet_chat_head_notice.title	Тихо известие за балончетата
+quiet_chat_head_notice.description	Известието „Балончетата за чат са активни“ не стига до сдвоен часовник и не сигнализира отново всеки път, когато се отвори ново балонче. Android иска известието на телефона, докато балончетата работят, така че то остава в панела с известия, без звук и най-отдолу.
 local_chat_search.title	Търсене в запазените съобщения
 local_chat_search.description	Добавя бутон в резултатите от търсенето в чата, който търси в съобщенията, запазени на този телефон. Помага при стари чатове, в които собственото търсене на Messenger не намира нищо. Работи в чатове, които не са шифровани от край до край, и може да намери само това, което телефонът е заредил, затова първо превъртете нагоре в чата.
+translate_messages.title	Превеждай съобщенията
+translate_messages.description	Показва съобщенията на друг език на езика на телефона, с оригиналния текст под тях. Телефонът превежда сам, така че нищо не се изпраща никъде, а език, за който телефонът няма превод, остава какъвто е. Съобщение, което е на екрана преди преводът да е готов, се сменя следващия път, когато чатът го покаже, например след като превъртите и се върнете.
 chat_jump.title	Към първото съобщение или дата
-chat_jump.description	Задръжте името на чата горе, за да отидете до първото му съобщение или до ден, който изберете. Стрелка долу вляво в чата води до първото му съобщение, а задържане на стрелката пита за ден. Докосване на някоя от датите между съобщенията отваря същия избор на ден на този ден. Messenger зарежда чата по страница, затова той се превърта назад с брояч на екрана, докато стигне, а Отказ го спира. Може да стигне само толкова назад, колкото Messenger може да зареди.
+chat_jump.description	Задръжте името на чата горе, за да отидете до първото му съобщение или до ден, който изберете. Стрелка долу вляво в чата води до първото му съобщение, а задържане на стрелката пита за ден. Докосване на някоя от датите между съобщенията отваря същия избор на ден на този ден. Messenger зарежда чата по страница, затова той се превърта назад с брояч на екрана, докато стигне, а Отказ го спира. Може да стигне само толкова назад, колкото Messenger може да зареди. Когато в чата има съобщения, които не сте прочели, задържането предлага и първото от тях.
+keep_emoticons.title	Емотиконите остават текст
+keep_emoticons.description	Messenger рисува :) :( :/ :D ;) :P и други подобни като емоджи в полето за съобщение и в чатовете ви. Когато това е включено, на вашия телефон те остават такива, каквито сте ги написали. Изпратеното винаги е било текст, така че приложението на другия човек пак ги рисува по свой начин.
 pinned_bar.title	Показване на закачените съобщения
 pinned_bar.description	Показва лента под името на чата с най-новото му закачено съобщение, в чатове с шифроване от край до край. Докоснете я, за да отидете на съобщението.
 landscape.title	Разрешаване на хоризонтален режим
 landscape.description	Позволява на Messenger да се завърта хоризонтално с телефона ви, за по-широка клавиатура и по-големи снимки и видеоклипове. Следва настройката за автоматично завъртане на телефона. Обажданията, камерата, плащанията и някои други екрани остават вертикални. Рестартирайте Messenger, след като го промените.
 chat_bar_plus.title	Бутоните на чата в менюто +
 chat_bar_plus.description	До полето за съобщение остава само +. Бутоните за камера, галерия и микрофон стават редове в менюто, което + отваря, и работят по същия начин оттам. Нужен е Android 10 или по-нов.
+quick_reaction.title	Скриване на бутона за бърза реакция
+quick_reaction.description	Маха харесването или емоджито, което чатът ви използва вместо него, от края на полето за съобщение, така че случайно докосване с палеца не може да го изпрати. Започнете да пишете и Изпращане се появява там както обикновено.
 call_recording.title	Записване на обаждания
 call_recording.description	Добавя бутон Запис над Messenger по време на обаждане. Обаждането се записва в един звуков файл в Recordings/Messenger Calls на телефона ви (Music/Messenger Calls на Android 10 и 11). Докато е включено, обажданията използват обикновения аудио път на Android вместо този на Messenger, а Messenger трябва да се рестартира, след като го промените. Messenger не казва на другите, а законите за записване се различават според мястото, затова първо получете съгласието на всички.
 call_captions.title	Надписи на живо при обаждания
@@ -1116,8 +1189,14 @@ call_confirm.description	Докосването на бутон за гласо�
 # context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
 hide_call_games.title	Скриване на игрите в разговорите
 hide_call_games.description	Премахва игрите от видео разговорите, за да не започне никой игра случайно. Изчезват от менюто на разговора и от списъка с неща, които можете да споделите в разговор. Промяната важи от следващия ви разговор.
+# context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
+hide_call_invite.title	Скриване на Добавяне на хора в разговори
+hide_call_invite.description	Премахва бутона Добавяне на хора от горния десен ъгъл на екрана на разговора, за да не бъде добавен никой в разговор със случайно докосване. Всичко останало на екрана на разговора си остава на мястото. Промяната важи от следващия ви разговор.
 original_photo.title	Снимки в оригинално качество
 original_photo.description	При включено HD изпраща JPEG снимките в пълния им размер, а не в по-малко копие. Местоположението пак се премахва. Снимките над 20 MB пак се смаляват.
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	Премахване на данните от снимките
+strip_photo_details.description	Премахва от изпратените снимки къде и кога са направени и с каква камера. Снимката пак се показва правилно завъртяна. Малките снимки, които Messenger би изпратил непроменени, първо се записват наново, както вече става с по-големите.
 original_video.title	Видеоклипове без прекодиране
 original_video.description	Изпраща видеоклипа като оригиналния файл, когато Messenger позволява, вместо прекомпресирано копие. Видеоклиповете над 25 MB и редактираните видеоклипове пак се компресират.
 xhe_audio.title	Поправка на неизпращащи се видеоклипове
@@ -1130,6 +1209,12 @@ save_voice.title	Запазване на пуснатите гласови съ�
 save_voice.description	Всяко гласово съобщение, което пуснете, се запазва и в Recordings/Messenger на телефона ви (Music/Messenger на Android 10 и 11), където файлов мениджър или друг плейър може да го отвори. Повторното пускане не запазва ново копие.
 save_voice_menu.title	Бутон Запазване за гласови съобщения
 save_voice_menu.description	Задръжте гласово съобщение и докоснете Още: Запазване на гласовото съобщение е най-горният ред там, за да запазите само него. То отива в същата папка като при Запазване на пуснатите гласови съобщения, а този превключвател може да остане изключен.
+voice_autoplay.title	Пускане на следващото гласово съобщение
+voice_autoplay.description	Когато гласово съобщение, което слушате, свърши, следващото гласово съобщение по-надолу в чата започва само, така че поредица от тях се изслушва наведнъж. Спира след последното, а паузата работи както обикновено.
+voice_keep_playing.title	Гласовите съобщения не спират
+voice_keep_playing.description	Гласово съобщение, което слушате, продължава, когато излезете от чата или от Messenger, с Пауза и Спиране в известие. Пак спира в края си, когато го поставите на пауза или когато друго приложение започне да пуска звук.
+copy_transcript.title	Копиране на транскрипции
+copy_transcript.description	Задръжте гласово съобщение и докоснете Още: когато Messenger показва транскрипцията на това съобщение, там е Копиране на транскрипцията, което поставя думите в клипборда, за да ги поставите където поискате.
 share_story.title	Скриване на Вашата история при споделяне
 share_story.description	Когато споделяте снимка, видео или връзка в Messenger от друго приложение, менюто за споделяне на телефона ви вече не предлага Вашата история на Messenger, затова споделянето отива направо в Чатове. Списъкът Изпращане до също маха Вашата история, така че докосване на Добавяне не може да я публикува по погрешка. Чатовете и групите ви са си там.
 system_camera.title	Приложението за камера на телефона
@@ -1185,17 +1270,20 @@ keep_unsent.description	Оставя съобщенията на екрана, �
 hidden_words.title	Скриване на съобщения с ваши думи
 hidden_words.description	Скрива съобщенията, в които има избрани от вас думи. Въведете ги по-долу, разделени със запетаи. Съобщение, което пристигне с някоя от тях, се показва в чата като [hidden] вместо с думите си и за него не излиза известие. Нищо не се изпраща обратно и нищо не се изтрива, така че съобщението си остава за този, който го е изпратил, а съобщенията, които изпращате, тръгват както винаги. Последният ред в списъка с чатове пак показва собствения преглед на съобщението от Messenger.
 anonymous_stories.title	Анонимен преглед на истории
-anonymous_stories.description	Отваря историите на другите, без да ви добавя в списъка им със зрители. Messenger пак ги отбелязва като видени от ваша страна.
+anonymous_stories.description	Отваря историите и Instants на другите, без да ви добавя в списъка им със зрители. Messenger пак ги отбелязва като видени от ваша страна.
 save_stories.title	Запазване на всяка история
 save_stories.description	Добавя Запазване в менюто Още опции в историите на другите, за да можете да запазите снимката или видеото на телефона си.
 blocked_list_pictures.title	Скриване на снимките в списъка Блокирани
 blocked_list_pictures.description	Скрива профилните снимки на хората в списъка с блокирани от вас хора, в Поверителност и безопасност. Имената им и Отблокиране остават.
 restricted_notify.title	Известия от ограничени чатове
 restricted_notify.description	Чатовете с хора, които сте ограничили, ви известяват като другите ви чатове, освен ако не са шифровани от край до край. Заглушен от вас чат остава тих. Ограничените хора пак не могат да видят кога сте активни или кога сте прочели съобщенията им.
+# context: request_notify, the Notifications switch that lets messages from people who aren't friends notify. Message requests and Spam are Messenger's own folders: use Messenger's labels for them.
+request_notify.title	Известия за заявки за съобщения
+request_notify.description	Съобщенията от хора, с които не сте приятели, ви известяват като другите ви чатове, вместо да чакат незабелязани в Заявки за съобщения. Спамът пак не известява, а чатовете, шифровани от край до край, не са включени. Чатът остава в Заявки за съобщения, докато не го приемете.
 open_chat_sound.title	Звук в отворения чат
 open_chat_sound.description	Пуска звука за съобщения в приложението на Messenger, когато съобщение пристигне в отворения чат. Messenger вече прави това за харесвания и стикери. Телефон в безшумен режим или собственият превключвател Звуци в приложението на Messenger пак го държат тихо.
 own_chat_sounds.title	Ваши собствени звуци в чата
-own_chat_sounds.description	Пуска звукови файлове, които изберете, вместо звуците на Messenger при изпращане на съобщение, когато то е доставено, при ново съобщение, докато Messenger е отворен, и когато някой види съобщението ви или започне да пише в отворения чат. Изберете ги по-долу или изключете който и да е от тях. Звуците, които не промените, остават тези на Messenger, а Messenger пак решава кога да пусне всеки от тях.
+own_chat_sounds.description	Пуска звукови файлове, които изберете, вместо звуците на Messenger при изпращане на съобщение, когато то е доставено, при ново съобщение, докато Messenger е отворен, и когато някой види съобщението ви или започне да пише в отворения чат. Изберете ги по-долу или изключете който и да е от тях. Звуците, които не промените, остават тези на Messenger, а Messenger пак решава кога да пусне всеки от тях. Известието за ново съобщение също може да звъни с ваш звук, от собствен канал в настройките за известия на Android.
 passkey_login.title	Вход без ключ за достъп
 passkey_login.description	При вход вече не се предлага ключ за достъп от този телефон, затова Facebook преминава към одобряване на влизането от друго устройство, на което сте влезли, както прави при акаунт без ключ за достъп. Коригиран Messenger не може да мине проверката на ключа за достъп на Facebook и точно заради това някои влизания минават отново и отново през проверката в браузъра. Докато е включено, Messenger не може да използва ключ за достъп и за шифрованите си резервни копия, затова го оставете изключено, освен ако влизането не е блокирало. Задръжте иконата на Messenger на началния екран, за да стигнете до тези настройки без вход.
 recovery_code_row.title	Опция за код от 40 знака
@@ -1204,6 +1292,16 @@ material_you.title	Тема Material You
 material_you.description	Оцветява тъмния режим на Messenger с цветовете на тапета ви на Android 12 и по-нов и с фиксирано синьо на Android 11. Първо включете тъмния режим в Messenger. Светлият режим запазва цветовете си, освен ако не включите Акцент в светлия режим.
 avatar_shape.title	Квадратни профилни снимки
 avatar_shape.description	Показва профилните снимки на хората като квадрати вместо кръгове. Включете Заоблени ъгли по-долу за квадрати със заоблени ъгли. Рестартирайте Messenger, за да видите промяната.
+# context: round_bubbles and square_bubbles, two look switches for the corners of message bubbles in a chat (not chat heads). LINE and KakaoTalk are app names: keep them.
+round_bubbles.title	Заоблени балончета на съобщенията
+round_bubbles.description	Дава на всяко балонче със съобщение пълни заоблени ъгли, така че съобщенията, изпратени едно след друго, не получават по-тесни ъгли там, където се срещат. Рестартирайте Messenger, за да видите промяната.
+square_bubbles.title	Квадратни балончета на съобщенията
+square_bubbles.description	Рисува балончетата на съобщенията с по-квадратни ъгли, всички в размера, който изберете по-долу, като в LINE или KakaoTalk. Има предимство пред „Заоблени балончета на съобщенията“, когато и двете са включени. Рестартирайте Messenger, за да видите промяната.
+# context: square_bubbles_size to square_bubbles_size_picked, the rows under Square chat bubbles: the Corner size heading, each size (%1$d is a number of dp, Android's unit for sizes on screen: keep dp), the help under the sizes (%1$s and %2$s are two of those sizes, like 2 dp) and the toast after one is picked.
+square_bubbles_size	Размер на ъглите
+square_bubbles_size_dp	%1$d dp
+square_bubbles_size_help	Всички ъгли на балончетата се рисуват в този размер. %1$s е най-квадратният, а %2$s е заоблен колкото малките ъгли, които Messenger рисува там, където се срещат съобщения, изпратени едно след друго. Рестартирайте Messenger, за да видите промяната.
+square_bubbles_size_picked	Ъглите ще са %1$s след рестарт на Messenger
 thin_story_rings.title	Тънки кръгове на историите
 thin_story_rings.description	Рисува цветния кръг около профилна снимка с история по-тънък, с дебелината, която изберете по-долу, за да заема по-малко място.
 story_row_size.title	По-малък ред с истории
@@ -1222,3 +1320,150 @@ ios_bars.title	Полупрозрачни ленти в чата
 ios_bars.description	Горната лента на чата и полето за съобщение стават прозрачни, а съобщенията се превъртат под тях и прозират размазани, както при лентите на iPhone. Нужен е Android 12 или по-нов.
 refresh_rate.title	Честота на опресняване
 refresh_rate.description	Иска от екрана честотата на опресняване, която изберете по-долу, всеки път, когато се отвори екран на Messenger, например 60 Hz за пестене на батерия или най-високата, която екранът поддържа, за по-плавно превъртане. Телефонът ви пак може да я отмени, например в режим за пестене на енергия или когато собствената му настройка за плавност на движението ограничава честотата.
+hide_status_bar.title	Скриване на лентата на състоянието
+hide_status_bar.description	Скрива лентата на състоянието на Android, с часовника и батерията, на екраните на Messenger, включително чатовете, обажданията и тези настройки. Плъзнете надолу от горния край на екрана, за да я видите за момент. Лентата за навигация на Android долу остава същата.
+enter_sends.title	Изпращане с Enter от клавиатура
+enter_sends.description	В чат клавишът Enter на клавиатура, която сте свързали с кабел или по Bluetooth, изпраща съобщението ви, а Shift+Enter започва нов ред. Enter на екранната клавиатура остава същият.
+keep_old_icons.title	Запазване на старите икони
+keep_old_icons.description	Запазва познатите ви икони в лентата с раздели, чатовете и менютата, когато Meta пробва новите си прерисувани икони във вашия акаунт. Ако Messenger никога не ви е показвал новите икони, нищо не се променя. Рестартирайте Messenger, след като го промените.
+# context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
+group_content	Съдържание
+# context: group_media, a small-caps label over the Photos and videos page on the main page
+group_media	Медия и хранилище
+# context: group_look, a small-caps label over the Theme and Tab bar pages on the main page. Keep it short and different from Appearance.
+group_look	Изглед
+# context: risk_title, the title of the notice at the top of the main page about what a changed Messenger means for an account
+risk_title	За вашия акаунт
+# context: risk_summary, the notice's text. The red ! is a red exclamation mark icon on some switches.
+risk_summary	Meta не позволява променени версии на Messenger като тази. Досега не сме виждали съобщения за блокиран акаунт в Messenger заради тези пачове. Превключвателите с червен ! променят това, което Messenger казва на Meta, така че Meta вижда кога са включени.
+# context: got_it, the button that closes the notice for good
+got_it	Разбрах
+# context: suspended, a row near the bottom of the main page that opens steps for a suspended account
+suspended	Ако акаунтът ви бъде спрян
+# context: suspended_step_appeal, a step under If your account gets suspended
+suspended_step_appeal	Отворете Messenger, Facebook или facebook.com в браузър, влезте и следвайте стъпките на екрана за спиране. В известието пише колко време имате за обжалване.
+# context: suspended_step_check, a step under If your account gets suspended
+suspended_step_check	Може да ви поиска видео селфи или снимка на документ за самоличност. Това е обичайната проверка на Meta.
+# context: suspended_step_wait, a step under If your account gets suspended
+suspended_step_wait	Не правете нов акаунт, докато чакате, и не обръщайте внимание на никого, който предлага да върне акаунта ви срещу пари.
+# context: suspended_step_switches, a step under If your account gets suspended. The red ! is a red exclamation mark icon on some switches.
+suspended_step_switches	Когато влезете отново, можете да изключите превключвателите с червен !, за да вижда Meta по-малко.
+# context: suspended_help_link, a link under the steps that opens Facebook's help page for suspended accounts in the browser
+suspended_help_link	Отвори помощната страница на Facebook
+# context: meta_sees, a red line under a switch that changes what Messenger tells Meta, like read receipts or typing
+meta_sees	Meta вижда това.
+# context: apply_changes, the green button at the bottom of settings while a change waits for Messenger to restart
+apply_changes	Докоснете, за да приложите промените
+# context: page_reset, a button at the end of a category's settings page that turns that page's switches back off, as they come
+page_reset	Връщане на стандартните
+# context: page_reset_change, fills the Undo button after Reset to defaults (Undo %s), so it reads Undo reset. Same grammar as theme_change.
+page_reset_change	връщането на стандартните
+# context: page_reset_none, a short message when Reset to defaults finds every switch on the page already off
+page_reset_none	Тази страница вече е със стандартните настройки.
+# context: settings_lock, the App group's row that puts a PIN or password on HushMessenger's own settings, apart from Messenger's App lock
+settings_lock	Заключване на тези настройки
+# context: settings_lock_on, the line under Lock these settings while a PIN or password is set
+settings_lock_on	Включено
+# context: settings_lock_off, the line under Lock these settings while no PIN or password is set
+settings_lock_off	Изключено
+# context: settings_lock_help, the help under the lock sheet's title. Clearing data is Android's Settings, Apps, Messenger, Storage, Clear data
+settings_lock_help	Иска ПИН или парола, преди тези настройки да се отворят, откъдето и да влезете. Заключването на приложението в Messenger е отделно. Изчистването на данните на Messenger в настройките за приложения на Android премахва това заключване и ви отписва от профила.
+# context: settings_lock_new, hint in the first field of the lock sheet
+settings_lock_new	Нов ПИН или парола
+# context: settings_lock_again, hint in the second field of the lock sheet, the same PIN or password once more
+settings_lock_again	Въведете го отново
+# context: settings_lock_turn_on, the lock sheet's button that saves the PIN or password and turns the lock on
+settings_lock_turn_on	Включване
+# context: settings_lock_change, the lock sheet's button that saves a new PIN or password while the lock is on
+settings_lock_change	Промяна
+# context: settings_lock_turn_off, the lock sheet's button that takes the lock off at once (Undo can bring it back)
+settings_lock_turn_off	Изключване
+# context: settings_lock_short, shown when the PIN or password is too short, too long or only spaces
+settings_lock_short	Използвайте от 4 до 64 знака.
+# context: settings_lock_mismatch, shown when the two fields of the lock sheet differ
+settings_lock_mismatch	Двете не съвпадат.
+# context: settings_lock_failed, short message (toast, two short lines at most) when the lock couldn't be saved
+settings_lock_failed	Не се запази. Опитайте пак.
+# context: settings_lock_set, short message (toast) after the lock is turned on
+settings_lock_set	Заключването е включено
+# context: settings_lock_changed, short message (toast) after a new PIN or password is saved
+settings_lock_changed	ПИН или паролата е сменен
+# context: settings_lock_undo, fills the Undo button after Turn off (Undo %s), so it reads Undo lock off. Same grammar as theme_change.
+settings_lock_undo	изключването на заключването
+# context: settings_lock_allow_biometrics, a switch in the lock sheet: the phone's fingerprint or face can unlock settings as well
+settings_lock_allow_biometrics	Отпечатък или лице също отключват
+# context: settings_lock_allow_biometrics_help, under the fingerprint or face switch
+settings_lock_allow_biometrics_help	Използва отпечатъците и лицето, запазени в настройките на телефона.
+# context: settings_lock_cancel, the button on Android's fingerprint or face prompt that closes it, to type the PIN or password instead
+settings_lock_cancel	Използване на ПИН или парола
+# context: settings_lock_field_hint, hint in the field on the locked screen
+settings_lock_field_hint	ПИН или парола
+# context: settings_locked, title of the screen shown in place of settings while the lock asks
+settings_locked	Настройките са заключени
+# context: settings_locked_help, under the locked screen's title
+settings_locked_help	Въведете ПИН или парола, за да отворите настройките на HushMessenger.
+# context: settings_locked_unlock, the locked screen's button that checks the PIN or password
+settings_locked_unlock	Отключване
+# context: settings_locked_wrong, shown when the PIN or password typed on the locked screen is wrong
+settings_locked_wrong	Не е това.
+# context: settings_locked_wait, shown after a wrong try until the next one can go; %s is a short time like 4s or 2m
+settings_locked_wait	Опитайте пак след %s.
+# context: settings_locked_biometrics, the locked screen's button that opens Android's fingerprint or face prompt
+settings_locked_biometrics	С отпечатък или лице
+# context: settings_locked_prompt, title on Android's fingerprint or face prompt
+settings_locked_prompt	Отваряне на настройките на HushMessenger
+# context: settings_locked_biometrics_failed, shown on the locked screen when Android's prompt fails to open
+settings_locked_biometrics_failed	Прозорецът за отпечатък или лице не се отвори. Използвайте ПИН или парола.
+# context: settings_locked_forgot, the last line of the locked screen, for someone who forgot the PIN or password
+settings_locked_forgot	Забравили сте го? Изчистете данните на Messenger в настройките за приложения на Android, за да махнете заключването. Това също ви отписва от Messenger и връща всички настройки тук по подразбиране.
+# context: show_descriptions, a row at the bottom of the settings main page; a tap shows what each switch does under its name instead of behind a small ? beside the name
+show_descriptions	Показване на описанията под имената
+# context: hide_descriptions, the same row while descriptions show; a tap puts them back behind the small ? beside each switch's name (the ? stays a question mark)
+hide_descriptions	Описанията зад знака ?
+# context: picture_off, the label under the left of two small phone pictures in a setting's help sheet: the screen with the setting off
+picture_off	Изключено
+# context: picture_on, the label under the right of the two pictures: the screen with the setting on
+picture_on	Включено
+# context: picture_said, what a screen reader says for the two pictures; %s is the setting's name
+picture_said	Картина: %s изключено, после включено
+# context: chats_background_help to chats_background_dim_picked, the rows under Your own Chats background: the help under the picture's Choose button, what shows when no picture or a picture is set, the toast after one is saved, the Dim the picture heading with its help and the toast after a dim is picked (%1$s is a percentage). Chats is Messenger's own Chats tab: use its name.
+chats_background_help	Изображението запълва екрана зад чатовете ви и се изрязва по размер. Най-добре стои висока снимка. Изображенията могат да са до %1$d MB.
+chats_background_none	Още няма изображение, затова Чатове запазва фона на Messenger.
+chats_background_using	Изображението ви се вижда зад чатовете.
+chats_background_saved	Запазено. Рестартирайте Messenger, за да го видите.
+chats_background_dim	Затъмняване на изображението
+chats_background_dim_help	По-тъмно в тъмен режим и по-светло в светъл, за да се четат лесно имената и съобщенията. Рестартирайте Messenger, за да видите промяната.
+chats_background_dim_picked	Затъмнено с %1$s след рестарт на Messenger
+# context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
+chats_background.title	Собствен фон на Чатове
+chats_background.description	Слага избрано тук изображение зад списъка с чатове, затъмнено колкото искате, за да се четат лесно имената и съобщенията. Другите раздели запазват фона на Messenger. Рестартирайте Messenger, за да видите промяната.
+# context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
+exact_time.title	Точен час в списъка с чатове
+exact_time.description	Показва в списъка с чатове часа, в който е дошло последното съобщение на всеки чат, например 15:42, вместо преди колко време е било. Чатовете от последната седмица добавят и деня, а по-старите датата.
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	Заключване на избрани чатове
+chat_lock.description	Добавя „Заключване на чата“ в менюто, което се отваря, когато задържите чат. Заключеният чат остава празен, докато пръстовият отпечатък, лицето или заключването на екрана не го отворят, и се заключва отново, когато излезете от Messenger. Известията му казват „Ново съобщение“, без думите и без кой ги е изпратил. Нужни са Android 11 или по-нов и заключване на екрана. „Пауза на всички промени“ изключва и това, затова заключете и настройките на HushMessenger.
+chat_lock_lock	Заключване на чата
+chat_lock_unlock	Отключване на чата
+chat_lock_locked	Чатът е заключен
+chat_lock_unlocked	Чатът е отключен
+chat_lock_failed	Чатът не можа да се заключи
+chat_lock_no_screen_lock	Нужен е Android 11+ и заключване на екрана
+chat_lock_prompt	Отваряне на заключен чат
+chat_lock_prompt_failed	Заключването на екрана не можа да се поиска
+chat_lock_notification_title	Заключен чат
+chat_lock_notification_text	Ново съобщение
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	Първо последните теми
+theme_history.description	Запомня темите, които всеки чат е имал на този телефон, и показва последните теми на чата първи в избора на теми на Messenger, така че тема, сменена по погрешка, е на едно докосване. Тема, която Messenger вече не предлага, не се връща.
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	Препращане на няколко съобщения
+forward_several.description	Задръжте съобщение и докоснете „Препрати“, за да видите списък със съобщенията, които чатът е заредил, като задържаното вече е отметнато. Изберете още и екранът за препращане на Messenger се отваря за всяко едно след друго, така че вие избирате кой да го получи и всеки път докосвате „Изпрати“. Първо превъртете нагоре в чата, за да стигнете до по-старите.
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	Препращане на съобщения
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	Препрати
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	Съобщение %1$d от %2$d
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	Спряно на %1$d от %2$d

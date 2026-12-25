@@ -49,9 +49,8 @@ public final class SingPlayback {
     private static final ConcurrentHashMap<String, Boolean> DOLBY_DECODER_CACHE = new ConcurrentHashMap<>();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(() -> {
-            // Keep priority well below UI/RenderThread/SurfaceFlinger/AudioTrack while staying out
-            // of Android's SP_BACKGROUND cgroup (nice < 10) so CPU inference stays responsive.
-            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND - 4);
+            // ORT creates its CPU pool from this worker. Leave the audio and UI threads alone.
+            configureWorkerPriority();
             task.run();
         }, "apple-music-vocal-separation");
         thread.setPriority(Thread.NORM_PRIORITY - 2);
@@ -67,6 +66,18 @@ public final class SingPlayback {
     private static volatile boolean supported;
 
     private SingPlayback() {}
+
+    private static void configureWorkerPriority() {
+        try {
+            System.loadLibrary("voidhack_sing_fft");
+            if (lowerWorkerPriority()) return;
+        } catch (LinkageError | SecurityException unavailable) {
+            // The Java FFT fallback also works without the native scheduling helper.
+        }
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND - 1);
+    }
+
+    private static native boolean lowerWorkerPriority();
 
     public static int mix() {
         return mix;
@@ -103,9 +114,12 @@ public final class SingPlayback {
 
     public static boolean supportsFormat(int sampleRate, int channels, int encoding) {
         boolean compatible = isCompatibleFormat(sampleRate, channels, encoding);
-        supported = compatible;
-        Log.i(TAG, "Configured audio format: " + sampleRate + " Hz, " + channels
-                + "ch, encoding=" + encoding + " (supported=" + compatible + ")");
+        // Some sinks configure the same format on every decoder buffer.
+        if (supported != compatible) {
+            supported = compatible;
+            Log.i(TAG, "Configured audio format: " + sampleRate + " Hz, " + channels
+                    + "ch, encoding=" + encoding + " (supported=" + compatible + ")");
+        }
         return compatible;
     }
 
@@ -211,7 +225,7 @@ public final class SingPlayback {
     public static ByteBuffer queueInput(
             Object processor, ByteBuffer input, int sampleRate, int channels, int encoding) {
         boolean compatible = isCompatibleFormat(sampleRate, channels, encoding);
-        if (input.hasRemaining()) supported = compatible;
+        if (supported != compatible && input.hasRemaining()) supported = compatible;
         if (!compatible) return null;
 
         Stream stream;
@@ -451,7 +465,7 @@ public final class SingPlayback {
                     }
                 } else {
                     for (int sample = first; sample < limit; sample++) {
-                        input[sample] = source.getShort() / 32768f;
+                        input[sample] = source.getShort() * (1f / 32768f);
                     }
                 }
             } finally {
@@ -501,6 +515,7 @@ public final class SingPlayback {
                                 mix, mixZeroSinceElapsedMs, SystemClock.elapsedRealtime())) {
                     return;
                 }
+                model.refreshThreadMode();
                 long startMs = SystemClock.elapsedRealtime();
                 float[] vocals = obtainBuffer();
                 if (channels == STEREO_CHANNELS) {
@@ -512,9 +527,10 @@ public final class SingPlayback {
                 }
                 // Publish vocals with volatile store so an early-promoted window smoothly ramps in.
                 window.vocals = vocals;
+                long elapsedMs = SystemClock.elapsedRealtime() - startMs;
+                model.recordWindowTime(elapsedMs);
                 if (!loggedFirstWindow) {
                     loggedFirstWindow = true;
-                    long elapsedMs = SystemClock.elapsedRealtime() - startMs;
                     String detail = channels > STEREO_CHANNELS
                             ? channels + "ch (audible=" + lastAudibleChannelCount + "), rate=" + sampleRate + " Hz"
                             : channels + "ch, rate=" + sampleRate + " Hz";
@@ -682,11 +698,13 @@ public final class SingPlayback {
             float[] prevOriginal = prev != null ? prev.original : null;
             float[] prevVocals = prev != null ? prev.vocals : null;
 
-            int ramp = Math.min(rampFrames, limit - outputFrame);
+            int ramp = currentMix == targetMix ? 0 : Math.min(rampFrames, limit - outputFrame);
             float increment = ramp == 0 ? 0f : (targetMix - currentMix) / ramp;
             int rampEnd = outputFrame + ramp;
+            int transitionEnd = prevOriginal == null ? rampEnd
+                    : Math.max(rampEnd, Math.min(limit, overlapFrames));
             int prevOffset = stepFrames * channels;
-            while (outputFrame < limit) {
+            while (outputFrame < transitionEnd) {
                 currentMix = outputFrame < rampEnd ? currentMix + increment : targetMix;
                 float crossfade = prevOriginal == null || outputFrame >= overlapFrames
                         ? 1f : outputFrame / (float) overlapFrames;
@@ -699,17 +717,41 @@ public final class SingPlayback {
                         float retained = mixSample(prevOriginal[prevIndex], prevVocals, prevIndex, currentMix);
                         value = retained + (value - retained) * crossfade;
                     }
-                    if (floatPcm) {
-                        destination.putFloat(Math.max(-1f, Math.min(1f, value)));
-                    } else {
-                        int linear = Math.round(value * 32768f);
-                        destination.putShort((short) Math.max(Short.MIN_VALUE,
-                                Math.min(Short.MAX_VALUE, linear)));
-                    }
+                    putSample(destination, value);
                 }
                 outputFrame++;
             }
             currentMix = targetMix;
+            if (outputFrame == limit) return;
+
+            // Once both transitions end, the whole interleaved span uses one mix mode.
+            int first = outputFrame * channels;
+            int end = limit * channels;
+            if (targetMix == 0f) {
+                for (int i = first; i < end; i++) {
+                    putSample(destination, readyOriginal[i]);
+                }
+            } else if (targetMix < 0f) {
+                for (int i = first; i < end; i++) {
+                    putSample(destination, readyOriginal[i] + targetMix * readyVocals[i]);
+                }
+            } else {
+                for (int i = first; i < end; i++) {
+                    float original = readyOriginal[i];
+                    putSample(destination, original + targetMix * (readyVocals[i] - original));
+                }
+            }
+            outputFrame = limit;
+        }
+
+        private void putSample(ByteBuffer destination, float value) {
+            if (floatPcm) {
+                destination.putFloat(Math.max(-1f, Math.min(1f, value)));
+            } else {
+                int linear = Math.round(value * 32768f);
+                destination.putShort((short) Math.max(Short.MIN_VALUE,
+                        Math.min(Short.MAX_VALUE, linear)));
+            }
         }
 
         private static float mixSample(float input, float[] vocals, int index, float level) {

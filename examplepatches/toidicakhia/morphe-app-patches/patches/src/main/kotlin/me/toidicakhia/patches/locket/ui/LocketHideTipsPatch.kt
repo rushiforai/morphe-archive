@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,13 @@ package me.toidicakhia.patches.locket.ui
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Hides caption interaction tips, the username tip, QR discovery tooltips
+ * and feature-discovery popups by publishing the four native tip/popup
+ * gates off (and an empty popup config). Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketHideTipsPatch = locketConfigTogglePatch(
     name = "Hide tips & discovery popups",

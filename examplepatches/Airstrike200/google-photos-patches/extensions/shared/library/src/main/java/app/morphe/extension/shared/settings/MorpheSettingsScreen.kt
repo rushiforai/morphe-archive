@@ -24,6 +24,7 @@ import app.morphe.extension.shared.patches.PhenotypeFlagManager
 import app.morphe.extension.shared.patches.PhotosModelSeeder
 import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter
 import app.morphe.extension.shared.patches.PhotosTimelineFilter
+import app.morphe.extension.shared.patches.privacy.SharePrivacy
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog
 import app.morphe.extension.shared.patches.toolkit.NativeWidgets
 import app.morphe.extension.shared.patches.toolkit.ToolkitBindings
@@ -107,6 +108,7 @@ private class SettingsPage(private val activity: Activity, private val onBack: R
                 SettingsFeature.TOOLKIT to ToolkitBindings.isPatchIncluded(),
                 SettingsFeature.BACKUP_PROFILE to DeviceSpoofHelper.isPatchIncluded(),
                 SettingsFeature.PHOTOS_ONLY_BACKUP to PhotosOnlyBackupFilter.isPatchIncluded(),
+                SettingsFeature.SHARE_PRIVACY to SharePrivacy.isPatchIncluded(),
                 SettingsFeature.TIMELINE_FOLDERS to PhotosTimelineFilter.isPatchIncluded(),
                 SettingsFeature.NAVIGATION_BAR to FloatingTabBarHelper.isPatchIncluded(),
                 SettingsFeature.FLAGS to PhenotypeFlagManager.isPatchIncluded(),
@@ -142,10 +144,12 @@ private class SettingsPage(private val activity: Activity, private val onBack: R
         switch.isChecked =
             when (setting) {
                 SwitchSetting.PHOTOS_ONLY_BACKUP -> PhotosOnlyBackupFilter.isEnabled()
+                SwitchSetting.SHARE_PRIVACY -> SharePrivacy.isEnabled()
             }
         switch.setOnCheckedChangeListener { _, on ->
             when (setting) {
                 SwitchSetting.PHOTOS_ONLY_BACKUP -> PhotosOnlyBackupFilter.setEnabled(activity, on)
+                SwitchSetting.SHARE_PRIVACY -> SharePrivacy.setEnabled(activity, on)
             }
             Toast.makeText(activity, "$title: ${if (on) "on" else "off"}", Toast.LENGTH_SHORT)
                 .show()
@@ -187,6 +191,7 @@ private class SettingsPage(private val activity: Activity, private val onBack: R
             SettingsItem.RESET_SAVED_STORIES -> SettingsDialogs.resetSavedStories(activity)
             SettingsItem.SOURCE_CODE -> openSource()
             SettingsItem.PHOTOS_ONLY,
+            SettingsItem.SHARE_PRIVACY,
             SettingsItem.VERSION -> Unit
         }
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -24,6 +24,13 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 
+/**
+ * Makes the volume keys step through zoom stops while the camera
+ * controls are visible (switch in Locket Extra, off by default);
+ * outside the camera they keep controlling media volume.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketVolumeZoomPatch = locketActivityHookPatch(
     name = "Volume key zoom",

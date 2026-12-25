@@ -5,7 +5,15 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { Flow, Node } from 'pocketflow';
 import { errorMessage } from '../../lib/util.ts';
-import { cancelled, isError, logged, missingConnection, retrying, unreadable } from './call.ts';
+import {
+  cancelled,
+  isError,
+  logged,
+  missingConnection,
+  retrying,
+  unreadable,
+  unusable,
+} from './call.ts';
 import type { Credential } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
@@ -45,7 +53,11 @@ export interface AgentOptions {
    * what the calls before it did.
    */
   tools: Record<string, AgentTool>;
-  /** How often a request that failed and may succeed later is sent again. Default 1. */
+  /**
+   * How often a request that failed and may succeed later is sent again. Default 1. That includes a
+   * ChatGPT or Antigravity sign-in's stream that fails or breaks off before its end. Any other
+   * answer that was refused, filtered, or broken off by a provider's error ends the run instead.
+   */
   maxRetries?: number;
   temperature?: number;
   maxOutputTokens?: number;
@@ -222,7 +234,7 @@ export function createAgent(
               },
               turns,
             );
-            return isError(answered) ? answered : { value: answered.answer };
+            return isError(answered) ? answered : { value: answered };
           },
           { limit, backoffMs, maxBackoffMs: 10 * backoffMs, signal, usage },
         );
@@ -241,7 +253,7 @@ export function createAgent(
           error = asked.error;
           return 'done';
         }
-        last = asked.value;
+        last = asked.value.answer;
         steps++;
         usage.push({ model: made.id, ...last.usage });
         calls = [];
@@ -273,6 +285,14 @@ export function createAgent(
             entries.push({ type: 'tool-error', ...call, error: problem });
           }
           calls.push({ ...part, problem });
+        }
+        // Before any of its calls runs: those of a refused answer are not to be run.
+        error = unusable(last, asked.value.status);
+        if (error) {
+          if (last.refusal) {
+            warn(`The model refused: ${logged(last.refusal)}`);
+          }
+          return 'done';
         }
         turns.push(...last.turns);
         changed();

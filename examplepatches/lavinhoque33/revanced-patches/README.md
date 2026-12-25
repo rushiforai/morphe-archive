@@ -150,6 +150,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Player components` | Adds options to hide or change components related to the video player. | 21.49.128 ~ 20.05.46 |
 | `Player icon style` | Adds an option to change the style of the player button icons. | 21.49.128 ~ 20.05.46 |
 | `Playlist improvements` | Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player. | 21.49.128 ~ 20.05.46 |
+| `Playlist search` | Adds options to search the videos of a playlist from its page, and to find a playlist by its name in the Save to playlist menu. | 21.49.128 ~ 20.05.46 |
 | `PoToken provider` | Adds option to get PoToken using the built-in PoToken provider. | 21.49.128 ~ 20.05.46 |
 | `Preferred caption language` | Adds an option to automatically select captions in your preferred language. | 21.49.128 ~ 20.05.46 |
 | `Reload video` | Adds an option to display a button in the video player to reload the current video. | 21.49.128 ~ 20.05.46 |
@@ -157,6 +158,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Remove background playback restrictions` | Removes restrictions on background playback, including for music and kids videos. | 21.49.128 ~ 20.05.46 |
 | `Remove viewer discretion dialog` | Adds an option to remove the dialog that appears when opening a video that has been age-restricted by accepting it automatically. This does not bypass the age restriction. | 21.49.128 ~ 20.05.46 |
 | `Restore Cast Play/Queue` | Adds an option to restore the Play/Queue prompt when selecting another video during an active Cast session. | 21.49.128 ~ 20.05.46 |
+| `Restore home feed` | Adds an option to show an undo button after the Home feed is refreshed, which brings back the feed the refresh replaced. | 21.49.128 ~ 20.05.46 |
 | `Restore original titles` | Adds an option to show the original video titles and descriptions instead of the auto-translated ones. | 21.49.128 ~ 20.05.46 |
 | `Return YouTube Dislike` | Adds an option to show the dislike count of videos using the Return YouTube Dislike API. | 21.49.128 ~ 20.05.46 |
 | `Return YouTube Username` | Adds an option to replace YouTube handles with usernames in comments using YouTube Data API v3. | 21.49.128 ~ 20.05.46 |
@@ -181,6 +183,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Swipe controls` | Adds options for controlling volume and brightness with swiping, and whether to enter fullscreen when swiping down below the player. | 21.49.128 ~ 20.05.46 |
 | `Theme` | Adds options to change the app's themes and splash screen style. | 21.49.128 ~ 20.05.46 |
 | `Toolbar components` | Adds options to hide or change components located on the toolbar, such as the search bar, header, and toolbar buttons. | 21.49.128 ~ 20.05.46 |
+| `Transcript tools` | Adds options to search the transcript of a video, and to copy it or save it to a file. | 21.49.128 ~ 20.05.46 |
 | `Translate live chat` | Adds an option to translate live chat and live chat replay messages. | 21.49.128 ~ 20.05.46 |
 | `Translations for YouTube` | Add translations or remove string resources. | 21.49.128 ~ 20.05.46 |
 | `Ungroup notifications` | Adds an option to show each video in grouped uploads as a separate entry in YouTube's Notifications tab. | 21.49.128 ~ 20.05.46 |
@@ -245,6 +248,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Patches update notice` | Notifies about newer fork patches and opens Manager to re-patch. Does not download APKs. | 9.50.51 ~ 8.12.54 |
 | `Play albums songs` | Adds an option to play the song version of album tracks instead of music videos. | 9.50.51 ~ 8.12.54 |
 | `Player components` | Adds options to hide or change components related to the player. | 9.50.51 ~ 8.12.54 |
+| `Player view count` | Adds an option to show the view count of the song or video before the like button of the player. | 9.50.51 ~ 8.12.54 |
 | `Playlist track tap action` | Adds an option to play only the tapped track of a playlist or album, or to add it to the queue, instead of replacing the queue with the whole playlist. | 9.50.51 ~ 8.12.54 |
 | `PoToken provider` | Adds option to get PoToken using the built-in PoToken provider. | 9.50.51 ~ 8.12.54 |
 | `Remove background playback restrictions` | Removes restrictions on background playback, including for kids videos. | 9.50.51 ~ 8.12.54 |
@@ -253,12 +257,14 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Return YouTube Dislike` | Adds an option to show the dislike count of songs using the Return YouTube Dislike API. | 9.50.51 ~ 8.12.54 |
 | `Return YouTube Username` | Adds an option to replace YouTube handles with usernames in comments using YouTube Data API v3. | 9.50.51 ~ 8.12.54 |
 | `Sanitize sharing links` | Adds an option to sanitize sharing links by removing tracking query parameters. | 9.50.51 ~ 8.12.54 |
+| `Save start time` | Adds an option to set a custom start time for each song, which is used whenever the song plays again. | 9.50.51 ~ 8.12.54 |
 | `Scrobbling` | Adds options to add played tracks to Last.fm and ListenBrainz. | 9.50.51 ~ 8.12.54 |
 | `Settings assistant` | Adds optional on-device AI to settings search using Gemini Nano or a downloadable model. | 9.50.51 ~ 8.12.54 |
 | `Settings for YouTube Music` | Applies mandatory patches to implement ReVanced Extended settings into the application. | 9.50.51 ~ 8.12.54 |
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube Music settings screen by their visible name. | 9.50.51 ~ 8.12.54 |
 | `Settings sections` | Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout. | 9.50.51 ~ 8.12.54 |
 | `Settings shortcut` | Adds an optional toolbar settings button. Tap for YouTube Music settings; hold for RVX settings. | 9.50.51 ~ 8.12.54 |
+| `Share links of other music services` | Adds a button to the system share sheet of songs that copies the Spotify, Apple Music, Deezer or TIDAL link of the song. The title and artist are sent to Apple Music or Deezer to find their link, and to ListenBrainz to find the Spotify link. | 9.50.51 ~ 8.12.54 |
 | `Skip silence` | Adds an option to automatically skip silent pauses in audio playback. | 9.50.51 ~ 8.12.54 |
 | `Smart Shuffle` | Long press playlist-header Shuffle to mix suggested songs into shuffled playlist playback. Suggestions can be kept or dismissed from the queue. | 9.50.51 ~ 8.12.54 |
 | `SponsorBlock` | Adds options to enable and configure SponsorBlock, which can skip undesired video segments, such as non-music sections. | 9.50.51 ~ 8.12.54 |

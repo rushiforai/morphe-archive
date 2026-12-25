@@ -54,6 +54,12 @@ public class LocketLanguagePackTest {
         assertEquals(light.titleEn, AuroraI18n.localize("en", light.titleEn, light.titleVi));
     }
 
+    @Test public void widgetStylingHasNativeTurkishCopy() {
+        LocketPatchFeature style = LocketPatchFeature.WIDGET_IMAGE_STYLE;
+        assertEquals("Widget görseli biçimi", AuroraI18n.localize("tr", style.titleEn, style.titleVi));
+        assertTrue(AuroraI18n.localize("tr", style.descEn, style.descVi).contains("gece parlaklığını"));
+    }
+
     @Test public void packedKeysMatchTheCurrentFeaturesAndSections() throws Exception {
         Set<String> expected = new HashSet<>();
         for (LocketPatchFeature feature : LocketPatchFeature.values()) {

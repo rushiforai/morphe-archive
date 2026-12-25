@@ -416,7 +416,7 @@
       "packageName": "com.locket.Locket",
       "name": "Locket Email Sign-In Unlocker",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
@@ -440,7 +440,9 @@
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "rationale": "The saved switch cannot activate this handler through LocketSettings.hasLiveControl. Hold until a working user path is verified.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Host email flag only. Missing live control."
+      "sourceFinding": "Host email flag only. Missing live control.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 11,
@@ -519,7 +521,7 @@
       "packageName": "com.locket.Locket",
       "name": "Locket Forced-Update Bypass",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
@@ -543,7 +545,9 @@
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "rationale": "The saved switch cannot activate this handler through LocketSettings.hasLiveControl. Hold until a working user path is verified.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Version predicate only. Missing live control."
+      "sourceFinding": "Version predicate only. Missing live control.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 14,
@@ -870,7 +874,7 @@
       "packageName": "com.locket.Locket",
       "name": "Locket Local Gold & Upsell Blocker",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
@@ -894,14 +898,16 @@
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "rationale": "The saved switch cannot activate this handler through LocketSettings.hasLiveControl. Hold until a working user path is verified.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Gold and celebrity flags lack a usable control."
+      "sourceFinding": "Gold and celebrity flags lack a usable control.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 23,
       "packageName": "com.locket.Locket",
       "name": "Locket Moment Recall & Deleted Vault",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
@@ -925,7 +931,9 @@
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "rationale": "The saved switch cannot activate this handler through LocketSettings.hasLiveControl. Hold until a working user path is verified.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Predicate alone does not demonstrate a reachable vault."
+      "sourceFinding": "Predicate alone does not demonstrate a reachable vault.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 24,
@@ -1478,7 +1486,7 @@
       "packageName": "com.locket.Locket",
       "name": "Locket Stealth Moment & Chat Ghost",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
@@ -1502,7 +1510,9 @@
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "rationale": "The saved switch cannot activate this handler through LocketSettings.hasLiveControl. Hold until a working user path is verified.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Predicate has no reachable live control."
+      "sourceFinding": "Predicate has no reachable live control.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 40,
@@ -1912,7 +1922,7 @@
       "packageName": "com.netflix.mediaclient",
       "name": "120Hz Refresh, Thermal Governor & Browse Typography",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixWaveVController.java",
@@ -1934,14 +1944,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Thermal state limits player refresh. Typography unverified."
+      "sourceFinding": "Thermal state limits player refresh. Typography unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 51,
       "packageName": "com.netflix.mediaclient",
       "name": "382 Hidden Genre Codes & IMDb/TMDB",
       "baselineClass": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/HiddenCategoriesPatch.kt",
@@ -1983,14 +1995,16 @@
       ],
       "rationale": "The genre browser also registers a separate translucent Surprise Me activity and random episode picker. Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Functional delta identified in source. Runtime and listing significance remain open.",
-      "sourceFinding": "Surprise Me activity and category navigation extend the upstream category entry."
+      "sourceFinding": "Surprise Me activity and category navigation extend the upstream category entry.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 52,
       "packageName": "com.netflix.mediaclient",
       "name": "AV1, HDR10 & Dolby Vision Unlocker",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2012,14 +2026,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Policy checks SDR preference first. Codec support unverified."
+      "sourceFinding": "Policy checks SDR preference first. Codec support unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 53,
       "packageName": "com.netflix.mediaclient",
       "name": "Ad-Free Video & Ad Break Skipper",
       "baselineClass": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/SkipAdsPatch.kt",
@@ -2061,14 +2077,16 @@
       ],
       "rationale": "The original constructor rewrite always substitutes an empty list. The new list-store binder delegates each decision to the runtime filter. Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Functional delta identified in source. Runtime and listing significance remain open.",
-      "sourceFinding": "Runtime ad-break list filtering extends upstream registration."
+      "sourceFinding": "Runtime ad-break list filtering extends upstream registration.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 54,
       "packageName": "com.netflix.mediaclient",
       "name": "Always-On Picture-in-Picture (PiP)",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2084,14 +2102,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/EnablePictureInPicturePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "PiP runtime condition does not establish new player lifecycle handling. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "PiP runtime condition does not establish new player lifecycle handling. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 55,
       "packageName": "com.netflix.mediaclient",
       "name": "Artwork Cache Cleaner & Error 12001 Fix",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java",
@@ -2126,14 +2146,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Quick action card is UI evidence only. Error recovery unverified."
+      "sourceFinding": "Quick action card is UI evidence only. Error recovery unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 56,
       "packageName": "com.netflix.mediaclient",
       "name": "Auto-Select Default Profile",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2155,14 +2177,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Profile binding checks prior selection on cold start."
+      "sourceFinding": "Profile binding checks prior selection on cold start.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 57,
       "packageName": "com.netflix.mediaclient",
       "name": "Background Audio Playback",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2178,14 +2202,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/BackgroundPlaybackPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Background playback setting routes the inherited player behavior. No distinct recovery path demonstrated. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "Background playback setting routes the inherited player behavior. No distinct recovery path demonstrated. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 58,
       "packageName": "com.netflix.mediaclient",
       "name": "Block Promotional Push Alerts",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2207,14 +2233,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Permission nag predicate does not establish push filtering."
+      "sourceFinding": "Permission nag predicate does not establish push filtering.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 59,
       "packageName": "com.netflix.mediaclient",
       "name": "Block UMA Promo & Upsell Popups",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2254,14 +2282,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Conditional hard prompt handling. Short cross-app overlap inconclusive."
+      "sourceFinding": "Conditional hard prompt handling. Short cross-app overlap inconclusive.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 60,
       "packageName": "com.netflix.mediaclient",
       "name": "Bypass Forced Version Updates",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2283,14 +2313,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Predicate alone does not establish update coverage."
+      "sourceFinding": "Predicate alone does not establish update coverage.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 61,
       "packageName": "com.netflix.mediaclient",
       "name": "Cinema Loudness Boost, 5-Band EQ & Channel Balance",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPlayerToolbox.java",
@@ -2312,14 +2344,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Device audio profile actions visible in source. Effects unverified."
+      "sourceFinding": "Device audio profile actions visible in source. Effects unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 62,
       "packageName": "com.netflix.mediaclient",
       "name": "Custom Subtitle Studio & Dual Subs",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSubtitlePickerActivity.java",
@@ -2341,14 +2375,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Subtitle load handles parse errors and size limits."
+      "sourceFinding": "Subtitle load handles parse errors and size limits.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 63,
       "packageName": "com.netflix.mediaclient",
       "name": "Declutter Home Feed & Anti-Spoiler Blur",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixHomeFeedGuard.java",
@@ -2370,14 +2406,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Feed filtering considers deduplication and a blacklist."
+      "sourceFinding": "Feed filtering considers deduplication and a blacklist.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 64,
       "packageName": "com.netflix.mediaclient",
       "name": "Default Fill-Screen Video Zoom",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2399,14 +2437,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Child attachment forwards zoom percentage."
+      "sourceFinding": "Child attachment forwards zoom percentage.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 65,
       "packageName": "com.netflix.mediaclient",
       "name": "Disable Player Pause Timeout",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2422,14 +2462,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/DisablePauseTimeoutPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Timeout predicate changes policy selection without establishing a separate timeout engine. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "Timeout predicate changes policy selection without establishing a separate timeout engine. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 66,
       "packageName": "com.netflix.mediaclient",
       "name": "Disable Trailer & Episode Autoplay",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2445,14 +2487,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/DisableAutoplayPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Shared autoplay flag does not demonstrate independent trailer and episode scheduling. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "Shared autoplay flag does not demonstrate independent trailer and episode scheduling. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 67,
       "packageName": "com.netflix.mediaclient",
       "name": "Fail-Closed Biometric & PIN Lock",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixAppLock.java",
@@ -2491,14 +2535,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Lock options alone do not prove fail-closed behavior."
+      "sourceFinding": "Lock options alone do not prove fail-closed behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 68,
       "packageName": "com.netflix.mediaclient",
       "name": "Headphone Disconnect Auto-Pause",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2520,14 +2566,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Noisy output handler resolves active player through a weak reference."
+      "sourceFinding": "Noisy output handler resolves active player through a weak reference.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 69,
       "packageName": "com.netflix.mediaclient",
       "name": "Hide Cluttered Player Buttons",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2549,14 +2597,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Action filtering tracks whether a replacement list is needed."
+      "sourceFinding": "Action filtering tracks whether a replacement list is needed.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 70,
       "packageName": "com.netflix.mediaclient",
       "name": "Hide Household Verification Prompts",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2578,14 +2628,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Conditional prompt suppression only. Account behavior unverified."
+      "sourceFinding": "Conditional prompt suppression only. Account behavior unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 71,
       "packageName": "com.netflix.mediaclient",
       "name": "Hide Netflix Games Rows",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2607,14 +2659,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Section filtering combines games and declutter preferences."
+      "sourceFinding": "Section filtering combines games and declutter preferences.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 72,
       "packageName": "com.netflix.mediaclient",
       "name": "Hide Pause-Screen Ads",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2636,14 +2690,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Pause-ad predicate only."
+      "sourceFinding": "Pause-ad predicate only.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 73,
       "packageName": "com.netflix.mediaclient",
       "name": "Hide Play Store Rating Prompts",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2665,14 +2721,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Rating prompt decision logs the blocked state."
+      "sourceFinding": "Rating prompt decision logs the blocked state.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 74,
       "packageName": "com.netflix.mediaclient",
       "name": "Keep Screen Awake, Brightness & Controls Timeout",
       "baselineClass": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerScreenAndBrightnessPatch.kt",
@@ -2714,14 +2772,16 @@
       ],
       "rationale": "The display suite invokes the upstream brightness guard alongside a night filter, adjustable timeout and advisory controls. Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Functional delta identified in source. Runtime and listing significance remain open.",
-      "sourceFinding": "Control timeout and night filter integration extend inherited player screen settings."
+      "sourceFinding": "Control timeout and night filter integration extend inherited player screen settings.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 75,
       "packageName": "com.netflix.mediaclient",
       "name": "MX Brightness/Volume Swipes, Seek & Touch Lock",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixVolumeKeySeek.java",
@@ -2743,14 +2803,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Gesture action checks activity lifecycle. Interaction unverified."
+      "sourceFinding": "Gesture action checks activity lifecycle. Interaction unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 76,
       "packageName": "com.netflix.mediaclient",
       "name": "Mask Device IDs, VPN & Bluetooth",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2772,14 +2834,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Carrier JSON filter alone does not establish all identity claims."
+      "sourceFinding": "Carrier JSON filter alone does not establish all identity claims.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 77,
       "packageName": "com.netflix.mediaclient",
       "name": "Mute Browse & Home Trailers",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -2801,14 +2865,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Trailer mute predicate falls back to original state."
+      "sourceFinding": "Trailer mute predicate falls back to original state.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 78,
       "packageName": "com.netflix.mediaclient",
       "name": "Netflix A/B Experiments & Flag Lab",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixExperimentsLab.java",
@@ -2830,14 +2896,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Experiment activation alone does not validate individual flags."
+      "sourceFinding": "Experiment activation alone does not validate individual flags.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 79,
       "packageName": "com.netflix.mediaclient",
       "name": "Netflix Aurora Settings Hub",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/settings/NetflixSettingsMenuPatch.kt",
@@ -2872,14 +2940,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Initializes language and scans classes for settings integration."
+      "sourceFinding": "Initializes language and scans classes for settings integration.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 80,
       "packageName": "com.netflix.mediaclient",
       "name": "Netflix Play Store update shield",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/DisablePlayStoreUpdatesPatch.kt",
@@ -2901,14 +2971,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Common packaging change to version metadata."
+      "sourceFinding": "Common packaging change to version metadata.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 81,
       "packageName": "com.netflix.mediaclient",
       "name": "Netflix custom app name",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/CustomAppNamePatch.kt",
@@ -2952,14 +3024,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Common application label edit."
+      "sourceFinding": "Common application label edit.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 82,
       "packageName": "com.netflix.mediaclient",
       "name": "Per-app SOCKS5 / HTTP proxy",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixProxyRouter.java",
@@ -2981,14 +3055,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Delegates unaffected requests to the original proxy selector."
+      "sourceFinding": "Delegates unaffected requests to the original proxy selector.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 83,
       "packageName": "com.netflix.mediaclient",
       "name": "Persistent 3.0x Playback Speed",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3010,14 +3086,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Persistent speed checks configured range."
+      "sourceFinding": "Persistent speed checks configured range.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 84,
       "packageName": "com.netflix.mediaclient",
       "name": "Player Orientation & System Rotation Lock",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPlayerToolbox.java",
@@ -3033,14 +3111,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/RespectRotationLockPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Rotation preference wraps the existing orientation behavior. No device transition evidence. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "Rotation preference wraps the existing orientation behavior. No device transition evidence. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 85,
       "packageName": "com.netflix.mediaclient",
       "name": "Player Toolbox, A-B Loop, Bookmarks & Downloads",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPlayerToolbox.java",
@@ -3062,14 +3142,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Toolbox reads the bookmark list. Playback unverified."
+      "sourceFinding": "Toolbox reads the bookmark list. Playback unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 86,
       "packageName": "com.netflix.mediaclient",
       "name": "Preferred Audio & Clean Non-SDH Subs",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3091,14 +3173,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Subtitle selection retains current choice for default preference."
+      "sourceFinding": "Subtitle selection retains current choice for default preference.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 87,
       "packageName": "com.netflix.mediaclient",
       "name": "Remove Unwanted Bottom Nav Tabs",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3114,14 +3198,16 @@
         "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/RemoveNavTabsPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Navigation filter does not establish additional tab resolution or fallback behavior. Netflix clone exited with status 10. Entire module excluded."
+      "rationale": "Navigation filter does not establish additional tab resolution or fallback behavior. Netflix clone exited with status 10. Entire module excluded.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 88,
       "packageName": "com.netflix.mediaclient",
       "name": "Sanitize Shared Tracking Links",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3143,14 +3229,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Share sanitizer separates fragment handling from query processing."
+      "sourceFinding": "Share sanitizer separates fragment handling from query processing.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 89,
       "packageName": "com.netflix.mediaclient",
       "name": "Side-by-Side Netflix Clone Package",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/ClonePackagePatch.kt",
@@ -3172,14 +3260,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Clone manifest includes provider updates. Common packaging pattern."
+      "sourceFinding": "Clone manifest includes provider updates. Common packaging pattern.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 90,
       "packageName": "com.netflix.mediaclient",
       "name": "Skip 'Are You Still Watching?'",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3206,14 +3296,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Interrupter callback rate-limits repeated events."
+      "sourceFinding": "Interrupter callback rate-limits repeated events.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 91,
       "packageName": "com.netflix.mediaclient",
       "name": "Skip Startup Splash & Tudum",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3235,14 +3327,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Splash decision avoids repeated diagnostic messages."
+      "sourceFinding": "Splash decision avoids repeated diagnostic messages.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 92,
       "packageName": "com.netflix.mediaclient",
       "name": "Smart Auto-Skip Intros & Recaps",
       "baselineClass": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt",
@@ -3284,14 +3378,16 @@
       ],
       "rationale": "Instead of baking intro and recap flags into stubs, the integration configures runtime state after application initialization and binds post-play actions. Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Functional delta identified in source. Runtime and listing significance remain open.",
-      "sourceFinding": "Post-play owner discovery and next-episode callbacks extend inherited skip actions."
+      "sourceFinding": "Post-play owner discovery and next-episode callbacks extend inherited skip actions.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 93,
       "packageName": "com.netflix.mediaclient",
       "name": "Split-Screen, Double-Back Exit & Watchlist Notes",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3313,14 +3409,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Back navigation checks lock state and browse context."
+      "sourceFinding": "Back navigation checks lock state and browse context.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 94,
       "packageName": "com.netflix.mediaclient",
       "name": "True-Black OLED Cinema Theme",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3342,14 +3440,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Theme hook accesses window and decor view with lifecycle checks."
+      "sourceFinding": "Theme hook accesses window and decor view with lifecycle checks.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 95,
       "packageName": "com.netflix.mediaclient",
       "name": "Uncapped Cellular Streaming Bitrate",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3371,14 +3471,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Cellular predicate does not establish actual bitrate."
+      "sourceFinding": "Cellular predicate does not establish actual bitrate.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 96,
       "packageName": "com.netflix.mediaclient",
       "name": "Unlock Regional Catalog Languages",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3400,14 +3502,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Language override checks manifest fields before applying preferences."
+      "sourceFinding": "Language override checks manifest fields before applying preferences.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 97,
       "packageName": "com.netflix.mediaclient",
       "name": "Watch-Time Binge Guard & Sparkline",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixWaveVController.java",
@@ -3429,14 +3533,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Resume handling updates elapsed-time tracking."
+      "sourceFinding": "Resume handling updates elapsed-time tracking.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 98,
       "packageName": "com.netflix.mediaclient",
       "name": "Zero-Telemetry & Analytics Blocker",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
@@ -3458,14 +3564,16 @@
       ],
       "rationale": "Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Root reporting predicate does not establish telemetry coverage."
+      "sourceFinding": "Root reporting predicate does not establish telemetry coverage.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 99,
       "packageName": "com.netflix.mediaclient",
       "name": "libkxguard.so Native Launch Guard",
       "baselineClass": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/BypassTamperProtectionPatch.kt",
@@ -3490,7 +3598,9 @@
       ],
       "rationale": "The Android package now carries the project-built arm64 libkxguard.so from native/kxguard. The clone still exits on the test device. Netflix clone exited with status 10. Entire module excluded.",
       "assessment": "Functional delta identified in source. Runtime and listing significance remain open.",
-      "sourceFinding": "Native payload loading visible. Launch failure prevents confirming a beneficial delta."
+      "sourceFinding": "Native payload loading visible. Launch failure prevents confirming a beneficial delta.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 100,
@@ -3529,7 +3639,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "AMOLED pure black dark theme",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java",
@@ -3545,7 +3655,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/theme/AmoledDarkThemePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Dark-surface eligibility and runtime gating are visible. No comparative theme coverage test."
+      "rationale": "Dark-surface eligibility and runtime gating are visible. No comparative theme coverage test.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 102,
@@ -3616,7 +3728,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Custom app name & launcher icons",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosSystemAndCoexistPatches.kt",
@@ -3649,14 +3761,16 @@
         "tokens": 84,
         "source": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomAppIconPatch.kt#L422",
         "offset": 620
-      }
+      },
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 105,
       "packageName": "com.google.android.apps.photos",
       "name": "Customize bottom nav, floating dock & Story fonts",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -3672,14 +3786,16 @@
         "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "The navigation hook alone does not establish the advertised dock and story font improvements."
+      "rationale": "The navigation hook alone does not establish the advertised dock and story font improvements.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 106,
       "packageName": "com.google.android.apps.photos",
       "name": "DCIM Camera roll & per-folder backup control",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -3699,14 +3815,16 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/backup/DCIMAndBackupControlPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Camera directory handling uses inherited classification. Per-folder backup behavior remains unverified."
+      "rationale": "Camera directory handling uses inherited classification. Per-folder backup behavior remains unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 107,
       "packageName": "com.google.android.apps.photos",
       "name": "GmsCore / MicroG-RE support",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosRuntime.java",
@@ -3722,14 +3840,16 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/gms/GmsCoreSupportPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Vendor mapping tests cover strings. They do not demonstrate successful account routing on a phone."
+      "rationale": "Vendor mapping tests cover strings. They do not demonstrate successful account routing on a phone.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 108,
       "packageName": "com.google.android.apps.photos",
       "name": "Hide AI & Gemini tools",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -3745,14 +3865,16 @@
         "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "AI visibility predicate does not demonstrate new surface coverage against the credited feed hooks."
+      "rationale": "AI visibility predicate does not demonstrate new surface coverage against the credited feed hooks.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 109,
       "packageName": "com.google.android.apps.photos",
       "name": "Hide Google One, storage & print store promos",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -3768,14 +3890,16 @@
         "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Promo flags alone do not establish a distinct store filtering algorithm."
+      "rationale": "Promo flags alone do not establish a distinct store filtering algorithm.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 110,
       "packageName": "com.google.android.apps.photos",
       "name": "Hide Memories nags & top stories carousel",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -3791,7 +3915,9 @@
         "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "A memories predicate does not validate both carousel and nag removal."
+      "rationale": "A memories predicate does not validate both carousel and nag removal.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 111,
@@ -3848,7 +3974,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Install beside stock Photos (Clone)",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosSystemAndCoexistPatches.kt",
@@ -3875,14 +4001,16 @@
       ],
       "rationale": "Requires the quarantined Photos GmsCore routing patch.",
       "assessment": "Local implementation anchor confirmed. Independent authorship remains unproven.",
-      "sourceFinding": "Permission group rewrite depends on withheld routing."
+      "sourceFinding": "Permission group rewrite depends on withheld routing.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 113,
       "packageName": "com.google.android.apps.photos",
       "name": "Lift 200 MiB media cap to 10 GiB (4K)",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosBackupHealthMonitor.java",
@@ -3901,7 +4029,9 @@
         "https://github.com/rushiforai/morphe-patches/tree/1aa52934593635cde03763d0c11b97d8eeae4751"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Health monitor reads a cap flag. No accepted large upload demonstrated."
+      "rationale": "Health monitor reads a cap flag. No accepted large upload demonstrated.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 114,
@@ -3985,7 +4115,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Local, SD card & USB OTG media scanner",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -4005,7 +4135,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/usbscanner/UsbMediaScannerPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Scanner enablement does not establish SD and USB indexing improvements against MediaScanner."
+      "rationale": "Scanner enablement does not establish SD and USB indexing improvements against MediaScanner.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 117,
@@ -4105,7 +4237,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Photos Phenotype & Dynamic Flag Lab",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosPhenotypeLab.java",
@@ -4121,7 +4253,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/flags/PhenotypeFlagsPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Feature activation does not establish additional supported flags or reliable restoration."
+      "rationale": "Feature activation does not establish additional supported flags or reliable restoration.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 120,
@@ -4160,7 +4294,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Photos zero-telemetry privacy shield",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -4176,7 +4310,9 @@
         "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Telemetry predicate is insufficient to support the scope of the privacy claim."
+      "rationale": "Telemetry predicate is insufficient to support the scope of the privacy claim.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 122,
@@ -4215,7 +4351,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Proactive on-device AI & MDD prefetcher",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -4231,7 +4367,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/engine/AiModelSeederPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Prefetch flag does not demonstrate a completed model download or new delivery behavior."
+      "rationale": "Prefetch flag does not demonstrate a completed model download or new delivery behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 124,
@@ -4302,7 +4440,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Restore Creations & Made-for-You archive",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -4318,7 +4456,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/backup/CreationDownloaderPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Archive activation does not demonstrate retrieval or persistence beyond the credited downloader."
+      "rationale": "Archive activation does not demonstrate retrieval or persistence beyond the credited downloader.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 127,
@@ -4357,7 +4497,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Smart 4K upload cap, grace window & power guard",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java",
@@ -4376,14 +4516,16 @@
         "https://github.com/rushiforai/morphe-patches/tree/1aa52934593635cde03763d0c11b97d8eeae4751"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Cap settings do not verify actual backup deferral, grace or recovery behavior."
+      "rationale": "Cap settings do not verify actual backup deferral, grace or recovery behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 129,
       "packageName": "com.google.android.apps.photos",
       "name": "Spoof Pixel device profile",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosDeviceProfileEngine.java",
@@ -4399,7 +4541,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/features/SpoofBuildInfoPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "Device profile selection alone cannot establish feature eligibility or a substantial change."
+      "rationale": "Device profile selection alone cannot establish feature eligibility or a substantial change.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 130,
@@ -4483,7 +4627,7 @@
       "packageName": "com.google.android.apps.photos",
       "name": "Timeline folder filter & filename EXIF date restorer",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosTimelineFilter.java",
@@ -4504,7 +4648,9 @@
         "https://github.com/Akash-Sriram/morphe-google-photos/blob/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1/patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/backup/TimelineFilterPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices. Owner reports permission with attribution for the Photos contribution only.",
-      "rationale": "SQL guard delegates to credited rewriting logic. No independent timeline result comparison."
+      "rationale": "SQL guard delegates to credited rewriting logic. No independent timeline result comparison.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 133,
@@ -4721,7 +4867,7 @@
       "packageName": "com.zing.zalo",
       "name": "1-Tap Media, Story Saver & Expired Media",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/SaveMediaPatch.kt",
@@ -4752,7 +4898,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Save-media insertion overlaps upstream. Expiry handling needs a separate recovery demonstration."
+      "rationale": "Save-media insertion overlaps upstream. Expiry handling needs a separate recovery demonstration.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 137,
@@ -4827,7 +4975,7 @@
       "packageName": "com.zing.zalo",
       "name": "5x2 Contacts Grid, Focus Reader & Profile MP3 Music",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/SearchRecentContactsGridPatch.kt",
@@ -4861,14 +5009,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Contact grid hook and adjacent reader and music options lack evidence of a combined workflow."
+      "rationale": "Contact grid hook and adjacent reader and music options lack evidence of a combined workflow.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 139,
       "packageName": "com.zing.zalo",
       "name": "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableSponsoredAdsPatch.kt",
@@ -4919,14 +5069,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/HideZaloVideoAdsPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Ad filter installation overlaps the video ad hook. No independent coverage test for the combined feeds."
+      "rationale": "Ad filter installation overlaps the video ad hook. No independent coverage test for the combined feeds.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 140,
       "packageName": "com.zing.zalo",
       "name": "Adaptive Launcher Icon Studio",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAppIconPatch.kt",
@@ -4947,7 +5099,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomAppIconPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Launcher resource handling closely matches the upstream icon patch."
+      "rationale": "Launcher resource handling closely matches the upstream icon patch.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 141,
@@ -5087,7 +5241,7 @@
       "packageName": "com.zing.zalo",
       "name": "Bottom Navigation Customizer & Minimal Top Bar",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomizeNavigationTabsPatch.kt",
@@ -5117,7 +5271,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomizeNavigationTabsPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Tab customization overlaps upstream. Top bar pairing alone is insufficient."
+      "rationale": "Tab customization overlaps upstream. Top bar pairing alone is insufficient.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 144,
@@ -5230,7 +5386,7 @@
       "packageName": "com.zing.zalo",
       "name": "Call, Send & Sticker Confirmation Guards",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfirmBeforeCallPatch.kt",
@@ -5282,14 +5438,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Confirmation branches do not demonstrate separate protection against repeated sends or sticker actions."
+      "rationale": "Confirmation branches do not demonstrate separate protection against repeated sends or sticker actions.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 146,
       "packageName": "com.zing.zalo",
       "name": "Chat Ergonomics, Multi-Select & Pin Jump",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/AutoHideKeyboardPatch.kt",
@@ -5346,7 +5504,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/MessageInputLinesPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Input line handling overlaps upstream. No comparative selection or pin navigation test."
+      "rationale": "Input line handling overlaps upstream. No comparative selection or pin navigation test.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 147,
@@ -5422,7 +5582,7 @@
       "packageName": "com.zing.zalo",
       "name": "Clean Search, Private DNS & Block Update/Rating Nags",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CleanGlobalSearchPatch.kt",
@@ -5465,14 +5625,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Search filtering and DNS or prompt switches are bundled without a demonstrated interaction."
+      "rationale": "Search filtering and DNS or prompt switches are bundled without a demonstrated interaction.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 149,
       "packageName": "com.zing.zalo",
       "name": "Custom & Per-Contact Notification Ringtones",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomSoundsPatch.kt",
@@ -5512,7 +5674,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Sound replacement overlaps upstream. Per-contact dispatch needs an end-to-end routing test."
+      "rationale": "Sound replacement overlaps upstream. Per-contact dispatch needs an end-to-end routing test.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 150,
@@ -5621,7 +5785,7 @@
       "packageName": "com.zing.zalo",
       "name": "Custom Wallpaper, Typeface, Font Scale & Timestamps",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomChatWallpaperPatch.kt",
@@ -5669,14 +5833,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomFontPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Font patch overlap and wallpaper attachment do not validate independent per-chat styling."
+      "rationale": "Font patch overlap and wallpaper attachment do not validate independent per-chat styling.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 152,
       "packageName": "com.zing.zalo",
       "name": "Dynamic Accent Colors, Bubble Text & Avatar Comet",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAccentColorPatch.kt",
@@ -5716,7 +5882,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Accent replacement overlaps upstream. Separate text and avatar controls need rendering evidence."
+      "rationale": "Accent replacement overlaps upstream. Separate text and avatar controls need rendering evidence.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 153,
@@ -5787,7 +5955,7 @@
       "packageName": "com.zing.zalo",
       "name": "External Link Opener, Partial Copy & Exact Time",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/OpenLinksExternallyPatch.kt",
@@ -5840,14 +6008,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/RichTextFormattingPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Link opener overlap. Copy and timestamp additions need independent selection tests."
+      "rationale": "Link opener overlap. Copy and timestamp additions need independent selection tests.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 155,
       "packageName": "com.zing.zalo",
       "name": "Floating Mini Chat Heads & Foldable Bounds Guard",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatHeadsPatch.kt",
@@ -5890,14 +6060,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ChatHeadsPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Chat head hook overlaps upstream. Foldable boundary changes lack transition evidence."
+      "rationale": "Chat head hook overlaps upstream. Foldable boundary changes lack transition evidence.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 156,
       "packageName": "com.zing.zalo",
       "name": "Glass Inbox Filter Chips, Tags & Work Labels",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/InboxFilterChipsPatch.kt",
@@ -5922,14 +6094,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Filter chip attachment and label unlocking do not demonstrate persistent work label behavior."
+      "rationale": "Filter chip attachment and label unlocking do not demonstrate persistent work label behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 157,
       "packageName": "com.zing.zalo",
       "name": "Google Photos Picker Redirect",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangePhotosPickerPackagePatch.kt",
@@ -5954,7 +6128,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Picker provider substitution matches an existing redirect implementation."
+      "rationale": "Picker provider substitution matches an existing redirect implementation.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 158,
@@ -6076,7 +6252,7 @@
       "packageName": "com.zing.zalo",
       "name": "Inbox Privacy Declutter & Compact Layout",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CleanChatListPatch.kt",
@@ -6138,14 +6314,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/HideBusinessBoxPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Media and business box removal overlap upstream. Compact layout effect remains unverified."
+      "rationale": "Media and business box removal overlap upstream. Compact layout effect remains unverified.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 161,
       "packageName": "com.zing.zalo",
       "name": "Inline 8-Language Chat Translator & Smart Auto-Reply",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/InlineMessageTranslatorPatch.kt",
@@ -6170,14 +6348,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Translator attachment alone cannot establish the eight-language or automatic reply claim."
+      "rationale": "Translator attachment alone cannot establish the eight-language or automatic reply claim.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 162,
       "packageName": "com.zing.zalo",
       "name": "Lossless Original Photos & Wall Picker",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/SendPhotoAsFilePatch.kt",
@@ -6211,14 +6391,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/SendPhotoAsFilePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "File delivery overlaps upstream. Wall picker integration needs a verified independent flow."
+      "rationale": "File delivery overlaps upstream. Wall picker integration needs a verified independent flow.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 163,
       "packageName": "com.zing.zalo",
       "name": "MicroG Dynamite Google Maps Location Bridge",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/GoogleMapsMicroGPatch.kt",
@@ -6234,14 +6416,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Location bridge attachment does not establish improved provider recovery."
+      "rationale": "Location bridge attachment does not establish improved provider recovery.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 164,
       "packageName": "com.zing.zalo",
       "name": "MicroG-RE Drive Backup, OAuth, Intervals & Media Age",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/RestoreGoogleDriveBackupPatch.kt",
@@ -6300,7 +6484,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Drive settings integration lacks a verified backup and restore round trip."
+      "rationale": "Drive settings integration lacks a verified backup and restore round trip.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 165,
@@ -6423,7 +6609,7 @@
       "packageName": "com.zing.zalo",
       "name": "Notification Burst Cooldown & History Log",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationHistoryPatch.kt",
@@ -6453,14 +6639,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Notification posting hook shares upstream logic. No measured burst suppression and replay behavior."
+      "rationale": "Notification posting hook shares upstream logic. No measured burst suppression and replay behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 168,
       "packageName": "com.zing.zalo",
       "name": "Notification Quick Mark-Read, Promo & Stranger Filter",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationMarkAsReadPatch.kt",
@@ -6504,7 +6692,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Quick read intervention closely matches the prior notification hook. Additional filters lack separate evidence."
+      "rationale": "Quick read intervention closely matches the prior notification hook. Additional filters lack separate evidence.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 169,
@@ -6579,7 +6769,7 @@
       "packageName": "com.zing.zalo",
       "name": "Official Accounts & zStyle Blocker",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideOfficialAccountsPatch.kt",
@@ -6614,14 +6804,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Official account filtering overlaps upstream. No independent zStyle filtering demonstration."
+      "rationale": "Official account filtering overlaps upstream. No independent zStyle filtering demonstration.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 171,
       "packageName": "com.zing.zalo",
       "name": "Offline HTML/TXT Chat History Exporter",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/OfflineChatExporterPatch.kt",
@@ -6637,14 +6829,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/RichTextFormattingPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Message getter binding is insufficient evidence of complete, correct offline export."
+      "rationale": "Message getter binding is insufficient evidence of complete, correct offline export.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 172,
       "packageName": "com.zing.zalo",
       "name": "Offline VietQR Invoice, Bill Splitter & Entity Studio",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatEntityExtractorPatch.kt",
@@ -6660,7 +6854,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/RichTextFormattingPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Entity getter binding alone does not demonstrate invoice parsing, allocation or QR correctness."
+      "rationale": "Entity getter binding alone does not demonstrate invoice parsing, allocation or QR correctness.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 173,
@@ -6735,7 +6931,7 @@
       "packageName": "com.zing.zalo",
       "name": "Passcode Relock Grace Timer",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/PasscodeRelockGracePatch.kt",
@@ -6760,7 +6956,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/PasscodeRelockGracePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Relock grace injection overlaps the upstream timer."
+      "rationale": "Relock grace injection overlaps the upstream timer.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 175,
@@ -6826,7 +7024,7 @@
       "packageName": "com.zing.zalo",
       "name": "PrismGlass AGSL Nav Dock, Chat & Context Menu",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/LiquidGlassNavigationBarPatch.kt",
@@ -6862,14 +7060,16 @@
         "https://github.com/QWEA0/Liquid-Glass-Android/tree/09006632f03cd07eb5341a27b16175eee0fcd1ab"
       ],
       "permission": "GPL-3.0 with retained notices and MIT notice for QWEA0",
-      "rationale": "Navigation and menu glass reuse credited rendering code. No comparative rendering evidence."
+      "rationale": "Navigation and menu glass reuse credited rendering code. No comparative rendering evidence.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 177,
       "packageName": "com.zing.zalo",
       "name": "Pro Camera & 1080p Video Capture",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ImproveCameraQualityPatch.kt",
@@ -6899,7 +7099,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Camera injection does not establish the actual recorded dimensions or quality."
+      "rationale": "Camera injection does not establish the actual recorded dimensions or quality.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 178,
@@ -7008,7 +7210,7 @@
       "packageName": "com.zing.zalo",
       "name": "Pure-Java 1:1 & Group Voice/Video Call Recorder",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CallRecordingPatch.kt",
@@ -7029,14 +7231,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CallRecordingPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Recording hook overlaps upstream. Standalone entry withdrawn. Recording remains a credited dependency of contact automation."
+      "rationale": "Recording hook overlaps upstream. Standalone entry withdrawn. Recording remains a credited dependency of contact automation.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 181,
       "packageName": "com.zing.zalo",
       "name": "Read-Only Composer Lock, Custom TTL & E2EE",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ReadOnlyChatsPatch.kt",
@@ -7070,14 +7274,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Composer interception does not verify separate TTL or encryption behavior."
+      "rationale": "Composer interception does not verify separate TTL or encryption behavior.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 182,
       "packageName": "com.zing.zalo",
       "name": "Recents Shield, Message Blur & Lockscreen Redactor",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideInRecentsPatch.kt",
@@ -7111,7 +7317,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Activity and notification interception does not prove protection of all recents surfaces."
+      "rationale": "Activity and notification interception does not prove protection of all recents surfaces.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 183,
@@ -7313,7 +7521,7 @@
       "packageName": "com.zing.zalo",
       "name": "Side-by-side app clone",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ClonePackagePatch.kt",
@@ -7338,7 +7546,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ClonePackagePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Package rewrite closely matches the earlier clone patch."
+      "rationale": "Package rewrite closely matches the earlier clone patch.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 186,
@@ -7454,7 +7664,7 @@
       "packageName": "com.zing.zalo",
       "name": "Stealth Story Viewer, Online Status & Peek",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideStoryViewsPatch.kt",
@@ -7498,7 +7708,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ViewOnlineStatusPrivatelyPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Online-status hook overlaps upstream. Separate peek behavior needs receipt tests."
+      "rationale": "Online-status hook overlaps upstream. Separate peek behavior needs receipt tests.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 189,
@@ -7908,7 +8120,7 @@
       "packageName": "com.zing.zalo",
       "name": "True-Black OLED Static Theme",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/AmoledThemePatch.kt",
@@ -7933,7 +8145,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/AmoledThemePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Static resource recoloring closely matches the credited theme."
+      "rationale": "Static resource recoloring closely matches the credited theme.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 192,
@@ -7973,7 +8187,7 @@
       "packageName": "com.zing.zalo",
       "name": "VN Notification Keyword Rules & @All Mute",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationRulesPatch.kt",
@@ -8004,14 +8218,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Mute hook overlaps upstream. Keyword dispatch needs separate delivery evidence."
+      "rationale": "Mute hook overlaps upstream. Keyword dispatch needs separate delivery evidence.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 194,
       "packageName": "com.zing.zalo",
       "name": "Video Call Beauty, Rotation, Volume Boost & HUD",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/EnhanceVideoCallsPatch.kt",
@@ -8054,14 +8270,16 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Camera injection and toast suppression do not establish improved video or audio quality."
+      "rationale": "Camera injection and toast suppression do not establish improved video or audio quality.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 195,
       "packageName": "com.zing.zalo",
       "name": "Video Call Speaker Volume Fix",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/FixVideoCallVolumePatch.kt",
@@ -8086,7 +8304,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/FixVideoCallVolumePatch.kt"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Speaker volume rewrite closely matches the upstream implementation."
+      "rationale": "Speaker volume rewrite closely matches the upstream implementation.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 196,
@@ -8264,7 +8484,7 @@
       "packageName": "com.zing.zalo",
       "name": "Zalo custom app name",
       "baselineClass": "ORIGINAL",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangeAppNamePatch.kt",
@@ -8302,14 +8522,16 @@
         "tokens": 79,
         "source": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ClonePackagePatch.kt#L121",
         "offset": 269
-      }
+      },
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     },
     {
       "index": 199,
       "packageName": "com.zing.zalo",
       "name": "Zero-Telemetry, Background Trackers & QoS Blocker",
       "baselineClass": "UPSTREAM_PERMITTED",
-      "decision": "QUARANTINED",
+      "decision": "RESTORED",
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableTelemetryPatch.kt",
@@ -8343,7 +8565,9 @@
         "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f"
       ],
       "permission": "GPL-3.0 with retained notices",
-      "rationale": "Suppressing one tracker call and grouping endpoint controls does not substantiate the full claim."
+      "rationale": "Suppressing one tracker call and grouping endpoint controls does not substantiate the full claim.",
+      "reviewDecision": "QUARANTINED",
+      "restorationCommit": "23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c"
     }
   ],
   "methodComparison": "For 138 baseline entries, inspect the enclosing Java or Kotlin method, property or field at each implementation site. SHA-256 covers the extracted source bytes. Compare distinct 21-token windows including punctuation after comment filtering. Record up to three pinned files sharing at least five windows. Short regions, trivial switches and shared hooks cannot establish independent authorship. Findings describe source scope, not runtime verification.",

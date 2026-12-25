@@ -12,6 +12,8 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal const val MOZKEY_SETTINGS_ACTIVITY_CLASS = "dev.mozkey.bridge.SettingsActivity"
+internal const val MOZKEY_TUTORIAL_ACTIVITY_CLASS = "dev.mozkey.bridge.TutorialActivity"
+private const val MOZKEY_TUTORIAL_TITLE = "使い方"
 internal const val MOZKEY_SETTINGS_ENTRY_KEY = "mozkey_settings"
 private const val MOZKEY_SETTINGS_TITLE = "日本語入力"
 private const val HEADER_PREFERENCE_TAG =
@@ -129,16 +131,17 @@ internal fun applyMozkeySettings(
         .takeIf { it.isNotBlank() }
         ?: error("AndroidManifest.xml is missing package attribute")
 
-    val existingActivity = application.childElements("activity").firstOrNull {
-        it.getAttributeNS(ANDROID_NS, "name") == MOZKEY_SETTINGS_ACTIVITY_CLASS ||
-            it.getAttribute("android:name") == MOZKEY_SETTINGS_ACTIVITY_CLASS
+    listOf(
+        MOZKEY_SETTINGS_ACTIVITY_CLASS to MOZKEY_SETTINGS_TITLE,
+        MOZKEY_TUTORIAL_ACTIVITY_CLASS to MOZKEY_TUTORIAL_TITLE,
+    ).forEach { (className, title) ->
+        val activity = application.childElements("activity").firstOrNull {
+            it.getAttributeNS(ANDROID_NS, "name") == className || it.getAttribute("android:name") == className
+        } ?: manifestDocument.createElement("activity").also { application.appendChild(it) }
+        activity.setAndroidAttribute("name", className)
+        activity.setAndroidAttribute("exported", "false")
+        activity.setAndroidAttribute("label", title)
     }
-    val activity = existingActivity ?: manifestDocument.createElement("activity").also {
-        application.appendChild(it)
-    }
-    activity.setAndroidAttribute("name", MOZKEY_SETTINGS_ACTIVITY_CLASS)
-    activity.setAndroidAttribute("exported", "false")
-    activity.setAndroidAttribute("label", MOZKEY_SETTINGS_TITLE)
 
     settingsDocuments.forEach { doc ->
         insertMozkeySettingsEntry(doc, packageName)

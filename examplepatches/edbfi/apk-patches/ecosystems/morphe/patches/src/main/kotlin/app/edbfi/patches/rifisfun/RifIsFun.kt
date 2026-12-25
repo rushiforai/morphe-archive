@@ -15,6 +15,3 @@ internal val RIF_IS_FUN =
         packageName = RIF_PACKAGE,
         targets = listOf(AppTarget(RIF_VERSION)),
     )
-
-/** The app's Application class. R8 kept its name: the manifest names it. */
-internal const val APPLICATION = "Lcom/andrewshu/android/reddit/RedditIsFunApplication;"

@@ -285,9 +285,11 @@ object Constants {
         ),
     )
 
-    // WiFi Master 5.6.7 (version code 2611201), distributed as an APKM
+    // WiFi Master 5.6.9 (version code 2612191), distributed as an APKM
     // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
-    // splits (Android 6.0+).
+    // splits (Android 6.0+). All fingerprints were verified against this
+    // exact build (base APK SHA-256
+    // 8d5b31f8c4ec3eb47c92ebfae97af3f1c13cb2f050e40697967c108639cca921).
     val WIFIMASTER_COMPATIBILITY = Compatibility(
         name = "WiFi Master",
         packageName = "com.halo.wifikey.wifilocating",
@@ -298,8 +300,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "5.6.7",
-                versionCode = 2611201,
+                version = "5.6.9",
+                versionCode = 2612191,
                 minSdk = 23,
             ),
         ),
@@ -342,11 +344,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261218.19 (version code 26121819), distributed as an XAPK
+    // Claude 1.261221.19 (version code 26122119), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 12L+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 62ab17b92577a91cd4a597950338dbcea9ea8510eea91acc0a1f0d99c53682db).
+    // d7061e17bf052ba1b592ab7f9627a105da9cf25b8f8ff12dca95e93dac49bb8c).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -358,8 +360,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261218.19",
-                versionCode = 26121819,
+                version = "1.261221.19",
+                versionCode = 26122119,
                 minSdk = 32,
             ),
         ),
@@ -453,11 +455,32 @@ object Constants {
     // fingerprints were verified against this exact build (base APK SHA-256
     // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
     val SHOPEE_COMPATIBILITY = Compatibility(
-        name = "Shopee",
+        name = "Shopee VN",
         packageName = "com.shopee.vn",
         description = "Shopee Vietnam shopping app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFC3810,
+        signatures = setOf(
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "3.88.15",
+                versionCode = 38815,
+                minSdk = 23,
+            ),
+        ),
+    )
+
+    // Shopee PH 3.88.15 shares version code and signing certificate with
+    // Shopee VN 3.88.15 (APKM bundle: base + config splits; base APK SHA-256
+    // 39828293324a6360ca86c50964c3eadc5b7e1ddb797fa59992b0bbcca69c7825).
+    val SHOPEE_PH_COMPATIBILITY = Compatibility(
+        name = "Shopee PH",
+        packageName = "com.shopee.ph",
+        description = "Shopee Philippines shopping app.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFC5830,
         signatures = setOf(
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02",
         ),

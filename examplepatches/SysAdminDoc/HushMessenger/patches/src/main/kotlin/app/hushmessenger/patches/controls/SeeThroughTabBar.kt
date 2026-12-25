@@ -97,7 +97,7 @@ internal fun Method.pillReads(): List<Int>? {
 /**
  * The one pill paint: of the methods that log [FLOATING_PILL_LOG] and the methods they call, the one with the paint's
  * shape. 588.1.0.66.98's builds come two ways, one with the paint inlined into the method that logs, the other with the
- * paint left on the bar's own view and called from there. scripts/compat/Looks.java's floatingPill mirrors it.
+ * paint left on the bar's own view and called from there.
  */
 internal fun findFloatingPill(classes: Iterable<ClassDef>): List<Method> {
     val logs = classes.flatMap { it.methods }.filter { it.logsPillRange() }

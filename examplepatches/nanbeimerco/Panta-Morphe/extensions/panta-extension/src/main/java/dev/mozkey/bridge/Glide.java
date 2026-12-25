@@ -115,8 +115,17 @@ final class Glide {
         }
 
         @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            TutorialNotice.window(visibility == VISIBLE);
+        }
+
+        @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             if (injecting) return super.dispatchTouchEvent(ev);
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && !SegmentStrip.onStrip(ev.getX(), ev.getY())) {
+                TutorialNotice.typed();
+            }
             boolean held;
             try {
                 held = LongPress.onTouch(ev);
@@ -815,6 +824,39 @@ final class Glide {
             taps.add(k);
         }
         tapAll(taps);
+    }
+
+    private static final long DEMO_MS = 55;
+
+    /**
+     * The tutorial's sentence typed key by key, to be seen; [done] after the last one, unless
+     * [go] says no in between. False when this is no Japanese QWERTY (nothing is typed).
+     */
+    static boolean demo(String kana, java.util.function.BooleanSupplier go, Runnable done) {
+        if (frame == null || SegmentStrip.keyboardTop() < 0 || !japanese() || !scanKeys()) return false;
+        final StringBuilder r = new StringBuilder();
+        for (int i = 0; i < kana.length(); i++) {
+            String s = INPUT.get((int) kana.charAt(i));
+            if (s == null) return false;
+            r.append(s);
+        }
+        for (int i = 0; i < r.length(); i++) if (!keys.containsKey(r.charAt(i))) return false;
+        MozkeyBridge.trace("tutorial types " + r);
+        main.post(new Runnable() {
+            int at;
+
+            @Override public void run() {
+                if (!go.getAsBoolean()) return;
+                RectF k = at < r.length() ? keys.get(r.charAt(at++)) : null;
+                if (k == null) {
+                    done.run();
+                    return;
+                }
+                tapAll(java.util.Collections.singletonList(k));
+                main.postDelayed(this, DEMO_MS);
+            }
+        });
+        return true;
     }
 
     private static void tapBackspace(int n) {

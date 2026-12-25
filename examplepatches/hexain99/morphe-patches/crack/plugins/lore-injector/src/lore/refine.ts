@@ -28,7 +28,7 @@ import { decisionChoice } from '../providers/decide.ts';
 import type { Decide } from '../providers/decide.ts';
 import { buildEmbeddingOpts } from '../providers/embed.ts';
 import type { EmbedTexts } from '../providers/embed.ts';
-import { buildGenerationOpts, featureModel } from '../providers/generate.ts';
+import { buildGenerationOpts, featureModel, usesGeminiModels } from '../providers/generate.ts';
 import type { Generate } from '../providers/generate.ts';
 import { parseJsonLoose } from '../providers/json.ts';
 import type { Store } from '../store/store.ts';
@@ -602,14 +602,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
       }
 
       const passWord = config.refinerPassKeyword || 'PASS';
-      const slow =
-        config.autoExtApiType === 'deepseek' ||
-        config.autoExtApiType === 'anthropic' ||
-        config.autoExtApiType === 'openai-api' ||
-        config.autoExtApiType === 'openrouter' ||
-        config.autoExtApiType === 'openai' ||
-        config.autoExtApiType === 'codex' ||
-        config.autoExtApiType === 'antigravity';
+      const slow = !usesGeminiModels(config.autoExtApiType);
       const opts = buildGenerationOpts(
         config,
         { model, maxRetries: 1, timeoutMs: slow ? 90_000 : 60_000, signal },

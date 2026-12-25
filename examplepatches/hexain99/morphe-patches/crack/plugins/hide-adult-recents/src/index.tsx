@@ -7,17 +7,30 @@
 // the app's 채팅방 설정 that applies to every chat. It is off until the user turns it on.
 //
 // In Crack:
-//   - ChatDefaultSettingScreen (module 7851) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7849); a row with type "toggle" shows a switch
+//   - ChatDefaultSettingScreen (module 7847) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7845); a row with type "toggle" shows a switch
 //     for `value` and calls `onPress` when it is flipped. The group's last child is a row or
 //     `false`, and a row's `rightElement` is a prop, not a child.
-//   - EpisodeChat (module 8092) is a story chat's screen, rendered once per chat screen inside
-//     EpisodeChatDataProvider (module 7101), which has already loaded useRootRoute (module 3596)
-//     and useGetEpisodeChat (module 7103).
+//   - EpisodeChat (module 8088) is a story chat's screen, rendered once per chat screen inside
+//     EpisodeChatDataProvider (module 7092), which has already loaded useRootRoute (module 3634)
+//     and useGetEpisodeChat (module 7094).
 //   - useRootRoute().params.chatId is the open chat, and useGetEpisodeChat(chatId).chat.story.isAdult
 //     says whether its story is for adults.
 //   - A chat's screen stays mounted while other screens cover it; React Navigation's useIsFocused
 //     (module 906) says whether it is on top.
+//   - ImageViewerScreen (module 11194) shows an image of a chat full-screen, as a screen of its own
+//     on the root stack. A story's page, its wiki, and other chats open it too, and its route holds
+//     only the image's URL, so the screens below it in the stack say where it was opened. A story
+//     chat's is named EpisodeChatScreen (module 5520).
+//   - EpisodeChatCustomEndingCardScreen (module 10688) makes a new image for an ending. Only the
+//     ending window of a story chat opens it.
+//   - ChatCollectedEndingsScreen (module 10478) is 엔딩 컬렉션, the endings a chat has collected. Only
+//     the settings of a story chat, EpisodeChatSettingScreen, open it, and only it opens
+//     ChatCollectedEpiloguesScreen (module 10491), the cards of one ending. A card's text can hold
+//     images, which open in the viewer.
+//   - ChatImageLibraryScreen (module 10447) is 이미지 보관함, the images a chat has collected, which it
+//     also enlarges. It opens from the settings of story and character chats, and its route's
+//     `isAdult` says whether the story is for adults, false for a character chat.
 //
 // Plugins whose own screens show a story chat's content, such as external-images' gallery, render
 // the watch this plugin exposes (api.ts) in those screens, so they are blanked as the chat is.
@@ -33,34 +46,47 @@ import {
 } from '../../lib/react.ts';
 import type { Component, Element, Node } from '../../lib/react.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
+import { crackExport } from '../../lib/modules.ts';
 import type { HideAdultRecents } from './api.ts';
 import { migrations } from './migrations.ts';
-import { errorMessage, isRecord } from '../../lib/util.ts';
+import { createSettingsStore } from '../../lib/settings.ts';
+import { isRecord } from '../../lib/util.ts';
 
 const TITLE = '성인 스토리 최근 앱 화면 가리기';
+
+/** Crack's screens that only a story chat leads to, so the chat they belong to is below them. */
+const CHAT_SCREENS = new Set([
+  'EpisodeChatSettingScreen',
+  'EpisodeChatCustomEndingCardScreen',
+  'ChatCollectedEndingsScreen',
+  'ChatCollectedEpiloguesScreen',
+]);
 
 type Row = Component<{ title: string; type: 'toggle'; value: boolean; onPress(): void }>;
 
 interface ChatHooks {
-  useRootRoute: () => { params?: { chatId?: string } } | undefined;
+  useRootRoute: () => { params?: { chatId?: string; isAdult?: boolean } } | undefined;
   useGetEpisodeChat: (
     chatId: string | undefined,
   ) => { chat?: { story?: { isAdult?: boolean } } | null } | undefined;
   useIsFocused: () => boolean;
 }
 
-/** The export `name` of a module Crack has loaded, or undefined. Never loads a module. */
-function loaded<Export>(name: string): Export | undefined {
-  const [exports] = palace.modules.lookupModule(
-    palace.modules.withProps<Record<string, Export>>(name),
-  );
-  return exports?.[name];
+interface StackRoute {
+  key: string;
+  name: string;
+  params?: { chatId?: string };
+}
+
+interface StackHooks {
+  useRootRoute: () => StackRoute;
+  useRootNavigation: () => { getState(): { routes: Array<StackRoute> } };
 }
 
 function chatHooks(): ChatHooks | undefined {
-  const useRootRoute = loaded<ChatHooks['useRootRoute']>('useRootRoute');
-  const useGetEpisodeChat = loaded<ChatHooks['useGetEpisodeChat']>('useGetEpisodeChat');
-  const useIsFocused = loaded<ChatHooks['useIsFocused']>('useIsFocused');
+  const useRootRoute = crackExport<ChatHooks['useRootRoute']>('useRootRoute');
+  const useGetEpisodeChat = crackExport<ChatHooks['useGetEpisodeChat']>('useGetEpisodeChat');
+  const useIsFocused = crackExport<ChatHooks['useIsFocused']>('useIsFocused');
   if (
     typeof useRootRoute !== 'function' ||
     typeof useGetEpisodeChat !== 'function' ||
@@ -99,16 +125,18 @@ palace.plugin({
   name: 'Hide adult story chats in Recents',
 
   init({ onCleanup, db, logger, expose }) {
-    const documents = pluginDocuments(db, migrations);
-    let enabled = false;
+    const settings = createSettingsStore({
+      documents: pluginDocuments(db, migrations),
+      parse: (stored) => ({ enabled: isRecord(stored) && stored.enabled === true }),
+      report: (message) => logger.error(message),
+    });
+    const isEnabled = () => settings.get().enabled;
     let adultChats = 0;
     let hidden = false;
-    let writing: Promise<unknown> = Promise.resolve();
-    const listeners = new Set<() => void>();
 
     /** Tells Java whether to blank the app in Recents, when that changed. */
     function apply() {
-      const hide = enabled && adultChats > 0;
+      const hide = isEnabled() && adultChats > 0;
       if (hide === hidden) {
         return;
       }
@@ -122,40 +150,15 @@ palace.plugin({
       }
     }
 
-    function setEnabled(next: boolean) {
-      enabled = next;
-      listeners.forEach((listener) => listener());
-      apply();
-    }
-
-    function subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    }
-
-    void documents
-      .read('settings')
-      .then((text) => {
-        if (text == null) {
-          return;
-        }
-        const settings: unknown = JSON.parse(text);
-        setEnabled(isRecord(settings) && settings.enabled === true);
-      })
-      .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
+    settings.subscribe(apply);
 
     function toggle() {
-      setEnabled(!enabled);
-      const text = JSON.stringify({ enabled });
-      writing = writing
-        .then(() => documents.write('settings', text))
-        .catch((error: unknown) =>
-          logger.error(`Cannot save the settings: ${errorMessage(error)}`),
-        );
+      const enabled = !isEnabled();
+      settings.change(() => ({ enabled }));
     }
 
     function ToggleRow(props: { Row: Row }) {
-      const value = useSyncExternalStore(subscribe, () => enabled);
+      const value = useSyncExternalStore(settings.subscribe, isEnabled);
       return h(props.Row, { title: TITLE, type: 'toggle', value, onPress: toggle });
     }
 
@@ -184,13 +187,60 @@ palace.plugin({
       return <AdultWatch useIsFocused={props.hooks.useIsFocused} isAdult={isAdult} />;
     }
 
+    /** The watch for a screen opened from a story chat or one of its CHAT_SCREENS: that of the chat, if any. */
+    function OpenerWatch(props: { hooks: ChatHooks; stack: StackHooks }) {
+      const { key } = props.stack.useRootRoute();
+      const { routes } = props.stack.useRootNavigation().getState();
+      const opener = routes
+        .slice(
+          0,
+          routes.findIndex((route) => route.key === key),
+        )
+        .reverse()
+        .find((route) => !CHAT_SCREENS.has(route.name));
+      return opener?.name === 'EpisodeChatScreen' ? (
+        <AdultChatWatch hooks={props.hooks} chatId={opener.params?.chatId} />
+      ) : null;
+    }
+
+    /** The watch for a screen whose route says whether its story is for adults. */
+    function RouteWatch(props: { hooks: ChatHooks }) {
+      const isAdult = props.hooks.useRootRoute()?.params?.isAdult === true;
+      return <AdultWatch useIsFocused={props.hooks.useIsFocused} isAdult={isAdult} />;
+    }
+
+    /** Renders the watch that `watch` makes next to Crack's screen `name`. */
+    function watchScreen(name: string, watch: (hooks: ChatHooks) => Node) {
+      onCleanup(
+        palace.react.wrapComponent<Component<object>>(name, (Screen) => {
+          return function HideAdultRecentsScreen(props: object) {
+            const hooks = chatHooks();
+            return (
+              <Fragment>
+                {h(Screen, props)}
+                {hooks ? watch(hooks) : null}
+              </Fragment>
+            );
+          };
+        }),
+      );
+    }
+
+    function watchOpener(hooks: ChatHooks): Node {
+      const useRootRoute = crackExport<StackHooks['useRootRoute']>('useRootRoute');
+      const useRootNavigation = crackExport<StackHooks['useRootNavigation']>('useRootNavigation');
+      return useRootRoute && useRootNavigation ? (
+        <OpenerWatch hooks={hooks} stack={{ useRootRoute, useRootNavigation }} />
+      ) : null;
+    }
+
     expose({
       AdultChatWatch(props: { chatId: string }) {
         const hooks = chatHooks();
         return hooks ? <AdultChatWatch hooks={hooks} chatId={props.chatId} /> : null;
       },
       AdultStoryWatch(props: { isAdult: boolean }) {
-        const useIsFocused = loaded<ChatHooks['useIsFocused']>('useIsFocused');
+        const useIsFocused = crackExport<ChatHooks['useIsFocused']>('useIsFocused');
         return useIsFocused ? (
           <AdultWatch useIsFocused={useIsFocused} isAdult={props.isAdult} />
         ) : null;
@@ -209,7 +259,7 @@ palace.plugin({
         return function HideAdultRecentsSettingScreen(props: object) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);
-          const Row = loaded<Row>('ChatRoomSettingItemMenu');
+          const Row = crackExport<Row>('ChatRoomSettingItemMenu');
           if (!Row) {
             return screen;
           }
@@ -217,18 +267,11 @@ palace.plugin({
         };
       }),
     );
-    onCleanup(
-      palace.react.wrapComponent<Component<object>>('EpisodeChat', (Chat) => {
-        return function HideAdultRecentsChat(props: object) {
-          const hooks = chatHooks();
-          return (
-            <Fragment>
-              {h(Chat, props)}
-              {hooks ? <AdultChatWatch hooks={hooks} /> : null}
-            </Fragment>
-          );
-        };
-      }),
-    );
+    watchScreen('EpisodeChat', (hooks) => <AdultChatWatch hooks={hooks} />);
+    watchScreen('ImageViewerScreen', watchOpener);
+    watchScreen('EpisodeChatCustomEndingCardScreen', watchOpener);
+    watchScreen('ChatCollectedEndingsScreen', watchOpener);
+    watchScreen('ChatCollectedEpiloguesScreen', watchOpener);
+    watchScreen('ChatImageLibraryScreen', (hooks) => <RouteWatch hooks={hooks} />);
   },
 });

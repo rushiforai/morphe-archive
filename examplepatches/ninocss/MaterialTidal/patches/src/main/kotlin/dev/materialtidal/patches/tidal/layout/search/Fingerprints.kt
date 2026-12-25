@@ -112,3 +112,19 @@ internal object ComposeSearchFilterItemCellFingerprint : Fingerprint(
         string("com.tidal.android.feature.search.ui.composables.items.FilterItemCell (SearchFilterListItem.kt:67)"),
     ),
 )
+
+// ---- 4. Updates / Feed (Explore tab) ----
+
+internal object FeedViewOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/android/feature/feed/ui/FeedView;",
+    name = "onViewCreated",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
+internal object FeedViewOnDestroyViewFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/android/feature/feed/ui/FeedView;",
+    name = "onDestroyView",
+    parameters = emptyList(),
+    returnType = "V",
+)

@@ -151,6 +151,23 @@ public class ReadReceiptsTest {
         assertFalse(Settings.hideDeliveryReceipts());
     }
 
+    /** #365: Stay unseen when I reply keeps the chat's Seen held after a reply, and only that switch does. */
+    @Test public void stayUnseenWhenIReplyKeepsTheReplyWindowShut() {
+        Settings.preferences.edit().putBoolean(KEY, true).commit();
+        Settings.noteMessageSent(session, thread);
+        assertFalse("Off by default: the reply lets Seen out", Settings.hideChatSeen(session, new ThreadKey("chat")));
+        Settings.preferences.edit().putBoolean(Settings.KEEP_SEEN_REACT, true).commit();
+        assertFalse("The reaction switch leaves replies alone", Settings.hideChatSeen(session, new ThreadKey("chat")));
+        Settings.preferences.edit().putBoolean(Settings.KEEP_SEEN_REPLY, true).commit();
+        assertTrue(Settings.hideChatSeen(session, new ThreadKey("chat")));
+        Settings.preferences.edit().putBoolean(KEY, false).commit();
+        assertFalse("Hide read receipts off sends Seen as Messenger does", Settings.hideChatSeen(session, new ThreadKey("chat")));
+        for (String key : new String[] {Settings.KEEP_SEEN_REPLY, Settings.KEEP_SEEN_REACT}) {
+            assertEquals(key, KEY, Settings.SUB_SWITCHES.get(key));
+            assertTrue(key, ChoiceCodec.encode(Settings.preferences, Settings.installed).contains(key + "=true"));
+        }
+    }
+
     @Test public void theDeliveredSwitchIsBackedUpUnderHideReadReceipts() {
         assertEquals(KEY, Settings.SUB_SWITCHES.get(Settings.HIDE_DELIVERED));
         assertTrue(Settings.installed.contains(KEY));

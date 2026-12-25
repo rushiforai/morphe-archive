@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,12 @@ package me.toidicakhia.patches.locket.gold
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Hides the Subscribe-to-Gold button flow by publishing
+ * `android_subscribe_gold_button_enabled=false`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketHideGoldButtonPatch = locketConfigTogglePatch(name = "Hide Gold subscribe button",
     description = "Hides the Subscribe-to-Gold button in menus. Applies after restart.",

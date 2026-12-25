@@ -2,15 +2,15 @@
 // compresses, and reviews a user note with the user's own model API key, through the credentials
 // and requester of the ai plugin.
 //
-// Crack's user note editor is UserNoteSettingScreen (module 8777, decompiled in
-// crack/js/modules/8777_UserNoteSettingScreen.js), a plain function component
+// Crack's user note editor is UserNoteSettingScreen (module 8781, decompiled in
+// crack/js/modules/8781_UserNoteSettingScreen.js), a plain function component
 // that renders its text area as TextArea.Container with the note's `value`, `onChangeText`, and
 // `maxLength`. The plugin wraps the screen, calls it, and puts a section "✨ AI 작성·압축·검토" that
 // folds open right under that text area. The note is the prompt it compresses, and results go back
 // through the same `onChangeText` that typing calls, so Crack's own save button saves them. The
 // section itself is in panel.tsx.
 import { getAi } from '../../ai/src/api.ts';
-import { findDesignSystem as findKitDesignSystem } from '../../lib/crack.ts';
+import { findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { migrations } from './migrations.ts';
 import { cloneElement, h, isElement, isFunctionComponent, withChildren } from '../../lib/react.ts';
@@ -18,7 +18,6 @@ import type { ReactElement } from 'react';
 import type { Component, Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { featuresOf, PLUGIN, readSettings } from './ai.ts';
-import { findDesignSystem } from './crack.ts';
 import { UserNoteAiPanel } from './panel.tsx';
 import type { NoteField, SettingsStore } from './panel.tsx';
 
@@ -149,8 +148,7 @@ palace.plugin({
         // Crack's screen renders as part of this component, hooks and all, so that the section can
         // go under its text area and reach the note's current value.
         const screen = Screen(props);
-        // The panel's own components, and those the ai plugin's picker and the shared rows draw with.
-        if (!findDesignSystem() || !findKitDesignSystem()) {
+        if (!findDesignSystem()) {
           return screen;
         }
         const { node } = withAfterNote(screen, (area) => {

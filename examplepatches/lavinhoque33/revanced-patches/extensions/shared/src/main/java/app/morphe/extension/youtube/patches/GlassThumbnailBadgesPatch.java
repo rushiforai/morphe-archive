@@ -68,6 +68,7 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.patches.glassmenus.LiveBlur;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -658,10 +659,15 @@ public final class GlassThumbnailBadgesPatch {
                 }
 
                 releaseWindowBlur();
-                ImageView source = prepareThumbnail(owner, card, ownerBounds);
-                if (source == null) return false;
-
-                getRectIn(card, source, sourceRect);
+                NativeFeedCard nativeCard = NativeFeedCard.get(card);
+                ImageView source = null;
+                if (nativeCard != null) {
+                    sourceRect.set(nativeCard.thumbnail);
+                } else {
+                    source = prepareThumbnail(owner, card, ownerBounds);
+                    if (source == null) return false;
+                    getRectIn(card, source, sourceRect);
+                }
                 if (owner != card) {
                     getRectIn(card, owner, candidateRect);
                     sourceRect.offset(-candidateRect.left, -candidateRect.top);
@@ -675,14 +681,18 @@ public final class GlassThumbnailBadgesPatch {
                     return false;
                 }
 
-                RenderNode blurred = record(source, blurRadius);
+                RenderNode blurred = record(source, nativeCard, blurRadius);
 
                 final int saveCount = canvas.save();
                 if (cover) {
                     // The thumbnail is the same as below, so only what the app drew over it is gone.
                     canvas.clipRect(bounds);
                     canvas.translate(sourceRect.left - originX, sourceRect.top - originY);
-                    drawCopy(canvas, source);
+                    if (nativeCard == null) drawCopy(canvas, source);
+                    else {
+                        canvas.translate(-sourceRect.left, -sourceRect.top);
+                        nativeCard.drawImage(canvas);
+                    }
                     canvas.restoreToCount(saveCount);
                     canvas.save();
                 }
@@ -738,7 +748,7 @@ public final class GlassThumbnailBadgesPatch {
         }
 
         @RequiresApi(Build.VERSION_CODES.S)
-        private RenderNode record(ImageView source, float blurRadius) {
+        private RenderNode record(@Nullable ImageView source, @Nullable NativeFeedCard card, float blurRadius) {
             RenderNode blurred = node;
             if (blurred == null) {
                 blurred = new RenderNode("GlassThumbnailBadge");
@@ -751,7 +761,11 @@ public final class GlassThumbnailBadgesPatch {
             RecordingCanvas recording = blurred.beginRecording(width, height);
             try {
                 recording.translate(sourceRect.left - area.left, sourceRect.top - area.top);
-                drawCopy(recording, source);
+                if (card == null) drawCopy(recording, source);
+                else {
+                    recording.translate(-sourceRect.left, -sourceRect.top);
+                    card.drawImage(recording);
+                }
             } finally {
                 blurred.endRecording();
             }
@@ -927,6 +941,53 @@ public final class GlassThumbnailBadgesPatch {
         return estimate;
     }
 
+
+    private static final Map<View, WeakReference<NativeTimer>> nativeTimers = new WeakHashMap<>();
+
+    public static void bindNative(ViewGroup root, @Nullable NativeFeedCard card) {
+        WeakReference<NativeTimer> ref = nativeTimers.get(root);
+        NativeTimer timer = ref == null ? null : ref.get();
+        if (card == null || !card.hasTimer()) {
+            if (timer != null) {
+                timer.glass.release();
+                root.getOverlay().remove(timer);
+                nativeTimers.remove(root);
+            }
+            return;
+        }
+        if (timer == null) {
+            timer = new NativeTimer(root);
+            nativeTimers.put(root, new WeakReference<>(timer));
+            root.getOverlay().add(timer);
+        }
+        timer.setBounds(card.duration);
+        timer.rect.set(card.duration);
+        Arrays.fill(timer.radii, getCornerRadius(timer.rect.height()));
+        timer.invalidateSelf();
+    }
+
+    /** RenderNext draws the image and time in the same view. Copy just those units, never the entire card. */
+    private static final class NativeTimer extends Drawable {
+        final ViewGroup root;
+        final Glass glass = new Glass();
+        final float[] radii = new float[8];
+        final RectF rect = new RectF();
+
+        NativeTimer(ViewGroup root) {
+            this.root = root;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            NativeFeedCard card = NativeFeedCard.get(root);
+            if (card == null || !card.hasTimer() || FeedVideoCardsPatch.isCardPlayingInline(root)) return;
+            if (glass.draw(canvas, root, root, rect, radii, 0, 0, 255, false, true)) card.drawTimer(canvas);
+        }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(@Nullable ColorFilter colorFilter) { }
+    }
 
     /**
      * The duration badge of a card.

@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Camera JPEG Size Limit",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 99,
+      "note": "Historical resolution-limit requirement and new inspection of native JPEG writer paths on archived 688."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Both native still-photo JPEG writers use the existing compression policy with an opt-in size limit. New analysis identified their common interface on build 688.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

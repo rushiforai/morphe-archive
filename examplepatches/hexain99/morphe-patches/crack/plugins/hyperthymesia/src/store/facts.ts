@@ -5,7 +5,7 @@
 // evidence, which only a room whose chain holds the batch reads, so a fork made before it, and the
 // room itself after a rewind to before it, do not. The batch, the
 // release of the work's ticket, and the move of the room's head commit together or not at all.
-import { and, eq, inArray, sql } from 'drizzle-orm/sql';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm/sql';
 import {
   checkpoint,
   cue,
@@ -18,7 +18,7 @@ import {
   span,
 } from '../schema.ts';
 import type { CheckpointCause, CueKind, NodeKind } from '../schema.ts';
-import { staleHead } from './graph.ts';
+import { changedMemory, staleHead } from './graph.ts';
 import type { RoomHead } from './graph.ts';
 import type { LearnedBatch } from '../learn/history.ts';
 import type { Orm } from '../../../lib/database.ts';
@@ -126,8 +126,10 @@ export interface Facts {
   ): Promise<RoomHead>;
   /**
    * Adds the player's changes after `from` as one checkpoint of the room's chain and moves the
-   * room's head to it, so a rewind to an earlier checkpoint takes them back. Rejects with a stale
-   * head, storing nothing, when the room moved on.
+   * room's head to it, so a rewind to an earlier checkpoint takes them back. Each change must be
+   * made from its node's newest revision along the chain of `from`, or for a `restore` from the one
+   * its removal took away. Otherwise it rejects with a changed memory (`isChangedMemory`), storing
+   * nothing. Rejects with a stale head, storing nothing, when the room moved on.
    */
   amend(
     chatId: string,
@@ -220,11 +222,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         .values({ parentId: from.head, collectionId: null, createdAt: Date.now(), ...written })
         .returning({ id: checkpoint.id });
       for (const [seq, change] of changes.entries()) {
-        const found = await tx.select().from(revision).where(eq(revision.id, change.from));
-        if (!found.length || found[0].op !== 'put') {
-          throw staleHead(`Revision ${change.from} is no longer there to change`);
-        }
-        const base = found[0];
+        const [base] = await tx.select().from(revision).where(eq(revision.id, change.from));
         const kept = {
           checkpointId: added.id,
           seq,
@@ -449,8 +447,28 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
       });
     },
 
-    amend: (chatId, from, changes, cause) =>
-      amendAt(chatId, from, changes, { cause, throughPos: 0, inputHash: '' }),
+    async amend(chatId, from, changes, cause) {
+      for (const change of changes) {
+        const newest = await orm
+          .select({ id: revision.id, op: revision.op })
+          .from(revision)
+          .where(
+            and(
+              sql`${revision.nodeId} = (SELECT node_id FROM revision WHERE id = ${change.from})`,
+              sql`${revision.checkpointId} IN ${chainOf(from.head)}`,
+            ),
+          )
+          .orderBy(desc(revision.checkpointId), desc(revision.seq))
+          .limit(2);
+        const current = newest.find(
+          ({ op }, index) => index > 0 || op === 'put' || cause !== 'restore',
+        );
+        if (current?.op !== 'put' || current.id !== change.from) {
+          throw changedMemory(`Revision ${change.from} is no longer what room ${chatId} holds`);
+        }
+      }
+      return amendAt(chatId, from, changes, { cause, throughPos: 0, inputHash: '' });
+    },
 
     async forget(chatId, from, present, covers) {
       const hashes = new Set(present);

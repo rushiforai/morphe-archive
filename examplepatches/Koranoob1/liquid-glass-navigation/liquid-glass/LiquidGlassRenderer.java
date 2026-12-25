@@ -48,6 +48,7 @@ final class LiquidGlassRenderer {
         uniform float sheen;
         uniform float gain;
         uniform float glow;
+        uniform float vibrance;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -121,10 +122,13 @@ final class LiquidGlassRenderer {
             if (darkTheme > 0.5) {
                 // V12.23: measured from the reference photos: every tone is scaled by the same
                 // factor. The former peak limit flattened all bright tones to one grey.
+                // V12.28: darkening makes colours look dull, so they are deepened first. Greys do not change.
+                half grey = dot(color.rgb, half3(0.299,0.587,0.114));
+                color.rgb = clamp(mix(half3(grey), color.rgb, half(vibrance)), half3(0.0), half3(a));
                 color.rgb *= half(gain);
             } else {
                 half low = min(color.r,min(color.g,color.b));
-                half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
+                half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.35)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
             }
             // V12.21: even grey frosted body (iOS-style). Desaturate, then pull toward one
@@ -156,6 +160,13 @@ final class LiquidGlassRenderer {
         """;
     private final float blurDp, bend, shine, tint;
     private final int quality;
+    /**
+     * V12.28: brightness of the content in the dark bar. Clear 10% -> 0.55, Balanced 25% -> 0.42,
+     * Tinted 65% -> 0.28. At most 0.62, so white icons stay readable over a white page.
+     */
+    static float darkGain(float tint) {
+        return Math.max(0.15f,Math.min(0.62f,0.42f-(tint-0.25f)*(tint<0.25f?0.87f:0.35f)));
+    }
     LiquidGlassRenderer(float blurDp, float bend, float shine, float tint, int quality) {
         this.quality = quality;
         this.blurDp = blurDp;
@@ -453,15 +464,17 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
             shader.setFloatUniform("sheen",dark?0f:0.02f);
             // V12.23: reference white 247 -> 98 and grey 190 -> 70. The caller adds a 5% dark
-            // fill, so 0.41 here gives ~0.39 on screen. The tint setting still moves it.
-            shader.setFloatUniform("gain",Math.max(0.20f,Math.min(0.55f,0.41f-(tint-0.25f)*0.30f)));
+            // fill, so 0.42 here gives ~0.40 on screen.
+            shader.setFloatUniform("gain",darkGain(tint));
+            shader.setFloatUniform("vibrance",1.35f);
             shader.setFloatUniform("glow",dark?Math.min(0.12f,0.07f*shine):0f);
             shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
-            float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
+            // V12.28: the quality setting no longer changes the blur, and the blur setting works over
+            // its whole range (the 2dp floor hid everything below ~45%). Balanced stays at 2dp.
+            float blurDpActual=raw?blurDp*0.72f:Math.max(0f,blurDp-2.8f);
             // V12.22: light blur floor on the raw path (reference: shapes stay readable).
-            // V12.23: 2dp in dark; the reference blur is between almost none and ~3dp.
-            if(raw) blurDpActual=Math.max(blurDpActual,dark?2f:3f);
+            if(raw) blurDpActual=Math.max(blurDpActual,dark?0.6f:3f);
             if(surfaceBlur) blurDpActual=Math.max(blurDpActual,SURFACE_BLUR_DP);
             if(blurDpActual>0.01f) {
                 if(cachedBlur==null||cachedDensity!=density||rawSources!=raw||blurSurface!=surfaceBlur) {
@@ -529,6 +542,7 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("frost",0.20f*(1f-0.7f*progress));
             selectionShader.setFloatUniform("frostLevel",0.95f);
             selectionShader.setFloatUniform("gain",1f);
+            selectionShader.setFloatUniform("vibrance",1f);
             selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",0.03f);

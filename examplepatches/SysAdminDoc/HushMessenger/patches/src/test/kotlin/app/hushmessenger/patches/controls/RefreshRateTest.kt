@@ -24,7 +24,7 @@ internal fun refreshRateFixture(): List<MutableClass> = listOf(
 /** #208: every screen comes through FbFragmentActivity.onResume, where the extension sets the window's display mode. */
 class RefreshRateTest {
     @Test fun theFinderAndItsMirrorTakeTheStockHook() {
-        assertEquals(setOf(SYNTHETIC_REFRESH_RATE), mirroredControls(refreshRateFixture()).getValue(REFRESH_RATE).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_REFRESH_RATE), findControls(refreshRateFixture()).getValue(REFRESH_RATE).map { it.hookId() }.toSet())
         assertEquals(listOf(SYNTHETIC_REFRESH_RATE), findRefreshRate(refreshRateFixture()).map { it.hookId() })
     }
 

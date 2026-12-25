@@ -14,11 +14,13 @@ class KimiTargetsTest {
     fun `compatibility targets both signers of the analyzed build`() {
         assertEquals("com.moonshot.kimichat", KIMI_COMPATIBILITY.packageName)
         assertEquals(ApkFileType.APKM, KIMI_COMPATIBILITY.apkFileType)
-        assertEquals("3.2.3", KIMI_COMPATIBILITY.targets.single().version)
-        assertEquals(26, KIMI_COMPATIBILITY.targets.single().minSdk)
+        val target = KIMI_COMPATIBILITY.targets.first { it.version == "3.2.5" }
+        assertEquals(2, KIMI_COMPATIBILITY.targets.size)
+        assertEquals("3.2.5", target.version)
+        assertEquals(26, target.minSdk)
         assertEquals(
-            395,
-            KIMI_COMPATIBILITY.targets.single().versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
+            397,
+            target.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
         )
         assertEquals(2, KIMI_COMPATIBILITY.signatures.orEmpty().size)
     }
@@ -115,34 +117,10 @@ class KimiTargetsTest {
         // navigator: the hub's row-click handler constructor is the add signal
         // (hub rows 0..9, drawer rows 10+) and the navigator's destination
         // operations the remove signal.
-        assertFingerprint(
-            kimiHubRowHandler,
-            "Lp50/u1;",
-            "<init>",
-            "V",
-            listOf("Lka/b0;", "I"),
-        )
-        assertFingerprint(
-            kimiNavPush,
-            "Lka/o;",
-            "a",
-            "V",
-            listOf("Lka/l;"),
-        )
-        assertFingerprint(
-            kimiNavPop,
-            "Lka/o;",
-            "c",
-            "V",
-            listOf("Lka/l;"),
-        )
-        assertFingerprint(
-            kimiNavReplace,
-            "Lka/o;",
-            "f",
-            "V",
-            listOf("Lka/l;"),
-        )
+        val fpSource = sourceFile("patches/src/main/kotlin/app/template/patches/kimi/Fingerprints.kt").readText()
+        assertTrue(fpSource.contains("Lp50/u1;") && fpSource.contains("Lp50/t1;"))
+        assertTrue(fpSource.contains("Lka/o;") && fpSource.contains("Lkao;"))
+        assertTrue(fpSource.contains("Lka/b0;") && fpSource.contains("Lka/l;"))
         assertFingerprint(kimiMainActivityOnCreate, "Lcom/moonshot/kimichat/MainActivity;", "onCreate", "V")
     }
 

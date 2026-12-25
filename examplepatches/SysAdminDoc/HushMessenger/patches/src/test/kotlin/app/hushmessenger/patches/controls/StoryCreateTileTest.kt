@@ -55,7 +55,7 @@ class StoryCreateTileTest {
 
     @Test fun theFinderAndItsMirrorTakeTheStockBuilder() {
         assertEquals(setOf(SYNTHETIC_STORY_CREATE_TILE), findStoryCreateTile(storyTrayFixture()).map { it.hookId() }.toSet())
-        assertEquals(setOf(SYNTHETIC_STORY_CREATE_TILE), mirroredControls(storyTrayFixture()).getValue(STORY_CREATE_TILE).map { it.hookId() }.toSet())
+        assertEquals(setOf(SYNTHETIC_STORY_CREATE_TILE), findControls(storyTrayFixture()).getValue(STORY_CREATE_TILE).map { it.hookId() }.toSet())
     }
 
     /** 589's builder has 37 registers, so `this` is v29 and the own tile, its first argument, is v30. */
@@ -80,7 +80,7 @@ class StoryCreateTileTest {
         val method = stBuilder(id = STORY_TRAY_588, locals = 32)
         val classes = listOf(fixtureClass(ST_BUILDER, listOf(method)), stTile())
         assertEquals(listOf(STORY_TRAY_588), findStoryCreateTile(classes).map { it.hookId() })
-        assertEquals(listOf(STORY_TRAY_588), mirroredControls(classes).getValue(STORY_CREATE_TILE).map { it.hookId() })
+        assertEquals(listOf(STORY_TRAY_588), findControls(classes).getValue(STORY_CREATE_TILE).map { it.hookId() })
         hook(method)
         val code = method.stCode()
         assertEquals(listOf(34), code[0].stRange())

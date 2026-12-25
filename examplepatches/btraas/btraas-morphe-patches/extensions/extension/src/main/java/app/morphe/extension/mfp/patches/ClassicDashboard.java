@@ -945,16 +945,38 @@ public final class ClassicDashboard {
         return box;
     }
 
+    /**
+     * Time ranges of the weight card: days (0 for all entries), label, and the app's matching
+     * GraphPeriod, so the progress screen opens on the same range.
+     */
+    private static final Object[][] WEIGHT_RANGES = {
+            {7, "Last 7 days", "OneWeek"},
+            {14, "Last 2 weeks", "OneMonth"},
+            {21, "Last 3 weeks", "OneMonth"},
+            {28, "Last 4 weeks", "OneMonth"},
+            {30, "Last 30 days", "OneMonth"},
+            {90, "Last 90 days", "ThreeMonths"},
+            {180, "Last 6 months", "SixMonths"},
+            {365, "Last year", "OneYear"},
+            {0, "All time", "AllTime"},
+    };
+
+    private Object[] weightRange() {
+        String saved = Settings.CLASSIC_DASHBOARD_WEIGHT_RANGE.get();
+        for (Object[] range : WEIGHT_RANGES) {
+            if (String.valueOf(range[0]).equals(saved)) return range;
+        }
+        return WEIGHT_RANGES[2];
+    }
+
     private View weightCard() {
         ClassicDashboardData d = data;
+        Object[] range = weightRange();
+        int rangeDays = (int) range[0];
         LinearLayout card = card();
         card.setPadding(dp(24), dp(24), dp(24), dp(16));
         FrameLayout top = new FrameLayout(activity);
-        LinearLayout titles = new LinearLayout(activity);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(text("Weight", 22, textPrimary, true));
-        titles.addView(text("Last 90 days", 14, textSecondary, false));
-        top.addView(titles);
+        top.addView(text("Weight", 22, textPrimary, true), new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
         if (!editMode) {
             ImageView add = icon("morphe_classic_ic_union", textPrimary);
             add.setScaleType(ImageView.ScaleType.CENTER);
@@ -963,6 +985,13 @@ public final class ClassicDashboard {
             top.addView(add, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.END));
         }
         card.addView(top);
+        // The time range of the chart and of the weekly change (tap to choose another), and
+        // the weekly change.
+        FrameLayout subtitle = new FrameLayout(activity);
+        TextView rangeText = text(range[1] + " \u25BE", 14, textSecondary, false);
+        if (!editMode) rangeText.setOnClickListener(this::chooseWeightRange);
+        subtitle.addView(rangeText, new FrameLayout.LayoutParams(-2, -2, Gravity.START));
+        card.addView(subtitle);
 
         if (d.weights.isEmpty()) {
             card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -977,15 +1006,28 @@ public final class ClassicDashboard {
         } else {
             LineChart chart = new LineChart(activity, trackColor, brandTertiary, textSecondary, cardColor);
             // As the Progress tab draws it: one value per day (the day's last entry), from the
-            // first entry of the last 90 days to today. Without one, the latest earlier entry.
+            // first entry of the time range to today. Without one, the latest earlier entry.
             LocalDate today = LocalDate.now();
-            LocalDate windowStart = today.minusDays(89);
+            LocalDate windowStart = rangeDays == 0 ? d.weights.get(0).date : today.minusDays(rangeDays - 1);
             java.util.TreeMap<LocalDate, Float> byDay = new java.util.TreeMap<>();
             ClassicDashboardData.WeightPoint before = null;
             for (ClassicDashboardData.WeightPoint point : d.weights) {
                 if (point.date.isBefore(windowStart)) before = point;
                 else if (!point.date.isAfter(today)) byDay.put(point.date, point.value);
             }
+            // The weekly change from the entries in the time range only.
+            List<double[]> samples = new ArrayList<>();
+            for (java.util.Map.Entry<LocalDate, Float> entry : byDay.entrySet()) {
+                samples.add(new double[]{entry.getKey().toEpochDay() * 86_400_000d, entry.getValue()});
+            }
+            double perWeek = WeightTrend.weeklyRate(samples);
+            if (!Double.isNaN(perWeek)) {
+                TextView rate = text(WeightTrend.rateText(perWeek, d.kilograms), 14, textSecondary, true);
+                Integer color = WeightTrend.rateColor(byDay.lastEntry().getValue(), perWeek, d.goalWeight);
+                if (color != null) rate.setTextColor(color);
+                subtitle.addView(rate, new FrameLayout.LayoutParams(-2, -2, Gravity.END));
+            }
+
             if (byDay.isEmpty() && before != null) byDay.put(windowStart, before.value);
             LocalDate start = byDay.isEmpty() ? today : byDay.firstKey();
             // At least a week across, so a single entry is not drawn against the edge.
@@ -996,16 +1038,33 @@ public final class ClassicDashboard {
                 points.add(new float[]{java.time.temporal.ChronoUnit.DAYS.between(start, entry.getKey()), entry.getValue()});
             }
             String[] labels = new String[4];
-            DateTimeFormatter format = DateTimeFormatter.ofPattern("M/d", Locale.getDefault());
+            DateTimeFormatter format = DateTimeFormatter.ofPattern(days > 365 ? "M/yy" : "M/d", Locale.getDefault());
             for (int i = 0; i < 4; i++) labels[i] = start.plusDays(Math.round(days * i / 3f)).format(format);
             chart.set(points, days, labels);
             LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, 0, 1);
             chartParams.topMargin = dp(16);
             card.addView(chart, chartParams);
         }
-        if (!editMode) card.setOnClickListener(v -> d.openWeightProgress());
+        if (!editMode) card.setOnClickListener(v -> {
+            // The progress screen shows a range in weeks as the app's month, limited to the weeks.
+            WeightRanges.setWeeksDays("OneMonth".equals(range[2]) && rangeDays != 30 ? rangeDays : 0);
+            d.openWeightProgress((String) range[2]);
+        });
         if (editMode) return editGoalOverlay(card, () -> d.openGoals());
         return card;
+    }
+
+    private void chooseWeightRange(View anchor) {
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(activity, anchor);
+        for (int i = 0; i < WEIGHT_RANGES.length; i++) {
+            menu.getMenu().add(0, i, i, (String) WEIGHT_RANGES[i][1]);
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            Settings.CLASSIC_DASHBOARD_WEIGHT_RANGE.save(String.valueOf(WEIGHT_RANGES[item.getItemId()][0]));
+            render();
+            return true;
+        });
+        menu.show();
     }
 
     private View stepsChartCard() {

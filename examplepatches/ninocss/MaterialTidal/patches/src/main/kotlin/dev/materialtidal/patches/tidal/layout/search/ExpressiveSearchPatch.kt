@@ -225,6 +225,21 @@ val expressiveSearchPatch = patch(
             )
         }
 
+        // 4b. Updates / Feed (FeedView) ambient glow background & progressive blur header.
+        hookAfterViewCreatedLastReturn(
+            FeedViewOnViewCreatedFingerprint.matchSingle().method,
+            "$EXPRESSIVE_SEARCH_BRIDGE_CLASS->onFeedViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
+        )
+        FeedViewOnDestroyViewFingerprint.matchSingle().method.let { m ->
+            m.addInstructions(
+                0,
+                invokeStaticSingleRegVoid(
+                    m.p0Register,
+                    "$EXPRESSIVE_SEARCH_BRIDGE_CLASS->onFeedDestroyView(Ljava/lang/Object;)V",
+                ),
+            )
+        }
+
         // 5. XML Filter Chips (Lb8g;->e) -> Material 3 Expressive stadium pills + pop animation.
         val filterSelectedField = classDefBy(SEARCH_FILTER_MODEL_TYPE)
             .fields

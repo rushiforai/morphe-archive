@@ -1,0 +1,3 @@
+# Zalo 26.12.01 dev.26 verification
+
+Source 56a9befb, release a2d9f9cd, feed e5746ba1. CI 51353072175, CodeQL 51353072108 and Release 51353072204 PASS. SHA-256 f23119ff7ee8825c04be7bc132e98a9568d470691d8e71305164baec3cb43d76 matched the downloaded file, release asset digest and verified GitHub attestation. LiveBlack, original background state, label and preference found in packaged extension. Catalog and checklist verified 79 selections, 72 recommended, seven optional, 14 research and 38 source commits. See live black checkpoint for coverage and rollback. Device testing remains pending with no clean APK.

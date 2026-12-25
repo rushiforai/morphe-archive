@@ -19,7 +19,7 @@ import renderRequest from './request.hbs';
 import { isRecord } from '../../../lib/util.ts';
 
 /** Changes with the request or the checks, so an attempt made under another one is not committed. */
-export const CONTRACT = 8;
+export const CONTRACT = 9;
 
 /** The most rows of the room a request tells the model. */
 export const KNOWN_LIMIT = 120;
@@ -284,7 +284,8 @@ export function readAnswer(
  * be used at all: one that is not the object asked for, or does not list every line of the batch in
  * order, or holds an observation that fails a check. Such an answer stores nothing, however much
  * of it passes, and its error names every observation that failed and why. An observation that
- * says again what the answer or the room already says changes nothing and fails no check.
+ * says again what the answer or the room already says changes nothing and fails no check: what
+ * refers to it later links to the node that says it.
  *
  * An observation whose match names a row the model was told, one of `told`, adds its excerpt to
  * what supports that row and nothing else: what refers to it later links to that row. One whose
@@ -331,7 +332,8 @@ export function readObservations(
   const confirmations: Array<Confirmation> = [];
   const failed: Array<string> = [];
   const unmatched: Array<string> = [];
-  const seen = new Set<string>();
+  /** The node of each observation so far that is no state, by all it says. */
+  const seen = new Map<string, string>();
   const supplied = new Map(told.map((row) => [row.nodeId, row]));
 
   /** The supplied row the observation says it restates, or why its match cannot be used. */
@@ -470,19 +472,26 @@ export function readObservations(
         return drop(`role ${missing} is missing`);
       }
 
-      // A state said twice finds its slot unchanged the second time, once its value is checked.
-      if (type !== 'state') {
-        const key = [
-          span.pos,
-          span.lo,
-          span.hi,
-          type,
-          ...roles.map((role) => `${role.name}=${role.target}`).sort(),
-        ].join('|');
-        if (seen.has(key)) {
-          return;
+      const ref = oneLine(raw.ref);
+      const refer = (nodeId: string) => {
+        if (ref) {
+          refs.set(ref, nodeId);
         }
-        seen.add(key);
+      };
+
+      // A state said twice finds its slot unchanged the second time, once its value is checked.
+      const key = JSON.stringify([
+        span.pos,
+        span.lo,
+        span.hi,
+        type,
+        title,
+        body,
+        ...roles.map((role) => `${role.name}=${role.target}`).sort(),
+      ]);
+      const repeated = seen.get(key);
+      if (repeated) {
+        return refer(repeated);
       }
 
       const cues = (Array.isArray(raw.cues) ? (raw.cues as Array<unknown>) : [])
@@ -492,19 +501,23 @@ export function readObservations(
           return isCueKind(kind) && term && size(term) <= CUE_LIMIT ? [{ kind, term }] : [];
         })
         .slice(0, CUES);
-      const ref = oneLine(raw.ref);
       const content = { title, body, roles, cues, span };
 
       const match = matchOf(raw.match, type, roles);
       if (match && 'id' in match) {
         const said = held.get(match.id)?.said;
-        if (typeof said === 'number') {
+        const cited = confirmations.some(
+          (each) =>
+            each.rev === said &&
+            each.span.pos === span.pos &&
+            each.span.lo === span.lo &&
+            each.span.hi === span.hi,
+        );
+        if (typeof said === 'number' && !cited) {
           confirmations.push({ rev: said, span });
         }
-        if (ref) {
-          refs.set(ref, match.id);
-        }
-        return;
+        seen.set(key, match.id);
+        return refer(match.id);
       }
       if (match) {
         unmatched.push(`${line.id}#${place + 1}: ${match.why}`);
@@ -517,9 +530,8 @@ export function readObservations(
           type,
           predicate,
         );
-        if (ref) {
-          refs.set(ref, nodeId);
-        }
+        seen.set(key, nodeId);
+        refer(nodeId);
         // A promise starts open, on the excerpt that makes it.
         if (type === 'promise') {
           add(
@@ -554,12 +566,12 @@ export function readObservations(
         roles.find((role) => role.name === 'qualifier')?.target,
       );
       const before = existing ? held.get(existing) : undefined;
+      if (existing && before?.value === value) {
+        return refer(existing);
+      }
       if (predicate === 'phase') {
         if (!before) {
           return drop('the promise has no phase to move from');
-        }
-        if (before.value === value) {
-          return;
         }
         if (
           CLOSED_PHASES.includes(before.value || '') ||
@@ -569,8 +581,6 @@ export function readObservations(
         ) {
           return drop(`a promise cannot move from ${before.value} to ${value}`);
         }
-      } else if (before?.value === value) {
-        return;
       }
       const nodeId = existing || makeId();
       const stated =
@@ -587,9 +597,7 @@ export function readObservations(
         'state',
         predicate,
       );
-      if (ref) {
-        refs.set(ref, nodeId);
-      }
+      refer(nodeId);
     });
   });
   if (failed.length) {

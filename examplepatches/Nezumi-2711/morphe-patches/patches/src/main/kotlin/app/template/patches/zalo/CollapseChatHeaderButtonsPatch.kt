@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// Collapse chat header buttons (issue 107): hides the trailing buttons of the chat header, but the drawer, behind a
+// Collapse chat header buttons (issue 107): hides the trailing buttons of the chat header, drawer included, behind a
 // "more" button so the conversation name gets more room. Same two ChatView hooks as Conversation notes (end of
 // onResume A5, end of A7 which clears the trailing items); the extension keeps the collapse in place with a
 // layout listener on the header bar, since Zalo and the Notes / Mark as read patches (re)show buttons at will.

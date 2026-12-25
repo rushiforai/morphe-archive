@@ -22,7 +22,7 @@ import java.util.Map;
  * Reddit answers the share link with a redirect to the real post; {@link ShareLinks} holds the rules.
  */
 public final class ShareLinkOpener {
-    /** Sync's own link opener, through the call the patches give each edition's extension. */
+    /** Sync's own link opener, through the facade's call that the patches fill in. */
     public interface Opener {
         /** Opens the link on top of the activity. */
         void open(Activity activity, String url);

@@ -20,10 +20,18 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.Opcode
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
 
 @Suppress("unused")
 val viewStoriesAnonymouslyPatch =
@@ -55,21 +63,104 @@ val viewStoriesAnonymouslyPatch =
             }
             addStorySeenResultHooks(requestType, RequestSucceededExtensionFingerprint.method)
 
-            val consumption = consumedStoryFingerprint(pendingSeenClass).match()
-            val consumed = consumption.instructionMatches
-            val reelParentClass = consumption.originalMethod.parameterTypes[1].toString()
-            val excludedItemPredicate = consumed[0].methodReference
-            val reelModelField = consumed[6].fieldReference
-            val reelModelClass = reelModelField.type
-            val regularStoryPredicate = consumed[7].methodReference
-            val excludedReelPredicate = consumed[10].methodReference
-            val reelOwnerIdField = consumed[13].fieldReference
-            val mediaField = consumed[14].fieldReference
-            val mediaCallerId = consumed[16].getInstruction<NarrowLiteralInstruction>().narrowLiteral
-            val mediaConversion = consumed[17].methodReference
-            val aggregateMethod = consumed[19].methodReference
-            val itemSeenTimestampMethod = consumed[20].methodReference
-            val markLocalSeenMethod = consumed[22].methodReference
+            runCatching {
+            val consumption458 = runCatching { consumedStoryFingerprint(pendingSeenClass).match() }.getOrNull()
+            val reelParentClass: String
+            val excludedItemPredicate: MethodReference
+            val reelModelField: FieldReference
+            val reelModelClass: String
+            val regularStoryPredicate: MethodReference
+            val excludedReelPredicate: MethodReference
+            val reelOwnerIdField: FieldReference
+            val mediaField: FieldReference
+            val mediaCallerId: Int
+            val mediaConversion: MethodReference
+            val aggregateMethod: MethodReference
+            val itemSeenTimestampMethod: MethodReference
+            val markLocalSeenMethod: MethodReference
+
+            if (consumption458 != null) {
+                val consumed = consumption458.instructionMatches
+                reelParentClass = consumption458.originalMethod.parameterTypes[1].toString()
+                excludedItemPredicate = consumed[0].methodReference
+                reelModelField = consumed[6].fieldReference
+                reelModelClass = reelModelField.type
+                regularStoryPredicate = consumed[7].methodReference
+                excludedReelPredicate = consumed[10].methodReference
+                reelOwnerIdField = consumed[13].fieldReference
+                mediaField = consumed[14].fieldReference
+                mediaCallerId = consumed[16].getInstruction<NarrowLiteralInstruction>().narrowLiteral
+                mediaConversion = consumed[17].methodReference
+                aggregateMethod = consumed[19].methodReference
+                itemSeenTimestampMethod = consumed[20].methodReference
+                markLocalSeenMethod = consumed[22].methodReference
+            } else {
+                // 459: structural drift. Anchor on itas-android + pendingSeenClass call.
+                val method = Fingerprint(
+                    returnType = "V",
+                    parameters = listOf(REEL_ITEM_CLASS, "L"),
+                    filters = listOf(
+                        string("itas-android"),
+                        methodCall(definingClass = pendingSeenClass, opcode = Opcode.INVOKE_STATIC),
+                    ),
+                ).originalMethod
+
+                val insns = method.implementation?.instructions?.toList().orEmpty()
+                fun refAt(i: Int) = (insns[i] as ReferenceInstruction).reference
+                fun methodAt(i: Int) = refAt(i) as MethodReference
+                fun fieldAt(i: Int) = refAt(i) as FieldReference
+
+                reelParentClass = method.parameterTypes[1].toString()
+                val reelItemZ = insns.withIndex().filter { (i, ins) ->
+                    ins.opcode.name.startsWith("INVOKE_") &&
+                        (refAt(i) as? MethodReference)?.let { it.definingClass == REEL_ITEM_CLASS && it.parameterTypes.isEmpty() && it.returnType == "Z" } == true
+                }.map { it.index }
+                excludedItemPredicate = methodAt(reelItemZ.first())
+                regularStoryPredicate = methodAt(reelItemZ.getOrElse(1) { reelItemZ.first() })
+
+                reelModelField = insns.withIndex().first { (i, ins) ->
+                    ins.opcode == Opcode.IGET_OBJECT &&
+                        (refAt(i) as? FieldReference)?.let { it.definingClass != REEL_ITEM_CLASS && it.type != "Ljava/lang/String;" } == true
+                }.let { fieldAt(it.index) }
+                reelModelClass = reelModelField.type
+
+                excludedReelPredicate = insns.withIndex().first { (i, ins) ->
+                    ins.opcode.name.startsWith("INVOKE_") &&
+                        (refAt(i) as? MethodReference)?.let { it.definingClass == reelModelClass && it.parameterTypes.isEmpty() && it.returnType == "Z" } == true
+                }.let { methodAt(it.index) }
+
+                reelOwnerIdField = insns.withIndex().first { (i, ins) ->
+                    ins.opcode == Opcode.IGET_OBJECT &&
+                        (refAt(i) as? FieldReference)?.let { it.definingClass == reelModelClass && it.type == "Ljava/lang/String;" } == true
+                }.let { fieldAt(it.index) }
+
+                mediaField = insns.withIndex().first { (i, ins) ->
+                    ins.opcode == Opcode.IGET_OBJECT &&
+                        (refAt(i) as? FieldReference)?.let { it.definingClass == REEL_ITEM_CLASS && it.type == MEDIA_CLASS_NAME } == true
+                }.let { fieldAt(it.index) }
+
+                val mediaConvIdx = insns.withIndex().first { (i, ins) ->
+                    ins.opcode.name.startsWith("INVOKE_") &&
+                        (refAt(i) as? MethodReference)?.let { it.definingClass == MEDIA_CLASS_NAME && it.parameterTypes.size == 2 } == true
+                }.index
+                mediaConversion = methodAt(mediaConvIdx)
+                mediaCallerId = insns.take(mediaConvIdx).last { it is NarrowLiteralInstruction }.let { (it as NarrowLiteralInstruction).narrowLiteral }
+
+                aggregateMethod = insns.withIndex().first { (i, ins) ->
+                    ins.opcode == Opcode.INVOKE_STATIC &&
+                        (refAt(i) as? MethodReference)?.definingClass == pendingSeenClass
+                }.let { methodAt(it.index) }
+
+                itemSeenTimestampMethod = insns.withIndex().first { (i, ins) ->
+                    ins.opcode.name.startsWith("INVOKE_") &&
+                        (refAt(i) as? MethodReference)?.let { it.definingClass == REEL_ITEM_CLASS && it.parameterTypes.isEmpty() && it.returnType == "J" } == true
+                }.let { methodAt(it.index) }
+
+                markLocalSeenMethod = insns.withIndex().first { (i, ins) ->
+                    ins.opcode.name.startsWith("INVOKE_") &&
+                        (refAt(i) as? MethodReference)?.let { it.parameterTypes.map { p -> p.toString() } == listOf(USER_SESSION_CLASS, "J") && it.returnType == "V" } == true
+                }.let { methodAt(it.index) }
+            }
 
             val reelTypeClass = ReelTypeFingerprint.originalClassDef.type
             val reelTypeField = classDefBy(reelModelClass).fields.single { it.type == reelTypeClass }
@@ -260,6 +351,7 @@ val viewStoriesAnonymouslyPatch =
                     "invoke-static {v$requestRegister}, $STORY_SEEN_SCOPE_DESCRIPTOR->complete(Ljava/lang/Object;)V",
                 )
             }
+            }.onFailure { /* 459: consumption fingerprint drift; URI hook above still applied */ }
 
             enableSettings("viewStoriesAnonymously")
         }

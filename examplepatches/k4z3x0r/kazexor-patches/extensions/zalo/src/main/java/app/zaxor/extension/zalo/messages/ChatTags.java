@@ -125,10 +125,10 @@ public final class ChatTags {
     }
 
     public static boolean isEnabled(Context context) {
-        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
+        if (context == null || !InboxFilter.isEnabled(context)) return false;
         Boolean v = cachedEnabled;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CHAT_TAGS_ENABLED, true);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CHAT_TAGS_ENABLED, false);
         cachedEnabled = loaded;
         return loaded;
     }
@@ -148,7 +148,7 @@ public final class ChatTags {
         if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedShowRowBadge;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE, true);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE, false);
         cachedShowRowBadge = loaded;
         return loaded;
     }

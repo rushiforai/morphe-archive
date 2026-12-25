@@ -63,17 +63,17 @@ internal fun quietModeFixture(posters: List<MutableMethod> = listOf(poster())): 
 private fun Method.code() = implementation!!.instructions.toList()
 
 class QuietModeTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(QUIET_MODE).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(QUIET_MODE).map { it.hookId() }
 
     @Test fun thePosterIsFoundByItsArgumentsAndTheCompatNotifyItReaches() {
         assertEquals(listOf(SYNTHETIC_NOTIFY_POSTER), found(quietModeFixture()))
-        validateControls(mirroredControls(quietModeFixture()), setOf(QUIET_MODE))
+        validateControls(findControls(quietModeFixture()), setOf(QUIET_MODE))
         // A static poster is the same method with no account of its own to load.
         val static = quietModeFixture(listOf(poster(POSTER_BODY.replace("invoke-virtual {p0, p4, p5, p1}", "invoke-virtual {v2, p3, p4, p0}")
             .replace("{p1, p2}", "{p0, p1}").replace("move-result-object p1", "move-result-object p0"),
             flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         assertEquals(listOf(SYNTHETIC_NOTIFY_POSTER), found(static))
-        validateControls(mirroredControls(static), setOf(QUIET_MODE))
+        validateControls(findControls(static), setOf(QUIET_MODE))
     }
 
     @Test fun eachProfileHooksItsOwnPoster() {
@@ -110,7 +110,7 @@ class QuietModeTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_MODE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(QUIET_MODE)) }
         }
     }
 

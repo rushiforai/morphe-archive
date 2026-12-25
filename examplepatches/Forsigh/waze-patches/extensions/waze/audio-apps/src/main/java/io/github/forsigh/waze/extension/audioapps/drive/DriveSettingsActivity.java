@@ -50,7 +50,8 @@ public final class DriveSettingsActivity extends DriveScreen {
 
         // 1. Speed cameras
         int radActive = (DriveConfig.on(DriveConfig.SECTION) ? 1 : 0)
-                + (DriveConfig.num(DriveConfig.RAD_DIST_MODE) == 1 ? 1 : 0);
+                + (DriveConfig.num(DriveConfig.RAD_DIST_MODE) == 1 ? 1 : 0)
+                + (DriveConfig.on(DriveConfig.CAM_BEEP) && DriveConfig.on(DriveConfig.CAM_ALWAYS) ? 1 : 0);
         if (collapsibleSection(SEC_RADARS, T.t("Speed cameras"), radActive)) {
             choiceRow(T.t("Camera card distance"), DriveConfig.RAD_DIST_MODE,
                     new String[] {T.t("Fixed"), T.t("By speed (motorway, road, town)")}, null);
@@ -70,7 +71,28 @@ public final class DriveSettingsActivity extends DriveScreen {
                     new String[] {T.t("Compact, left side"), T.t("Compact, right side"), T.t("Classic, top")}, null);
             note(T.t("The compact card sits under Waze's top banner, so exits and lanes stay visible."));
             switchRow(T.t("Camera beeps"), T.t("A beep when a camera alert starts, repeated under 500 m while you are over its limit, and when a section's average goes over. Exceeding a road limit never beeps."),
-                    DriveConfig.CAM_BEEP, null);
+                    DriveConfig.CAM_BEEP, new Runnable() {
+                        @Override
+                        public void run() {
+                            rebuild();
+                        }
+                    });
+            if (DriveConfig.on(DriveConfig.CAM_BEEP)) {
+                switchRow(T.t("Always sound near cameras"),
+                        T.t("Also under the limit: three double beeps 500 m before the camera."),
+                        DriveConfig.CAM_ALWAYS, new Runnable() {
+                            @Override
+                            public void run() {
+                                rebuild();
+                            }
+                        });
+                choiceRow(T.t("Camera alert volume"), DriveConfig.CAM_VOL, Sound.camVolumeLabels(), new Runnable() {
+                    @Override
+                    public void run() {
+                        Sound.previewCamera();
+                    }
+                });
+            }
             switchRow(T.t("Section control"),
                     T.t("On an average-speed section: your average, the distance left and the speed to keep."),
                     DriveConfig.SECTION, new Runnable() {

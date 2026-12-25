@@ -18,6 +18,7 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.toast;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Paint;
@@ -683,12 +684,6 @@ public final class LocketHistoryEmptyState {
         return fallbackDensity;
     }
 
-    private static void toast(Context ctx, String msg) {
-        try {
-            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException ignored) {
-        }
-    }
 
     private static boolean isAlive(Activity a) {
         return a != null && !a.isFinishing() && !a.isDestroyed();

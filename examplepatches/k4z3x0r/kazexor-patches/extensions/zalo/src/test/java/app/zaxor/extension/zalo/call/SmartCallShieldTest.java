@@ -147,7 +147,7 @@ public class SmartCallShieldTest {
         SmartCallShield.addVip(activity, "Bố Mẹ");
         SmartCallShield.addBlocked(activity, "Telesales 099");
         SmartCallShield.recordEvent(activity, "777", "Telesales 099", SmartCallShield.MODE_DECLINE, "blocked_list");
-        Thread.sleep(200);
+        CallIoBarrier.shield();
         SmartCallShield.invalidateCache();
 
         SmartCallShield.ShieldState reloaded = SmartCallShield.loadState(activity);

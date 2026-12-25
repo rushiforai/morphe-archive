@@ -159,7 +159,6 @@ public class RestartStateTest {
             assertEquals("An off switch still shows the tab is hidden until a restart", View.VISIBLE, label.getVisibility());
             assertEquals("The Meta AI tab comes back after Messenger restarts", label.getText().toString());
 
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("copy_setup").performClick();
             String setup = screen.get().getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString();
             assertTrue(setup.matches("(?s).*\nmeta_ai: installed=true, selected=false, active=false, last_active=[^,]+, until_restart=true, scope=.*"));

@@ -7,7 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.mrcool.patches.smartlauncher.shared.references
-import app.mrcool.patches.smartlauncher.smartLauncher032UiPatch
+import app.mrcool.patches.smartlauncher.smartLauncherUiPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 
 @Suppress("unused")
-val fixBudsWidgetPatch = smartLauncher032UiPatch(
+val fixBudsWidgetPatch = smartLauncherUiPatch(
     name = "Fix Galaxy Buds3 Pro widget",
     description = "Fixes widget configuration on Samsung One UI 8.5, keeps the layout in sync, and fits the Disconnected status on one line."
 ) {
@@ -29,7 +29,7 @@ val fixBudsWidgetPatch = smartLauncher032UiPatch(
                 if (patchedFingerprint.matchOrNull() != null) return@forEach
                 throw PatchException(
                     "Widget configuration call not found; patch the stock (unpatched) " +
-                        "Smart Launcher 6.6 build 032 APK, not an already-patched one"
+                        "Smart Launcher 6.6 build 033 APK, not an already-patched one"
                 )
             }
             val match = fingerprint.instructionMatches.single()
@@ -57,10 +57,10 @@ val fixBudsWidgetPatch = smartLauncher032UiPatch(
             if (code.any { it.references(stackSize) }) return@apply
             val match = instructionMatches.single()
             val call = match.getInstruction<Instruction3rc>()
-            // Build 032 keeps the stack in v4 and the member id in v6. v3 holds the
+            // Build 033 keeps the stack in v4 and the member id in v6. v3 holds the
             // repository null check and is overwritten by hasNext on the next iteration.
             if (call.startRegister != 5 || call.registerCount != 6 ||
-                !code[match.index - 7].references("Lginlemon/flower/widgets/stack/StackWidget;->L:Lq2d;") ||
+                !code[match.index - 7].references("Lginlemon/flower/widgets/stack/StackWidget;->L:Ld3d;") ||
                 code[match.index + 1].opcode != Opcode.GOTO
             ) {
                 throw PatchException("Unexpected widget stack size dispatch")
@@ -144,7 +144,7 @@ val fixBudsWidgetPatch = smartLauncher032UiPatch(
                 if (WidgetSizeInvalidationPatchedFingerprint.matchOrNull() != null) return@apply
                 throw PatchException(
                     "Widget size invalidation call not found; patch the stock (unpatched) " +
-                        "Smart Launcher 6.6 build 032 APK, not an already-patched one"
+                        "Smart Launcher 6.6 build 033 APK, not an already-patched one"
                 )
             }
             val match = instructionMatches.single()

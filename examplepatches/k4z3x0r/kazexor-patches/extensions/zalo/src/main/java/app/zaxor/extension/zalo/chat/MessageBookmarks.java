@@ -7,6 +7,7 @@ package app.zaxor.extension.zalo.chat;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
+import android.content.SharedPreferences;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -42,6 +43,9 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.zaxor.extension.zalo.passcode.BiometricLock;
+import app.zaxor.extension.zalo.passcode.ZaloHiddenChatShield;
+import app.zaxor.extension.zalo.settings.Wave901;
 import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
@@ -50,7 +54,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Unlimited private per-account local message bookmarks (never sent to Zalo servers, no 3-pin
+ * Bounded private per-account local message bookmarks (never sent to Zalo servers, no 3-pin
  * cap). Accessible from Message Long-Press Menu, Chat Info, and Zaxor Settings.
  */
 public final class MessageBookmarks {
@@ -79,8 +83,16 @@ public final class MessageBookmarks {
         public final String text;
         public final long timestamp;
         public final long savedAt;
+        public final String note;
+        public final int color;
 
         public Entry(String key, String convId, String sender, String text, long timestamp, long savedAt) {
+            this(key, convId, sender, text, timestamp, savedAt, "", 0);
+        }
+
+        public Entry(String key, String convId, String sender, String text, long timestamp, long savedAt, String note, int color) {
+            this.note = clamp(note, 500);
+            this.color = color >= 0 && color <= 4 ? color : 0;
             this.key = key == null ? "" : key;
             this.convId = convId == null ? "" : convId;
             this.sender = sender == null ? "" : sender;
@@ -97,6 +109,8 @@ public final class MessageBookmarks {
             obj.put("text", text);
             obj.put("ts", timestamp);
             obj.put("savedAt", savedAt);
+            if (!note.isEmpty()) obj.put("note", note);
+            if (color != 0) obj.put("color", color);
             return obj;
         }
 
@@ -111,7 +125,9 @@ public final class MessageBookmarks {
                 clamp(asString(obj.get("sender")), 160),
                 text,
                 asLong(obj.get("ts")),
-                asLong(obj.get("savedAt"))
+                asLong(obj.get("savedAt")),
+                asString(obj.get("note")),
+                (int) asLong(obj.get("color"))
             );
         }
 
@@ -170,6 +186,7 @@ public final class MessageBookmarks {
             if (convIdFilter != null && !convIdFilter.isEmpty() && !convIdFilter.equals(e.convId)) continue;
             if (!q.isEmpty()) {
                 boolean match = e.text.toLowerCase(Locale.ROOT).contains(q)
+                    || e.note.toLowerCase(Locale.ROOT).contains(q)
                     || e.sender.toLowerCase(Locale.ROOT).contains(q)
                     || e.convId.toLowerCase(Locale.ROOT).contains(q);
                 if (!match) continue;
@@ -381,7 +398,7 @@ public final class MessageBookmarks {
                 if (itemId != MENU_ITEM_ID) return false;
                 Context safeCtx = context != null ? context : ZaloEnv.topActivity(null);
                 if (safeCtx == null) safeCtx = ZaloEnv.appContext(Patch.MESSAGE_BOOKMARKS);
-                if (safeCtx != null) {
+                if (safeCtx != null && isEnabled(safeCtx)) {
                     String text = MessageMenuRegistry.extractText(message);
                     if (text != null && !text.trim().isEmpty()) {
                         String key = MessageMenuRegistry.extractMessageKey(message);
@@ -465,12 +482,63 @@ public final class MessageBookmarks {
     public static void showVaultPage(Context context, boolean darkMode, boolean vi,
             String convIdFilter, String chatTitle, Runnable onDismiss) {
         Activity activity = ZaloEnv.topActivity(context);
-        if (activity == null) return;
+        if (activity == null || ZaxorPrefs.isMasterPaused(activity)) {
+            if (onDismiss != null) onDismiss.run();
+            return;
+        }
+        String owner = accountSuffix();
+        if ("default".equals(owner)) {
+            Toast.makeText(activity, vi ? "Chưa xác định được tài khoản" : "Account unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Wave901.installed("hidden-chat-shield") && ZaloHiddenChatShield.isEnabled(activity)) {
+            Hits.hiddenChatShield();
+            BiometricLock.authenticate(activity, vi ? "Mở kho đánh dấu" : "Unlock bookmarks",
+                () -> activity.runOnUiThread(() -> {
+                    if (!ZaxorPrefs.isMasterPaused(activity) && owner.equals(accountSuffix()) && !activity.isFinishing() && !activity.isDestroyed()
+                            && ZaloHiddenChatShield.isEnabled(activity))
+                        openVault(activity, darkMode, vi, convIdFilter, chatTitle, onDismiss, owner);
+                }), () -> { if (onDismiss != null) onDismiss.run(); });
+            return;
+        }
+        openVault(activity, darkMode, vi, convIdFilter, chatTitle, onDismiss, owner);
+    }
+
+    private static boolean readable(Activity activity, String owner, Entry e) {
+        return !ZaxorPrefs.isMasterPaused(activity) && owner.equals(accountSuffix()) && !e.convId.isEmpty() && !BiometricLock.isChatLocked(activity, e.convId)
+            && !BiometricLock.isChatCurrentlyLocked(activity, owner, e.convId);
+    }
+
+    private static void openVault(Activity activity, boolean darkMode, boolean vi, String convIdFilter,
+            String chatTitle, Runnable onDismiss, String owner) {
         String title = (convIdFilter != null && !convIdFilter.isEmpty())
             ? ((vi ? "Tin đã đánh dấu: " : "Bookmarks: ") + (chatTitle != null && !chatTitle.isEmpty() ? chatTitle : convIdFilter))
             : (vi ? "Kho tin nhắn đã đánh dấu" : "Message Bookmarks");
         Dialog page = ZaloUi.page(activity, title, darkMode);
-        if (onDismiss != null) page.setOnDismissListener(d -> onDismiss.run());
+        if (page.getWindow() != null) page.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        Dialog[] annotationDialog = new Dialog[1];
+        android.app.Application.ActivityLifecycleCallbacks lifecycle = new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityPaused(Activity a) {
+                if (a == activity) page.dismiss();
+            }
+            @Override public void onActivityCreated(Activity a, android.os.Bundle state) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityResumed(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle state) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        };
+        SharedPreferences prefs = ZaxorPrefs.of(activity);
+        SharedPreferences.OnSharedPreferenceChangeListener privacy = (store, key) -> {
+            if (key == null || ZaxorPrefs.MASTER_PAUSE.equals(key)
+                    || ZaxorPrefs.HIDDEN_CHAT_SHIELD_ENABLED.equals(key)) page.dismiss();
+        };
+        page.setOnDismissListener(d -> {
+            prefs.unregisterOnSharedPreferenceChangeListener(privacy);
+            activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
+            if (annotationDialog[0] != null) annotationDialog[0].dismiss();
+            if (onDismiss != null) onDismiss.run();
+        });
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");
 
         EditText search = new EditText(activity);
@@ -503,7 +571,12 @@ public final class MessageBookmarks {
         Runnable[] renderRef = new Runnable[1];
         renderRef[0] = () -> {
             results.removeAllViews();
-            List<Entry> items = filterEntries(loadAll(activity), convIdFilter, search.getText().toString());
+            if (ZaxorPrefs.isMasterPaused(activity) || !owner.equals(accountSuffix())) { page.dismiss(); return; }
+            List<Entry> visible = loadAll(activity);
+            if (BiometricLock.isChatCurrentlyLocked(activity, owner, null)) { page.dismiss(); return; }
+            java.util.Set<String> locked = BiometricLock.lockedChats(activity);
+            visible.removeIf(e -> e.convId.isEmpty() || locked.contains(e.convId));
+            List<Entry> items = filterEntries(visible, convIdFilter, search.getText().toString());
             if (items.isEmpty()) {
                 TextView empty = ZaloUi.text(activity,
                     vi ? "Chưa có tin nhắn nào được đánh dấu.\nNhấn giữ vào bất kỳ tin nhắn nào trong đoạn chat rồi chọn \"Đánh dấu tin nhắn\"."
@@ -525,6 +598,7 @@ public final class MessageBookmarks {
                 GradientDrawable cbg = new GradientDrawable();
                 cbg.setColor(darkMode ? 0xFF1D2026 : 0xFFF7F8FA);
                 cbg.setCornerRadius(ZaloUi.px(activity, 12));
+                if (e.color > 0) cbg.setStroke(ZaloUi.px(activity, 2), new int[]{0, 0xff3887dd, 0xff27996a, 0xffa46ad9, 0xffe48d31}[e.color]);
                 card.setBackground(cbg);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -543,6 +617,11 @@ public final class MessageBookmarks {
                 body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 body.setPadding(0, ZaloUi.px(activity, 4), 0, ZaloUi.px(activity, 8));
                 card.addView(body);
+                if (!e.note.isEmpty()) {
+                    TextView annotation = ZaloUi.text(activity, e.note, darkMode);
+                    annotation.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+                    card.addView(annotation);
+                }
 
                 LinearLayout rowActions = new LinearLayout(activity);
                 rowActions.setOrientation(LinearLayout.HORIZONTAL);
@@ -552,6 +631,7 @@ public final class MessageBookmarks {
                 copy.setTextColor(ZaloUi.accentColor(darkMode));
                 copy.setPadding(0, ZaloUi.px(activity, 4), ZaloUi.px(activity, 18), ZaloUi.px(activity, 4));
                 copy.setOnClickListener(v -> {
+                    if (!readable(activity, owner, e)) { page.dismiss(); return; }
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         ClipData clip = ClipData.newPlainText("Zaxor Bookmark", e.text);
@@ -568,9 +648,49 @@ public final class MessageBookmarks {
                 del.setTextColor(0xFFE53935);
                 del.setPadding(0, ZaloUi.px(activity, 4), ZaloUi.px(activity, 12), ZaloUi.px(activity, 4));
                 del.setOnClickListener(v -> {
+                    if (!readable(activity, owner, e)) { page.dismiss(); return; }
                     remove(activity, e.key);
                     renderRef[0].run();
                 });
+                TextView edit = ZaloUi.text(activity, vi ? "Ghi chú" : "Note", darkMode);
+                edit.setTextColor(ZaloUi.accentColor(darkMode));
+                edit.setOnClickListener(v -> {
+                    if (!readable(activity, owner, e)) { page.dismiss(); return; }
+                    EditText field = new EditText(activity);
+                    field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+                    field.setText(e.note);
+                    int[] selected = {e.color};
+                    String[] colors = vi ? new String[]{"Không viền", "Xanh lam", "Xanh lá", "Tím", "Cam"}
+                        : new String[]{"No border", "Blue", "Green", "Purple", "Orange"};
+                    android.app.AlertDialog editor = new android.app.AlertDialog.Builder(activity).setView(field)
+                        .setTitle(vi ? "Ghi chú và màu viền" : "Note and border color")
+                        .setSingleChoiceItems(colors, e.color, (dialog, index) -> selected[0] = index)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok, (dialog, index) -> {
+                            if (!readable(activity, owner, e)) { page.dismiss(); return; }
+                            synchronized (LOCK) {
+                                List<Entry> updated = loadAll(activity);
+                                int at = updated.indexOf(e);
+                                if (at < 0) return;
+                                updated.set(at, new Entry(e.key, e.convId, e.sender, e.text, e.timestamp, e.savedAt,
+                                    field.getText().toString(), selected[0]));
+                                if (serializeEntries(updated).getBytes(StandardCharsets.UTF_8).length > MAX_STORE_BYTES) {
+                                    Toast.makeText(activity, vi ? "Kho đã đầy" : "Bookmark storage full", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                saveAll(activity, updated);
+                            }
+                            renderRef[0].run();
+                        }).create();
+                    if (editor.getWindow() != null) editor.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    annotationDialog[0] = editor;
+                    editor.show();
+                });
+                for (TextView action : new TextView[]{copy, del, edit}) {
+                    action.setMinHeight(ZaloUi.px(activity, 48));
+                    action.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                }
+                rowActions.addView(edit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 rowActions.addView(copy);
                 rowActions.addView(del);
                 card.addView(rowActions);
@@ -606,8 +726,12 @@ public final class MessageBookmarks {
             @Override public void afterTextChanged(Editable s) { }
         });
 
+        if (ZaxorPrefs.isMasterPaused(activity) || !owner.equals(accountSuffix())
+                || BiometricLock.isChatCurrentlyLocked(activity, owner, null)) return;
         renderRef[0].run();
         page.show();
+        prefs.registerOnSharedPreferenceChangeListener(privacy);
+        activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
         if (page.getWindow() != null) {
             page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }

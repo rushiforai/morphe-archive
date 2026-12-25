@@ -1,13 +1,13 @@
 # Craft project status
 
-## Craft v1.5.0 scope
+## Current release — Craft v1.5.0
 
-Craft — Creative Patches is the umbrella for FilmCraft (NeoFilm) and SongCraft (Spotify). The unified release branch carries the eight existing FilmCraft features and two SongCraft patches (Mornye audio integration and optional dev clone); unfinished NeoFilm feature updates remain outside this release.
+Craft — Creative Patches is the umbrella for FilmCraft (NeoFilm) and SongCraft (Spotify). The [unified v1.5.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.5.0), published December 19, 2026, carries the eight existing FilmCraft features and two SongCraft patches (Mornye audio integration and optional dev clone); unfinished NeoFilm feature updates remain outside this release.
 
 - NeoFilm source and extension: `patches/`, `extensions/`; SongCraft source, extension, bridge and native engine: `spotify/`.
 - Supported targets: NeoFilm 1.6.5 (52), 1.6.6 (53), 1.7.1 (55), and Spotify 9.2.4.2644 (148916300, ARM64).
 - The [December 19 integration CI](https://github.com/Idoatelunch/Craft/actions/runs/50514552177) passed; see [testing](docs/TESTING.md) for prior reported runtime results and outstanding exact-build regressions.
-- The existing repository is now `Idoatelunch/Craft`. The [installation guide](docs/INSTALLATION.md) explains how to migrate a Morphe source without deleting installed app data. See [release readiness](docs/RELEASE_READINESS.md) and [releases](https://github.com/Idoatelunch/Craft/releases) for preparation and publication status.
+- The existing repository is now `Idoatelunch/Craft`. The [installation guide](docs/INSTALLATION.md) explains how to migrate a Morphe source without deleting installed app data. See [release readiness](docs/RELEASE_READINESS.md) and [releases](https://github.com/Idoatelunch/Craft/releases) for the release history and publication status.
 
 ## FilmCraft historical release — v1.4.0
 

@@ -21,13 +21,24 @@ public final class MusicLibrary {
     final Object pointer;
     final Object nativeLibrary;
     final AtomicBoolean cancelled;
+    private final ItemVisitor itemVisitor;
+
+    // The entity is borrowed for this call only. Its native handle closes after conversion.
+    interface ItemVisitor {
+        void accept(Object song, Object entity) throws ReflectiveOperationException;
+    }
 
     static Object sharedLibrary() throws ReflectiveOperationException {
         return invoke("com.apple.android.medialibrary.library.a", binding("d0", "h0"));
     }
 
     MusicLibrary(AtomicBoolean cancelled) throws ReflectiveOperationException, IOException {
+        this(cancelled, null);
+    }
+
+    MusicLibrary(AtomicBoolean cancelled, ItemVisitor itemVisitor) throws ReflectiveOperationException, IOException {
         this.cancelled = cancelled;
+        this.itemVisitor = itemVisitor;
         library = sharedLibrary();
         if (library == null || !(Boolean) call(library, "isReady")) {
             throw new LibraryFailure("sync_required");
@@ -110,7 +121,9 @@ public final class MusicLibrary {
                 for (int i = 0; i < count; i++) {
                     checkCancelled();
                     try (MusicReflection.Handle entity = new MusicReflection.Handle(call(result, "getItemAtIdx", i))) {
-                        items.add(invoke(ENTITY_CONVERTER, playlists ? "i" : "g", entity.value));
+                        Object model = invoke(ENTITY_CONVERTER, playlists ? "i" : "g", entity.value);
+                        if (!playlists && itemVisitor != null && model != null) itemVisitor.accept(model, entity.get());
+                        items.add(model);
                     }
                 }
                 return items;

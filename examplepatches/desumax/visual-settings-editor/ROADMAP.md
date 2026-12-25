@@ -2,6 +2,14 @@
 
 Pending work, highest priority first. Remove items when done.
 
+0. **Time the smoother taps on Max's phone: wait until Max says so** (Dec 24: "You can record this test for later, not yet").
+   Released 0.1.44 (`ebcfbe1`) against `claude/smoother-animations`, Glass at Full: `python app/build_app_web.py <folder>` in a
+   checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`
+   (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
+0. **Heaviest taps left** (Dec 24 walk, headless at a quarter of the speed, median longest frame, most used first in each):
+   value buttons 544 ms, about the same in all three designs, so the list's redraw and the preview, not the glass; Original / Morphe 475 and 353
+   (the whole page's colours); dropdowns 474; switches 288 (before the fourth part in STATUS.md, which
+   made them lighter).
 0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
    parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).

@@ -4,6 +4,7 @@
 // credentials, and the models. The credentials themselves are entered in the ai plugin's screen.
 import { SETTINGS_PLACE } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
+import { crack, findCopy } from '../../lib/crack.ts';
 import { SelectRow, SliderRow } from '../../lib/kit.tsx';
 import type { Option } from '../../lib/kit.tsx';
 import { Fragment, h, useState, useSyncExternalStore } from '../../lib/react.ts';
@@ -24,7 +25,6 @@ import {
 } from './ai.ts';
 import type { Level, Purpose, Settings } from './ai.ts';
 import { formatCount } from '../../lib/util.ts';
-import { crack, findCopy } from './crack.ts';
 
 /** Crack's user note field, as the screen renders it now. */
 export interface NoteField {
@@ -322,13 +322,25 @@ function Tools(props: {
         : `AI가 ${LEVEL_LABELS[settings.compressionLevel]} 단계로 압축하는 중…`,
     );
     try {
-      const answer = cleanupOutput(await generate(props.ai, prompt, settings, purpose));
+      const { text, cutOff } = await generate(props.ai, prompt, settings, purpose);
+      const answer = cleanupOutput(text);
       if (purpose === 'review') {
         setReviewResult(answer);
-        say('검토 완료. 분석 결과를 아래에 표시함.');
+        if (cutOff) {
+          say('검토가 모델의 출력 한도에 걸려 중간에 잘림. 잘린 데까지만 아래에 표시함.', true);
+        } else {
+          say('검토 완료. 분석 결과를 아래에 표시함.');
+        }
       } else {
         setResult(answer);
-        say('완료됨. 결과를 확인한 뒤 유저노트에 적용하면 됨.');
+        if (cutOff) {
+          say(
+            '결과가 모델의 출력 한도에 걸려 중간에 잘림. 유저노트를 교체하면 원본의 뒷부분을 잃을 수 있음.',
+            true,
+          );
+        } else {
+          say('완료됨. 결과를 확인한 뒤 유저노트에 적용하면 됨.');
+        }
       }
     } catch (error) {
       say(error instanceof Error ? error.message : String(error), true);

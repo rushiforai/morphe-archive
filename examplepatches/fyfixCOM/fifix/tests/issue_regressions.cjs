@@ -77,9 +77,9 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, serverSettingsCopySnapshot, sessionKeeper, sessionKeeperHold, sessionKeeperState, hookAuthStore, sharpEmojiWalk, sharpEmojiCornersContent, sharpEmojiTransformEmbeds, questIntercept, questExecutable, badgesConnected, badgesLoaded, badgesSettingChanged, badgeNowCard, badgeActivity, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
+    const probe = 'global.__fifixTest = { reminders, reactionFaces, WhoReactedSheet, soundOff, callWatch, autoLeaveState, sleepTimerState, voiceSleepStart, BookmarkNoteSheet, AI_DRAFT_PRESETS, aiDraftUndoable, FreeNitroSettings, FEATURE_ICONS, PAGE_SWITCHES, activeFeatureKeys, exitSafeMode, hiddenFeatureKeys, featureSummary, enabled, settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, hubSearchRows, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, serverSettingsCopySnapshot, sessionKeeper, sessionKeeperHold, sessionKeeperState, hookAuthStore, aiTextRequest, aiTextAnswer, aiDraftButtons, composerBars, composerField, AiDraftButton, sharpEmojiCornersHook, roundedStyle, AiTextHelperSettings, featureSearch, featureMatches, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questTask, questDesktopOnly, questDesktopOnlyQuest, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, badgeGrantHours, BadgeGrantPanel, badgeNowCard, attentionState, attentionLine, attentionDetails, attentionCopyDetails, questsTryAgain, badgesStart, badgesSettingChanged, badgeTryAgain, badgePresence, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings, questIntercept, questExecutable, badgesConnected, badgesLoaded, badgeActivity, aiEndpointExposesKey, aiRequestProblem, aiDraftRun, debugLog };\n    ';
     const instrumented = SRC
-        .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
+        .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : ' + JSON.stringify(opts.without || []) + '.indexOf(k) < 0 });')
         .replace(marker, probe + marker);
 
     vm.createContext(ctx);
@@ -278,11 +278,13 @@ async function run() {
         assert.equal(api.settings.questsPlay, false);
         assert.equal(api.settings.questsActivity, false);
         assert.equal(api.settings.questsEnroll, true);
+        assert.equal(api.settings.questsSkipDesktop, false);
         assert.equal(defs.questsVideo, true);
         assert.equal(defs.questsPlay, false);
         assert.equal(defs.questsActivity, false);
         assert.equal(defs.questsEnroll, true);
-        ok('quests defaults and defaultSettings() match (Video on, Play/Activity opt-in off)');
+        assert.equal(defs.questsSkipDesktop, false);
+        ok('quests defaults and defaultSettings() match (Video on, Play/Activity opt-in off, desktop-only skip off)');
 
         const requests = [];
         let nextError = null;
@@ -419,6 +421,209 @@ async function run() {
         assert.equal(requests.length, 1);
         ok('quests pauses immediately on Discord error code 40001 during enroll');
 
+        // 2f. #25: a 401 on a desktop-spoofed Play Quest turns Play and Activity off before it pauses, so switching
+        //     Quests back on cannot send the same request that can end in a sign-out.
+        requests.length = 0;
+        questsMap.clear();
+        internal.quest.running = null;
+        internal.quest.authPaused = false;
+        internal.quest.desktopBlockedUntil = 0;
+        questsMap.set('q-play-25', {
+            id: 'q-play-25',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Play Quest 25' },
+                taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 900, applications: [{ id: '555444333' }] } } },
+            },
+            userStatus: { enrolledAt, progress: {} },
+        });
+        api.settings.quests = true;
+        api.settings.questsVideo = false;
+        api.settings.questsPlay = true;
+        api.settings.questsActivity = true;
+        http.post = (req) => {
+            requests.push({ method: 'post', url: req.url });
+            const refused = new Error('HTTP 401'); refused.status = 401;
+            return Promise.reject(refused);
+        };
+        internal.questsScan();
+        await flush(12);
+        assert.equal(internal.quest.authPaused, true, 'the refusal pauses quests');
+        assert.equal(api.settings.questsPlay, false, 'Play Quests turn off after their own refusal');
+        assert.equal(api.settings.questsActivity, false, 'Activity Quests turn off too');
+        const before25 = requests.length;
+        internal.questsSettingChanged('quests', true);
+        advance(2000);
+        await flush(12);
+        assert.equal(requests.length, before25, 'switching Quests back on sends nothing for the refused kind');
+        ok('#25: a refused desktop Play Quest turns Play/Activity off and stays off when Quests is switched back on');
+
+        // 2g. #25: "Skip desktop-only Quests" (default off) leaves PLAY_ON_DESKTOP and STREAM_ON_DESKTOP alone:
+        //     no auto-accept, and no heartbeat sent with the phone's token.
+        http.post = origPost;
+        requests.length = 0;
+        questsMap.clear();
+        internal.quest.skip.clear();
+        internal.quest.running = null;
+        internal.quest.authPaused = false;
+        internal.quest.desktopBlockedUntil = 0;
+        const playSkip = {
+            id: 'q-play-skip',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Play Quest skip' },
+                taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 900, applications: [{ id: '111222333' }] } } },
+            },
+            userStatus: null,
+        };
+        const streamSkip = {
+            id: 'q-stream-skip',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Stream Quest skip' },
+                taskConfigV2: { tasks: { STREAM_ON_DESKTOP: { target: 900 } } },
+            },
+            userStatus: null,
+        };
+        const videoSkip = {
+            id: 'q-video-skip',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Video Quest skip' },
+                taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } },
+            },
+            userStatus: null,
+        };
+        // #25: an Activity Quest without Discord's mobile flag is reported as Discord for Windows too.
+        const activitySkip = {
+            id: 'q-activity-skip',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Desktop Activity Quest skip' },
+                taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 900, applications: [{ id: '444555666' }] } } },
+            },
+            userStatus: null,
+        };
+        const activityMobile = {
+            id: 'q-activity-mobile',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Mobile Activity Quest' },
+                features: [36],
+                taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 900, applications: [{ id: '777888999' }] } } },
+            },
+            userStatus: null,
+        };
+        for (const item of [playSkip, streamSkip, videoSkip, activitySkip, activityMobile]) questsMap.set(item.id, item);
+        api.settings.quests = true;
+        api.settings.questsVideo = true;
+        api.settings.questsPlay = true;
+        api.settings.questsActivity = true;
+        api.settings.questsEnroll = true;
+        api.settings.questsSkipDesktop = true;
+        assert.equal(internal.questTask(playSkip), null, 'a desktop Play Quest has no task while the skip is on');
+        assert.equal(internal.questTask(streamSkip), null, 'a desktop Stream Quest has no task either');
+        assert.equal(internal.questTask(videoSkip) && internal.questTask(videoSkip).kind, 'video', 'native Video Quests still run');
+        assert.equal(internal.questTask(activitySkip), null, 'an Activity Quest sent as Discord for Windows has no task while the skip is on');
+        assert.equal(internal.questTask(activityMobile) && internal.questTask(activityMobile).mobile, true,
+            'an Activity Quest Discord reports from the phone still runs');
+        assert.equal(internal.questDesktopOnly(playSkip.config.taskConfigV2.tasks), true);
+        assert.equal(internal.questDesktopOnly(videoSkip.config.taskConfigV2.tasks), false);
+        // The row in Available Quests uses this to say the Quest was skipped for being desktop-only.
+        assert.equal(internal.questDesktopOnlyQuest(playSkip), true);
+        assert.equal(internal.questDesktopOnlyQuest(streamSkip), true);
+        assert.equal(internal.questDesktopOnlyQuest(activitySkip), true, 'a desktop Activity Quest counts as desktop-only');
+        assert.equal(internal.questDesktopOnlyQuest(activityMobile), false, 'a mobile Activity Quest is not desktop-only');
+        assert.equal(internal.questDesktopOnlyQuest(videoSkip), false, 'a Video Quest is not desktop-only');
+        // Without a game id the Activity task cannot run at all, so the row must not blame the desktop-only skip.
+        const noAppActivity = {
+            id: 'q-activity-no-app',
+            config: { expiresAt: future, messages: { questName: 'Activity Quest without a game' },
+                taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 900 } } } },
+            userStatus: null,
+        };
+        assert.equal(internal.questTask(noAppActivity), null, 'an Activity Quest without a game has no task');
+        assert.equal(internal.questDesktopOnlyQuest(noAppActivity), false, 'and the list does not call it desktop-only');
+        // A Quest that offers a desktop Play task and a mobile Activity task is not desktop-only: the phone's own
+        // app reports the Activity, so the skip must not throw the whole Quest away.
+        const mixedSkip = {
+            id: 'q-mixed-skip',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Play and mobile Activity Quest' },
+                features: [36],
+                taskConfigV2: { tasks: {
+                    PLAY_ON_DESKTOP: { target: 900, applications: [{ id: '111222333' }] },
+                    PLAY_ACTIVITY: { target: 900, applications: [{ id: '777888999' }] },
+                } },
+            },
+            userStatus: null,
+        };
+        const mixedTask = internal.questTask(mixedSkip);
+        assert.equal(internal.questDesktopOnlyQuest(mixedSkip), false, 'Play plus a mobile Activity is not desktop-only');
+        assert.equal(mixedTask && mixedTask.kind, 'activity', 'the skip picks the mobile Activity over the desktop Play task');
+        assert.equal(mixedTask && mixedTask.mobile, true, 'the mixed Quest is reported as the phone app');
+        // The mobile Activity gives nothing with the Activity setting off, so the same Quest is then desktop-only.
+        api.settings.questsActivity = false;
+        assert.equal(internal.questDesktopOnlyQuest(mixedSkip), true, 'with Activity off only the desktop Play task is left');
+        assert.equal(internal.questTask(mixedSkip), null, 'and the skip leaves the Quest alone');
+        api.settings.questsActivity = true;
+        // A Video task gives nothing with the video setting off, so a Quest left with a desktop Play task is skipped
+        // and has to say so in the list, not look unsupported.
+        const videoOffPlay = {
+            id: 'q-video-off-play',
+            config: {
+                expiresAt: future,
+                messages: { questName: 'Video and Play Quest' },
+                taskConfigV2: { tasks: {
+                    WATCH_VIDEO: { target: 30 },
+                    PLAY_ON_DESKTOP: { target: 900, applications: [{ id: '111222333' }] },
+                } },
+            },
+            userStatus: null,
+        };
+        api.settings.questsVideo = false;
+        assert.equal(internal.questTask(videoOffPlay), null, 'with video off the Quest is skipped through its Play task');
+        assert.equal(internal.questDesktopOnlyQuest(videoOffPlay), true, 'and the list says it is desktop-only');
+        api.settings.questsVideo = true;
+        assert.equal(internal.questTask(videoOffPlay) && internal.questTask(videoOffPlay).kind, 'video', 'with video on the Video task runs');
+        assert.equal(internal.questDesktopOnlyQuest(videoOffPlay), false, 'and the Quest is not desktop-only any more');
+        internal.questsScan();
+        await flush(12);
+        assert.ok(!requests.some(r => r.url.includes('q-play-skip')), 'no accept or heartbeat for a desktop Play Quest');
+        assert.ok(!requests.some(r => r.url.includes('q-stream-skip')), 'no accept or heartbeat for a desktop Stream Quest');
+        assert.ok(!requests.some(r => r.url.includes('q-activity-skip')), 'no accept or heartbeat for a desktop Activity Quest');
+        const runningPlay = { id: 'q-play-skip', name: 'Play Quest skip', generation: internal.quest.generation,
+            task: { type: 'PLAY_ON_DESKTOP', target: 900, kind: 'play', applicationId: '111222333' } };
+        internal.quest.running = runningPlay;
+        internal.questsSettingChanged('questsSkipDesktop', true);
+        assert.equal(internal.quest.running, null, 'switching the skip on stops a running desktop Play Quest');
+        const runningActivity = { id: 'q-activity-skip', name: 'Desktop Activity Quest skip', generation: internal.quest.generation,
+            task: { type: 'PLAY_ACTIVITY', target: 900, kind: 'activity', applicationId: '444555666', mobile: false } };
+        internal.quest.running = runningActivity;
+        api.settings.questsSkipDesktop = false;
+        internal.questsSettingChanged('questsSkipDesktop', true);
+        assert.equal(internal.quest.running, null, 'switching the skip on stops a desktop Activity Quest');
+        const runningMobile = { id: 'q-activity-mobile', name: 'Mobile Activity Quest', generation: internal.quest.generation,
+            task: { type: 'PLAY_ACTIVITY', target: 900, kind: 'activity', applicationId: '777888999', mobile: true } };
+        internal.quest.running = runningMobile;
+        internal.questsSettingChanged('questsSkipDesktop', true);
+        assert.equal(internal.quest.running, runningMobile, 'switching the skip on keeps a mobile Activity Quest running');
+        internal.quest.running = null;
+        api.settings.questsSkipDesktop = false;
+        api.settings.questsVideo = false;
+        assert.equal(internal.questTask(playSkip) && internal.questTask(playSkip).kind, 'play', 'Play Quests come back when the skip goes off');
+        api.settings.questsSkipDesktop = false;
+        api.settings.quests = false;
+        internal.questsSettingChanged('quests', false);
+        // Drain anything this block left running (a settling enroll, a scheduled scan) before the badge block below
+        // collects every POST into its own list.
+        await flush(16);
+        advance(120000);
+        await flush(16);
+        requests.length = 0;
+        ok('#25: Skip desktop-only Quests keeps PLAY_ON_DESKTOP, STREAM_ON_DESKTOP and desktop PLAY_ACTIVITY out of accept and heartbeat');
+
         // 2e. badges 401 pauses without sending closing /science request
         const badgeReqs = [];
         http.post = (req) => {
@@ -433,7 +638,180 @@ async function run() {
         assert.equal(internal.badges.current, null);
         assert.equal(internal.badges.error, 401);
         assert.equal(badgeReqs.length, 0, 'no closing desktop request fired on badge 401');
-        ok('badges pauses on HTTP 401 without firing closing /science or /activities request');
+        // Issue #25 comment: after that refusal, an option change or a reconnect must not send the refused report again.
+        assert.equal(internal.badges.authPaused, true, 'the refusal pauses badge reports');
+        internal.badgesSettingChanged('badgesGameTime', true);
+        internal.badgesStart(0);
+        advance(5000);
+        await flush(12);
+        assert.equal(badgeReqs.length, 0, 'no badge report after a refusal, even when another option changes');
+        assert.equal(internal.badges.current, null, 'no game starts while paused');
+        internal.badgePresence({ game: { id: '1', name: 'Test' } }, 0);
+        assert.equal(internal.badges.authPaused, true, 'a presence update cannot lift the pause');
+        assert.equal(await internal.badgeGrantHours(10), false, 'adding hours sends nothing while paused');
+        assert.equal(badgeReqs.length, 0, 'no report from adding hours while paused');
+        internal.badgesSettingChanged('badges', true);
+        assert.equal(internal.badges.authPaused, false, 'only switching the feature on again lifts the pause');
+        ok('badges pauses on HTTP 401 without firing closing /science or /activities request, and stays paused');
+    }
+
+    // 2g. Every control on the Auto-Badge page has an answer while reports are stopped: the add-hours panel says so
+    // instead of drawing a button that does nothing.
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(19, { Fragment:'Fragment', createElement:ce,
+            useState: init => [typeof init === 'function' ? init() : init, () => {}],
+            useEffect() {}, useMemo: f => f(), useCallback: f => f, useRef: value => ({current:value}) });
+        defMod(17, { View:'View', Text:'Text', Modal:'Modal', Pressable:'Pressable', StyleSheet:{create: s => s, flatten: s => s} });
+        __r(19); __r(17);
+        internal.setSetting('badges', true);
+        internal.badges.user = '999999999999999999';
+        const panel = () => JSON.stringify(internal.BadgeGrantPanel({ s: { card: {} }, onClose() {} }));
+        assert.ok(!panel().includes('Discord refused the last report'), 'no stop notice while reports run');
+        internal.badgeProblem({ status: 401 });
+        assert.equal(internal.badges.authPaused, true, 'the refusal stops reports');
+        const json = panel();
+        assert.ok(json.includes('Discord refused the last report'), 'the add-hours panel says the reports stopped');
+        assert.ok(!json.includes('How many hours?'), 'the hours step is not drawn while stopped');
+        assert.ok(!json.includes('Add 100 hours'), 'no add button is drawn while stopped');
+        assert.ok(json.includes('Try again'), 'the stop card offers Try again');
+        // One tap does the two switch taps: reports ask Discord again and the stop card goes away.
+        assert.equal(internal.badges.error, 401, 'the refusal is still on record before the retry');
+        assert.equal(internal.badgeTryAgain(), true, 'Try again restarts reports');
+        assert.equal(internal.badges.authPaused, false, 'Try again lifts the pause');
+        assert.equal(internal.badges.error, '', 'the old refusal is forgotten, so no warning is left on the card');
+        assert.equal(internal.settings.badges, true, 'the feature stays on');
+        assert.ok(!panel().includes('Discord refused the last report'), 'the stop card is gone after Try again');
+        assert.equal(internal.badgeTryAgain(), false, 'a second tap does nothing while reports run');
+        ok('the add-hours panel explains the stopped reports instead of showing a dead button, and Try again restarts them');
+    }
+
+    // 2h. The card at the top of the Auto-Badge page carries the same Try again while reports are stopped, so the
+    // switch on the Features list is not the only way back from the top of the page either.
+    {
+        const cardHarness = () => {
+            const h = createHarness();
+            const { ctx, __r } = h;
+            const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+            const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+            defMod(19, { Fragment:'Fragment', createElement:ce,
+                useState: init => [typeof init === 'function' ? init() : init, () => {}],
+                useEffect() {}, useMemo: f => f(), useCallback: f => f, useRef: value => ({current:value}) });
+            defMod(17, { View:'View', Text:'Text', Modal:'Modal', Pressable:'Pressable', StyleSheet:{create: s => s, flatten: s => s} });
+            return h;
+        };
+        // Every element in the returned tree, so the button's place can be checked, not just its text.
+        const nodesOf = node => {
+            const out = [];
+            const walk = n => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); out.push(n); walk(n.props && n.props.children); };
+            walk(node);
+            return out;
+        };
+        const h = cardHarness(), { __r, internal } = h;
+        __r(19); __r(17);
+        internal.setSetting('badges', true);
+        internal.badges.user = '999999999999999999';
+        const card = () => internal.badgeNowCard({ art: {} });
+        assert.ok(!JSON.stringify(card()).includes('Try again'), 'no Try again on the top card while reports run');
+        internal.badgeProblem({ status: 401 });
+        assert.equal(internal.badges.authPaused, true, 'the refusal stops reports');
+        const tree = card(), json = JSON.stringify(tree);
+        assert.ok(json.includes('Discord refused the last report'), 'the top card says the reports stopped');
+        const retries = nodesOf(tree).filter(n => n.props && (n.props.text === 'Try again' || n.props.accessibilityLabel === 'Try again'));
+        assert.equal(retries.length, 1, 'the top card draws one Try again');
+        // It sits under the card's lines (its footer), not beside them: at 360 px a trailing button leaves the German
+        // text one word per line.
+        const holder = nodesOf(tree).find(n => n.props && n.props.key === 'foot');
+        assert.ok(holder, 'the page status card has a footer');
+        const under = [].concat(holder.props.children).filter(Boolean);
+        assert.equal(under[under.length - 1], retries[0], 'the button is the last thing under the card text');
+        assert.ok(nodesOf(tree).some(n => n.props && n.props.key === 'status'), 'the footer belongs to the page status card');
+        assert.equal(retries[0].props.accessibilityRole, 'button', 'without Discord Button it is a labeled pressable');
+        retries[0].props.onPress();
+        assert.equal(internal.badges.authPaused, false, 'the top card Try again lifts the pause');
+        assert.ok(!JSON.stringify(card()).includes('Try again'), 'the button is gone from the top card after the tap');
+        // The card also tells the user to switch it off and on. That way must forget the refusal too, or the card keeps a
+        // warning that is no longer true.
+        internal.badgeProblem({ status: 401 });
+        assert.equal(internal.badges.error, 401, 'a second refusal is on record');
+        internal.badgesSettingChanged('badges', false);
+        internal.badgesSettingChanged('badges', true);
+        assert.equal(internal.badges.authPaused, false, 'the switch path lifts the pause');
+        assert.equal(internal.badges.error, '', 'the switch path forgets the old refusal');
+        assert.ok(!JSON.stringify(card()).includes('refused'), 'no refusal warning is left on the top card');
+        // With Discord's own Button loaded, the same slot uses it.
+        const h2 = cardHarness(), { __r: __r2, internal: internal2 } = h2;
+        h2.ctx.__d((g, r, i, ia, m) => { m.exports = { Button: 'Button' }; }, 5926, []);
+        __r2(19); __r2(17); __r2(5926);
+        internal2.setSetting('badges', true);
+        internal2.badges.user = '999999999999999999';
+        internal2.badgeProblem({ status: 401 });
+        const withButton = nodesOf(internal2.badgeNowCard({ art: {} })).filter(n => n.type === 'Button');
+        assert.equal(withButton.length, 1, 'the top card uses Discord Button for Try again');
+        assert.equal(withButton[0].props.text, 'Try again', 'the Button says Try again');
+        assert.equal(withButton[0].props.variant, 'primary', 'the retry is the primary action');
+        ok('the Auto-Badge top card offers Try again while reports are stopped, and one tap restarts them');
+    }
+
+    // 2i. The Hub gathers every stopped feature in one place: what stopped, Discord's code, a copy for a bug report
+    // and Try again. Without this the pause is only visible on the page that explains it.
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const clip = { text: "", setString(value) { clip.text = value; } };
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(19, { Fragment:'Fragment', createElement:ce,
+            useState: init => [typeof init === 'function' ? init() : init, () => {}],
+            useEffect() {}, useMemo: f => f(), useCallback: f => f, useRef: value => ({current:value}) });
+        defMod(17, { View:'View', Text:'Text', Modal:'Modal', Pressable:'Pressable', Clipboard:clip, StyleSheet:{create: s => s, flatten: s => s} });
+        __r(19); __r(17);
+        internal.setSetting('badges', true);
+        internal.setSetting('quests', true);
+        internal.badges.user = '999999999999999999';
+        assert.equal(internal.attentionState().length, 0, 'nothing is listed while both features run');
+        internal.badgeProblem({ status: 401 });
+        const one = internal.attentionState();
+        assert.equal(one.length, 1, 'the Hub lists the stopped feature');
+        assert.equal(one[0].key, 'badges');
+        assert.equal(one[0].route, 'FIFIX_BADGES', 'the row opens the page that explains it');
+        assert.equal(one[0].code, 401, 'the row keeps Discord\'s code');
+        assert.equal(one[0].title, 'Complete badges automatically', 'the row carries the feature title');
+        assert.ok(typeof one[0].retry === 'function', 'the row carries a retry');
+        assert.ok(internal.attentionLine(one[0]).includes('Stopped after Discord refused a request.'), 'the row says what happened');
+        assert.ok(internal.attentionLine(one[0]).includes('HTTP 401'), 'the row shows the code');
+        const details = internal.attentionDetails(one[0]);
+        assert.ok(details.includes('Complete badges automatically'), 'the copy names the feature');
+        assert.ok(details.includes('HTTP 401'), 'the copy has the code');
+        assert.ok(/\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/.test(details), 'the copy has when it stopped');
+        assert.ok(!details.includes('999999999999999999'), 'the copy holds no account id');
+        assert.equal(internal.attentionCopyDetails(one[0]), true, 'Copy details writes to the clipboard');
+        assert.equal(clip.text, details, 'the clipboard gets the same text');
+        // Quests stop on their own refusal: both are listed, each retries only its own feature.
+        internal.quest.authPaused = true; internal.quest.pausedAt = h.getNow(); internal.quest.pausedCode = 40001;
+        const both = internal.attentionState();
+        assert.equal(JSON.stringify(both.map(e => e.key)), '["badges","quests"]', 'both stopped features are listed');
+        assert.equal(both[1].route, 'FIFIX_QUESTS');
+        assert.equal(internal.questsTryAgain(), true, 'Quest Try again restarts requests');
+        assert.equal(internal.quest.authPaused, false, 'Quest Try again lifts its pause');
+        assert.equal(internal.quest.error, '', 'Quest Try again forgets the old refusal');
+        assert.equal(internal.badges.authPaused, true, 'Quest Try again leaves the other feature alone');
+        assert.equal(JSON.stringify(internal.attentionState().map(e => e.key)), '["badges"]', 'only the stopped one stays listed');
+        internal.setSetting('badges', false);
+        assert.equal(internal.attentionState().length, 0, 'a feature that is off is not listed');
+        assert.equal(internal.questsTryAgain(), false, 'a second Quest Try again does nothing');
+        // The Hub draws the section, and its row keeps both buttons.
+        assert.ok(/el\(Group, \{key:"attention", title:tr\("Needs attention"\)\}/.test(SRC), 'the Hub draws the Needs attention group');
+        assert.ok(/chipAction\("retry-" \+ entry\.key, "Try again"/.test(SRC), 'each row keeps its Try again button');
+        assert.ok(/chip\("copy", "Copy details"/.test(SRC), 'a stopped card offers Copy details');
+        assert.ok(/quest\.authPaused \? pauseActions\(/.test(SRC), 'the Quests card offers both while stopped');
+        assert.ok(!/trailing:[^\n]*pauseActions/.test(SRC), 'the two buttons sit under the card text, not beside it');
+        assert.ok(/button\("copy", tr\("Copy details"\)/.test(SRC), 'the add-hours panel offers Copy details');
+        assert.ok(/props\.setting === "badges" && badges\.authPaused/.test(SRC), 'a risky row says when it stopped');
+        ok('the Hub lists every stopped feature with its code, a copy for bug reports and its own Try again');
     }
 
     // 3. Bonus: Android 15-17 (API 35+) dataSync ForegroundService 4h/24h budget
@@ -1007,6 +1385,15 @@ async function run() {
         await fp;
         assert.equal(timedOut, true, 'hung translateOutgoingFetch rejected after timeout');
         ok('#10: translateOutgoing preserves hi/no/it words, masks <t:...:R>, and times out cleanly');
+        // The text travels in the body: in the address, a long Japanese message was refused with HTTP 400 and went out untranslated.
+        const asked = [], long = '\u3053\u308c\u306f'.repeat(600);
+        h.ctx.fetch = (url, init) => { asked.push({ url, init }); return asked.length === 1 ? Promise.resolve({ ok: false, status: 429 }) :
+            Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([['hola [[BC0]]', 'ja']]) }); };
+        const said = await h.internal.translateOutgoingFetch(long + ' <@10000000000000001> https://example.com/a', 'es');
+        assert.ok(asked.length === 2 && asked.every(a => a.url.length < 200 && a.init.method === 'POST' && a.init.body.startsWith('q=')), 'sent in the body');
+        assert.notEqual(asked[0].url, asked[1].url, 'a refusal is tried once at the second address');
+        assert.equal(said, 'hola <@10000000000000001> https://example.com/a', 'a link the translator left out is kept');
+        ok('translateOutgoing: long messages, a refused request and dropped links');
     }
 
     // 32. #10: mentionGuard, limitRepeats, emoticonEmoji, autoCapitalize
@@ -3225,6 +3612,47 @@ async function run() {
         ok('revealMaskedLinks hides phantom Discord CDN hints on Nitro emojis/stickers while Mask links with name is cleanly labeled');
     }
 
+    // 78b. emojiPadding (#23): the sent emoji carries its own clear edge, so the 16 dp rounding on anyone's phone misses it.
+    {
+        const h = createHarness({ revealMaskedLinks: true, freeNitro: true, emojis: true, hyperlinks: true });
+        const { ctx, __r, internal } = h;
+        const sent = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCurrentUser: () => ({ id: '1', premiumType: 0 }) } }; }, 1388, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: id => ({ id, guild_id: '55555555555555555' }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCustomEmojiById: id => ({ id, name: 'e', guildId: '99999999999999999', animated: id === '222222', available: true }) } }; }, 6969, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { sendMessage: (c, msg) => sent.push(msg.content) } }; }, 8660, []);
+        __r(1388); __r(5155); __r(6969);
+        const actions = __r(8660).default;
+        const send = content => { sent.length = 0; actions.sendMessage('10000000000000001', { content }); return sent[0]; };
+        const gif = 'https://wsrv.nl/e.gif?url=cdn.discordapp.com/emojis/222222.gif%3Fsize=48&n=-1&w=60&h=60&fit=contain&we&cbg=0000';
+        const png = 'https://wsrv.nl/e.png?url=cdn.discordapp.com/emojis/111111.png%3Fsize=48&w=60&h=60&fit=contain&we&cbg=0000';
+        const plainGif = 'https://cdn.discordapp.com/emojis/222222.gif?size=48&quality=lossless';
+        internal.setSetting('freeNitro', true);
+        internal.setSetting('emojis', true);
+        assert.equal(h.api.settings.emojiPadding, false, 'third-party links are off until asked for');
+        assert.equal(send('<a:e:222222>'), plainGif, 'off: Discord\'s own link, no third party');
+        internal.setSetting('emojiPadding', true);
+        assert.equal(send('<a:e:222222>'), gif, 'animated: every frame, 48 px in a 60 px square');
+        assert.equal(send('a <:e:111111> b'), 'a ' + png + ' b', 'still: lossless PNG');
+        assert.equal(send('`<a:e:222222>`'), '`<a:e:222222>`', 'inline code stays as typed');
+        internal.setSetting('hyperlinks', true);
+        assert.equal(send('<a:e:222222>'), '[e](' + gif + ')', 'masked link holds the padded address');
+        internal.setSetting('hyperlinks', false);
+        // 1900 characters + a 124-character link is over 2000; Discord's 74-character one fits.
+        const long = 'x'.repeat(1890) + ' ';
+        assert.equal(send(long + '<a:e:222222>'), long + plainGif, 'near the limit: the shorter link instead of an unsent emoji');
+        internal.setSetting('emojis', false);
+        assert.equal(send('<a:e:222222>'), '<a:e:222222>', 'Emojis off: nothing is converted');
+
+        internal.setSetting('revealMaskedLinks', true);
+        const reveal = target => internal.revealMaskedLinksRow({ content: [{ type: 'link', target, content: [{ type: 'text', content: 'e' }] }] }, { content: '[e](' + target + ')' }).content.length;
+        assert.equal(reveal(gif), 1, 'padded emoji keeps its clean name');
+        assert.equal(reveal(png), 1, 'padded still emoji too');
+        for (const bad of ['https://wsrv.nl/?url=evil.example/a.png', gif + '&url=evil.example/a.gif', gif.replace('cdn.discordapp.com/emojis', 'evil.example/emojis'), gif.replace('wsrv.nl', 'wsrv.nl.evil.example')])
+            assert.equal(reveal(bad), 2, 'still reveals ' + bad);
+        ok('emojiPadding sends #23 emojis with a clear edge, only when asked, and falls back near the message limit');
+    }
+
     // 79. shareMediaAsFile (#10234): the file-share experiment reads on only while the switch is on, and the original always runs.
     {
         const h = createHarness({ shareMediaAsFile: true });
@@ -4766,55 +5194,580 @@ async function run() {
         ok('#22: 4004 close is held while hidden, verified once, dropped when the token answers, finished when refused');
     }
 
-    // #23: sharp emoji corners only rewrites borderRadius styles inside CustomEmojiContent's own tree.
+    // Copy emoji name and the AI text helper: option keys follow the main switch, the request is built only when
+    // it can work, and an OpenAI-compatible answer is read in both content shapes.
+    {
+        const h = createHarness();
+        const { internal } = h;
+        assert.equal(internal.settings.copyEmojiName, false, 'Copy emoji name is off by default');
+        assert.equal(internal.settings.aiTextHelper, false, 'AI text helper is off by default');
+        assert.equal(internal.featureFor('copyEmojiName'), 'copyEmojiName');
+        assert.equal(internal.featureFor('aiTextHelperKey'), 'aiTextHelper', 'option keys follow the main switch');
+        assert.equal(internal.featureFor('aiTextHelperInstruction'), 'aiTextHelper');
+        const request = internal.aiTextRequest({aiTextHelperEndpoint:'https://api.example.com/v1/chat/completions', aiTextHelperModel:'m', aiTextHelperKey:'k', aiTextHelperInstruction:'Be short.'}, '  hi  ');
+        assert.equal(request.method, 'POST');
+        assert.equal(request.headers.Authorization, 'Bearer k');
+        const body = JSON.parse(request.body);
+        assert.equal(body.model, 'm');
+        assert.deepEqual(body.messages.map(m => m.role), ['system', 'user'], 'instruction goes first');
+        assert.equal(body.messages[1].content, 'hi', 'text is trimmed');
+        const noKey = internal.aiTextRequest({aiTextHelperEndpoint:'http://localhost:11434/v1/chat/completions', aiTextHelperModel:'llama'}, 'x');
+        assert.ok(noKey && !noKey.headers.Authorization, 'a local endpoint needs no key header');
+        assert.equal(internal.aiTextRequest({aiTextHelperModel:'m'}, 'x'), null, 'no endpoint, no request');
+        assert.equal(internal.aiTextRequest({aiTextHelperEndpoint:'u'}, 'x'), null, 'no model, no request');
+        assert.equal(internal.aiTextRequest({aiTextHelperEndpoint:'u', aiTextHelperModel:'m'}, '   '), null, 'empty text, no request');
+        assert.equal(internal.aiTextAnswer({choices:[{message:{content:' done '}}]}), 'done');
+        assert.equal(internal.aiTextAnswer({choices:[{message:{content:[{type:'text', text:'a'},{type:'text', text:'b'}]}}]}), 'ab', 'content parts are joined');
+        assert.equal(internal.aiTextAnswer({}), '', 'a junk answer is empty, not a crash');
+        const said = content => internal.aiTextAnswer({ choices: [{ message: { content } }] });
+        assert.equal(said('<think>\nThe user wants <b>less</b>.\n</think>\n\nHello world'), 'Hello world', 'a model\'s thinking is not part of its answer');
+        assert.equal(said('Okay, fix it.\n</think>\nHello world'), 'Hello world', 'also when the opening tag is missing');
+        assert.equal(said('<think>cut off'), '', 'thinking that never ends is no answer');
+        assert.equal(said('a < b, and 1 > 0'), 'a < b, and 1 > 0', 'ordinary text with < and > is left alone');
+        assert.equal(said('Use the <think> tag'), 'Use the <think> tag', 'and so is a tag in the middle');
+        ok('Copy emoji name and AI text helper: default-off switches, option mapping, request shape and answer parsing');
+    }
+
+    // The AI text helper page itself, not only its request builder: the fields draw, Rewrite sends to the endpoint on the
+    // page, the fake answer is drawn and copied, and a failed try says why and drops the old answer.
     {
         const h = createHarness();
         const { ctx, internal } = h;
-        const sharp = { type: 'View', props: { style: [{ borderRadius: 8, width: 24 }, { height: 24 }], children: [
-            { type: 'Image', props: { style: { borderRadius: 12 } } }
-        ] } };
-        internal.sharpEmojiWalk(sharp, new Set());
-        assert.equal(sharp.props.style[0].borderRadius, 0, 'outer radius zeroed');
-        assert.equal(sharp.props.style[1].height, 24, 'other style keys untouched');
-        assert.equal(sharp.props.children[0].props.style.borderRadius, 0, 'nested image radius zeroed');
-        assert.equal(sharp.props.style[1].height, 24, 'sibling entries untouched');
-        const kept = { props: { style: { borderRadius: 4 } } };
-        internal.sharpEmojiWalk(kept, new Set([kept]));   // already seen: never re-walked
-        assert.equal(kept.props.style.borderRadius, 4, 'seen nodes are left alone');
-        const zero = { props: { style: { borderRadius: 0 } } };
-        internal.sharpEmojiWalk(zero, new Set());
-        assert.equal(zero.props.style.borderRadius, 0, 'already-sharp stays sharp');
-        const cyclic = { props: {} }; cyclic.props.children = cyclic;
-        internal.sharpEmojiWalk(cyclic, new Set());   // must not throw
-        const cornerRadii = { props: { radiusPx: 12, style: { borderTopLeftRadius: 8, borderBottomRightRadius: 6, width: 32 } } };
-        internal.sharpEmojiWalk(cornerRadii, new Set());
-        assert.equal(cornerRadii.props.radiusPx, 0, 'props.radiusPx zeroed');
-        assert.equal(cornerRadii.props.style.borderTopLeftRadius, 0, 'borderTopLeftRadius zeroed');
-        assert.equal(cornerRadii.props.style.borderBottomRightRadius, 0, 'borderBottomRightRadius zeroed');
-        assert.equal(cornerRadii.props.style.width, 32, 'width untouched');
+        let slots = new Map(), seq = 0, dirty = false;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(19, {
+            Fragment: 'Fragment', createElement: ce,
+            useState(init) {
+                const i = seq++;
+                if (!slots.has(i)) slots.set(i, typeof init === 'function' ? init() : init);
+                return [slots.get(i), v => { const next = typeof v === 'function' ? v(slots.get(i)) : v; if (next !== slots.get(i)) { slots.set(i, next); dirty = true; } }];
+            },
+            useEffect() {}, useLayoutEffect() {}, useMemo: f => f(), useCallback: f => f, useRef: v => ({ current: v }),
+            cloneElement: (e, p) => Object.assign({}, e, { props: Object.assign({}, e.props, p) }),
+        });
+        const clipboard = [];
+        defMod(17, { View: 'View', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Switch: 'Switch', Modal: 'Modal',
+            StyleSheet: { create: x => x, flatten: x => x, hairlineWidth: 1 }, Platform: { OS: 'android', Version: 35 },
+            Dimensions: { get: () => ({ width: 412, height: 915 }) }, Vibration: { vibrate() {} },
+            Clipboard: { setString: v => clipboard.push(v) } });
+        defMod(7619, { TextInput: 'TextInput' });
+        defMod(5926, { Button: 'Button' });
+        defMod(7746, { TableRowGroup: 'TableRowGroup', TableRowGroupTitle: 'TableRowGroupTitle' });
+        defMod(7946, { Clipboard: { setString: v => clipboard.push(v) } });
+        // Loading React Native and React the way Discord does hands them to the page.
+        ctx.__r(19); ctx.__r(17);
+        const render = () => {
+            for (let i = 0; i < 25; i++) {
+                seq = 0; dirty = false;
+                const tree = internal.AiTextHelperSettings();
+                if (!dirty) return tree;
+            }
+            throw new Error('the AI text helper page never settled');
+        };
+        const nodes = tree => {
+            const out = [], walk = n => {
+                if (!n || typeof n !== 'object') return;
+                if (Array.isArray(n)) { n.forEach(walk); return; }
+                out.push(n);
+                const p = n.props || {};
+                if (p.child) walk(p.child);
+                if (p.children) walk(p.children);
+            };
+            walk(tree);
+            return out;
+        };
+        const box = tree => nodes(tree).find(n => n.type === 'TextInput' && n.props.label === 'Paste the text to rewrite');
+        const rewrite = () => nodes(render()).find(n => n.type === 'Button' && n.props.text === 'Rewrite');
+        internal.setSetting('aiTextHelper', true);
+        assert.equal(internal.setSetting('aiTextHelperEndpoint', 'https://fake.test/v1/chat/completions'), true, 'the endpoint is kept as a string');
+        internal.setSetting('aiTextHelperModel', 'fake-model');
+        internal.setSetting('aiTextHelperKey', 'fake-key');
+        const calls = [];
+        ctx.fetch = (url, init) => { calls.push({ url, init }); return Promise.resolve({ json: () => Promise.resolve({ choices: [{ message: { content: ' Hello there ' } }] }) }); };
+        let tree = render();
+        let json = JSON.stringify(tree);
+        assert.ok(json.includes('Endpoint URL') && json.includes('Model') && json.includes('API key') && json.includes('Instruction'), 'the page draws every endpoint field');
+        assert.equal(calls.length, 0, 'nothing is sent until Rewrite is pressed');
+        // The spelling preset fills Instruction, and that filled text is what the request sends.
+        const presetButton = () => nodes(render()).find(n => n.type === 'Button' && n.props.text === 'Fix typos');
+        const instructionField = () => nodes(render()).find(n => n.type === 'TextInput' && n.props.label === 'Instruction');
+        assert.ok(presetButton(), 'the page offers the Fix typos preset');
+        assert.ok(!String(instructionField().props.value || '').startsWith('Fix only spelling'), 'the preset is not applied before it is pressed');
+        presetButton().props.onPress();
+        tree = render();
+        const presetText = String(instructionField().props.value || '');
+        assert.ok(presetText.startsWith('Fix only spelling'), 'the preset fills the Instruction field');
+        assert.equal(internal.settings.aiTextHelperInstruction, presetText, 'the preset is saved as the instruction');
+        json = JSON.stringify(tree);
+        assert.ok(box(tree), 'the page has a box for the text');
+        box(tree).props.onChange('helo wrld');
+        tree = render();
+        assert.equal(box(tree).props.value, 'helo wrld', 'typed text stays in the box');
+        assert.ok(rewrite(), 'the Rewrite button is on the page');
+        rewrite().props.onPress();
+        await h.flush(10);
+        tree = render();
+        json = JSON.stringify(tree);
+        assert.equal(calls.length, 1, 'one press sends one request');
+        assert.equal(calls[0].url, 'https://fake.test/v1/chat/completions', 'the request goes to the endpoint on the page');
+        assert.equal(JSON.parse(calls[0].init.body).model, 'fake-model', 'the request carries the model from the page');
+        assert.equal(calls[0].init.headers.Authorization, 'Bearer fake-key', 'the request carries the key from the page');
+        assert.equal(JSON.parse(calls[0].init.body).messages[0].content, presetText, 'the preset instruction is the one sent');
+        assert.ok(json.includes('Hello there'), 'the answer is drawn on the page');
+        assert.ok(json.includes('Result'), 'the answer sits under its own title');
+        assert.ok(!json.includes('The endpoint did not answer'), 'no problem card on a good answer');
+        const copy = nodes(tree).find(n => n.type === 'Button' && n.props.text === 'Copy result');
+        assert.ok(copy, 'the page offers Copy result');
+        copy.props.onPress();
+        assert.deepEqual(clipboard, ['Hello there'], 'Copy result puts the answer on the clipboard');
+        ctx.fetch = () => Promise.resolve({ json: () => Promise.resolve({}) });
+        rewrite().props.onPress();
+        await h.flush(10);
+        json = JSON.stringify(render());
+        assert.ok(json.includes('The endpoint did not answer. Check the URL, model and key.'), 'a junk answer shows the problem card');
+        assert.ok(!json.includes('Hello there'), 'the old answer is gone after a failed try');
+        internal.setSetting('aiTextHelperEndpoint', '');
+        const before = calls.length;
+        rewrite().props.onPress();
+        await h.flush(6);
+        assert.ok(JSON.stringify(render()).includes('Add an endpoint and a model first.'), 'a missing endpoint is named');
+        assert.equal(calls.length, before, 'a missing endpoint sends nothing');
+        // With an endpoint set, an empty box names the text instead of the endpoint it already has.
+        internal.setSetting('aiTextHelperEndpoint', 'https://fake.test/v1/chat/completions');
+        box(render()).props.onChange('');
+        const empty = calls.length;
+        rewrite().props.onPress();
+        await h.flush(6);
+        json = JSON.stringify(render());
+        assert.ok(json.includes('Add the text to rewrite first.'), 'an empty box says the text is missing');
+        assert.ok(!json.includes('Add an endpoint and a model first.'), 'and the set endpoint is no longer blamed');
+        assert.equal(calls.length, empty, 'empty text sends nothing');
+        // A message held in chat hands its text to the page through the row's own press.
+        defMod(12633, { default: () => ce('View', null, ce('TableRow', {key:'a', label:'A', onPress:() => {}}), ce('TableRow', {key:'b', label:'B', onPress:() => {}})) });
+        const msgSheet = ctx.__r(12633).default;
+        const rowOf = tree => nodes(tree).find(n => n && n.props && n.props.key === 'fifix-ai-text');
+        const withText = msgSheet({ message: { content: '  rewrite me  ' } });
+        assert.ok(JSON.stringify(withText).includes('Rewrite with AI'), 'a text message offers Rewrite with AI in its hold menu');
+        assert.ok(!rowOf(msgSheet({ message: { content: '   ' } })), 'a message with no text has no row');
+        rowOf(withText).props.onPress();
+        h.advance(60);
+        await h.flush(6);
+        assert.equal(box(render()).props.value, 'rewrite me', 'the row fills the page with the message text');
+        box(render()).props.onChange('typed by hand');
+        assert.equal(box(render()).props.value, 'typed by hand', 'text typed after the row is kept');
+        // One row in the hold menu; the presets sit on the page, and each fills its own instruction.
+        const menuRows = nodes(msgSheet({ message: { content: '  rewrite me  ' } })).filter(n => n.props && typeof n.props.key === 'string' && n.props.key.indexOf('fifix-ai-') === 0);
+        assert.deepEqual(menuRows.map(n => n.props.key), ['fifix-ai-text'], 'the hold menu keeps one AI row');
+        const presetBtn = label => nodes(render()).find(n => n.type === 'Button' && n.props.text === label);
+        assert.ok(presetBtn('Fix typos') && presetBtn('Shorten') && presetBtn('Translate'), 'the page offers all three presets');
+        presetBtn('Shorten').props.onPress();
+        assert.ok(String(internal.settings.aiTextHelperInstruction).startsWith('Rewrite the text shorter'), 'Shorten fills its own instruction');
+        presetBtn('Translate').props.onPress();
+        assert.ok(String(internal.settings.aiTextHelperInstruction).startsWith('Translate the text into English'), 'Translate fills its own instruction');
+        // Test endpoint: one small request proves the endpoint, then the page says so.
+        const testButton = () => nodes(render()).find(n => n.type === 'Button' && n.props.text === 'Test endpoint');
+        assert.ok(testButton(), 'the page offers Test endpoint');
+        assert.equal(internal.aiTextRequest({ aiTextHelperModel: 'm' }, 'Reply with OK.'), null, 'a test needs an endpoint too');
+        ctx.fetch = (url, init) => { calls.push({ url, init }); return Promise.resolve({ json: () => Promise.resolve({ choices: [{ message: { content: 'OK' } }] }) }); };
+        const beforeTest = calls.length;
+        testButton().props.onPress();
+        await h.flush(10);
+        assert.equal(calls.length, beforeTest + 1, 'Test endpoint sends one request');
+        assert.equal(JSON.parse(calls[calls.length - 1].init.body).messages[0].content, 'Reply with OK.', 'the test sends a tiny prompt');
+        assert.ok(JSON.stringify(render()).includes('The endpoint works.'), 'a good test says the endpoint works');
+        ok('AI text helper page: fields draw, Rewrite sends to the set endpoint, the answer and Copy result work, and failures say why');
+    }
 
-        // Animated-only toggle & transformEmbeds (#9385) for Free Nitro CDN .gif emoji links
-        internal.settings.sharpEmojiCorners = true;
-        internal.settings.sharpEmojiCornersAnimatedOnly = true;
-        const staticNode = internal.sharpEmojiCornersContent(() => ({ props: { style: { borderRadius: 8 } } }), null, [{ emojiNode: { animated: false } }]);
-        assert.equal(staticNode.props.style.borderRadius, 8, 'static emoji stays rounded when animatedOnly is true');
-        const animNode = internal.sharpEmojiCornersContent(() => ({ props: { style: { borderRadius: 8 } } }), null, [{ emojiNode: { animated: true } }]);
-        assert.equal(animNode.props.style.borderRadius, 0, 'animated emoji is sharp when animatedOnly is true');
+    // #23 sharp emoji corners, on the shapes Discord 355.10 really builds. Emoji.tsx (7894) has no radius of its own: the
+    // emoji sheet's grid (11312) hands it one as fastImageStyle. The sheet's large emoji (11307) is drawn by the sheet.
+    // Emojis sent as links are Android's EmbedView, which PrivacyTest.kt covers.
+    {
+        const h = createHarness();
+        const { ctx, internal } = h;
+        assert.equal(internal.settings.sharpEmojiCorners, false, 'Sharp emoji corners is off by default');
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { createElement: ce, cloneElement: (node, props) => ({ type: node.type, props: Object.assign({}, node.props, props) }),
+                useState: v => [v, () => {}], useEffect() {} };
+        }, 19, []);
+        h.__r(19);
+        const emoji = props => ce('View', { style: props.style }, ce('FastImage', { resizeMode: 'contain', style: props.fastImageStyle, source: { uri: props.src } }));
+        const draw = props => internal.sharpEmojiCornersHook(emoji, null, [props]);
+        const last = node => [].concat(node.props.style).slice(-1)[0];
+        const grid = { src: 'https://cdn.discordapp.com/emojis/1.gif', fastImageStyle: { height: 40, width: 40, borderRadius: 8 } };
+        assert.equal(last(draw(grid).props.children).borderRadius, 8, 'nothing changes while the switch is off');
+        internal.setSetting('sharpEmojiCorners', true);
+        const image = draw(grid).props.children;
+        assert.equal(last(image).borderRadius, 0, 'the sheet grid emoji gets a zero radius last');
+        assert.equal(image.props.style[0], grid.fastImageStyle, 'its own style entries stay first');
+        assert.equal(grid.fastImageStyle.borderRadius, 8, 'the style that was passed is not changed');
+        const plain = emoji({ src: 'x', fastImageStyle: { height: 20, width: 20 } });
+        assert.equal(internal.sharpEmojiCornersHook(() => plain, null, []), plain, 'an emoji without a radius is returned as it was');
+        // CustomEmojiContent: Fragment > View(emojiContainer) > [FastImage(emojiIcon), View(texts)], then buttons.
+        const icon = { width: 48, height: 48, marginRight: 16, borderRadius: 8, resizeMode: 'contain' }, texts = ce('View', { style: { flex: 1 } });
+        const sheet = ce('Fragment', null, ce('View', { style: { flexDirection: 'row' } }, ce('FastImage', { style: icon, source: {} }), texts), ce('Button', { text: 'x' }));
+        const drawn = internal.sharpEmojiCornersHook(() => sheet, null, []);
+        assert.equal(last(drawn.props.children[0].props.children[0]).borderRadius, 0, "the sheet's large emoji is sharp too");
+        assert.equal(drawn.props.children[0].props.children[1], texts, 'the texts beside it are untouched');
+        assert.equal(drawn.props.children[1], sheet.props.children[1], 'and so are the buttons');
+        assert.equal(internal.roundedStyle({ borderTopLeftRadius: 4 }), true, 'one rounded corner counts');
+        assert.equal(internal.roundedStyle([null, [{ borderRadius: 4 }]]), true, 'a nested style list is read too');
+        assert.equal(internal.roundedStyle({ width: 1 }), false, 'a style with no radius is left alone');
+        assert.ok(/features\.sharpEmojiCorners\) selectModules\(\[7894, 11307\]\)/.test(SRC), 'both emoji renderers are selected with the switch');
+        for (const id of [7894, 11307]) assert.ok(new RegExp('case ' + id + ':[\\s\\S]{0,400}?sharpEmojiCornersHook').test(SRC), 'the hook sits on ' + id);
+        {
+            // The native half reads the settings file: the open chat may only redraw once the new value is in it.
+            const h2 = createHarness(), order = []; let disk = null;
+            h2.ctx.__d((g, r, id, ia, m) => { m.exports = { default: {
+                getConstants: () => ({ DocumentsDirPath: '/docs' }), getSize: () => Promise.resolve(0),
+                fileExists: () => Promise.resolve(disk !== null), readFile: () => Promise.resolve(disk || ''),
+                writeFile: (scope, name, data) => new Promise(done => setImmediate(() => {
+                    if (name === 'fifix-settings.json') { disk = data; order.push('saved'); }
+                    done();
+                })),
+            } }; }, 1149, []);
+            h2.ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getMessage() {}, getMessages: () => ({ _array: [] }),
+                emitChange() { order.push(disk && JSON.parse(disk).sharpEmojiCorners === true ? 'redraw:new' : 'redraw:old'); } } }; }, 6362, []);
+            h2.__r(1149); h2.__r(6362);
+            await h2.flush(); h2.advance(5000); await h2.flush();
+            order.length = 0;
+            h2.api.setSetting('sharpEmojiCorners', true);
+            for (let i = 0; i < 4; i++) { h2.advance(10); await h2.flush(); }
+            assert.ok(order.includes('redraw:new'), 'the open chat redraws with the saved value: ' + order);
+            assert.ok(!order.includes('redraw:old'), 'and never before the save: ' + order);
+        }
+        ok('#23: sharp corners on the emoji sheet, every other element left alone, and the open chat redraws after the save');
+    }
 
-        const embedsOut = internal.sharpEmojiTransformEmbeds(() => [
-            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.gif?size=48&quality=lossless', media: { radiusPx: 16 } },
-            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.png?size=48', media: { radiusPx: 16 } },
-            { url: 'https://example.com/photo.gif', media: { radiusPx: 16 } },
-        ], null, [[]]);
-        assert.equal(embedsOut[0].media.radiusPx, 0, 'animated emoji CDN embed radiusPx zeroed');
-        assert.equal(embedsOut[1].media.radiusPx, 16, 'static emoji CDN embed kept rounded when animatedOnly is true');
-        assert.equal(embedsOut[2].media.radiusPx, 16, 'non-emoji embed radiusPx untouched');
-        internal.settings.sharpEmojiCornersAnimatedOnly = false;
-        const embedsAll = internal.sharpEmojiTransformEmbeds(() => [
-            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.png?size=48', media: { radiusPx: 16 } },
-        ], null, [[]]);
-        assert.equal(embedsAll[0].media.radiusPx, 0, 'static emoji CDN embed zeroed when animatedOnly is false');
-        ok('#23: sharp corners walk zeroes radii, respects animated-only, and clears radiusPx on emoji CDN embeds');
+    // Sharp emoji corners has no row of its own when Send Nitro stickers and emojis as links is patched in: both emoji corner
+    // switches sit together on that page. Without that patch it is still a plain switch on the Features list.
+    {
+        const rowsOf = h => {
+            const registry = { ACCOUNT: { IconComponent: null } };
+            h.ctx.__d((g, r, id, ia, m) => { m.exports = { SETTING_RENDERER_CONFIG: registry }; }, 17062, []);
+            return h.__r(17062).SETTING_RENDERER_CONFIG;
+        };
+        const h = createHarness(), { ctx, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const defMod = (id, exp) => ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []);
+        defMod(19, { Fragment: 'Fragment', createElement: ce, cloneElement: (e, p) => Object.assign({}, e, { props: Object.assign({}, e.props, p) }),
+            useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect() {}, useLayoutEffect() {}, useMemo: f => f(), useCallback: f => f, useRef: v => ({ current: v }) });
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', StyleSheet: { create: x => x, flatten: x => x, hairlineWidth: 1 },
+            Platform: { OS: 'android', Version: 35 }, Dimensions: { get: () => ({ width: 412, height: 915 }) }, Vibration: { vibrate() {} } });
+        defMod(7954, { TableSwitchRow: 'TableSwitchRow' });
+        defMod(7746, { TableRowGroup: 'TableRowGroup', TableRowGroupTitle: 'TableRowGroupTitle' });
+        ctx.__r(19); ctx.__r(17);
+        const nodes = rowsOf(h);
+        const keys = Array.from(internal.featureSearch.rows, r => r.key);
+        assert.ok(keys.includes('freeNitro') && !keys.includes('sharpEmojiCorners'), 'one row on the Features list, not two');
+        assert.equal(nodes.FIFIX_SHARPEMOJICORNERS.type, 'toggle');
+        assert.equal(nodes.FIFIX_SHARPEMOJICORNERS.parent, 'FIFIX_FREENITRO', "Discord's settings search opens the Nitro page");
+        assert.equal(nodes.FIFIX_SHARPEMOJICORNERS_ROW, undefined, 'no page of its own is left behind');
+        assert.equal(nodes.FIFIX_EDIT_sharpEmojiCorners, undefined, 'nor a row in Edit list');
+        assert.ok(Array.from(internal.featureMatches('sharp emoji')).includes('FIFIX_FREENITRO_ROW') || Array.from(internal.featureMatches('sharp emoji')).includes('FIFIX_FREENITRO'), 'the old name still finds it');
+        assert.equal('sharpEmojiCorners' in internal.FEATURE_ICONS, false, 'not counted as a feature');
+        const find = (tree, test) => { const out = [], walk = n => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach(walk); return; }
+            if (test(n)) out.push(n); const p = n.props || {}; walk(p.child); walk(p.children); }; walk(tree); return out; };
+        const corners = () => find(internal.FreeNitroSettings(), n => n.type === 'TableRowGroup' && n.props.title === 'Emoji corners')[0];
+        const rows = () => find(corners(), n => n.type === 'TableSwitchRow').map(n => n.props);
+        internal.setSetting('freeNitro', false);
+        assert.deepEqual(rows().map(r => [r.label, !!r.disabled]), [['Sharp corners on my screen', false], ['Whole emoji corners for everyone', true]],
+            'with sending as links off, only the switch about sending is greyed out');
+        rows()[0].onValueChange(true);
+        assert.equal(internal.settings.sharpEmojiCorners, true, 'the switch works with sending as links off');
+        assert.equal(internal.enabled('sharpEmojiCorners'), true);
+        assert.equal(rows()[0].value, true);
+        assert.ok(Array.from(internal.activeFeatureKeys()).includes('sharpEmojiCorners'), 'turning everything off covers it');
+        internal.setSetting('hiddenFeatures', 'sharpEmojiCorners,noDelete');
+        assert.deepEqual(Array.from(internal.hiddenFeatureKeys()), ['noDelete'], 'a row that was hidden before the move is not counted as hidden');
+        internal.setSetting('freeNitro', true);
+        assert.deepEqual(rows().map(r => !!r.disabled), [false, false]);
+        internal.exitSafeMode(true);
+        assert.equal(internal.settings.sharpEmojiCorners, false, 'Turn off all turns it off');
+
+        const alone = createHarness({ without: ['freeNitro'] }), aloneNodes = rowsOf(alone);
+        assert.ok(Array.from(alone.internal.featureSearch.rows, r => r.key).includes('sharpEmojiCorners'), 'without the Nitro patch it keeps its own row');
+        assert.equal(aloneNodes.FIFIX_SHARPEMOJICORNERS.parent, 'FIFIX_PLUGINS');
+        assert.equal('sharpEmojiCorners' in alone.internal.FEATURE_ICONS, true);
+        assert.deepEqual(Array.from(alone.internal.PAGE_SWITCHES), []);
+        const noSharp = createHarness({ without: ['sharpEmojiCorners'] }), noSharpNodes = rowsOf(noSharp);
+        assert.equal(noSharpNodes.FIFIX_SHARPEMOJICORNERS, undefined, 'without its own patch the switch is not offered');
+        ok('#23: Sharp emoji corners is a switch on the Nitro page, works on its own there, and keeps its row when that page is not patched in');
+    }
+
+    // The quick AI button (aiTextHelper): one control right before the emoji button, on the message bar's right side. The gift
+    // slot and the emoji button stay the same elements, and the button draws nothing while the switch is off.
+    {
+        const h = createHarness();
+        const { ctx, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const cloneElement = (node, props) => ({ type: node.type, props: Object.assign({}, node.props, props) });
+        const hooks = { useState: v => [v, () => {}], useEffect() {}, useRef: v => ({ current: v }), useMemo: v => v() };
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(17, Object.assign({ View() {}, Text() {}, Pressable() {}, ActivityIndicator: 'Spinner', Image() {}, Modal() {}, StyleSheet: { create: x => x },
+            AppState: { currentState: 'active', addEventListener() { return { remove() {} }; } }, Platform: { OS: 'android', Version: 36 } }, hooks, { createElement: ce, cloneElement }));
+        defMod(19, Object.assign({}, hooks, { createElement: ce, cloneElement }));
+        // Discord's own two modules, as 355.10 ships them: the bar's handles (a hook) and its right side (memo, ref as a prop).
+        const sideRef = { current: null }, emoji = ce('EmojiButton', {}), gift = ce('TransitionItem', {});
+        let boxText = 'helo wrld', set = [], draft = 'older saved draft', drafts = [], opened = [], copied = [];
+        const refs = { chatInput: { current: { getText: () => boxText, setText: t => { set.push(t); boxText = t; } } }, chatInputNative: { current: {} }, chatInputRightActions: sideRef };
+        defMod(14602, { default: () => refs });
+        defMod(14849, { default: { $$typeof: Symbol.for('react.memo'), compare: null, type: props => ce('View', { style: 'container', children: [props.shouldShowGiftButton ? gift : null, emoji] }) } });
+        defMod(14646, { default: { $$typeof: Symbol.for('react.memo'), compare: null, type: () => ce('View', null, ce('Attach', {})) } });
+        defMod(5209, { default: { getChannelId: () => 'c1' } });
+        defMod(8725, { default: { getDraft: () => draft } });
+        defMod(9004, { default: { changeDraft: (c, t) => { drafts.push([c, t]); draft = t; }, saveDraft() {} } });
+        defMod(8604, { openUserSettings: v => { opened.push(v); } });
+        defMod(7946, { Clipboard: { setString: v => copied.push(v) } });
+        const sheets = [], hidden = [];
+        defMod(5542, { default: { hideActionSheet: key => hidden.push(key) }, showActionSheet: v => sheets.push(v) });
+        defMod(7951, { ActionSheet: 'ActionSheet' }); defMod(7913, { BottomSheetTitleHeader: 'Header' }); defMod(7952, { ActionSheetCloseButton: 'Close' });
+        defMod(7443, { TableRow: 'TableRow' }); defMod(7746, { TableRowGroup: 'TableRowGroup' }); defMod(7455, { TableRowIcon: 'TableRowIcon' });
+        for (const id of [17, 19, 7946, 14602, 14849, 14646, 5209, 8725, 9004]) h.__r(id);
+        const channel = { id: 'c1' }, useRefs = c => h.__r(14602).default({ chatInputProps: { channel: c }, ref: null });
+        const side = props => h.__r(14849).default.type(Object.assign({ channel, ref: sideRef }, props));
+        const button = row => row.props.children.filter(kid => kid && kid.type === internal.AiDraftButton);
+        const draw = row => { const [b] = button(row); return b.type(b.props); };
+        assert.equal(useRefs(channel), refs, 'the bar gets its own handles back');
+        assert.equal(draw(side({})), null, 'switched off, the button draws nothing');
+        internal.setSetting('aiTextHelper', true);
+        const row = side({ shouldShowGiftButton: true });
+        assert.deepEqual(Array.from(row.props.children, kid => kid && kid.type), ['TransitionItem', internal.AiDraftButton, 'EmojiButton'], 'gift, AI, emoji, and then Discord draws send');
+        assert.ok(row.props.children[0] === gift && row.props.children[2] === emoji, 'the gift slot and the emoji button are kept by identity');
+        assert.equal(row.props.style, 'container', 'the row keeps its own layout');
+        assert.equal(side({}).props.children[1].type, internal.AiDraftButton, 'an empty gift slot stays in its place');
+        const single = ce('View', null, emoji);
+        assert.deepEqual(Array.from(internal.aiDraftButtons(() => single, null, [{ channel }]).props.children, kid => kid.type), [internal.AiDraftButton, 'EmojiButton'], 'a row with one child works too');
+        assert.equal(single.props.children, emoji, 'and the original row is not changed');
+        assert.equal(internal.aiDraftButtons(() => null, null, []), null, 'a side that does not draw stays that way');
+        assert.equal(h.__r(14646).default.type({}).props.children.type, 'Attach', 'the left side has no second button');
+
+        // With no endpoint the button is still there: it says what is missing and opens the page to add it.
+        const unset = draw(side({}));
+        assert.equal(unset.props.accessibilityLabel, 'Rewrite with AI', 'the button shows before an endpoint is set');
+        unset.props.onPress();
+        assert.equal(opened.length, 1, 'and a tap opens the helper page');
+        internal.setSetting('aiTextHelperEndpoint', 'https://api.example.com/v1/chat/completions');
+        internal.setSetting('aiTextHelperModel', 'm');
+        // The text comes from the bar itself and goes back in there: a saved draft never redraws a bar that is open.
+        let answer = null; const sent = [];
+        ctx.fetch = (url, init) => { sent.push(JSON.parse(init.body)); return new Promise(done => { answer = text => done({ json: () => Promise.resolve({ choices: [{ message: { content: text } }] }) }); }); };
+        const bar = internal.composerBars.get(sideRef);
+        assert.equal(bar.cid, 'c1', 'the bar is known by its channel');
+        // One tap rewrites the draft in place, with the instruction from the helper page. No menu in between.
+        const tapped = draw(side({}));
+        assert.equal(tapped.props.children.type === 'Spinner', false, 'at rest it shows its icon');
+        tapped.props.onPress(); await h.flush(6);
+        assert.equal(opened.length, 1, 'once it is set, a tap no longer leaves the chat');
+        assert.equal(sent.length, 1, 'one tap sends one request');
+        assert.equal(sent[0].messages[1].content, 'helo wrld', 'what is in the box is sent, not the older saved draft');
+        assert.ok(sent[0].messages[0].content.startsWith(internal.settings.aiTextHelperInstruction), 'with the instruction of the helper page');
+        assert.ok(/do not answer it/.test(sent[0].messages[0].content), 'a draft that is a question gets rewritten, not answered');
+        assert.equal(draw(side({})).props.children.type, 'Spinner', 'while the answer is on its way the button spins');
+        draw(side({})).props.onPress(); await h.flush(6);
+        assert.equal(sent.length, 1, 'and a second tap does not start a second rewrite');
+        answer('Hello world'); await h.flush(12);
+        assert.deepEqual([set, drafts], [['Hello world'], []], 'the answer goes into the open box');
+        assert.notEqual(draw(side({})).props.children.type, 'Spinner', 'then the icon is back');
+        // Holding it opens the menu in a real sheet: Discord's host draws the content as it is, so it needs its own ActionSheet.
+        const find = (tree, test, out = []) => { if (Array.isArray(tree)) tree.forEach(t => find(t, test, out)); else if (tree && typeof tree === 'object') { if (test(tree)) out.push(tree); const p = tree.props || {}; find(p.header, test, out); find(p.children, test, out); } return out; };
+        const menu = () => { sheets.length = 0; draw(side({})).props.onLongPress(); assert.equal(sheets.length, 1, 'a hold opens one sheet'); const { content } = sheets[0]; return content.type(content.props); };
+        const rowsOf = tree => find(tree, n => n.type === 'TableRow').map(n => n.props);
+        let sheet = menu();
+        assert.equal(sheet.type, 'ActionSheet', 'the menu brings its own panel');
+        assert.equal(find(sheet, n => n.type === 'Header')[0].props.title, 'Rewrite with AI');
+        assert.deepEqual(rowsOf(sheet).map(r => r.label), ['Undo', 'Rewrite', 'Fix typos', 'Shorten', 'Translate'], 'after a rewrite there is an Undo, and an instruction of your own is a choice too');
+        assert.equal(rowsOf(sheet)[0].subLabel, 'helo wrld', 'Undo shows what comes back');
+        assert.ok(rowsOf(sheet).every(r => r.icon && r.icon.type === 'TableRowIcon'), 'every row has its icon');
+        rowsOf(sheet)[0].onPress(); h.advance(100); await h.flush(4);
+        assert.deepEqual([boxText, hidden], ['helo wrld', ['FifixAiDraft']], 'Undo closes the menu and puts the old text back');
+        internal.setSetting('aiTextHelperInstruction', internal.AI_DRAFT_PRESETS[0][1]);
+        sheet = menu();
+        assert.deepEqual(rowsOf(sheet).map(r => [r.label, r.subLabel]), [['Fix typos', 'What a tap does'], ['Shorten', undefined], ['Translate', undefined]], 'with a preset as the instruction, that one is marked');
+        rowsOf(sheet)[1].onPress(); h.advance(100); await h.flush(6);
+        assert.ok(sent[1].messages[0].content.startsWith(internal.AI_DRAFT_PRESETS[1][1]), 'a row uses its own instruction');
+        answer('Hello world'); await h.flush(12);
+        boxText = 'Hello world, edited';
+        assert.equal(internal.aiDraftUndoable(bar, 'c1'), null, 'an edited answer is not thrown away by Undo');
+        boxText = 'Hello world'; set.length = 1; sent.length = 0; copied.length = 0;
+        internal.aiDraftRun('fix', bar, 'c1'); await h.flush(6);
+        boxText = 'Hello world and more'; answer('SHORT'); await h.flush(12);
+        assert.deepEqual([set.length, copied], [1, ['SHORT']], 'text typed meanwhile is kept and the answer is on the clipboard');
+        // The same bar moved to another channel meanwhile: that channel's box is never touched.
+        boxText = draft = 'for channel one';
+        internal.aiDraftRun('fix', bar, 'c1'); await h.flush(6);
+        useRefs({ id: 'c2' }); boxText = 'something for channel two';
+        answer('For channel one.'); await h.flush(12);
+        assert.deepEqual([set.length, boxText, drafts], [1, 'something for channel two', [['c1', 'For channel one.']]], 'the answer waits in the draft of its own channel');
+        // The bar is gone (chat closed): nothing is written to a dead view.
+        useRefs(channel); refs.chatInputNative.current = null;
+        assert.equal(internal.composerField(bar, 'c1'), null, 'a closed bar is not written to');
+        ok('Quick AI button: next to the emoji button, shown before setup, reads and fills the open message box of its own channel');
+    }
+
+    // The button's icon has to have a size in pixels. Discord's createStyles (5306) turns a token into what its resolve()
+    // returns, and in 355.10 CHAT_INPUT_ICON_SIZE returns a size name, so an icon sized with it is there but never drawn.
+    for (const [refresh, box, glyph] of [[false, 40, 24], [true, 32, 20], [null, 40, 24]]) {
+        const h = createHarness(), { ctx, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        const token = (normal, refreshed) => ({ resolve: ({ enabledExperiments }) => enabledExperiments.includes('mobile-visual-refresh') ? refreshed : normal });
+        const mobile = { CHAT_INPUT_ACTION_BUTTON_SIZE: token(40, 32), CHAT_INPUT_ACTION_ICON_PIXEL_SIZE: token(24, 20), CHAT_INPUT_ICON_SIZE: token('medium', 'small20') };
+        // null: a Discord whose token turned into something that is not a number.
+        if (refresh === null) mobile.CHAT_INPUT_ACTION_ICON_PIXEL_SIZE = mobile.CHAT_INPUT_ICON_SIZE;
+        const tint = { css: 'tint' }, context = { enabledExperiments: refresh ? ['mobile-visual-refresh'] : [], density: 'compact' };
+        const parse = style => Object.fromEntries(Object.entries(style).map(([key, value]) => [key, value === tint ? '#c7c8ce' : value && typeof value.resolve === 'function' ? value.resolve(context) : value]));
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', StyleSheet: { create: x => x }, Platform: { OS: 'android', Version: 36 } });
+        defMod(19, { createElement: ce, cloneElement: (n, p) => ({ type: n.type, props: Object.assign({}, n.props, p) }), useState: v => [v, () => {}], useEffect() {}, useRef: v => ({ current: v }), useMemo: f => f() });
+        defMod(575, { default: { colors: { CHAT_INPUT_ICON_DEFAULT_TINT: tint }, modules: { mobile } } });
+        defMod(5306, { createStyles: styles => () => Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, parse(style)])) });
+        defMod(13355, { SparklesIcon: 'SparklesIcon' });
+        for (const id of [17, 19, 575, 5306, 13355]) h.__r(id);
+        internal.setSetting('aiTextHelper', true);
+        const button = internal.AiDraftButton({ channel: { id: 'c1' }, side: null }), icon = button.props.children, drawn = icon.type(icon.props);
+        assert.equal(button.props.style({})[0].width, box, "the button is as wide as Discord's own");
+        assert.equal(drawn.type, 'SparklesIcon');
+        assert.deepEqual([drawn.props.size, drawn.props.style.width, drawn.props.style.height, drawn.props.color], ['custom', glyph, glyph, '#c7c8ce'], 'and its icon has a size in pixels and the tint of the emoji button');
+    }
+    ok("Quick AI button: its icon is sized in pixels, in both of Discord's layouts, so it is really drawn");
+
+    // Every sheet needs a panel of its own. Discord's sheet host draws the content as it is: a plain View ends up over the
+    // chat with nothing behind it. A sheet without one paints its own background, and has to call useSheetLeave() or Discord
+    // keeps it mounted for good: only ActionSheet tells the host that the sheet is gone.
+    {
+        const bare = [];
+        for (const m of SRC.matchAll(/showSheet\(\{key[^,]*,\s*content:\s*(?:el\((\w+)[,)]|(\w+)\()/g)) {
+            const name = m[1] || m[2], at = SRC.indexOf('\n    function ' + name + '('), body = at < 0 ? '' : SRC.slice(at, SRC.indexOf('\n    }\n', at));
+            if (!/ActionSheet|serverEditScroll\(|useSheetLeave\(/.test(body)) bare.push(name);
+        }
+        assert.deepEqual(bare, [], 'sheets with no ActionSheet around their content');
+        ok('every Fifix sheet brings its own ActionSheet panel');
+    }
+
+    // Discord's sheet host (16447) unmounts a closed sheet only once its content calls onLeave from the sheet context (5887).
+    {
+        const h = createHarness(), { ctx, internal } = h, SheetContext = {}, left = [];
+        const ce = (type, props, ...children) => ({ type, props: Object.assign({}, props || {}, { children }) });
+        let sheet = { transitionState: 'entered', onLeave: () => left.push('left') };
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal', Image: 'Image', Pressable: 'Pressable' });
+        defMod(19, { createElement: ce, useState: v => [v, () => {}], useRef: v => ({ current: v }), useMemo: f => f(), useEffect: f => { f(); }, useCallback: f => f,
+            useContext: c => c === SheetContext ? sheet : null });
+        defMod(5887, { default: SheetContext });
+        defMod(1630, { default: () => ({ top: 30, bottom: 20 }) });
+        for (const id of [17, 19, 5887, 1630]) h.__r(id);
+        const item = { url: 'https://cdn.discordapp.com/attachments/1/2/a.png', width: 600, height: 400 };
+        const tree = internal.ImageZoomSheet({ item });
+        assert.equal(left.length, 0, 'an open viewer stays');
+        assert.deepEqual([tree.props.style.position, tree.props.style.paddingTop, tree.props.style.paddingBottom], ['absolute', 30, 20], 'it fills the screen, clear of the system bars');
+        sheet = Object.assign({}, sheet, { transitionState: 'exiting' });
+        internal.ImageZoomSheet({ item });
+        assert.equal(left.length, 1, 'closing it tells the host, so it really goes away');
+        sheet = null;
+        assert.doesNotThrow(() => internal.ImageZoomSheet({ item }));
+        ok('image zoom viewer: fills the screen and leaves when Discord closes the sheet');
+    }
+
+    // Remind me later: the saved reminders are read as Discord starts, not the first time a message is held.
+    {
+        const store = { 'fifix-reminders.json': JSON.stringify([
+            { key: '1:2', at: 1, text: 'came due while Discord was closed' }, { key: '1:3', at: Date.now() + 9e8, text: 'still to come' }]),
+            'fifix-settings.json': JSON.stringify({ remindMe: true }) };
+        const h = createHarness({ features: { remindMe: true } }), { internal } = h;
+        const name = p => p.slice(p.lastIndexOf('/') + 1);
+        internal.initFiles({ getConstants: () => ({ DocumentsDirPath: '/d' }), fileExists: async p => name(p) in store, readFile: async p => store[name(p)],
+            writeFile: async (d, p, text) => { store[name(p)] = text; } });
+        for (let i = 0; i < 5; i++) await h.flush();
+        assert.equal(internal.reminders.size, 2, 'read without opening the hold menu');
+        for (let i = 0; i < 8; i++) { h.advance(2000); await h.flush(); }
+        assert.deepEqual(Array.from(internal.reminders.keys()), ['1:3'], 'the one that is due has been shown');
+        assert.deepEqual(JSON.parse(store['fifix-reminders.json']).map(e => e.key), ['1:3'], 'and is gone from the file');
+        ok('Remind me later: reminders come back after a restart on their own');
+    }
+
+    // Crash and troubleshooting reports list text settings and are made to be shared: typed text, above all the AI key, stays out.
+    {
+        const native = fs.readFileSync(path.join(__dirname, '../extensions/diag/src/main/kotlin/app/fifix/diag/Diagnostics.kt'), 'utf8');
+        const parts = Array.from(native.match(/val TYPED = arrayOf\(([\s\S]*?)\)/)[1].matchAll(/"(\w+)"/g), m => m[1]);
+        const hidden = key => parts.some(part => key.toLowerCase().includes(part));
+        assert.ok(/value is String && value\.length <= 60 && !typedText\(lower\)/.test(native), 'text settings are checked');
+        ['aiTextHelperKey', 'aiTextHelperEndpoint', 'keywordAlertsWords', 'wordMuteList', 'localNicknamesData', 'favoriteChannelsList', 'pinDMsList',
+            'textMacrosCustom', 'sendGuardRailCustom', 'customRPCStreamUrl'].forEach(key => assert.ok(hidden(key), key + ' is left out'));
+        assert.ok(!hidden('noDeleteColor') && !hidden('translateOutgoingLang'), 'plain choices stay');
+        ok('reports never print the AI key or typed lists');
+    }
+
+    // A bookmark removed while its note is open: an emptied sheet can't be closed any more, so what it opened with stays.
+    {
+        const h = createHarness(), { ctx, internal } = h, refs = [];
+        const ce = (type, props, ...children) => ({ type, props: Object.assign({}, props || {}, { children }) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); h.__r(id); };
+        let slot = 0;
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal', TextInput: 'TextInput', ScrollView: 'ScrollView' });
+        defMod(19, { createElement: ce, useState: v => [v, () => {}], useRef: v => refs[slot] || (refs[slot] = { current: v }), useMemo: f => f(), useEffect() {}, useCallback: f => f });
+        internal.setSetting('localBookmarks', true);
+        const key = '10000000000000001:20000000000000001';
+        internal.localBookmarksMap.set(key, { key, channelId: '10000000000000001', id: '20000000000000001', content: 'hello', note: 'mine', tags: [], savedAt: 1 });
+        assert.ok(internal.localBookmarksMap.has(key), 'bookmarked');
+        assert.ok(internal.BookmarkNoteSheet({ itemKey: key }), 'opens');
+        internal.localBookmarksMap.delete(key);
+        slot = 0;
+        assert.ok(internal.BookmarkNoteSheet({ itemKey: key }), 'and stays drawn, so it can be closed');
+        ok('bookmark note sheet: still closes when its bookmark is removed meanwhile');
+    }
+
+    // A switch changed during a call counts for that call: off stops a countdown that's running, on starts one.
+    {
+        const h = createHarness({ features: { voiceSleepTimer: true, autoLeaveEmpty: true, callReminder: true, lateCallNotice: true, aloneAlert: true } }), { internal, ctx } = h;
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); h.__r(id); };
+        defMod(5971, { default: { getVoiceStatesForChannel: () => ({ a: { userId: 'other' } }) } });
+        for (const key of ['voiceSleepTimer', 'autoLeaveEmpty', 'callReminder', 'aloneAlert']) internal.setSetting(key, false);
+        internal.setSetting('voiceSleepTimer', true);
+        internal.voiceSleepStart(30);
+        assert.ok(internal.sleepTimerState.timer, 'counting down');
+        internal.setSetting('voiceSleepTimer', false);
+        assert.deepEqual([internal.sleepTimerState.timer, internal.sleepTimerState.endsAt], [null, 0], 'switching it off stops the countdown');
+        internal.autoLeaveState.myCh = 'c1';
+        internal.setSetting('autoLeaveEmpty', true);
+        const first = internal.autoLeaveState.timer;
+        assert.ok(first, 'already alone in a call: it starts counting');
+        internal.setSetting('autoLeaveEmptyMinutes', 60);
+        assert.notEqual(internal.autoLeaveState.timer, first, 'a new time counts from now');
+        internal.setSetting('autoLeaveEmpty', false);
+        assert.equal(internal.autoLeaveState.timer, null);
+        internal.callWatch.ch = 'c1'; internal.callWatch.since = 1;
+        internal.setSetting('callReminder', true);
+        assert.ok(internal.callWatch.remindTimer, 'reminds in this call too');
+        internal.setSetting('callReminder', false);
+        assert.equal(internal.callWatch.remindTimer, null);
+        internal.setSetting('aloneAlert', true);
+        assert.deepEqual([internal.callWatch.seeded, Array.from(internal.callWatch.peers).join()], [true, 'other'], 'it knows who is here');
+        ok('call features switched on or off during a call take effect in that call');
+    }
+
+    // Hub search: the same rows and matches as the Features list, drawn above the Hub instead of inside it.
+    {
+        const h = createHarness();
+        const { internal } = h;
+        internal.featureSearch.rows = [
+            {id:'FIFIX_NODELETE', key:'noDelete', title:'Keep deleted messages', hint:'Deleted messages stay in chat.', group:'Messages', route:null},
+            {id:'FIFIX_NODELETE_ROW', key:'noDelete', title:'Keep deleted messages', hint:'Deleted messages stay in chat.', page:'Deleted messages', group:'Messages', route:'FIFIX_NODELETE'},
+            {id:'FIFIX_TRANSLATE', key:'translate', title:'Translate messages', page:'Translate messages', group:'Messages', route:'FIFIX_TRANSLATE'},
+            {id:'FIFIX_BADGES', key:'badges', title:'Badges', page:'Badges', group:'Advanced', route:'FIFIX_BADGES'},
+        ];
+        const pushed = [], nav = { navigate: key => pushed.push(key) };
+        const hits = internal.hubSearchRows(nav, 'deleted');
+        assert.deepEqual(Array.from(hits, r => r.key), ['FIFIX_NODELETE', 'FIFIX_NODELETE_ROW'], 'only the rows that hold the word');
+        assert.equal(hits[0].sub, 'Deleted messages stay in chat.', 'a result keeps the hint as its second line');
+        hits[0].open();
+        assert.deepEqual(pushed, ['FIFIX_PLUGINS'], 'a plain switch opens the Features list');
+        hits[1].open();
+        assert.deepEqual(pushed, ['FIFIX_PLUGINS', 'FIFIX_NODELETE'], 'a row with a page opens that page');
+        assert.deepEqual(Array.from(internal.hubSearchRows(nav, 'badges'), r => r.title), ['Badges'], 'a title finds its own row');
+        assert.equal(internal.hubSearchRows(nav, '   ').length, 0, 'no word, no rows');
+        assert.deepEqual(Array.from(internal.hubSearchRows(nav, 'zzzz'), r => r.key), [], 'an unknown word matches nothing');
+        ok('Hub search: the word filters rows, a row with a page opens it, and a plain switch opens the filtered list');
     }
 
     // #25: Auto-Quest & Auto-Badge sign-out protections
@@ -4884,6 +5837,239 @@ async function run() {
             assert.equal(actBodies[0].session_id, null, 'badgeActivity does not leak Android session_id');
         }
         ok('#25: Auto-Quest & Auto-Badge refusal pauses, header preservation, and session_id isolation verified');
+    }
+
+    // AI text helper: the key never reaches a log or a backup, only leaves over https (or inside your own network), and an
+    // answer never replaces what was typed while it was on its way.
+    {
+        const h = createHarness();
+        const { ctx, internal } = h;
+        internal.setSetting('debugLog', true);
+        internal.setSetting('aiTextHelper', true);
+        for (const typed of ['s', 'sk', 'sk-SECRET-123']) internal.setSetting('aiTextHelperKey', typed);
+        internal.setSetting('aiTextHelperModel', 'm-visible');
+        const logged = () => JSON.stringify([internal.debugLog.lines, internal.debugLog.early]);
+        assert.ok(logged().includes('m-visible'), 'other settings are still logged');
+        assert.ok(logged().includes('aiTextHelperKey = (set, hidden)'), 'the log says that a key was set');
+        assert.ok(!/aiTextHelperKey = s/.test(logged()) && !logged().includes('sk-SECRET'), 'but never what it is, not even while it is typed');
+        assert.ok(!internal.backupText(false).includes('sk-SECRET'), 'and it stays out of a backup');
+
+        const exposes = (endpoint, key) => internal.aiEndpointExposesKey({ aiTextHelperEndpoint: endpoint, aiTextHelperKey: key === undefined ? 'k' : key });
+        for (const url of ['https://api.example.com/v1', 'HTTPS://API.EXAMPLE.COM', 'http://localhost:11434/v1', 'http://127.0.0.1:1234', 'http://10.0.2.2/v1', 'http://192.168.1.5:11434/v1',
+            'http://172.16.0.2', 'http://[::1]:11434/v1', 'http://pc.local:1234/v1']) assert.equal(exposes(url), false, url + ' may get the key');
+        for (const url of ['http://api.example.com/v1', 'http://localhost@evil.example/v1', 'http://localhost.evil.example', 'http://8.8.8.8', 'http://172.32.0.1', 'http://192.169.1.1', 'api.example.com/v1'])
+            assert.equal(exposes(url), true, url + ' may not');
+        assert.equal(exposes('http://api.example.com/v1', ''), false, 'without a key there is nothing to expose');
+
+        let draft = 'helo wrld', answer = null;
+        const copied = [], sent = [];
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); };
+        defMod(5209, { default: { getChannelId: () => 'c1' } });
+        defMod(8725, { default: { getDraft: () => draft } });
+        defMod(9004, { default: { changeDraft: (c, text) => { draft = text; }, saveDraft() {} } });
+        defMod(7946, { Clipboard: { setString: v => copied.push(v) } });
+        defMod(17, { View: 'View', Text: 'Text', Clipboard: { setString: v => copied.push(v) }, Modal: 'Modal', StyleSheet: { create: x => x } });
+        for (const id of [17, 5209, 8725, 9004, 7946]) ctx.__r(id);
+        ctx.fetch = (url, init) => { sent.push({ url, init }); return new Promise(done => { answer = text => done({ json: () => Promise.resolve({ choices: [{ message: { content: text } }] }) }); }); };
+        internal.setSetting('aiTextHelperEndpoint', 'http://api.example.com/v1');
+        internal.aiDraftRun('fix');
+        await h.flush(6);
+        assert.equal(sent.length, 0, 'the key is not sent over plain http');
+        assert.match(internal.aiRequestProblem(), /https/, 'and the reason is said');
+        internal.setSetting('aiTextHelperEndpoint', 'https://api.example.com/v1');
+        internal.aiDraftRun('fix');
+        await h.flush(6);
+        answer('Hello world');
+        await h.flush(12);
+        assert.equal(draft, 'Hello world', 'an untouched draft is replaced');
+        internal.aiDraftRun('fix');
+        await h.flush(6);
+        draft = 'Hello world, and more typed meanwhile';
+        answer('SHORT');
+        await h.flush(12);
+        assert.equal(draft, 'Hello world, and more typed meanwhile', 'text typed meanwhile is never replaced');
+        assert.deepEqual(copied, ['SHORT'], 'the answer is not lost: it is on the clipboard');
+        internal.setSetting('debugLog', false);
+        ok('AI text helper: the key stays out of logs and plain http, and an answer never replaces newer typing');
+    }
+
+    // Remind me later switched off waits instead of firing, and picks up again when it's switched on.
+    {
+        const h = createHarness({ features: { remindMe: true } }), { internal } = h;
+        internal.initFiles({ getConstants: () => ({ DocumentsDirPath: '/d' }), fileExists: async () => false, readFile: async () => '{}', writeFile: async () => {} });
+        await h.flush();
+        internal.setSetting('remindMe', true);
+        await h.flush();
+        internal.reminders.set('1:9', { key: '1:9', at: h.getNow() + 5000, text: 'x' });
+        internal.setSetting('remindMe', false);
+        for (let i = 0; i < 6; i++) { h.advance(2000); await h.flush(); }
+        assert.equal(internal.reminders.size, 1, 'nothing is shown while it is off');
+        internal.setSetting('remindMe', true);
+        for (let i = 0; i < 4; i++) { h.advance(2000); await h.flush(); }
+        assert.equal(internal.reminders.size, 0, 'switched on again, what came due is shown');
+        ok('Remind me later: off means off, and on again catches up');
+    }
+
+    // Stay in empty calls: Discord's own 3 minute timer never starts while it's on, and a running one is stopped.
+    {
+        const h = createHarness(), { ctx, internal } = h, log = [];
+        const manager = { idleTimeout: { start(...a) { log.push(['start', this === manager.idleTimeout, ...a]); }, stop() { log.push(['stop']); } } };
+        ctx.__d((g, r, i, ia, m) => { m.exports = { default: manager }; }, 20194, []);
+        const live = h.__r(20194).default;
+        live.idleTimeout.start(180000, 'cb', true);
+        assert.deepEqual(log, [['start', true, 180000, 'cb', true]], 'off: untouched');
+        internal.setSetting('stayInCalls', true);
+        assert.deepEqual(log[1], ['stop'], 'switched on while alone: the running timer stops');
+        live.idleTimeout.start(180000, 'cb', true);
+        assert.equal(log.length, 2, 'on: it never starts');
+        internal.setSetting('stayInCalls', false);
+        live.idleTimeout.start(180000, 'cb', true);
+        assert.equal(log.length, 3, 'off again: Discord decides');
+        ok('Stay in empty calls: Discord\'s idle timer is held only while it is on');
+    }
+
+    // Copy link in the leaving warning: a third button between Discord's two, on a copy of the tree.
+    {
+        const h = createHarness(), { ctx, internal } = h, copied = [];
+        const ce = (type, props, ...children) => ({ type, props: Object.assign({}, props || {}, children.length ? { children: children.length > 1 ? children : children[0] } : {}) });
+        const defMod = (id, exp) => ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []);
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal' });
+        defMod(19, { createElement: ce, cloneElement: (e, p) => ({ type: e.type, props: Object.assign({}, e.props, p) }), useState: v => [v, () => {}], useEffect() {}, useMemo: f => f(), useRef: v => ({ current: v }) });
+        defMod(5926, { Button: 'Button' });
+        defMod(7946, { Clipboard: { setString: t => copied.push(t) } });
+        const kids = ['confirm', 'cancel'], actions = { type: 'AlertActions', props: { children: kids } };
+        defMod(15957, { default: () => ({ type: 'AlertModal', props: { title: 'Leaving', actions } }) });
+        for (const id of [17, 19, 5926, 7946]) h.__r(id);
+        const Modal = h.__r(15957).default;
+        assert.equal(Modal({ url: 'https://example.com/a' }).props.actions, actions, 'off: Discord\'s own');
+        internal.setSetting('linkAlertCopy', true);
+        const shown = Modal({ url: 'https://example.com/a' }).props.actions.props.children;
+        assert.deepEqual([shown.length, shown[0], shown[1].type, shown[1].props.text, shown[2]], [3, 'confirm', 'Button', 'Copy link', 'cancel']);
+        assert.deepEqual(kids, ['confirm', 'cancel'], 'Discord\'s own list is not changed');
+        shown[1].props.onPress();
+        assert.deepEqual(copied, ['https://example.com/a'], 'the whole link is copied');
+        assert.equal(Modal({}).props.actions, actions, 'no link, no button');
+        ok('Copy link in the leaving warning: one more button, the question itself unchanged');
+    }
+
+    // Voice channel options: each of Discord's own sounds can be silenced, in its seasonal and sound pack versions too.
+    {
+        const h = createHarness(), { ctx, internal } = h, log = [];
+        class MobileAudioSound {
+            constructor(name) { this.name = name; }
+            play() { log.push('play ' + this.name); }
+            loop() { log.push('loop ' + this.name); }
+            playWithListener() { log.push('listen ' + this.name); return Promise.resolve(false); }
+        }
+        ctx.__d((g, r, i, ia, m) => { m.exports = { MobileAudioSound }; }, 11037, []);
+        const Sound = h.__r(11037).MobileAudioSound;
+        internal.setSetting('voiceOptionsSoundMute', false);
+        new Sound('mute').play();
+        assert.deepEqual(log.splice(0), ['play mute'], 'the main switch is off: nothing changes');
+        internal.setSetting('voiceOptions', true);
+        for (const name of ['mute', 'unmute', 'winter_mute', 'halloween_unmute']) { new Sound(name).play(); assert.ok(internal.soundOff(name), name); }
+        assert.deepEqual(log, [], 'silent');
+        for (const name of ['deafen', 'camera_on', 'lofi_message1', 'call_ringing', 'activity_launch', 'user_join', 'constructor', 'my_mute']) assert.equal(internal.soundOff(name), false, name);
+        internal.setSetting('voiceOptionsSoundMessage', false);
+        internal.setSetting('voiceOptionsSoundRinging', false);
+        internal.setSetting('voiceOptionsSoundActivity', false);
+        assert.equal(await new Sound('lofi_message1').playWithListener(), true, 'no failure is reported for a sound turned off');
+        new Sound('call_ringing_halloween').loop(); new Sound('activity_user_left').play();
+        assert.deepEqual(log, []);
+        new Sound('call_calling').loop();
+        assert.equal(internal.soundOff(7), false, 'a bundled sound has a number instead of a name');
+        assert.deepEqual(log, ['loop call_calling'], 'the others still play');
+        ok('Voice channel options: single sounds can be turned off, in every sound pack');
+    }
+
+    // Avatars on reactions: one request at a time, only what Android says is on screen, and nothing once it's off.
+    {
+        const h = createHarness({ features: { whoReacted: true } }), { ctx, internal } = h;
+        const calls = [], gets = [];
+        let next = null, answer = null;
+        internal.initFiles({ getConstants: () => ({ DocumentsDirPath: '/d' }), fileExists: async () => false, readFile: async () => '{}', writeFile: async () => {},
+            saveFileToGallery(request, data, type) {
+                assert.ok(request.startsWith('fifix-reactions-v1:') && typeof data === 'string' && type === '');
+                calls.push([request.slice(19), data]);
+                return request.endsWith(':next') ? new Promise(resolve => { next = resolve; }) : Promise.resolve('');
+            } });
+        await h.flush();
+        ctx.__d((g, r, i, ia, m) => { m.exports = { HTTP: { get(o) { gets.push(o); return new Promise((resolve, reject) => { answer = { resolve, reject }; }); } } }; }, 1285, []);
+        h.__r(1285);
+        internal.setSetting('whoReacted', true);
+        assert.deepEqual(calls, [], 'the pictures are their own switch');
+        internal.setSetting('whoReactedAvatars', true);
+        await h.flush();
+        assert.deepEqual(calls.map(c => c[0]), ['next'], 'it asks Android what is on screen');
+        internal.reactionFaces.channels.set('200', 'c2');
+        internal.reactionFaces.channels.set('1000', 'c1');
+        const row = (id, eid, name, type, count) => [id + ':' + (eid || name) + ':' + type, id, eid, name, type, count];
+        next(JSON.stringify([row('200', '', '\u{1F44D}', 0, 2), row('1000', '55', 'cat', 1, 9)]));
+        await h.flush();
+        assert.equal(gets.length, 1, 'one at a time');
+        assert.deepEqual([gets[0].url, gets[0].query.limit, gets[0].query.type], ['/channels/c1/messages/1000/reactions/cat%3A55', 5, 1], 'the newest message first');
+        answer.resolve({ body: [{ id: '80351110224678912', avatar: 'abc', discriminator: '0' }, { id: '80351110224678912', avatar: null, discriminator: '0' }, { id: '1', avatar: null, discriminator: '1337' }] });
+        await h.flush();
+        const put = JSON.parse(calls[1][1]);
+        assert.equal(calls[1][0], 'put');
+        assert.deepEqual([put[0], put[1]], ['1000:55:1', 9]);
+        assert.match(put[2][0], /\/avatars\/80351110224678912\/abc/);
+        assert.deepEqual(put[2].slice(1), ['https://cdn.discordapp.com/embed/avatars/5.png', 'https://cdn.discordapp.com/embed/avatars/2.png'], 'default avatars as Discord picks them');
+        h.advance(300);
+        await h.flush();
+        assert.equal(calls[2][0], 'next', 'then it asks again');
+        next(JSON.stringify([row('200', '', '\u{1F44D}', 0, 2)]));
+        await h.flush();
+        assert.equal(gets[1].url, '/channels/c2/messages/200/reactions/%F0%9F%91%8D');
+        answer.reject({ status: 429, body: { retry_after: 30 } });
+        await h.flush();
+        h.advance(20000); await h.flush();
+        assert.equal(calls.length, 3, 'told to wait: it waits, and stores nothing');
+        h.advance(11000); await h.flush();
+        next(JSON.stringify([row('200', '', '\u{1F44D}', 0, 2)]));
+        await h.flush();
+        answer.reject({ status: 403 });
+        await h.flush();
+        assert.deepEqual(JSON.parse(calls[4][1]), ['200:\u{1F44D}:0', 2, []], 'not allowed: not asked again until its count changes');
+        internal.setSetting('whoReactedAvatars', false);
+        await h.flush();
+        assert.equal(calls[5][0], 'off');
+        h.advance(60000); await h.flush();
+        assert.equal(calls.length, 6, 'off: nothing asks any more');
+        internal.setSetting('screenshotRedactor', true); internal.setSetting('screenshotRedactorAvatars', true);
+        internal.setSetting('whoReactedAvatars', true);
+        await h.flush();
+        assert.equal(calls.length, 6, 'the screenshot redactor hides avatars, so there are none here either');
+        internal.setSetting('screenshotRedactor', false);
+        await h.flush();
+        assert.equal(calls[6][0], 'next');
+        ok('Avatars on reactions: asks only for what is on screen, one at a time, and stops when it is off');
+    }
+
+    // The reactor sheet: people come from Discord's own store, both kinds of reaction, and it draws again as they arrive.
+    {
+        const h = createHarness(), { ctx, internal } = h, asked = [], effects = [];
+        let listener = null, drawn = 0;
+        const ce = (type, props, ...children) => ({ type, props: Object.assign({}, props || {}, { children }) });
+        const defMod = (id, exp) => { ctx.__d((g, r, i, ia, m) => { m.exports = exp; }, id, []); h.__r(id); };
+        const people = { 0: new Map(), 1: new Map() };
+        defMod(17, { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' });
+        defMod(19, { createElement: ce, useState: v => [v, () => { drawn++; }], useEffect: f => { effects.push(f); }, useMemo: f => f(), useRef: v => ({ current: v }), useCallback: f => f });
+        defMod(7951, { ActionSheet: 'ActionSheet' });
+        for (const [id, key] of [[5887, 'ActionSheetContext']]) defMod(id, { [key]: {} });
+        defMod(8862, { default: { addChangeListener: f => { listener = f; }, removeChangeListener: f => { if (listener === f) listener = null; },
+            getReactions: (channel, message, emoji, limit, type) => { asked.push([channel, message, emoji.name, limit, type]); return people[type]; } } });
+        const sheet = () => JSON.stringify(internal.WhoReactedSheet({ channelId: 'c', message: { id: 'm', reactions: [
+            { emoji: { name: 'a' }, count: 3, count_details: { burst: 1, normal: 2 } }, { emoji: { name: 'b' }, count: 1 }, { emoji: { name: 'c' }, count: 1, burst_count: 1 }] } }));
+        sheet();
+        assert.deepEqual(asked, [['c', 'm', 'a', 100, 0], ['c', 'm', 'a', 100, 1], ['c', 'm', 'b', 100, 0], ['c', 'm', 'c', 100, 1]], 'each kind that has people');
+        const off = effects.map(f => f()).filter(Boolean);
+        assert.ok(listener, 'it listens to the store');
+        listener();
+        assert.equal(drawn, 1, 'and draws again when people arrive');
+        off.forEach(f => f());
+        assert.equal(listener, null, 'closed: it stops listening');
+        ok('reactor sheet: lists both kinds of reactors and fills in as they load');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

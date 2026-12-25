@@ -1,11 +1,11 @@
 {
-  "version": "3.0.228",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.228/patches-3.0.228.mpp",
-  "created_at": "2026-12-24T00:59:36+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Works with official Morphe Patches 2.8.0-dev.3. If the new official `Liquid glass` patch is also selected, this bundle draws the navigation bar and menus, and the official patch draws the miniplayer and thumbnail badges\n\n---\n\nUnofficial Liquid Glass Navigation build from e2c181df2a3106b7d0fd8029122518534974cd8d; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.235",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.235/patches-3.0.235.mpp",
+  "created_at": "2026-12-24T15:27:36+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The bar styles now look clearly different. Clear lets the page show through, Tinted blurs the text behind for the most readable icons, and Balanced has more vivid colors and a slightly brighter edge\n* **YouTube - Liquid Glass UI:** The custom blur and tint sliders work over their whole range in the dark theme, and the render quality no longer changes the blur\n\n---\n\nUnofficial Liquid Glass Navigation build from 604a94e28e7bebef8a63a433fa1b9480636ad665; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0",
   "upstream_commit": "49148694a883212f597255b7a197e8794e6908b0",
-  "source_commit": "e2c181df2a3106b7d0fd8029122518534974cd8d"
+  "source_commit": "604a94e28e7bebef8a63a433fa1b9480636ad665"
 }

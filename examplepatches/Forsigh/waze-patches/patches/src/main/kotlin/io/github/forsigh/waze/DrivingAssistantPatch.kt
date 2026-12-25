@@ -8,9 +8,13 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
 private const val DRIVE = "Lio/github/forsigh/waze/extension/audioapps/drive/Drive;"
@@ -62,7 +66,7 @@ private val drivingAssistantManifestPatch = resourcePatch(
                     setAttribute("android:scheme", "geo")
                 })
             })
-            println("drivingAssistantPatch: screens and maps queries declared")
+            patchLog("drivingAssistantPatch: screens and maps queries declared")
         }
     }
 }
@@ -113,7 +117,7 @@ val drivingAssistantPatch = bytecodePatch(
         hookRouting()
         hookNativeUi()
         hookCarLists()
-        println("drivingAssistantPatch: hooks in place")
+        patchLog("drivingAssistantPatch: hooks in place")
     }
 }
 
@@ -140,20 +144,104 @@ private fun BytecodePatchContext.hookSpeedometer() {
 }
 
 /**
- * Music lowering per alert type. Every Waze prompt goes through `PlayFileJNI(file, long, long,
- * boolean, soundStatsType)` (JNI, by name), which says what it is; the audio-focus request that lowers
- * the music is the method logging "Audio focus is granted". For a type the driver switched off, the
- * request is skipped and reported granted, so the prompt plays over the music.
+ * Music lowering per alert type. Waze plays every sound from one queue; the audio-focus request that
+ * lowers the music is the method logging "Audio focus is granted". For a type the driver switched off,
+ * the request is skipped and reported granted, so the sound plays over the music. A sound's type comes
+ * from the alert or road segment presented before its voice was asked for, else from its queue item.
  */
 private fun BytecodePatchContext.hookSounds() {
-    val play = mutableClassDefBy("Lcom/waze/sound/SoundNativeManagerBase;").methods.singleOrNull { m ->
-        m.name == "PlayFileJNI" && m.implementation != null &&
-            m.parameterTypes.joinToString("") == "Ljava/lang/String;JJZLjava/lang/String;"
-    } ?: throw PatchException("drivingAssistantPatch: no PlayFileJNI(String, long, long, boolean, String)")
-    play.addInstructions(
-        0,
-        "invoke-static/range {p1 .. p7}, $SOUND->onPrompt(Ljava/lang/String;JJZLjava/lang/String;)V",
+    // Issue #69: Waze's voice files carry no type. It presents an alert or road segment first and asks
+    // for the voice right after, so the presentation tells what the next phrase is about.
+    fun only(cls: String, what: String, match: (Method) -> Boolean) =
+        mutableClassDefBy(cls).methods.singleOrNull { it.implementation != null && match(it) }
+            ?: throw PatchException("drivingAssistantPatch: no $what in $cls")
+
+    fun Method.has(reference: String) = implementation!!.instructions.any {
+        (it as? ReferenceInstruction)?.reference?.toString() == reference
+    }
+
+    only("Lcom/waze/alerters/AlerterNativeManagerBase;", "alert repository update") {
+        it.name == "updateAlertersRepositoryJNI"
+    }.addInstructions(0, "invoke-static/range {p1 .. p1}, $SOUND->onAlerts([B)V")
+
+    val alertStart = "Lcom/waze/alerters/AlerterNativeManager;->onAlertStartNTV([B)V"
+    val starter = mutableClassDefByOrNull { def ->
+        def.methods.any { it.implementation != null && it.has(alertStart) }
+    }?.methods?.single { it.implementation != null && it.has(alertStart) }
+        ?: throw PatchException("drivingAssistantPatch: no caller of onAlertStartNTV")
+    val startAt = starter.implementation!!.instructions.indexOfFirst {
+        (it as? ReferenceInstruction)?.reference?.toString() == alertStart
+    }
+    val id = (starter.implementation!!.instructions.elementAt(startAt) as FiveRegisterInstruction).registerD
+    starter.addInstructions(startAt, "invoke-static/range {v$id .. v$id}, $SOUND->onAlertStart([B)V")
+
+    only("Lcom/waze/insights_infra/InsightsInfraNativeManager;", "segment presentation") {
+        it.parameterTypes.joinToString("") == "Lcom/waze/jni/protos/insights_infra/SegmentInsightInfo\$Id;ZZ"
+    }.addInstructions(0, "invoke-static/range {p1 .. p1}, $SOUND->onSegment(Ljava/lang/Object;)V")
+
+    val zoneManager = "Lcom/waze/navigate/AverageSpeedCameraNativeManager;"
+    only(zoneManager, "average speed zone update") {
+        it.parameterTypes.joinToString("") == "Lcom/waze/jni/protos/navigate/AverageSpeedCameraZoneUpdate;"
+    }.addInstructions(0, "invoke-static {}, $SOUND->onZone()V")
+    only(zoneManager, "average speed zone end") {
+        it.name != "<init>" && it.parameterTypes.isEmpty() && it.returnType == "V" &&
+            !AccessFlags.NATIVE.isSet(it.accessFlags)
+    }.addInstructions(0, "invoke-static {}, $SOUND->onZoneEnd()V")
+
+    // The request for a phrase, then the coroutine that queues its files.
+    val voice = only("Lcom/waze/sound/tts/TtsNativeManager;", "voice request") { it.has("Playing TTS for cache key `") }
+    val coroutine = voice.implementation!!.instructions.firstNotNullOfOrNull {
+        if (it.opcode == Opcode.NEW_INSTANCE) ((it as ReferenceInstruction).reference as TypeReference).type
+            .takeIf { type -> type.startsWith("Lcom/waze/sound/tts/") } else null
+    } ?: throw PatchException("drivingAssistantPatch: the voice request starts no coroutine")
+    voice.addInstructions(0, "invoke-static/range {p1 .. p1}, $SOUND->onVoiceRequest(Ljava/lang/String;)V")
+    val queueFiles = only(coroutine, "voice coroutine") { it.name == "invokeSuspend" }
+    val filesAt = queueFiles.implementation!!.instructions.indexOfFirst {
+        it.opcode == Opcode.CHECK_CAST &&
+            ((it as ReferenceInstruction).reference as TypeReference).type == "Ljava/lang/Iterable;"
+    }
+    if (filesAt < 0) throw PatchException("drivingAssistantPatch: no voice files in $coroutine")
+    queueFiles.addInstructions(filesAt, "invoke-static {p0, p1}, $SOUND->onVoiceFiles(Ljava/lang/Object;Ljava/lang/Object;)V")
+
+    // The player, for each queued sound. It requests the focus once for a run of sounds and keeps it,
+    // so every sound it plays gets the request again (nothing happens when the focus is already so).
+    val muted = "Sound properties is muted, audio focus is not requested."
+    val player = only("Lcom/waze/sound/ez;", "sound queue player") { it.has(muted) }
+    val code = player.implementation!!.instructions.toList()
+    val checks = code.indices.filter {
+        code[it].opcode == Opcode.INVOKE_DIRECT &&
+            (code[it] as ReferenceInstruction).reference.toString().endsWith("(Lcom/waze/sound/fh;)Z")
+    }
+    val request = code.indexOfFirst {
+        (it as? ReferenceInstruction)?.reference?.toString() == "Lcom/waze/sound/p;->c()Z"
+    }
+    if (checks.size != 2 || request < 1 || player.implementation!!.registerCount > 16) {
+        throw PatchException("drivingAssistantPatch: unexpected sound queue player")
+    }
+    val focusHolder = (code[request - 1] as ReferenceInstruction).reference
+    val focusRequest = (code[request] as ReferenceInstruction).reference
+    fun item(at: Int) = (code[at] as FiveRegisterInstruction).registerD
+    val muteCheck = (code[checks[1]] as ReferenceInstruction).reference
+
+    // Before a sound is played, chained or not: right after the loop's null check, where p1 is free.
+    // A muted sound gets no request: nothing would be heard over the lowered music.
+    val playAt = (checks[1] downTo 0).first { code[it].opcode == Opcode.IF_EQZ } + 1
+    player.addInstructions(
+        playAt,
+        """
+            invoke-direct {p0, v${item(checks[1])}}, $muteCheck
+            move-result p1
+            if-nez p1, :forsigh_play
+            invoke-static/range {v${item(checks[1])} .. v${item(checks[1])}}, $SOUND->onPlay(Ljava/lang/Object;)Z
+            move-result p1
+            if-eqz p1, :forsigh_play
+            iget-object p1, p0, $focusHolder
+            invoke-interface {p1}, $focusRequest
+            :forsigh_play
+        """.trimIndent(),
     )
+    // Before the request for the first sound of a run.
+    player.addInstructions(checks[0], "invoke-static/range {v${item(checks[0])} .. v${item(checks[0])}}, $SOUND->onSound(Ljava/lang/Object;)V")
 
     val marker = "Audio focus is granted"
     val focus = mutableClassDefBy("Lcom/waze/sound/t;").methods.singleOrNull { m ->
@@ -161,13 +249,17 @@ private fun BytecodePatchContext.hookSounds() {
             (it as? ReferenceInstruction)?.reference?.toString() == marker
         } == true
     } ?: throw PatchException("drivingAssistantPatch: no audio-focus request logging \"$marker\"")
-    if (focus.implementation!!.registerCount < 2) throw PatchException("drivingAssistantPatch: focus request has no free register")
+    if (focus.implementation!!.registerCount !in 2..16) throw PatchException("drivingAssistantPatch: focus request has no free register")
+    val release = only("Lcom/waze/sound/t;", "audio-focus release") {
+        it.parameterTypes.isEmpty() && it.returnType == "V" && it.has("Audio focus is abandoned with state: ")
+    }
     focus.addInstructions(
         0,
         """
             invoke-static {}, $SOUND->skipFocus()Z
             move-result v0
             if-eqz v0, :forsigh_focus
+            invoke-virtual {p0}, Lcom/waze/sound/t;->${release.name}()V
             const/4 v0, 0x1
             return v0
             :forsigh_focus
@@ -451,9 +543,9 @@ private fun BytecodePatchContext.hookNativeUi() {
     if (categoryQuery != null) {
         categoryQuery.addInstructions(0, "invoke-static {p1}, $FUEL_SEARCH->onCategory(Ljava/lang/String;)V")
     } else {
-        println("drivingAssistantPatch: category search class moved on this build; fuel search hook skipped")
+        patchLog("drivingAssistantPatch: category search class moved on this build; fuel search hook skipped")
     }
-    println("drivingAssistantPatch: native UI hooks in place (DriveNav, RouteCard, MultiStop, AddAStopWidget, FuelSearch)")
+    patchLog("drivingAssistantPatch: native UI hooks in place (DriveNav, RouteCard, MultiStop, AddAStopWidget, FuelSearch)")
 }
 
 /** Android Auto list sizes: every value `ConstraintManager.getContentLimit` returns passes the assistant. */
@@ -478,5 +570,5 @@ private fun BytecodePatchContext.hookCarLists() {
             "invoke-static/range {v$register .. v$register}, $DRIVE_CONFIG->carListLimit(I)I",
         )
     }
-    println("drivingAssistantPatch: car list limit on ${returns.size} return(s)")
+    patchLog("drivingAssistantPatch: car list limit on ${returns.size} return(s)")
 }

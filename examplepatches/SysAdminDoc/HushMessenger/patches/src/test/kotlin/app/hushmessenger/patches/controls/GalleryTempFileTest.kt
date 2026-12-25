@@ -72,11 +72,11 @@ class GalleryTempFileTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(GALLERY_TEMP_FILE).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(GALLERY_TEMP_FILE).map { it.hookId() }
 
     @Test fun theCopyIsFoundByItsShape() {
         assertEquals(listOf(TEMP_FOLDER_CHECK, INBOUND_COPY), found(galleryTempFileFixture()))
-        validateControls(mirroredControls(galleryTempFileFixture()), setOf(GALLERY_TEMP_FILE))
+        validateControls(findControls(galleryTempFileFixture()), setOf(GALLERY_TEMP_FILE))
     }
 
     @Test fun lookalikesAreNotTheCopy() {

@@ -18,7 +18,7 @@
 
 * isolate stable and candidate mpp builds and harden export/mood hooks ([b294eca](https://github.com/Idoatelunch/NeoFilm-patches/commit/b294ecaabe1590c6f7e8a2148bc6eb26c1e51c20))
 
-## [Unreleased] — v1.4.0
+### FilmCraft v1.4.0 implementation notes
 
 Adds multi-version NeoFilm `1.6.5` (build 52), `1.6.6` (build 53), and `1.7.1` (build 55) support for FilmCraft's eight ordinary photography and customization features:
 
@@ -29,9 +29,9 @@ Adds multi-version NeoFilm `1.6.5` (build 52), `1.6.6` (build 53), and `1.7.1` (
 - **Updates & Compatibility settings:** Adds runtime version/target status reporting (`Target`) and an opt-in **Remind once per version** toggle (`UpdateReminder`) that suppresses repeat optional reminders after tapping **Later** while preserving immediate/required Play Core flows, downloads, and pending installs.
 - **Internal PairIP startup compatibility (all NeoFilm versions):** Converted `pairIpCompatibilityPatch` into an unnamed Morphe internal patch (`name == null`) wired as a dependency of every FilmCraft patch and `neofilmExtensionPatch` across `1.6.5` (52), `1.6.6` (53), and `1.7.1` (55) in both `stable` and `candidate` bundles, hiding it from Morphe's selection UI and `patches-list.json` while covering `1.7.1`'s `onLicenseCheckTimeout`, `startLicenseActivity`, `startErrorDialogActivity`, and `LicenseResponseHelper.validateResponse`.
 
-## FilmCraft 1.3.0
+## [FilmCraft 1.3.0](https://github.com/Idoatelunch/Craft/releases/tag/v1.3.0) (2026-11-28)
 
-Initial planned public version, targeting NeoFilm 1.6.5 (build 52).
+Initial public version, targeting NeoFilm 1.6.5 (build 52).
 
 - **FilmCraft Color Lab:** Five original film looks in Camera and Darkroom, adjustable strength, warmth and fade, and three recipe slots.
 - **Analog imperfections:** Subtle, Authentic and Expired profiles; adjustable color drift, dust and fibers, edge patina and vignette; 50% default master intensity.
@@ -42,6 +42,6 @@ Initial planned public version, targeting NeoFilm 1.6.5 (build 52).
 - **Camera preferences:** Remember zoom and flash state.
 - **Camera hardware info:** View and copy Camera2 diagnostics.
 
-NeoFilm 1.6.6 is not supported.
+NeoFilm 1.6.6 was not supported in v1.3.0; support arrived in v1.4.0.
 
 Earlier versions were private development builds. See the Git history for detailed development changes and [NOTICE](NOTICE) for upstream attribution.

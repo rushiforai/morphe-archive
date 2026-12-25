@@ -2,6 +2,22 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        default: 'patch'
+        options:
+          - patch
+          - minor
+          - major
+          - none
+      custom_version:
+        description: 'Custom version (optional, overrides bump, e.g. 1.25.0)'
+        required: false
+        type: string
+        default: ''
   push:
 
 concurrency:
@@ -32,12 +48,60 @@ jobs:
 
       - name: Check version bump
         id: version_check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_CUSTOM_VERSION: ${{ inputs.custom_version }}
         run: |
           VERSION=$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | xargs)
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            NEW_VERSION=$(python3 - "$VERSION" "$INPUT_BUMP" "$INPUT_CUSTOM_VERSION" <<'EOF'
+          import re, sys
+
+          current, bump, custom = sys.argv[1].strip(), sys.argv[2].strip(), sys.argv[3].strip()
+          if custom:
+              if not re.match(r'^\d+\.\d+\.\d+([+-][0-9A-Za-z.-]+)?$', custom):
+                  sys.exit(f"Invalid custom version: {custom}")
+              print(custom)
+          elif bump == "none" or not bump:
+              print(current)
+          else:
+              m = re.match(r'^(\d+)\.(\d+)\.(\d+)', current)
+              if not m:
+                  sys.exit(f"Cannot parse current version: {current}")
+              major, minor, patch = map(int, m.groups())
+              if bump == "major":
+                  print(f"{major + 1}.0.0")
+              elif bump == "minor":
+                  print(f"{major}.{minor + 1}.0")
+              elif bump == "patch":
+                  print(f"{major}.{minor}.{patch + 1}")
+              else:
+                  sys.exit(f"Unknown bump type: {bump}")
+          EOF
+            )
+            if [ "$NEW_VERSION" != "$VERSION" ]; then
+              echo "Bumping version: ${VERSION} -> ${NEW_VERSION}"
+              python3 - "$NEW_VERSION" <<'EOF'
+          import re, sys
+          new_ver = sys.argv[1]
+          with open("gradle.properties", "r", encoding="utf-8") as f:
+              content = f.read()
+          updated, count = re.subn(r'(?m)^version\s*=.*$', f'version = {new_ver}', content, count=1)
+          if count != 1:
+              sys.exit("Failed to update version in gradle.properties")
+          with open("gradle.properties", "w", encoding="utf-8") as f:
+              f.write(updated)
+          EOF
+              VERSION="$NEW_VERSION"
+            fi
+          fi
+
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           SHOULD_RELEASE="false"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             if ! git rev-parse "refs/tags/v${VERSION}" >/dev/null 2>&1; then
               SHOULD_RELEASE="true"
             else
@@ -64,7 +128,7 @@ jobs:
           mv patches-list.json.tmp patches-list.json
           python3 .github/scripts/generate_patches_readme.py "${{ github.repository }}" "${{ github.ref_name }}" patches-list.json README.md
 
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD 2>/dev/null || echo "")
           if [ -n "$PREV_TAG" ]; then
             NOTES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"* %s (%h)" --no-merges)
           else
@@ -92,9 +156,10 @@ jobs:
           VERSION="${{ steps.version_check.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add patches-list.json patches-bundle.json README.md
+          git add gradle.properties patches-list.json patches-bundle.json README.md
           if ! git diff --cached --quiet; then
             git commit -m "chore: Release v${VERSION} [skip ci]"
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 

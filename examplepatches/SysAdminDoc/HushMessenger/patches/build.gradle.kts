@@ -56,6 +56,23 @@ tasks.named<JavaCompile>("compileTestJava") {
     targetCompatibility = JavaVersion.VERSION_17.toString()
 }
 
+// CompatTool and its report (patches/src/tools/kotlin) run on the patch classes and their dependencies, so recording
+// profiles or checking an APK never compiles the tests. The tools use the patches' internal finders, and the tests the
+// tools' internals.
+val tools = sourceSets.create("tools")
+configurations.named(tools.implementationConfigurationName) { extendsFrom(configurations["implementation"]) }
+configurations.named(tools.runtimeOnlyConfigurationName) { extendsFrom(configurations["runtimeOnly"]) }
+kotlin.target.compilations.named("tools") { associateWith(kotlin.target.compilations.getByName("main")) }
+kotlin.target.compilations.named("test") { associateWith(kotlin.target.compilations.getByName("tools")) }
+// What CompatTool runs on, in Gradle and outside it (compatToolClasspath, release.ps1 -CompatClasspath).
+val compatToolRuntime: FileCollection = tools.runtimeClasspath
+// The associations put the patch and tool classes into testRuntimeClasspath as files. CatalogTool, DexScanner and
+// DexInspector run on the test classes and the test dependencies without them: the catalog's loader has to read the
+// MPP, never loose patch classes.
+val testDependencies: FileCollection = configurations["testRuntimeClasspath"]
+    .filter { it !in sourceSets["main"].output && it !in tools.output }
+val testToolsRuntime: FileCollection = sourceSets["test"].output + testDependencies
+
 val nativeFixtureRoot = providers.environmentVariable("HUSH_NATIVE_FIXTURES").getOrElse("")
 val requireNativeFixtures = tasks.register("requireNativeFixtures") {
     group = "verification"
@@ -74,9 +91,12 @@ tasks.test {
     maxHeapSize = "1536m"
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
     inputs.dir(rootProject.file("scripts/profiles")).withPropertyName("stockProfiles")
-    inputs.files(rootProject.files("README.md", "patches-bundle.json", "scripts/CompatReport.java"))
-        .withPropertyName("compatibilitySources")
-    inputs.dir(rootProject.file("scripts/compat")).withPropertyName("compatReportSources")
+    inputs.files(rootProject.files("README.md", "patches-bundle.json")).withPropertyName("compatibilitySources")
+    // CompatToolTest checks the classpath compatToolClasspath prints, which release.ps1 runs CompatTool on.
+    jvmArgumentProviders.add(object : CommandLineArgumentProvider {
+        @get:Classpath val compatTool = compatToolRuntime
+        override fun asArguments() = listOf("-Dhush.compatToolClasspath=${compatTool.asPath}")
+    })
 }
 
 val nativeTest = tasks.register<Test>("nativeTest") {
@@ -229,7 +249,7 @@ for ((taskName, mode) in mapOf("generatePatchCatalog" to "generate", "checkPatch
         description = "$mode the public catalog against the built Android patch bundle."
         dependsOn("buildAndroid", "testClasses")
         // Exclude main output: the loader must read the MPP, never stale loose classes.
-        classpath = sourceSets["test"].output + configurations["testRuntimeClasspath"]
+        classpath = testToolsRuntime
         mainClass.set("app.hushmessenger.tools.CatalogTool")
         // The bundle's path is read when the task runs, so configuring it doesn't create the jar task.
         val bundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
@@ -247,7 +267,7 @@ for (taskName in listOf("checkFrozenPatchCatalog", "checkRebuiltApk")) tasks.reg
     // required preceding test run supplies these classes, so validation must never rebuild them. Providers keep the
     // paths and the resolved classpath from being worked out until the task is about to run.
     val testClassDirs = sourceSets["test"].output.classesDirs
-    val testRuntime = configurations["testRuntimeClasspath"]
+    val testRuntime = testDependencies
     val toolClasses = providers.provider { testClassDirs.files }
     val toolSource = file("src/test/kotlin/app/hushmessenger/tools/CatalogTool.kt")
     mustRunAfter("compileTestKotlin", "compileTestJava")
@@ -275,7 +295,7 @@ tasks.register<JavaExec>("scanDex") {
     group = "verification"
     description = "Scan a stock Messenger APK for hookable method anchors."
     dependsOn("testClasses")
-    classpath = sourceSets["test"].output + configurations["testRuntimeClasspath"]
+    classpath = testToolsRuntime
     mainClass.set("app.hushmessenger.tools.DexScanner")
     val apkPath = providers.gradleProperty("apkPath").orNull
     val feature = providers.gradleProperty("feature").orNull ?: "all"
@@ -286,11 +306,51 @@ tasks.register<JavaExec>("inspectDex") {
     group = "verification"
     description = "Deep-inspect specific classes/methods in a stock Messenger APK."
     dependsOn("testClasses")
-    classpath = sourceSets["test"].output + configurations["testRuntimeClasspath"]
+    classpath = testToolsRuntime
     mainClass.set("app.hushmessenger.tools.DexInspector")
     val apkPath = providers.gradleProperty("apkPath").orNull
     val target = providers.gradleProperty("target").orNull ?: "all"
     args(listOfNotNull(apkPath, target))
+}
+
+// CompatTool writes scripts/profiles and ControlProfiles.kt's profiles from the stock APKs through the patches' own finders
+// and validateHook (patches/src/tools/kotlin/app/hushmessenger/tools/CompatTool.kt). -PapkDir names the stock APK folder
+// and defaults to HUSH_NATIVE_FIXTURES.
+//   recordControl -Pcontrols=<key>[,<key>...]   writes the controls' hooks into every record and profile
+//   recordProfiles -Pout=<dir> [-Pcodes=<code>,...]   writes every record and ControlProfiles.kt again into <dir>, then
+//                                               compares them with the committed ones (exit 1 when they differ)
+//   profileKotlin -Precord=<record.txt>        prints the Kotlin a recorded build needs
+//   compatReport -Papk=<apk> [-Psave=<profiles dir> -Pdesktop=<desktop.jar> -Pbundle=<bundle.mpp>]
+//                                               checks every patch against one APK, with the 1 GB heap releases use
+// compatToolClasspath prints the classpath that runs CompatTool outside Gradle (release.ps1 -CompatClasspath).
+for (taskName in listOf("recordControl", "recordProfiles", "profileKotlin", "compatReport")) tasks.register<JavaExec>(taskName) {
+    group = "verification"
+    description = if (taskName == "compatReport") "Check every patch against one stock APK with the patches' own checks."
+        else "Write build records and control profiles from stock APKs with the patches' own finders."
+    classpath = compatToolRuntime
+    mainClass.set("app.hushmessenger.tools.CompatTool")
+    maxHeapSize = if (taskName == "compatReport") "1024m" else "2g"
+    jvmArgs("-XX:ActiveProcessorCount=2", "-Dfile.encoding=UTF-8")
+    workingDir(rootDir)
+    val root = rootDir.absolutePath
+    val apkDir = providers.gradleProperty("apkDir").orElse(providers.environmentVariable("HUSH_NATIVE_FIXTURES")).getOrElse("")
+    args(when (taskName) {
+        "recordControl" -> listOf("record-control", providers.gradleProperty("controls").getOrElse(""), apkDir, root)
+        "recordProfiles" -> listOf("record", apkDir, providers.gradleProperty("out").getOrElse(""), root) +
+            providers.gradleProperty("codes").getOrElse("").split(',').filter { it.isNotBlank() }
+        "profileKotlin" -> listOf("kotlin", providers.gradleProperty("record").getOrElse(""), root)
+        else -> listOf("report", providers.gradleProperty("apk").getOrElse(""), root) +
+            listOf("save", "desktop", "bundle").mapNotNull { providers.gradleProperty(it).orNull }
+                .let { if (it.isEmpty()) it else listOf("--save") + it }
+    })
+}
+
+tasks.register("compatToolClasspath") {
+    group = "help"
+    description = "Print the classpath that runs app.hushmessenger.tools.CompatTool outside Gradle."
+    dependsOn("toolsClasses")
+    val classpath = compatToolRuntime
+    doLast { println(classpath.asPath) }
 }
 
 tasks.register<JavaExec>("benchmarkWifiIdentity") {

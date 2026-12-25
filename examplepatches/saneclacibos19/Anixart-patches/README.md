@@ -11,7 +11,7 @@
 ## 🩹 Патчи
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.3.0](https://github.com/saneclacibos19/Anixart-patches/releases/tag/v2.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v2.3.1](https://github.com/saneclacibos19/Anixart-patches/releases/tag/v2.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Anixart&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>

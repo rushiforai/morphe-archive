@@ -9,6 +9,7 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -69,6 +70,10 @@ object Entry {
     fun setFont(view: View, regular: Typeface, medium: Typeface) {
         (view.tag as State).fonts = Fonts(regular, medium)
     }
+
+    /** The card's background in [theme] (may be null), for the card's shape around it. */
+    @JvmStatic
+    fun background(theme: String?, dark: Boolean): Int = cardScheme(theme, dark).surfaceContainer.toArgb()
 
     private class State {
         var values by mutableStateOf(Bundle())

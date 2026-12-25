@@ -38,12 +38,12 @@ public final class CustomizationActivity extends Activity {
     static final String PAGE_POWER = "power", PAGE_WAZE = "waze", PAGE_UI = "ui", PAGE_HIDE = "hide", PAGE_MISC = "misc";
 
     private static String title(String page) {
-        if (PAGE_POWER.equals(page)) return "Power Saving Options";
-        if (PAGE_WAZE.equals(page)) return "Speed Traps & External Alerts";
-        if (PAGE_UI.equals(page)) return "Appearance & Display";
-        if (PAGE_HIDE.equals(page)) return "Hide Clutter & Telemetry";
-        if (PAGE_MISC.equals(page)) return "Navigation & System";
-        return "Customization";
+        if (PAGE_POWER.equals(page)) return I18n.tr("Power Saving Options", "Energiesparoptionen");
+        if (PAGE_WAZE.equals(page)) return I18n.tr("Speed Traps & External Alerts", "Blitzer & externe Warnungen");
+        if (PAGE_UI.equals(page)) return I18n.tr("Appearance & Display", "Darstellung & Anzeige");
+        if (PAGE_HIDE.equals(page)) return I18n.tr("Hide Clutter & Telemetry", "Elemente & Telemetrie ausblenden");
+        if (PAGE_MISC.equals(page)) return I18n.tr("Navigation & System", "Navigation & System");
+        return I18n.tr("Customization", "Anpassung");
     }
     private boolean dark, black;
     private TextView proxySub;
@@ -51,7 +51,7 @@ public final class CustomizationActivity extends Activity {
 
     private String proxySummary() {
         String effective = Shapes.proxy(this);
-        return effective.isEmpty() ? "Off" : effective;
+        return effective.isEmpty() ? I18n.off() : effective;
     }
 
     @Override protected void onResume() {
@@ -116,7 +116,7 @@ public final class CustomizationActivity extends Activity {
         close.setPadding(dp(8), dp(8), dp(8), dp(8));
         close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         applyRipple(close, true);
-        close.setContentDescription("Close");
+        close.setContentDescription(I18n.close());
         close.setOnClickListener(v -> finish());
         header.addView(close, new android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END | Gravity.CENTER_VERTICAL));
         root.addView(header);
@@ -145,24 +145,35 @@ public final class CustomizationActivity extends Activity {
     /** The main list: one row a section, each opening its own page, shown when any of its patches is present. */
     private void buildMainPage(LinearLayout body) {
         section(body, PAGE_UI, names(
-                Shapes.rectShapesPatched(), "Rectangle Shapes",
-                Shapes.blackThemePatched(), "Black theme",
-                Shapes.lightMapPatched(), "Light map",
-                Shapes.highRefreshPatched(), "120 refresh rate"));
+                Shapes.rectShapesPatched(), I18n.tr("Rectangle Shapes", "Rechteckige Formen"),
+                Shapes.blackThemePatched(), I18n.tr("Black theme", "Schwarzes Design"),
+                Shapes.lightMapPatched(), I18n.tr("Light map", "Helle Karte"),
+                Shapes.highRefreshPatched(), I18n.tr("120 refresh rate", "120 Hz Bildwiederholrate")));
         section(body, PAGE_HIDE, names(
-                Shapes.hideAdsPatched(), "Sponsored content",
-                Shapes.hideExplorePatched(), "Explore sheet",
-                Shapes.hideTabsPatched(), "Bottom tabs",
-                Shapes.hideDirectoryPatched(), "Suggestions",
-                Shapes.hideAiPatched(), "AI"));
+                Shapes.hideAdsPatched(), I18n.tr("Sponsored content", "Gesponserte Inhalte"),
+                Shapes.hideExplorePatched(), I18n.tr("Explore sheet", "Entdecken-Ansicht"),
+                Shapes.hideTabsPatched(), I18n.tr("Bottom tabs", "Untere Tabs"),
+                Shapes.hideDirectoryPatched(), I18n.tr("Suggestions", "Vorschl\u00E4ge"),
+                Shapes.hideAiPatched(), I18n.tr("AI", "KI")));
         section(body, PAGE_MISC, names(
-                Shapes.navZoomPatched(), "Zoom controls in navigation",
-                Shapes.betterOfflinePatched(), "Better offline maps",
-                Shapes.locationSourcePatched(), "Location source",
-                Shapes.mapRegionPatched(), "Map region",
+                Shapes.navZoomPatched(), I18n.tr("Zoom controls in navigation", "Zoom-Tasten in der Navigation"),
+                Shapes.betterOfflinePatched(), I18n.tr("Better offline maps", "Bessere Offline-Karten"),
+                Shapes.locationSourcePatched(), I18n.tr("Location source", "Standortquelle"),
+                Shapes.mapRegionPatched(), I18n.tr("Map region", "Kartenregion"),
                 Shapes.proxyPatched(), "Proxy",
-                Shapes.playingMediaPatched(), "Follow playing media",
-                Shapes.anyMediaPatched(), "Media apps in navigation"));
+                Shapes.playingMediaPatched(), I18n.tr("Follow playing media", "Laufenden Medien folgen"),
+                Shapes.anyMediaPatched(), I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation")));
+        LinearLayout langRow = rowBase(I18n.tr("Language", "Sprache"), I18n.languageSummary(this));
+        langRow.setOnClickListener(v -> choose(
+                I18n.tr("Language", "Sprache"),
+                I18n.languageLabels(),
+                I18n.mode(this),
+                which -> {
+                    if (which == I18n.mode(this)) return;
+                    I18n.setMode(this, which);
+                    recreate();
+                }));
+        body.addView(langRow);
     }
 
     /** A section's row: its title, what it holds, and its page when tapped. Left out when it holds nothing. */
@@ -187,7 +198,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.rectShapesPatched()) {
             Switch rect = new Switch(this);
             rect.setChecked(Shapes.enabled(this));
-            body.addView(toggleRow("Rectangle shapes", "Replace circular buttons and pills with crisp rounded rectangles", rect));
+            body.addView(toggleRow(
+                    I18n.tr("Rectangle shapes", "Rechteckige Formen"),
+                    I18n.tr("Replace circular buttons and pills with crisp rounded rectangles",
+                            "Runde Schaltfl\u00E4chen und Pillen durch abgerundete Rechtecke ersetzen"),
+                    rect));
             rect.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setEnabled(this, on);
                 restartSoon(b);
@@ -197,7 +212,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.blackThemePatched()) {
             Switch black = new Switch(this);
             black.setChecked(Shapes.blackEnabled(this));
-            body.addView(toggleRow("Pure black theme", "Use true AMOLED black for menus and sheets (choosing a theme in Maps settings turns this off)", black));
+            body.addView(toggleRow(
+                    I18n.tr("Pure black theme", "Tiefschwarzes Design"),
+                    I18n.tr("Use true AMOLED black for menus and sheets (choosing a theme in Maps settings turns this off)",
+                            "Echtes AMOLED-Schwarz f\u00FCr Men\u00FCs und Ansichten nutzen (eine Design-Wahl in Maps deaktiviert dies)"),
+                    black));
             black.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setBlackEnabled(this, on);
                 restartSoon(b);
@@ -207,7 +226,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.lightMapPatched()) {
             Switch light = new Switch(this);
             light.setChecked(Shapes.lightMapEnabled(this));
-            body.addView(toggleRow("Always light map", "Keep the map canvas bright even when dark mode is enabled", light));
+            body.addView(toggleRow(
+                    I18n.tr("Always light map", "Immer helle Karte"),
+                    I18n.tr("Keep the map canvas bright even when dark mode is enabled",
+                            "Kartenansicht auch im dunklen Modus hell halten"),
+                    light));
             light.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setLightMapEnabled(this, on);
                 // the map picks its style when it is created
@@ -218,7 +241,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.highRefreshPatched()) {
             Switch hz = new Switch(this);
             hz.setChecked(Shapes.highRefreshEnabled(this));
-            body.addView(toggleRow("120 Hz refresh rate", "Unlock smoother map panning and navigation on high-refresh displays", hz));
+            body.addView(toggleRow(
+                    I18n.tr("120 Hz refresh rate", "120 Hz Bildwiederholrate"),
+                    I18n.tr("Unlock smoother map panning and navigation on high-refresh displays",
+                            "Fl\u00FCssigeres Verschieben und Navigieren auf Displays mit hoher Bildwiederholrate"),
+                    hz));
             hz.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHighRefreshEnabled(this, on);
                 // the window's rate is set when Maps starts
@@ -232,7 +259,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideAdsPatched()) {
             Switch ads = new Switch(this);
             ads.setChecked(Shapes.hideAdsEnabled(this));
-            body.addView(toggleRow("Hide sponsored content", "Remove promoted pins and sponsored search results", ads));
+            body.addView(toggleRow(
+                    I18n.tr("Hide sponsored content", "Gesponserte Inhalte ausblenden"),
+                    I18n.tr("Remove promoted pins and sponsored search results",
+                            "Beworbene Markierungen und gesponserte Suchergebnisse entfernen"),
+                    ads));
             ads.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideAdsEnabled(this, on);
                 restartSoon(b);
@@ -242,7 +273,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideExplorePatched()) {
             Switch explore = new Switch(this);
             explore.setChecked(Shapes.hideExploreEnabled(this));
-            body.addView(toggleRow("Hide Explore sheet", "Remove the bottom discovery drawer on the home map", explore));
+            body.addView(toggleRow(
+                    I18n.tr("Hide Explore sheet", "Entdecken-Ansicht ausblenden"),
+                    I18n.tr("Remove the bottom discovery drawer on the home map",
+                            "Untere Entdecken-Leiste auf der Startkarte entfernen"),
+                    explore));
             explore.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideExploreEnabled(this, on);
                 restartSoon(b);
@@ -252,7 +287,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideTabsPatched()) {
             Switch tabs = new Switch(this);
             tabs.setChecked(Shapes.hideTabsEnabled(this));
-            body.addView(toggleRow("Hide bottom tabs", "Remove the Explore, You, and Contribute navigation bar", tabs));
+            body.addView(toggleRow(
+                    I18n.tr("Hide bottom tabs", "Untere Tabs ausblenden"),
+                    I18n.tr("Remove the Explore, You, and Contribute navigation bar",
+                            "Navigationsleiste f\u00FCr Entdecken, Du und Beitragen entfernen"),
+                    tabs));
             tabs.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideTabsEnabled(this, on);
                 restartSoon(b);
@@ -262,7 +301,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideDirectoryPatched()) {
             Switch directory = new Switch(this);
             directory.setChecked(Shapes.hideDirectoryEnabled(this));
-            body.addView(toggleRow("Hide place suggestions", "Hide the nearby business carousel inside place cards", directory));
+            body.addView(toggleRow(
+                    I18n.tr("Hide place suggestions", "Ortsvorschl\u00E4ge ausblenden"),
+                    I18n.tr("Hide the nearby business carousel inside place cards",
+                            "Karussell mit Gesch\u00E4ften in der N\u00E4he in Ortskarten ausblenden"),
+                    directory));
             // read each time a place sheet opens, so no restart
             directory.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHideDirectoryEnabled(this, on));
         }
@@ -270,7 +313,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.hideAiPatched()) {
             Switch ai = new Switch(this);
             ai.setChecked(Shapes.hideAiEnabled(this));
-            body.addView(toggleRow("Hide AI summaries", "Hide Gemini review summaries and \"Know before you go\" cards", ai));
+            body.addView(toggleRow(
+                    I18n.tr("Hide AI summaries", "KI-Zusammenfassungen ausblenden"),
+                    I18n.tr("Hide Gemini review summaries and \"Know before you go\" cards",
+                            "Gemini-Bewertungszusammenfassungen und Hinweise vor dem Besuch ausblenden"),
+                    ai));
             // read each time a place sheet opens, so no restart
             ai.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHideAiEnabled(this, on));
         }
@@ -281,7 +328,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.navZoomPatched()) {
             Switch navz = new Switch(this);
             navz.setChecked(Shapes.navZoomEnabled(this));
-            body.addView(toggleRow("Zoom controls in navigation", "Show on-screen + / − zoom buttons during turn-by-turn guidance", navz));
+            body.addView(toggleRow(
+                    I18n.tr("Zoom controls in navigation", "Zoom-Tasten in der Navigation"),
+                    I18n.tr("Show on-screen + / \u2212 zoom buttons during turn-by-turn guidance",
+                            "Zoom-Schaltfl\u00E4chen (+ / \u2212) w\u00E4hrend der Navigation anzeigen"),
+                    navz));
             navz.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setNavZoomEnabled(this, on);
                 // no restart: the navigation ticker adds and removes the tiles live
@@ -291,7 +342,11 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.betterOfflinePatched()) {
             Switch offline = new Switch(this);
             offline.setChecked(Shapes.betterOfflineEnabled(this));
-            body.addView(toggleRow("Better offline maps", "Allow larger custom download areas in the offline map picker", offline));
+            body.addView(toggleRow(
+                    I18n.tr("Better offline maps", "Bessere Offline-Karten"),
+                    I18n.tr("Allow larger custom download areas in the offline map picker",
+                            "Gr\u00F6\u00DFere eigene Download-Bereiche f\u00FCr Offline-Karten erlauben"),
+                    offline));
             // read live by the picker, so no restart
             offline.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setBetterOfflineEnabled(this, on));
         }
@@ -301,40 +356,47 @@ public final class CustomizationActivity extends Activity {
             // are greyed out and unselectable while they cannot answer. com.google.android.gms is
             // Google's or original microG; app.revanced.android.gms is microG-RE (issue #76).
             final String[] sources = {Shapes.SOURCE_ANDROID, Shapes.SOURCE_GOOGLE, Shapes.SOURCE_MICROG};
-            final String[] options = {"Android location API", "Google Play Services or microG", "microG-RE"};
+            final String[] options = {
+                    I18n.tr("Android location API", "Android-Standort-API"),
+                    I18n.tr("Google Play Services or microG", "Google Play-Dienste oder microG"),
+                    "microG-RE"
+            };
             final boolean[] usable = new boolean[sources.length];
             for (int i = 0; i < sources.length; i++) usable[i] = Shapes.locationSourceUsable(this, sources[i]);
             final int inUse = java.util.Arrays.asList(sources).indexOf(Shapes.locationSourceInUse(this));
-            View locRow = row("Location source", options[inUse]);
+            View locRow = row(I18n.tr("Location source", "Standortquelle"), options[inUse]);
             locRow.setOnClickListener(v -> {
                 ChoiceAdapter adapter = new ChoiceAdapter(this, options, usable, text(), dark ? 0xFF6B6B6B : 0xFFB0B0B0);
                 new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
-                        .setTitle("Location source")
+                        .setTitle(I18n.tr("Location source", "Standortquelle"))
                         .setSingleChoiceItems(adapter, inUse, (d, which) -> {
                             d.dismiss();
                             if (which == inUse) return;
                             Shapes.setLocationSource(this, sources[which]);
                             restartSoon(v);
                         })
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(I18n.cancel(), null)
                         .show();
             });
             body.addView(locRow);
         }
 
         if (Shapes.mapRegionPatched()) {
-            // Every country with a name in the phone's language, "Automatic" (Maps' own) first.
+            // Every country with a name in the active UI language, "Automatic" (Maps' own) first.
+            java.util.Locale loc = I18n.displayLocale();
             String[] codes = java.util.Locale.getISOCountries();
             String[][] byName = new String[codes.length][];
-            for (int i = 0; i < codes.length; i++) byName[i] = new String[] {new java.util.Locale("", codes[i]).getDisplayCountry(), codes[i]};
-            java.util.Arrays.sort(byName, (x, y) -> java.text.Collator.getInstance().compare(x[0], y[0]));
+            for (int i = 0; i < codes.length; i++) byName[i] = new String[] {new java.util.Locale("", codes[i]).getDisplayCountry(loc), codes[i]};
+            java.util.Arrays.sort(byName, (x, y) -> java.text.Collator.getInstance(loc).compare(x[0], y[0]));
             final String[] regions = new String[codes.length + 1], labels = new String[codes.length + 1];
             regions[0] = "";
-            labels[0] = "Automatic";
+            labels[0] = I18n.tr("Automatic", "Automatisch");
             for (int i = 0; i < byName.length; i++) { labels[i + 1] = byName[i][0]; regions[i + 1] = byName[i][1]; }
             final int current = Math.max(0, java.util.Arrays.asList(regions).indexOf(Shapes.mapRegion(this)));
-            View regionRow = row("Map region", current == 0 ? "Automatic (your SIM's country)" : labels[current]);
-            regionRow.setOnClickListener(v -> choose("Map region", labels, current, which -> {
+            View regionRow = row(
+                    I18n.tr("Map region", "Kartenregion"),
+                    current == 0 ? I18n.tr("Automatic (your SIM's country)", "Automatisch (Land der SIM-Karte)") : labels[current]);
+            regionRow.setOnClickListener(v -> choose(I18n.tr("Map region", "Kartenregion"), labels, current, which -> {
                 if (which == current) return;
                 Shapes.setMapRegion(this, regions[which]);
                 // read when the map asks for tiles; a restart drops the ones already drawn
@@ -354,7 +416,7 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.playingMediaPatched()) {
             // Notification access is granted in Android's settings; the row says whether it is.
             boolean declared = Screens.declared(this, MediaListener.class);
-            LinearLayout mediaRow = rowBase("Follow playing media", playingMediaSummary(declared));
+            LinearLayout mediaRow = rowBase(I18n.tr("Follow playing media", "Laufenden Medien folgen"), playingMediaSummary(declared));
             playingMediaSub = (TextView) ((LinearLayout) mediaRow.getChildAt(0)).getChildAt(1);
             if (declared) mediaRow.setOnClickListener(v -> PlayingMedia.requestAccess(this,
                     dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert));
@@ -363,7 +425,7 @@ public final class CustomizationActivity extends Activity {
 
         if (Shapes.anyMediaPatched()) {
             // The row of other apps in navigation's media panel shows about five (issue #78).
-            LinearLayout appsRow = rowBase("Media apps in navigation", mediaAppsSummary());
+            LinearLayout appsRow = rowBase(I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation"), mediaAppsSummary());
             TextView appsSub = (TextView) ((LinearLayout) appsRow.getChildAt(0)).getChildAt(1);
             appsRow.setOnClickListener(v -> {
                 java.util.List<String> all = MediaApps.candidates(this);
@@ -377,7 +439,7 @@ public final class CustomizationActivity extends Activity {
                     labels[i] = MediaApps.label(this, apps.get(i));
                     if (chosen.contains(apps.get(i))) mask |= 1 << i;
                 }
-                chooseMany("Media apps in navigation", labels, mask, out -> {
+                chooseMany(I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation"), labels, mask, out -> {
                     java.util.List<String> picked = new java.util.ArrayList<>();
                     for (int i = 0; i < apps.size(); i++) if ((out & (1 << i)) != 0) picked.add(apps.get(i));
                     // read when navigation starts, so no restart
@@ -391,90 +453,120 @@ public final class CustomizationActivity extends Activity {
 
     private String mediaAppsSummary() {
         java.util.List<String> chosen = MediaApps.chosen(this);
-        if (chosen.isEmpty()) return "All, the one playing first";
+        if (chosen.isEmpty()) return I18n.tr("All, the one playing first", "Alle, aktuell laufende zuerst");
         java.util.List<String> names = new java.util.ArrayList<>();
         for (String p : chosen) names.add(MediaApps.label(this, p));
         if (names.size() <= 3) return String.join(", ", names);
-        return String.join(", ", names.subList(0, 2)) + " & " + (names.size() - 2) + " more";
+        return String.join(", ", names.subList(0, 2)) + " & " + (names.size() - 2) + I18n.tr(" more", " weitere");
     }
 
     /** Speed traps, speeding alerts, OSM cameras & Waze bridge — grouped cleanly with Material 3 headers. */
     private void buildWazePage(LinearLayout body) {
         if (Shapes.mobileSpeedCamerasPatched()) {
-            sectionHeader(body, "Live speed traps", false);
+            sectionHeader(body, I18n.tr("Live speed traps", "Live-Blitzer"), false);
 
             final boolean initOn = MobileSpeedCameras.enabled(this);
             Switch mobileApi = new Switch(this);
             mobileApi.setChecked(initOn);
-            body.addView(toggleRow("Enable live speed traps",
-                    "Show mobile speed traps, enforcement trailers, and fixed cameras on the map and while navigating",
+            body.addView(toggleRow(
+                    I18n.tr("Enable live speed traps", "Live-Blitzer aktivieren"),
+                    I18n.tr("Show mobile speed traps, enforcement trailers, and fixed cameras on the map and while navigating",
+                            "Mobile Blitzer, Anh\u00E4nger und feste Blitzer auf der Karte und w\u00E4hrend der Navigation anzeigen"),
                     mobileApi));
 
             Switch mobileMap = new Switch(this);
             mobileMap.setChecked(MobileSpeedCameras.onMap(this));
-            View mobileMapRow = toggleRow("Show traps on map",
-                    "Display speed trap pins on the map and load new regions automatically as you pan",
+            View mobileMapRow = toggleRow(
+                    I18n.tr("Show traps on map", "Blitzer auf der Karte anzeigen"),
+                    I18n.tr("Display speed trap pins on the map and load new regions automatically as you pan",
+                            "Blitzer-Pins auf der Karte anzeigen und neue Bereiche beim Verschieben automatisch laden"),
                     mobileMap);
             body.addView(mobileMapRow);
 
-            LinearLayout renderModeRow = rowBase("Map marker rendering",
-                    MobileSpeedCameras.RENDER_MODE_LABELS[MobileSpeedCameras.renderMode(this)]);
+            String[] renderLabels = MobileSpeedCameras.renderModeLabels();
+            LinearLayout renderModeRow = rowBase(
+                    I18n.tr("Map marker rendering", "Kartenmarkierungen"),
+                    renderLabels[MobileSpeedCameras.renderMode(this)]);
             TextView renderModeSub = (TextView) ((LinearLayout) renderModeRow.getChildAt(0)).getChildAt(1);
-            renderModeRow.setOnClickListener(v -> choose("Map marker rendering", MobileSpeedCameras.RENDER_MODE_LABELS,
+            renderModeRow.setOnClickListener(v -> choose(
+                    I18n.tr("Map marker rendering", "Kartenmarkierungen"), renderLabels,
                     MobileSpeedCameras.renderMode(this), which -> {
                         MobileSpeedCameras.setRenderMode(this, which);
-                        renderModeSub.setText(MobileSpeedCameras.RENDER_MODE_LABELS[which]);
+                        renderModeSub.setText(renderLabels[which]);
                     }));
             body.addView(renderModeRow);
 
-            LinearLayout markerSizeRow = rowBase("Marker size & labels",
-                    MobileSpeedCameras.MARKER_SIZE_LABELS[MobileSpeedCameras.markerSize(this)]);
+            String[] sizeLabels = MobileSpeedCameras.markerSizeLabels();
+            LinearLayout markerSizeRow = rowBase(
+                    I18n.tr("Marker size & labels", "Symbolgr\u00F6\u00DFe & Beschriftung"),
+                    sizeLabels[MobileSpeedCameras.markerSize(this)]);
             TextView markerSizeSub = (TextView) ((LinearLayout) markerSizeRow.getChildAt(0)).getChildAt(1);
-            markerSizeRow.setOnClickListener(v -> choose("Marker size & labels", MobileSpeedCameras.MARKER_SIZE_LABELS,
+            markerSizeRow.setOnClickListener(v -> choose(
+                    I18n.tr("Marker size & labels", "Symbolgr\u00F6\u00DFe & Beschriftung"), sizeLabels,
                     MobileSpeedCameras.markerSize(this), which -> {
                         MobileSpeedCameras.setMarkerSize(this, which);
-                        markerSizeSub.setText(MobileSpeedCameras.MARKER_SIZE_LABELS[which]);
+                        markerSizeSub.setText(sizeLabels[which]);
                     }));
             body.addView(markerSizeRow);
 
-            LinearLayout iconStyleRow = rowBase("Marker icon style",
-                    MobileSpeedCameras.ICON_STYLE_LABELS[MobileSpeedCameras.iconStyle(this)]);
+            String[] styleLabels = MobileSpeedCameras.iconStyleLabels();
+            LinearLayout iconStyleRow = rowBase(
+                    I18n.tr("Marker icon style", "Pin-Symbolstil"),
+                    styleLabels[MobileSpeedCameras.iconStyle(this)]);
             TextView iconStyleSub = (TextView) ((LinearLayout) iconStyleRow.getChildAt(0)).getChildAt(1);
-            iconStyleRow.setOnClickListener(v -> choose("Marker icon style", MobileSpeedCameras.ICON_STYLE_LABELS,
+            LinearLayout customIconsRow = rowBase(
+                    I18n.tr("Customize pin icons", "Pin-Symbole anpassen"),
+                    MobileSpeedCameras.effectiveIconSummary(this));
+            TextView customIconsSub = (TextView) ((LinearLayout) customIconsRow.getChildAt(0)).getChildAt(1);
+            iconStyleRow.setOnClickListener(v -> choose(
+                    I18n.tr("Marker icon style", "Pin-Symbolstil"), styleLabels,
                     MobileSpeedCameras.iconStyle(this), which -> {
                         MobileSpeedCameras.setIconStyle(this, which);
-                        iconStyleSub.setText(MobileSpeedCameras.ICON_STYLE_LABELS[which]);
+                        iconStyleSub.setText(styleLabels[which]);
+                        customIconsSub.setText(MobileSpeedCameras.effectiveIconSummary(this));
                     }));
             body.addView(iconStyleRow);
+            customIconsRow.setOnClickListener(v -> showCustomPinIconCategories(() ->
+                    customIconsSub.setText(MobileSpeedCameras.effectiveIconSummary(this))));
+            body.addView(customIconsRow);
 
             Switch mobileMapBtn = new Switch(this);
             mobileMapBtn.setChecked(MobileSpeedCameras.mapButton(this));
-            View mobileMapBtnRow = toggleRow("Watcher button on map",
-                    "Floating radar button to toggle background Watcher Mode (wakes screen when approaching a trap) and scan nearby",
+            View mobileMapBtnRow = toggleRow(
+                    I18n.tr("Watcher button on map", "W\u00E4chter-Taste auf der Karte"),
+                    I18n.tr("Floating radar button to toggle background Watcher Mode (wakes screen when approaching a trap) and scan nearby",
+                            "Schwebende Radar-Taste f\u00FCr den Hintergrund-W\u00E4chter-Modus (weckt den Bildschirm bei Blitzern) und Umkreissuche"),
                     mobileMapBtn);
             body.addView(mobileMapBtnRow);
 
             Switch mobileNav = new Switch(this);
             mobileNav.setChecked(MobileSpeedCameras.onNav(this));
-            View mobileNavRow = toggleRow("Navigation alerts",
-                    "Show the warning banner, distance bar, and sound for traps ahead on your route; ignores parallel roads",
+            View mobileNavRow = toggleRow(
+                    I18n.tr("Navigation alerts", "Navigationswarnungen"),
+                    I18n.tr("Show the warning banner, distance bar, and sound for traps ahead on your route; ignores parallel roads",
+                            "Warnbanner, Distanzleiste und Ton f\u00FCr Blitzer auf der Route anzeigen; ignoriert Parallelstra\u00DFen"),
                     mobileNav);
             body.addView(mobileNavRow);
 
-            LinearLayout soundRow = rowBase("Alert sound",
-                    Chime.MOBILE_SOUND_LABELS[MobileSpeedCameras.mobileSound(this)]);
+            String[] soundLabels = Chime.mobileSoundLabels();
+            LinearLayout soundRow = rowBase(
+                    I18n.tr("Alert sound", "Warnton"),
+                    soundLabels[MobileSpeedCameras.mobileSound(this)]);
             TextView soundSub = (TextView) ((LinearLayout) soundRow.getChildAt(0)).getChildAt(1);
             soundRow.setOnClickListener(v -> {
                 Chime.warmUpVoice(this);
-                choose("Alert sound", Chime.MOBILE_SOUND_LABELS,
+                choose(I18n.tr("Alert sound", "Warnton"), soundLabels,
                         MobileSpeedCameras.mobileSound(this), which -> {
                             MobileSpeedCameras.setMobileSound(this, which);
-                            soundSub.setText(Chime.MOBILE_SOUND_LABELS[which]);
+                            soundSub.setText(soundLabels[which]);
                             Chime.previewMobileSound(which);
                             if (which != Chime.SOUND_SILENT) {
                                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                                 if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
-                                    Toast.makeText(this, "Media volume is 0 — turn up volume to hear alerts", Toast.LENGTH_SHORT).show();
+                                    Toast.makeText(this,
+                                            I18n.tr("Media volume is 0 \u2014 turn up volume to hear alerts",
+                                                    "Medienlautst\u00E4rke ist 0 \u2014 erh\u00F6hen, um Warnungen zu h\u00F6ren"),
+                                            Toast.LENGTH_SHORT).show();
                                 }
                             }
                         });
@@ -483,91 +575,119 @@ public final class CustomizationActivity extends Activity {
 
             Switch mobileAaAlerts = new Switch(this);
             mobileAaAlerts.setChecked(MobileSpeedCameras.aaAlerts(this));
-            View mobileAaAlertsRow = toggleRow("Android Auto alert cards",
-                    "Send silent car-screen banner alerts on approaching traps during background Watcher mode (keeps chime/voice audio)",
+            View mobileAaAlertsRow = toggleRow(
+                    I18n.tr("Android Auto alert cards", "Android-Auto-Warnkarten"),
+                    I18n.tr("Send silent car-screen banner alerts on approaching traps during background Watcher mode (keeps chime/voice audio)",
+                            "Stille Warnkarten auf dem Fahrzeugdisplay im Hintergrund-W\u00E4chter-Modus anzeigen (Ton/Sprache bleibt erhalten)"),
                     mobileAaAlerts);
             body.addView(mobileAaAlertsRow);
 
-            View testAaRow = rowBase("Test Android Auto alert",
-                    "Play alert sound and post a sample speed trap card to test on your head unit");
+            View testAaRow = rowBase(
+                    I18n.tr("Test Android Auto alert", "Android-Auto-Warnung testen"),
+                    I18n.tr("Play alert sound and post a sample speed trap card to test on your head unit",
+                            "Warnton abspielen und eine Test-Blitzerkarte f\u00FCr das Fahrzeugdisplay senden"));
             testAaRow.setOnClickListener(v -> {
                 if (android.os.Build.VERSION.SDK_INT >= 33
                         && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                         != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
-                    Toast.makeText(this, "Allow notifications so alerts can appear on Android Auto", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,
+                            I18n.tr("Allow notifications so alerts can appear on Android Auto",
+                                    "Benachrichtigungen erlauben, damit Warnungen in Android Auto erscheinen"),
+                            Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (MobileSpeedCameras.mobileSound(this) != Chime.SOUND_SILENT) {
                     android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                     if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
-                        Toast.makeText(this, "Media volume is 0 — turn up volume to hear alerts", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                I18n.tr("Media volume is 0 \u2014 turn up volume to hear alerts",
+                                        "Medienlautst\u00E4rke ist 0 \u2014 erh\u00F6hen, um Warnungen zu h\u00F6ren"),
+                                Toast.LENGTH_SHORT).show();
                     }
                 }
                 boolean ok = MobileSpeedCameras.triggerTestAaAlert(this);
                 Toast.makeText(this,
-                        ok ? "Sample Android Auto alert sent" : "Could not post alert notification",
+                        ok ? I18n.tr("Sample Android Auto alert sent", "Test-Warnung f\u00FCr Android Auto gesendet")
+                                : I18n.tr("Could not post alert notification", "Warnbenachrichtigung konnte nicht gesendet werden"),
                         Toast.LENGTH_SHORT).show();
             });
             body.addView(testAaRow);
 
             Switch mobileBatterySaver = new Switch(this);
             mobileBatterySaver.setChecked(MobileSpeedCameras.batterySaver(this));
-            View mobileBatterySaverRow = toggleRow("Battery saver",
-                    "Auto-pauses parked Watcher after 25 min, skips extra map lookups, relaxes cruise GPS, and caps overlay refresh (screen-wake stays on)",
+            View mobileBatterySaverRow = toggleRow(
+                    I18n.tr("Battery saver", "Akkusparmodus"),
+                    I18n.tr("Auto-pauses parked Watcher after 25 min, skips extra map lookups, relaxes cruise GPS, and caps overlay refresh (screen-wake stays on)",
+                            "Pausiert den geparkten W\u00E4chter nach 25 Min., reduziert Kartenabfragen und GPS-Takt und begrenzt Overlay-Updates (Bildschirm-Wecken bleibt aktiv)"),
                     mobileBatterySaver);
             body.addView(mobileBatterySaverRow);
 
-            sectionHeader(body, "Sources & filtering", true);
+            sectionHeader(body, I18n.tr("Sources & filtering", "Quellen & Filter"), true);
 
-            LinearLayout sourceRow = rowBase("Data sources",
-                    MobileSpeedCameras.SOURCE_LABELS[MobileSpeedCameras.sourceMode(this)]);
+            String[] sourceLabels = MobileSpeedCameras.sourceLabels();
+            LinearLayout sourceRow = rowBase(
+                    I18n.tr("Data sources", "Datenquellen"),
+                    sourceLabels[MobileSpeedCameras.sourceMode(this)]);
             TextView sourceSub = (TextView) ((LinearLayout) sourceRow.getChildAt(0)).getChildAt(1);
-            sourceRow.setOnClickListener(v -> choose("Data sources", MobileSpeedCameras.SOURCE_LABELS,
+            sourceRow.setOnClickListener(v -> choose(
+                    I18n.tr("Data sources", "Datenquellen"), sourceLabels,
                     MobileSpeedCameras.sourceMode(this), which -> {
                         MobileSpeedCameras.setSourceMode(this, which);
-                        sourceSub.setText(MobileSpeedCameras.SOURCE_LABELS[which]);
+                        sourceSub.setText(sourceLabels[which]);
                     }));
             body.addView(sourceRow);
 
-            LinearLayout profileRow = rowBase("Refresh frequency",
-                    MobileSpeedCameras.PROFILE_LABELS[MobileSpeedCameras.profile(this)]);
+            String[] profileLabels = MobileSpeedCameras.profileLabels();
+            LinearLayout profileRow = rowBase(
+                    I18n.tr("Refresh frequency", "Aktualisierungsintervall"),
+                    profileLabels[MobileSpeedCameras.profile(this)]);
             TextView profileSub = (TextView) ((LinearLayout) profileRow.getChildAt(0)).getChildAt(1);
-            profileRow.setOnClickListener(v -> choose("Refresh frequency", MobileSpeedCameras.PROFILE_LABELS,
+            profileRow.setOnClickListener(v -> choose(
+                    I18n.tr("Refresh frequency", "Aktualisierungsintervall"), profileLabels,
                     MobileSpeedCameras.profile(this), which -> {
                         MobileSpeedCameras.setProfile(this, which);
-                        profileSub.setText(MobileSpeedCameras.PROFILE_LABELS[which]);
+                        profileSub.setText(profileLabels[which]);
                     }));
             body.addView(profileRow);
 
-            LinearLayout confRow = rowBase("Minimum confirmations",
-                    MobileSpeedCameras.CONFIRM_LABELS[MobileSpeedCameras.minConfirmsIdx(this)]);
+            String[] confirmLabels = MobileSpeedCameras.confirmLabels();
+            LinearLayout confRow = rowBase(
+                    I18n.tr("Minimum confirmations", "Mindestbest\u00E4tigungen"),
+                    confirmLabels[MobileSpeedCameras.minConfirmsIdx(this)]);
             TextView confSub = (TextView) ((LinearLayout) confRow.getChildAt(0)).getChildAt(1);
-            confRow.setOnClickListener(v -> choose("Minimum confirmations", MobileSpeedCameras.CONFIRM_LABELS,
+            confRow.setOnClickListener(v -> choose(
+                    I18n.tr("Minimum confirmations", "Mindestbest\u00E4tigungen"), confirmLabels,
                     MobileSpeedCameras.minConfirmsIdx(this), which -> {
                         MobileSpeedCameras.setMinConfirmsIdx(this, which);
-                        confSub.setText(MobileSpeedCameras.CONFIRM_LABELS[which]);
+                        confSub.setText(confirmLabels[which]);
                     }));
             body.addView(confRow);
 
             Switch mobileRedLight = new Switch(this);
             mobileRedLight.setChecked(MobileSpeedCameras.filterRedLight(this));
-            View mobileRedLightRow = toggleRow("Hide red-light cameras",
-                    "Exclude red-light traps from map pins and approach warnings",
+            View mobileRedLightRow = toggleRow(
+                    I18n.tr("Hide red-light cameras", "Ampelblitzer ausblenden"),
+                    I18n.tr("Exclude red-light traps from map pins and approach warnings",
+                            "Ampelblitzer bei Karten-Pins und Warnungen ausschlie\u00DFen"),
                     mobileRedLight);
             body.addView(mobileRedLightRow);
 
             Switch mobilePolice = new Switch(this);
             mobilePolice.setChecked(MobileSpeedCameras.includePolice(this));
-            View mobilePoliceRow = toggleRow("Police & traffic warnings",
-                    "Include official police and road hazard dispatches from Blitzer.de",
+            View mobilePoliceRow = toggleRow(
+                    I18n.tr("Police & traffic warnings", "Polizei & Verkehrswarnungen"),
+                    I18n.tr("Include official police and road hazard dispatches from Blitzer.de",
+                            "Polizeikontrollen und Gefahrenmeldungen von Blitzer.de einbeziehen"),
                     mobilePolice);
             body.addView(mobilePoliceRow);
 
-            sectionHeader(body, "Preview & diagnostics", true);
+            sectionHeader(body, I18n.tr("Preview & diagnostics", "Vorschau & Diagnose"), true);
 
-            LinearLayout testNavRow = rowBase("Preview navigation alert",
-                    "Run a simulated drive to preview the alert card, distance bar, and sound");
+            LinearLayout testNavRow = rowBase(
+                    I18n.tr("Test drive (real alerts)", "Testfahrt (Echte Warnungen)"),
+                    I18n.tr("Drive around virtually with real Blitzer warning logic, steering, sound, and Android Auto",
+                            "Virtuell mit echter Blitzer-Warnlogik, Lenkung, Ton und Android Auto herumfahren"));
             testNavRow.setOnClickListener(v -> {
                 if (!MobileSpeedCameras.enabled(this)) {
                     MobileSpeedCameras.setEnabled(this, true);
@@ -578,7 +698,10 @@ public final class CustomizationActivity extends Activity {
                 if (MobileSpeedCameras.mobileSound(this) != Chime.SOUND_SILENT) {
                     android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                     if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
-                        Toast.makeText(this, "Turn up media volume to hear preview sound", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                I18n.tr("Turn up media volume to hear preview sound",
+                                        "Medienlautst\u00E4rke erh\u00F6hen, um den Vorschauton zu h\u00F6ren"),
+                                Toast.LENGTH_SHORT).show();
                     }
                 }
                 MobileSpeedCameras.requestStartDebugNav();
@@ -586,7 +709,7 @@ public final class CustomizationActivity extends Activity {
             });
             body.addView(testNavRow);
 
-            LinearLayout mobileNow = rowBase("Live status", MobileSpeedCameras.status());
+            LinearLayout mobileNow = rowBase(I18n.tr("Live status", "Live-Status"), MobileSpeedCameras.status());
             TextView mobileNowSub = (TextView) ((LinearLayout) mobileNow.getChildAt(0)).getChildAt(1);
             mobileNow.setOnClickListener(v -> {
                 MobileSpeedCameras.retryNow();
@@ -597,8 +720,10 @@ public final class CustomizationActivity extends Activity {
 
             Switch mobileDebugHud = new Switch(this);
             mobileDebugHud.setChecked(MobileSpeedCameras.debugHud(this));
-            View mobileDebugHudRow = toggleRow("Developer overlay",
-                    "Show live camera projection, zoom, tilt, and cache metrics on the map",
+            View mobileDebugHudRow = toggleRow(
+                    I18n.tr("Developer overlay", "Entwickler-Overlay"),
+                    I18n.tr("Show live camera projection, zoom, tilt, and cache metrics on the map",
+                            "Live-Projektion, Zoom, Neigung und Cache-Werte auf der Karte anzeigen"),
                     mobileDebugHud);
             body.addView(mobileDebugHudRow);
 
@@ -637,7 +762,10 @@ public final class CustomizationActivity extends Activity {
                         && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                         != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
-                    Toast.makeText(this, "Allow notifications so alerts can appear on Android Auto", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,
+                            I18n.tr("Allow notifications so alerts can appear on Android Auto",
+                                    "Benachrichtigungen erlauben, damit Warnungen in Android Auto erscheinen"),
+                            Toast.LENGTH_LONG).show();
                 }
             });
             mobileBatterySaver.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setBatterySaver(this, on));
@@ -647,39 +775,64 @@ public final class CustomizationActivity extends Activity {
         }
 
         if (Shapes.speedingChimePatched()) {
-            sectionHeader(body, "Speeding", true);
-            LinearLayout chimeRow = rowBase("Speeding chime", CHIME_LABELS[Shapes.speedingChime(this)]);
+            sectionHeader(body, I18n.tr("Speeding", "Geschwindigkeits\u00FCberschreitung"), true);
+            String[] chimeLabels = chimeLabels();
+            LinearLayout chimeRow = rowBase(
+                    I18n.tr("Speeding chime", "Tempowarnton"),
+                    chimeLabels[Shapes.speedingChime(this)]);
             TextView chimeSub = (TextView) ((LinearLayout) chimeRow.getChildAt(0)).getChildAt(1);
-            chimeRow.setOnClickListener(v -> choose("Speeding chime", CHIME_LABELS, Shapes.speedingChime(this), which -> {
-                // read on every speedometer change, so no restart
-                Shapes.setSpeedingChime(this, which);
-                chimeSub.setText(CHIME_LABELS[which]);
-            }));
+            chimeRow.setOnClickListener(v -> choose(
+                    I18n.tr("Speeding chime", "Tempowarnton"), chimeLabels,
+                    Shapes.speedingChime(this), which -> {
+                        // read on every speedometer change, so no restart
+                        Shapes.setSpeedingChime(this, which);
+                        chimeSub.setText(chimeLabels[which]);
+                    }));
             body.addView(chimeRow);
         }
 
         if (Shapes.speedCamerasPatched()) {
-            sectionHeader(body, "OpenStreetMap cameras", true);
+            sectionHeader(body, I18n.tr("OpenStreetMap cameras", "OpenStreetMap-Blitzer"), true);
             Switch cams = new Switch(this);
             cams.setChecked(SpeedCameras.enabled(this));
-            body.addView(toggleRow("OSM speed cameras", "Download fixed cameras near you from OpenStreetMap and alert ahead", cams));
+            body.addView(toggleRow(
+                    I18n.tr("OSM speed cameras", "OSM-Blitzer"),
+                    I18n.tr("Download fixed cameras near you from OpenStreetMap and alert ahead",
+                            "Feste Blitzer in der N\u00E4he aus OpenStreetMap laden und rechtzeitig warnen"),
+                    cams));
             Switch camsMap = new Switch(this);
             camsMap.setChecked(SpeedCameras.onMap(this));
-            View camsMapRow = toggleRow("Show OSM cameras on map", "Display downloaded OpenStreetMap speed cameras on the map", camsMap);
+            View camsMapRow = toggleRow(
+                    I18n.tr("Show OSM cameras on map", "OSM-Blitzer auf der Karte anzeigen"),
+                    I18n.tr("Display downloaded OpenStreetMap speed cameras on the map",
+                            "Geladene OpenStreetMap-Blitzer auf der Karte anzeigen"),
+                    camsMap);
             setRowEnabled(camsMapRow, camsMap, cams.isChecked());
             body.addView(camsMapRow);
             if (Shapes.flockCamerasPatched()) {
                 Switch flock = new Switch(this);
                 flock.setChecked(SpeedCameras.flockEnabled(this));
-                body.addView(toggleRow("Flock license plate readers", "Download nearby Flock and ALPR cameras mapped by DeFlock via OpenStreetMap", flock));
+                body.addView(toggleRow(
+                        I18n.tr("Flock license plate readers", "Flock-Kennzeichenscanner"),
+                        I18n.tr("Download nearby Flock and ALPR cameras mapped by DeFlock via OpenStreetMap",
+                                "Nahegelegene Flock- und ALPR-Kameras von DeFlock \u00FCber OpenStreetMap laden"),
+                        flock));
                 Switch flockMap = new Switch(this);
                 flockMap.setChecked(SpeedCameras.flockOnMap(this));
-                View flockMapRow = toggleRow("Show Flock cameras on map", "Display Flock camera pins on the map", flockMap);
+                View flockMapRow = toggleRow(
+                        I18n.tr("Show Flock cameras on map", "Flock-Kameras auf der Karte anzeigen"),
+                        I18n.tr("Display Flock camera pins on the map",
+                                "Pins f\u00FCr Flock-Kameras auf der Karte anzeigen"),
+                        flockMap);
                 setRowEnabled(flockMapRow, flockMap, flock.isChecked());
                 body.addView(flockMapRow);
                 Switch flockAlert = new Switch(this);
                 flockAlert.setChecked(SpeedCameras.flockAlert(this));
-                View flockAlertRow = toggleRow("Chime for Flock camera ahead", "Play an audio alert when approaching a Flock camera", flockAlert);
+                View flockAlertRow = toggleRow(
+                        I18n.tr("Chime for Flock camera ahead", "Ton bei Flock-Kamera voraus"),
+                        I18n.tr("Play an audio alert when approaching a Flock camera",
+                                "Einen Warnton abspielen, wenn Sie sich einer Flock-Kamera n\u00E4hern"),
+                        flockAlert);
                 setRowEnabled(flockAlertRow, flockAlert, flock.isChecked());
                 body.addView(flockAlertRow);
                 // all read live, so no restart
@@ -691,7 +844,11 @@ public final class CustomizationActivity extends Activity {
                 if (Shapes.flockAvoidPatched()) {
                     Switch avoid = new Switch(this);
                     avoid.setChecked(SpeedCameras.flockAvoid(this));
-                    View avoidRow = toggleRow("Avoid Flock cameras", "Route driving directions around Flock cameras using BRouter (receives route start and end)", avoid);
+                    View avoidRow = toggleRow(
+                            I18n.tr("Avoid Flock cameras", "Flock-Kameras umfahren"),
+                            I18n.tr("Route driving directions around Flock cameras using BRouter (receives route start and end)",
+                                    "Routen \u00FCber BRouter um Flock-Kameras herumf\u00FChren (erh\u00E4lt Start und Ziel)"),
+                            avoid);
                     setRowEnabled(avoidRow, avoid, flock.isChecked());
                     body.addView(avoidRow);
                     flock.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
@@ -707,15 +864,20 @@ public final class CustomizationActivity extends Activity {
                 flockAlert.setOnCheckedChangeListener((CompoundButton b, boolean on) -> SpeedCameras.setFlockAlert(this, on));
             }
             // How much of the map around you is downloaded and drawn; read live, so no restart.
-            LinearLayout areaRow = rowBase("OSM download radius", SpeedCameras.AREA_LABELS[SpeedCameras.area(this)]);
+            String[] areaLabels = SpeedCameras.areaLabels();
+            LinearLayout areaRow = rowBase(
+                    I18n.tr("OSM download radius", "OSM-Download-Radius"),
+                    areaLabels[SpeedCameras.area(this)]);
             TextView areaSub = (TextView) ((LinearLayout) areaRow.getChildAt(0)).getChildAt(1);
-            areaRow.setOnClickListener(v -> choose("OSM download radius", SpeedCameras.AREA_LABELS, SpeedCameras.area(this), which -> {
-                SpeedCameras.setArea(this, which);
-                areaSub.setText(SpeedCameras.AREA_LABELS[which]);
-            }));
+            areaRow.setOnClickListener(v -> choose(
+                    I18n.tr("OSM download radius", "OSM-Download-Radius"), areaLabels,
+                    SpeedCameras.area(this), which -> {
+                        SpeedCameras.setArea(this, which);
+                        areaSub.setText(areaLabels[which]);
+                    }));
             body.addView(areaRow);
             // What the downloads are doing now -- how many cameras, or what they wait for; tap to try again.
-            LinearLayout camsNow = rowBase("OSM status", cameraStatus());
+            LinearLayout camsNow = rowBase(I18n.tr("OSM status", "OSM-Status"), cameraStatus());
             TextView camsNowSub = (TextView) ((LinearLayout) camsNow.getChildAt(0)).getChildAt(1);
             camsNow.setOnClickListener(v -> {
                 SpeedCameras.retryNow();
@@ -732,26 +894,43 @@ public final class CustomizationActivity extends Activity {
         }
 
         if (Shapes.wazeAlertsPatched()) {
-            sectionHeader(body, "Waze alerts bridge", true);
+            sectionHeader(body, I18n.tr("Waze alerts bridge", "Waze-Warnbr\u00FCcke"), true);
             Switch waze = new Switch(this);
             waze.setChecked(WazeAlerts.enabled(this));
-            body.addView(toggleRow("Alerts from Waze", "Receive police and hazard reports from a patched Waze app running on this phone", waze));
-            LinearLayout kindsRow = rowBase("Waze alert types", WazeAlerts.kindsSummary(this));
+            body.addView(toggleRow(
+                    I18n.tr("Alerts from Waze", "Warnungen von Waze"),
+                    I18n.tr("Receive police and hazard reports from a patched Waze app running on this phone",
+                            "Polizei- und Gefahrenmeldungen einer gepatchten Waze-App auf diesem Ger\u00E4t empfangen"),
+                    waze));
+            String[] wazeKinds = WazeAlerts.kindLabels();
+            LinearLayout kindsRow = rowBase(
+                    I18n.tr("Waze alert types", "Waze-Warnungstypen"),
+                    WazeAlerts.kindsSummary(this));
             TextView kindsSub = (TextView) ((LinearLayout) kindsRow.getChildAt(0)).getChildAt(1);
-            kindsRow.setOnClickListener(v -> chooseMany("Waze alert types", WazeAlerts.KIND_LABELS, WazeAlerts.kinds(this), mask -> {
-                // read live, so no restart
-                WazeAlerts.setKinds(this, mask);
-                kindsSub.setText(WazeAlerts.kindsSummary(this));
-            }));
+            kindsRow.setOnClickListener(v -> chooseMany(
+                    I18n.tr("Waze alert types", "Waze-Warnungstypen"), wazeKinds,
+                    WazeAlerts.kinds(this), mask -> {
+                        // read live, so no restart
+                        WazeAlerts.setKinds(this, mask);
+                        kindsSub.setText(WazeAlerts.kindsSummary(this));
+                    }));
             body.addView(kindsRow);
             Switch wazeMap = new Switch(this);
             wazeMap.setChecked(WazeAlerts.onMap(this));
-            View wazeMapRow = toggleRow("Show Waze alerts on map", "Display forwarded Waze incidents as pins on the map", wazeMap);
+            View wazeMapRow = toggleRow(
+                    I18n.tr("Show Waze alerts on map", "Waze-Warnungen auf der Karte anzeigen"),
+                    I18n.tr("Display forwarded Waze incidents as pins on the map",
+                            "Weitergeleitete Waze-Meldungen als Pins auf der Karte anzeigen"),
+                    wazeMap);
             setRowEnabled(wazeMapRow, wazeMap, waze.isChecked());
             body.addView(wazeMapRow);
             Switch wazeChime = new Switch(this);
             wazeChime.setChecked(WazeAlerts.chime(this));
-            View wazeChimeRow = toggleRow("Chime for Waze alert ahead", "Play an audio alert when approaching a forwarded Waze report", wazeChime);
+            View wazeChimeRow = toggleRow(
+                    I18n.tr("Chime for Waze alert ahead", "Ton bei Waze-Warnung voraus"),
+                    I18n.tr("Play an audio alert when approaching a forwarded Waze report",
+                            "Einen Warnton abspielen, wenn Sie sich einer Waze-Meldung n\u00E4hern"),
+                    wazeChime);
             setRowEnabled(wazeChimeRow, wazeChime, waze.isChecked());
             body.addView(wazeChimeRow);
             setRowEnabled(kindsRow, null, waze.isChecked());
@@ -765,7 +944,7 @@ public final class CustomizationActivity extends Activity {
             wazeMap.setOnCheckedChangeListener((CompoundButton b, boolean on) -> WazeAlerts.setOnMap(this, on));
             wazeChime.setOnCheckedChangeListener((CompoundButton b, boolean on) -> WazeAlerts.setChime(this, on));
             // The last word from Waze; tap to ask it for its list again.
-            LinearLayout wazeNow = rowBase("Waze status", WazeAlerts.status());
+            LinearLayout wazeNow = rowBase(I18n.tr("Waze status", "Waze-Status"), WazeAlerts.status());
             TextView wazeNowSub = (TextView) ((LinearLayout) wazeNow.getChildAt(0)).getChildAt(1);
             wazeNow.setOnClickListener(v -> WazeAlerts.ask());
             body.addView(wazeNow);
@@ -775,8 +954,8 @@ public final class CustomizationActivity extends Activity {
 
     /** "Speed cameras: 42 cameras around you", and Flock cameras' line below it when that patch is in. */
     private String cameraStatus() {
-        String out = "Speed cameras: " + SpeedCameras.status(false);
-        if (Shapes.flockCamerasPatched()) out += "\nFlock cameras: " + SpeedCameras.status(true);
+        String out = I18n.tr("Speed cameras: ", "Blitzer: ") + SpeedCameras.status(false);
+        if (Shapes.flockCamerasPatched()) out += I18n.tr("\nFlock cameras: ", "\nFlock-Kameras: ") + SpeedCameras.status(true);
         return out;
     }
 
@@ -799,35 +978,67 @@ public final class CustomizationActivity extends Activity {
 
     /** SpeedAlerts' choices, in order. */
     private static final String[] CHIME_LABELS = {"Off", "Past the speed limit", "When the speedometer turns red", "10 mph or 20 km/h over the limit"};
+    private static final String[] CHIME_LABELS_DE = {"Aus", "Ab Tempolimit", "Wenn der Tacho rot wird", "10 mph oder 20 km/h \u00FCber dem Limit"};
     private static final String[] IDLE_LABELS = {"Off", "After 15 seconds", "After 30 seconds", "After 1 minute", "After 2 minutes"};
+    private static final String[] IDLE_LABELS_DE = {"Aus", "Nach 15 Sekunden", "Nach 30 Sekunden", "Nach 1 Minute", "Nach 2 Minuten"};
     private static final String[] LOW_FPS_LABELS = {"Off", "While navigating", "Everywhere"};
+    private static final String[] LOW_FPS_LABELS_DE = {"Aus", "W\u00E4hrend der Navigation", "\u00DCberall"};
+    private static final String[] WAKE_LABELS = {"Off", "Back after 30 seconds", "Back after 1 minute", "Back after 2 minutes", "Back after 5 minutes"};
+    private static final String[] WAKE_LABELS_DE = {"Aus", "Zur\u00FCck nach 30 Sekunden", "Zur\u00FCck nach 1 Minute", "Zur\u00FCck nach 2 Minuten", "Zur\u00FCck nach 5 Minuten"};
+    private static final String[] THEME_LABELS = {"Off", "While navigating", "Everywhere"};
+    private static final String[] THEME_LABELS_DE = {"Aus", "W\u00E4hrend der Navigation", "\u00DCberall"};
+
+    private static String[] chimeLabels() { return I18n.isGerman() ? CHIME_LABELS_DE : CHIME_LABELS; }
+    private static String[] idleLabels() { return I18n.isGerman() ? IDLE_LABELS_DE : IDLE_LABELS; }
+    private static String[] lowFpsLabels() { return I18n.isGerman() ? LOW_FPS_LABELS_DE : LOW_FPS_LABELS; }
+    private static String[] wakeLabels() { return I18n.isGerman() ? WAKE_LABELS_DE : WAKE_LABELS; }
+    private static String[] themeLabels() { return I18n.isGerman() ? THEME_LABELS_DE : THEME_LABELS; }
 
     private static String idleSummary(int seconds) {
+        String[] labels = idleLabels();
         for (int i = 0; i < PowerSaving.IDLE_CHOICES.length; i++) {
-            if (PowerSaving.IDLE_CHOICES[i] == seconds) return IDLE_LABELS[i];
+            if (PowerSaving.IDLE_CHOICES[i] == seconds) return labels[i];
         }
-        return seconds > 0 ? "After " + seconds + " seconds" : "Off";
+        if (seconds > 0) {
+            return I18n.isGerman() ? ("Nach " + seconds + " Sekunden") : ("After " + seconds + " seconds");
+        }
+        return I18n.off();
     }
 
-    private static final String[] WAKE_LABELS = {"Off", "Back after 30 seconds", "Back after 1 minute", "Back after 2 minutes", "Back after 5 minutes"};
-
     private static String wakeSummary(int seconds) {
+        String[] labels = wakeLabels();
         for (int i = 1; i < PowerSaving.WAKE_CHOICES.length; i++) {
-            if (PowerSaving.WAKE_CHOICES[i] == seconds) return PowerSaving.WAKE_METERS + " m before a turn, " + WAKE_LABELS[i].toLowerCase(java.util.Locale.ROOT);
+            if (PowerSaving.WAKE_CHOICES[i] == seconds) {
+                if (I18n.isGerman()) {
+                    return PowerSaving.WAKE_METERS + " m vor einer Abzweigung, " + labels[i].toLowerCase(java.util.Locale.GERMAN);
+                }
+                return PowerSaving.WAKE_METERS + " m before a turn, " + labels[i].toLowerCase(java.util.Locale.ROOT);
+            }
         }
-        return seconds > 0 ? PowerSaving.WAKE_METERS + " m before a turn, back after " + seconds + " seconds" : "Off";
+        if (seconds > 0) {
+            return I18n.isGerman()
+                    ? (PowerSaving.WAKE_METERS + " m vor einer Abzweigung, zur\u00FCck nach " + seconds + " Sekunden")
+                    : (PowerSaving.WAKE_METERS + " m before a turn, back after " + seconds + " seconds");
+        }
+        return I18n.off();
     }
 
     private static String lowFpsSummary(int mode) {
-        if (mode <= 0 || mode >= LOW_FPS_LABELS.length) return "Off";
-        return LOW_FPS_LABELS[mode] + ": 15 fps and 30 Hz, as on the power saving screen";
+        String[] labels = lowFpsLabels();
+        if (mode <= 0 || mode >= labels.length) return I18n.off();
+        return labels[mode] + I18n.tr(": 15 fps and 30 Hz, as on the power saving screen",
+                ": 15 fps und 30 Hz, wie auf dem Energiesparbildschirm");
     }
 
     /** Power Saving Options: Power saving mode itself, then the options around it. */
     private void buildPowerPage(LinearLayout body) {
         Switch power = new Switch(this);
         power.setChecked(PowerSaving.allPhones(this));
-        body.addView(toggleRow("Power saving mode", "Enables the power saving mode from pixels for all devices", power));
+        body.addView(toggleRow(
+                I18n.tr("Power saving mode", "Energiesparmodus"),
+                I18n.tr("Enables the power saving mode from pixels for all devices",
+                        "Aktiviert den Pixel-Energiesparmodus auf allen Ger\u00E4ten"),
+                power));
         power.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
             PowerSaving.setAllPhones(this, on);
             // Maps asks whether to offer the feature when it starts
@@ -836,33 +1047,43 @@ public final class CustomizationActivity extends Activity {
 
         Switch unlocked = new Switch(this);
         unlocked.setChecked(PowerSaving.unlocked(this));
-        body.addView(toggleRow("Open without locking", "A button in navigation opens the power saving screen", unlocked));
+        body.addView(toggleRow(
+                I18n.tr("Open without locking", "Ohne Sperre \u00F6ffnen"),
+                I18n.tr("A button in navigation opens the power saving screen",
+                        "Eine Taste in der Navigation \u00F6ffnet den Energiesparbildschirm"),
+                unlocked));
         // no restart: the navigation ticker adds and removes the button live
         unlocked.setOnCheckedChangeListener((CompoundButton b, boolean on) -> PowerSaving.setUnlocked(this, on));
 
-        LinearLayout idleRow = rowBase("Auto-switch when idle", idleSummary(PowerSaving.idleSeconds(this)));
+        String[] idleLabels = idleLabels();
+        LinearLayout idleRow = rowBase(
+                I18n.tr("Auto-switch when idle", "Automatisch bei Inaktivit\u00E4t"),
+                idleSummary(PowerSaving.idleSeconds(this)));
         TextView idleSub = (TextView) ((LinearLayout) idleRow.getChildAt(0)).getChildAt(1);
         idleRow.setOnClickListener(v -> {
             int current = 0;
             for (int i = 0; i < PowerSaving.IDLE_CHOICES.length; i++) {
                 if (PowerSaving.IDLE_CHOICES[i] == PowerSaving.idleSeconds(this)) current = i;
             }
-            choose("Auto-switch when idle", IDLE_LABELS, current, which -> {
+            choose(I18n.tr("Auto-switch when idle", "Automatisch bei Inaktivit\u00E4t"), idleLabels, current, which -> {
                 // read on every navigation tick, so no restart
                 PowerSaving.setIdleSeconds(this, PowerSaving.IDLE_CHOICES[which]);
-                idleSub.setText(IDLE_LABELS[which]);
+                idleSub.setText(idleLabels[which]);
             });
         });
         body.addView(idleRow);
 
-        LinearLayout wakeRow = rowBase("Normal screen near turns", wakeSummary(PowerSaving.wakeSeconds(this)));
+        String[] wakeLabels = wakeLabels();
+        LinearLayout wakeRow = rowBase(
+                I18n.tr("Normal screen near turns", "Normale Ansicht vor Abzweigungen"),
+                wakeSummary(PowerSaving.wakeSeconds(this)));
         TextView wakeSub = (TextView) ((LinearLayout) wakeRow.getChildAt(0)).getChildAt(1);
         wakeRow.setOnClickListener(v -> {
             int current = 0;
             for (int i = 0; i < PowerSaving.WAKE_CHOICES.length; i++) {
                 if (PowerSaving.WAKE_CHOICES[i] == PowerSaving.wakeSeconds(this)) current = i;
             }
-            choose("Normal screen near turns", WAKE_LABELS, current, which -> {
+            choose(I18n.tr("Normal screen near turns", "Normale Ansicht vor Abzweigungen"), wakeLabels, current, which -> {
                 // read for every navigation update, so no restart
                 PowerSaving.setWakeSeconds(this, PowerSaving.WAKE_CHOICES[which]);
                 wakeSub.setText(wakeSummary(PowerSaving.WAKE_CHOICES[which]));
@@ -872,40 +1093,156 @@ public final class CustomizationActivity extends Activity {
 
         Switch speedo = new Switch(this);
         speedo.setChecked(PowerSaving.speedometer(this));
-        body.addView(toggleRow("Speedometer", "Your speed and the speed limit on the power saving screen", speedo));
+        body.addView(toggleRow(
+                I18n.tr("Speedometer", "Tachometer"),
+                I18n.tr("Your speed and the speed limit on the power saving screen",
+                        "Eigene Geschwindigkeit und Tempolimit auf dem Energiesparbildschirm"),
+                speedo));
         // read each time the power saving screen opens, so no restart
         speedo.setOnCheckedChangeListener((CompoundButton b, boolean on) -> PowerSaving.setSpeedometer(this, on));
 
-        LinearLayout fpsRow = rowBase("Lower frame rate", lowFpsSummary(PowerSaving.lowFps(this)));
-        fpsRow.setOnClickListener(v -> choose("Lower frame rate", LOW_FPS_LABELS, PowerSaving.lowFps(this), which -> {
-            if (which == PowerSaving.lowFps(this)) return;
-            PowerSaving.setLowFps(this, which);
-            // the window's rate is set when Maps starts
-            restartSoon(v);
-        }));
+        String[] fpsLabels = lowFpsLabels();
+        LinearLayout fpsRow = rowBase(
+                I18n.tr("Lower frame rate", "Niedrigere Bildrate"),
+                lowFpsSummary(PowerSaving.lowFps(this)));
+        fpsRow.setOnClickListener(v -> choose(
+                I18n.tr("Lower frame rate", "Niedrigere Bildrate"), fpsLabels,
+                PowerSaving.lowFps(this), which -> {
+                    if (which == PowerSaving.lowFps(this)) return;
+                    PowerSaving.setLowFps(this, which);
+                    // the window's rate is set when Maps starts
+                    restartSoon(v);
+                }));
         body.addView(fpsRow);
 
-        LinearLayout themeRow = rowBase("Power saving theme", themeSummary(PowerSaving.theme(this)));
-        themeRow.setOnClickListener(v -> choose("Power saving theme", THEME_LABELS, PowerSaving.theme(this), which -> {
-            if (which == PowerSaving.theme(this)) return;
-            PowerSaving.setTheme(this, which);
-            // the map picks its style when it is built
-            restartSoon(v);
-        }));
+        String[] themeLabels = themeLabels();
+        LinearLayout themeRow = rowBase(
+                I18n.tr("Power saving theme", "Energiespar-Design"),
+                themeSummary(PowerSaving.theme(this)));
+        themeRow.setOnClickListener(v -> choose(
+                I18n.tr("Power saving theme", "Energiespar-Design"), themeLabels,
+                PowerSaving.theme(this), which -> {
+                    if (which == PowerSaving.theme(this)) return;
+                    PowerSaving.setTheme(this, which);
+                    // the map picks its style when it is built
+                    restartSoon(v);
+                }));
         body.addView(themeRow);
     }
 
-    private static final String[] THEME_LABELS = {"Off", "While navigating", "Everywhere"};
-
     private static String themeSummary(int mode) {
-        if (mode == PowerSaving.THEME_NAV) return "While navigating: the power saving screen's black map";
-        if (mode == PowerSaving.THEME_ALL) return "Everywhere: the power saving screen's black map, roads only, no place names";
-        return "Off";
+        if (mode == PowerSaving.THEME_NAV) {
+            return I18n.tr("While navigating: the power saving screen's black map",
+                    "W\u00E4hrend der Navigation: schwarze Karte des Energiesparbildschirms");
+        }
+        if (mode == PowerSaving.THEME_ALL) {
+            return I18n.tr("Everywhere: the power saving screen's black map, roads only, no place names",
+                    "\u00DCberall: schwarze Karte, nur Stra\u00DFen, ohne Ortsnamen");
+        }
+        return I18n.off();
     }
 
     private interface Choice { void chosen(int which); }
 
     /** A single-choice dialog in Maps' theme, as the Location source row uses. */
+    private void showCustomPinIconCategories(Runnable onChanged) {
+        int style = MobileSpeedCameras.iconStyle(this);
+        boolean hasCustom = MobileSpeedCameras.hasCustomIcons(this);
+        String[] slotLabels = MobileSpeedCameras.iconSlotLabels();
+        int n = slotLabels.length;
+        String[] items = new String[hasCustom ? n + 1 : n];
+        for (int i = 0; i < n; i++) {
+            String ov = MobileSpeedCameras.customIcon(this, i);
+            String glyph = ov.isEmpty() ? MobileSpeedCameras.presetEmojiForSlot(style, i) : ov;
+            items[i] = glyph + "   " + slotLabels[i] + (ov.isEmpty() ? "" : I18n.tr(" (custom)", " (benutzerdefiniert)"));
+        }
+        if (hasCustom) {
+            items[n] = I18n.tr("Reset all icons to preset", "Alle Symbole auf Standard zur\u00FCcksetzen");
+        }
+        int theme = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(I18n.tr("Customize pin icons", "Pin-Symbole anpassen"))
+                .setItems(items, (d, which) -> {
+                    if (hasCustom && which == n) {
+                        MobileSpeedCameras.clearCustomIcons(this);
+                        onChanged.run();
+                    } else {
+                        showCustomPinIconPicker(which, onChanged);
+                    }
+                })
+                .setNegativeButton(I18n.close(), null)
+                .show();
+    }
+
+    private void showCustomPinIconPicker(int slot, Runnable onChanged) {
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18 * dp);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, Math.round(12 * dp), pad, 0);
+
+        TextView hint = new TextView(this);
+        hint.setText(I18n.tr(
+                "Type or paste any symbol or emoji from your keyboard, or tap a suggestion:",
+                "Beliebiges Symbol oder Emoji eingeben/einf\u00FCgen oder einen Vorschlag antippen:"));
+        hint.setTextSize(13f);
+        hint.setPadding(0, 0, 0, Math.round(10 * dp));
+        box.addView(hint);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.EditText field = new android.widget.EditText(this);
+        field.setSingleLine(true);
+        field.setTextSize(24f);
+        field.setGravity(android.view.Gravity.CENTER);
+        field.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(16)});
+        String preset = MobileSpeedCameras.presetEmojiForSlot(MobileSpeedCameras.iconStyle(this), slot);
+        String current = MobileSpeedCameras.customIcon(this, slot);
+        field.setText(current.isEmpty() ? preset : current);
+        row.addView(field, new LinearLayout.LayoutParams(Math.round(64 * dp), -2));
+
+        String[] suggestions = {
+                "\u26A1", "\uD83D\uDCF8", "\uD83C\uDFA5", "\uD83D\uDCF9", "\uD83D\uDD2D",
+                "\uD83D\uDEA6", "\uD83D\uDEA5", "\uD83D\uDEA8", "\uD83D\uDE90", "\uD83D\uDE9A", "\uD83D\uDCE6",
+                "\uD83D\uDCCF", "\u23F1\uFE0F", "\u23F3", "\u2194\uFE0F",
+                "\uD83D\uDE93", "\uD83D\uDC6E", "\uD83D\uDEE1\uFE0F",
+                "\uD83D\uDCE1", "\uD83D\uDD0D", "\uD83D\uDD0E", "\uD83D\uDC41\uFE0F",
+                "\uD83D\uDD3A", "\uD83D\uDD36", "\uD83D\uDD37", "\u2757", "\u26A0\uFE0F", "\u270B",
+                "\uD83D\uDFE0", "\uD83D\uDFE1", "\uD83D\uDFE2", "\uD83D\uDD35", "\uD83D\uDFE3", "\uD83D\uDFE7",
+        };
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout picks = new LinearLayout(this);
+        for (String sym : suggestions) {
+            TextView t = new TextView(this);
+            t.setText(sym);
+            t.setTextSize(22f);
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setPadding(Math.round(7 * dp), Math.round(6 * dp), Math.round(7 * dp), Math.round(6 * dp));
+            t.setOnClickListener(v -> field.setText(sym));
+            picks.addView(t);
+        }
+        scroll.addView(picks);
+        row.addView(scroll, new LinearLayout.LayoutParams(0, -2, 1f));
+        box.addView(row);
+
+        int theme = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(MobileSpeedCameras.iconSlotLabels()[slot])
+                .setView(box)
+                .setPositiveButton(I18n.save(), (d, w) -> {
+                    String g = SavedPlaces.firstGrapheme(field.getText().toString().trim());
+                    MobileSpeedCameras.setCustomIcon(this, slot, g.equals(preset) ? "" : g);
+                    onChanged.run();
+                })
+                .setNeutralButton(I18n.tr("Use preset", "Standard nutzen"), (d, w) -> {
+                    MobileSpeedCameras.setCustomIcon(this, slot, "");
+                    onChanged.run();
+                })
+                .setNegativeButton(I18n.cancel(), null)
+                .show();
+    }
+
     private void choose(String title, String[] labels, int checked, Choice then) {
         new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
                 .setTitle(title)
@@ -913,7 +1250,7 @@ public final class CustomizationActivity extends Activity {
                     d.dismiss();
                     then.chosen(which);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(I18n.cancel(), null)
                 .show();
     }
 
@@ -926,12 +1263,12 @@ public final class CustomizationActivity extends Activity {
         new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
                 .setTitle(title)
                 .setMultiChoiceItems(labels, checked, (d, which, on) -> checked[which] = on)
-                .setPositiveButton("OK", (d, w) -> {
+                .setPositiveButton(I18n.ok(), (d, w) -> {
                     int out = 0;
                     for (int i = 0; i < checked.length; i++) if (checked[i]) out |= 1 << i;
                     then.chosen(out);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(I18n.cancel(), null)
                 .show();
     }
 
@@ -958,14 +1295,14 @@ public final class CustomizationActivity extends Activity {
     }
 
     private void restartSoon(View v) {
-        Toast.makeText(this, "Restarting Maps to apply", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.restarting(), Toast.LENGTH_SHORT).show();
         v.postDelayed(() -> Shapes.restart(this), 600);
     }
 
     /** [title 16 sp / summary 14 sp] -- the Settings row, text only. */
     private String playingMediaSummary(boolean declared) {
-        if (!declared) return "Not on a root mount install";
-        return PlayingMedia.allowed(this) ? "On" : "Needs notification access";
+        if (!declared) return I18n.tr("Not on a root mount install", "Bei Root-Mount-Installation nicht verf\u00FCgbar");
+        return PlayingMedia.allowed(this) ? I18n.on() : I18n.tr("Needs notification access", "Benachrichtigungszugriff erforderlich");
     }
 
     private void sectionHeader(LinearLayout body, String label, boolean withDivider) {

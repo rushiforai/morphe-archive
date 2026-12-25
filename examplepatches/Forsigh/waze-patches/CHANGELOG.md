@@ -1,3 +1,7 @@
+## [0.30.81](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.81) (2026-12-24)
+
+- **Waze: patch progress lines show as normal info lines again.** Patch messages now go through the patcher logger instead of raw stdout, so Morphe Manager shows them as white `[INFO]` lines instead of yellow `[WARN] [STDIO]` warnings.
+
 ## [0.30.80](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80) (2026-12-23)
 
 - **Waze stable 0.30.80 for Waze 5.30.0.0 only.** Promotes the 0.30.80-dev series (including PR #65 and PR #67's device-verified fixes) to stable. Waze 5.30.0.0 is now the single unflagged target and Waze 5.29.5.0 is no longer supported.

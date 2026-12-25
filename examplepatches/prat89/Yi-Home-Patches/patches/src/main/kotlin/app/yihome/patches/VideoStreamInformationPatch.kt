@@ -195,7 +195,7 @@ private fun installStreamSettings() {
         val groups = doc.documentElement.childNodes.let { nodes ->
             (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
         }.filter { it.tagName == "LinearLayout" }
-        val group = groups.singleOrNull { it.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..10 }
+        val group = groups.singleOrNull { it.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11 }
             ?: throw PatchException("[YI Stream] Settings group missing")
         val rows = group.childNodes.let { nodes ->
             (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
@@ -204,7 +204,7 @@ private fun installStreamSettings() {
         val network = rows.single { id(it) == "llNetWork" }
         val decode = rows.single { id(it) == "llDecode" }
         val template = rows.single { id(it) == "llOptOutSplash" }
-        val other = rows.count { it.getAttributeNS(STREAM_NS, "tag") in setOf("yi_home_patch_dark_mode", "yi_home_patch_pip", "yi_home_patch_video_quality", "yi_home_patch_default_quality") }
+        val other = rows.count { it.getAttributeNS(STREAM_NS, "tag") in setOf("yi_home_patch_dark_mode", "yi_home_patch_pip", "yi_home_patch_video_quality", "yi_home_patch_default_quality", "yi_home_patch_sd_autoplay") }
         if (rows.indexOf(decode) != rows.indexOf(network) + 1 + other)
             throw PatchException("[YI Stream] Unexpected settings order")
         val row = template.cloneNode(true) as Element
@@ -215,7 +215,8 @@ private fun installStreamSettings() {
         row.setAttributeNS(STREAM_NS, "android:tag", STREAM_ROW)
         row.setAttributeNS(STREAM_NS, "android:visibility", "gone")
         val quality = rows.singleOrNull { it.getAttributeNS(STREAM_NS, "tag") == "yi_home_patch_video_quality" }
-        group.insertBefore(row, quality ?: decode)
+        val autoplay = rows.singleOrNull { it.getAttributeNS(STREAM_NS, "tag") == "yi_home_patch_sd_autoplay" }
+        group.insertBefore(row, quality ?: autoplay ?: decode)
     }
     val base = mutableClassDefBy(STREAM_BASE)
     base.methods.add(renderingMethod(STREAM_BASE, "yiPatchStreamEnabled", listOf("Landroid/content/Context;"), "Z", 4, 9, """
@@ -288,7 +289,7 @@ private fun installStreamSettings() {
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
         ins.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == STREAM_SWITCH && ref.name == "setChecked" && ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "V"
     }
-    if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..20 || checked.size != 1)
+    if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..21 || checked.size != 1)
         throw PatchException("[YI Stream] Native switch touch changed")
     touch.addInstructions(checked.single().index + 1, "invoke-virtual {p0}, $STREAM_SWITCH->yiPatchToggleStreamInfo()V")
     val create = settings.methods.single { it.name == "onCreate" && it.parameterTypes.joinToString("") == "Landroid/os/Bundle;" && it.returnType == "V" }
@@ -297,7 +298,7 @@ private fun installStreamSettings() {
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
         ins.opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == STREAM_SETTINGS && ref.name == "initView" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
     }
-    if (create.implementation!!.registerCount != 2 || createIns.size !in 19..22 || sites.size != 1)
+    if (create.implementation!!.registerCount != 2 || createIns.size !in 19..23 || sites.size != 1)
         throw PatchException("[YI Stream] Settings initialization changed")
     create.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $STREAM_SETTINGS->yiPatchInitStreamInfo()V")
 

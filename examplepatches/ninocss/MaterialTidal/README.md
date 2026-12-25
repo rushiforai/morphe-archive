@@ -70,7 +70,7 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 | [In-app patch settings](docs/PATCHES.md#3-in-app-patch-settings) | On | Live `MaterialTidal` settings menu inside TIDAL Settings |
 | [M3 navbar & mini-player](docs/PATCHES.md#4-m3-navbar--mini-player) | On | Floating split-pill dock, detached Search circle & swipeable mini-player |
 | [M3 full player](docs/PATCHES.md#5-m3-full-player) | On | Blurred cover backdrop, wavy seekbar, tablet two-pane layout & queue |
-| [Song waveform seekbar](docs/PATCHES.md#6-song-waveform-seekbar) | Off | Animated audio waveform seekbar with scrub zoom & beat pulse |
+| [Song waveform seekbar](docs/PATCHES.md#6-song-waveform-seekbar) | On | Animated audio waveform seekbar with scrub zoom & beat pulse |
 | [Syllable-synced karaoke lyrics](docs/PATCHES.md#7-syllable-synced-karaoke-lyrics) | On | Word-by-word karaoke sweep, lift physics & depth blur |
 | [Seamless track transitions (Crossfade)](docs/PATCHES.md#8-seamless-track-transitions-crossfade) | On | Dual-player Crossfade (`0–12 s`), 4 fade curves & gapless albums |
 | [Track swipe gestures](docs/PATCHES.md#9-track-swipe-gestures) | On | Spring-back left & right swipe actions on track rows |

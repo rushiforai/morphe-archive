@@ -12,6 +12,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -32,6 +34,50 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean pocketLockActive = false;
 
+    private final Rect previewClip = new Rect();
+    private final RectF framing = new RectF();
+    private final int[] previewLocation = new int[2];
+    private final int[] overlayLocation = new int[2];
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener previewLayout = this::syncPreview;
+    private final java.util.HashMap<Class<?>, Boolean> previewTypes = new java.util.HashMap<>();
+    private View cameraPreview;
+    private boolean guideVisible;
+    private android.view.ViewTreeObserver previewObserver;
+
+    enum Guide {
+        SQUARE("1:1", 1f), CINEMA("2.39:1", 2.39f), WIDE("16:9", 16f / 9), PORTRAIT("4:5", .8f);
+
+        final String label;
+        final float ratio;
+
+        Guide(String label, float ratio) {
+            this.label = label;
+            this.ratio = ratio;
+        }
+    }
+
+    private static final String GUIDE_KEY = "lk_kx_framing_ratio";
+
+    static Guide currentGuide() {
+        String value = LocketSettings.getString(GUIDE_KEY, Guide.SQUARE.name());
+        try {
+            return Guide.valueOf(value);
+        } catch (IllegalArgumentException unknown) {
+            return Guide.SQUARE;
+        }
+    }
+
+    static void chooseGuide(Guide guide) {
+        LocketSettings.setString(GUIDE_KEY, guide.name());
+    }
+
+    static void fitGuide(Rect clip, Guide guide, RectF out) {
+        float width = Math.min(clip.width(), clip.height() * guide.ratio) * .88f;
+        float height = width / guide.ratio;
+        out.set(clip.exactCenterX() - width / 2, clip.exactCenterY() - height / 2,
+                clip.exactCenterX() + width / 2, clip.exactCenterY() + height / 2);
+    }
+
     private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint horizonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillLightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -44,6 +90,7 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
         setTag(TAG_OVERLAY);
         setClickable(false);
         setFocusable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
         float d = context.getResources().getDisplayMetrics().density;
         gridPaint.setColor(0x66FFFFFF);
@@ -93,7 +140,7 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
             ));
         } else {
             if (existing instanceof LocketViewfinderOverlay) {
-                ((LocketViewfinderOverlay) existing).syncSensor();
+                ((LocketViewfinderOverlay) existing).syncPreview();
             }
             existing.invalidate();
         }
@@ -144,13 +191,60 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        syncSensor();
+        previewObserver = getViewTreeObserver();
+        previewObserver.addOnGlobalLayoutListener(previewLayout);
+        syncPreview();
+    }
+
+    private void syncPreview() {
+        View next = getWindowVisibility() == VISIBLE && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)
+                ? findCameraPreview(getRootView(), 0) : null;
+        if (cameraPreview != next) {
+            cameraPreview = next;
+            guideVisible = false;
+            syncSensor();
+        }
+        invalidate();
+    }
+
+    View findCameraPreview(View node, int depth) {
+        if (!node.isShown() || node.getAlpha() == 0f || node.getWidth() <= 0 || node.getHeight() <= 0 || depth > 32) return null;
+        if (!(node instanceof ViewGroup)) return null;
+        ViewGroup parent = (ViewGroup) node;
+        if (parent instanceof FrameLayout && isPreviewType(parent.getClass())) return node;
+        for (int i = parent.getChildCount() - 1; i >= 0; --i) {
+            View match = findCameraPreview(parent.getChildAt(i), depth + 1);
+            if (match != null) return match;
+        }
+        return null;
+    }
+
+    private boolean isPreviewType(Class<?> type) {
+        Boolean known = previewTypes.get(type);
+        if (known != null) return known;
+        boolean camera;
+        // CameraX PreviewView is renamed in 688 but retains this public API.
+        try {
+            type.getMethod("getSurfaceProvider");
+            type.getMethod("getPreviewStreamState");
+            type.getMethod("getOutputTransform");
+            camera = true;
+        } catch (NoSuchMethodException | SecurityException otherView) {
+            camera = false;
+        }
+        previewTypes.put(type, camera);
+        return camera;
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (isAttachedToWindow()) syncPreview();
     }
 
     private void syncSensor() {
         if (sensorManager == null || accelerometer == null) return;
         try {
-            if (isAttachedToWindow() && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
+            if (isAttachedToWindow() && cameraPreview != null && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
                 sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
             } else {
                 sensorManager.unregisterListener(this);
@@ -161,6 +255,12 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
 
     @Override
     protected void onDetachedFromWindow() {
+        if (previewObserver != null && previewObserver.isAlive()) {
+            previewObserver.removeOnGlobalLayoutListener(previewLayout);
+        }
+        previewObserver = null;
+        cameraPreview = null;
+        guideVisible = false;
         super.onDetachedFromWindow();
         if (sensorManager != null) {
             try {
@@ -195,22 +295,37 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
         }
 
         if (LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
-            // Centered square viewfinder region (Rule of Thirds)
-            float side = Math.min(w, h) * 0.88f;
-            float left = (w - side) / 2f;
-            float top = (h - side) / 2f;
-            float third = side / 3f;
-            canvas.drawLine(left + third, top, left + third, top + side, gridPaint);
-            canvas.drawLine(left + 2f * third, top, left + 2f * third, top + side, gridPaint);
-            canvas.drawLine(left, top + third, left + side, top + third, gridPaint);
-            canvas.drawLine(left, top + 2f * third, left + side, top + 2f * third, gridPaint);
+            View target = cameraPreview;
+            if (target == null || !target.isShown() || !target.getLocalVisibleRect(previewClip)) {
+                guideVisible = false;
+                return;
+            }
+            target.getLocationInWindow(previewLocation);
+            getLocationInWindow(overlayLocation);
+            previewClip.offset(previewLocation[0] - overlayLocation[0], previewLocation[1] - overlayLocation[1]);
+            if (!previewClip.intersect(0, 0, w, h)) return;
+            Guide guide = currentGuide();
+            fitGuide(previewClip, guide, framing);
+            if (guide != Guide.SQUARE) canvas.drawRect(framing, gridPaint);
+            float horizontal = framing.width() / 3f;
+            float vertical = framing.height() / 3f;
+            for (int third = 1; third < 3; ++third) {
+                float x = framing.left + third * horizontal;
+                float y = framing.top + third * vertical;
+                canvas.drawLine(x, framing.top, x, framing.bottom, gridPaint);
+                canvas.drawLine(framing.left, y, framing.right, y, gridPaint);
+            }
+            if (!guideVisible) {
+                guideVisible = true;
+                android.util.Log.d("LocketCamera", "Camera framing guide visible");
+            }
 
             // Real-time tilt horizon bar
             boolean level = Math.abs(rollDegrees) < 2.0f;
             horizonPaint.setColor(level ? 0xFF10B981 : 0xCCFFB800);
-            float cx = w / 2f;
-            float cy = h / 2f;
-            float halfBar = side * 0.12f;
+            float cx = framing.centerX();
+            float cy = framing.centerY();
+            float halfBar = Math.min(framing.width(), framing.height()) * 0.12f;
             canvas.save();
             canvas.rotate(-Math.max(-35f, Math.min(35f, rollDegrees)), cx, cy);
             canvas.drawLine(cx - halfBar, cy, cx + halfBar, cy, horizonPaint);

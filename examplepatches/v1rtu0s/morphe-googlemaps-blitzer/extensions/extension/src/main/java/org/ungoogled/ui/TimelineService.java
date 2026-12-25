@@ -75,16 +75,16 @@ public final class TimelineService extends Service implements LocationListener {
             return START_NOT_STICKY;
         }
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Timeline", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, I18n.tr("Timeline", "Zeitachse"), NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, Screens.intent(this, TimelineActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, TimelineService.class).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("Recording your timeline")
-                .setContentText("Kept only on this phone. Tap to view.")
+                .setContentTitle(I18n.tr("Recording your timeline", "Zeitachse wird aufgezeichnet"))
+                .setContentText(I18n.tr("Kept only on this phone. Tap to view.", "Nur auf diesem Ger\u00E4t gespeichert. Zum Ansehen tippen."))
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, "Stop", stop).build())
+                .addAction(new Notification.Action.Builder(null, I18n.tr("Stop", "Stopp"), stop).build())
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);

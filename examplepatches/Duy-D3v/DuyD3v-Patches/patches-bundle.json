@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-23T12:02:50",
+  "description": "## [1.1.1](https://github.com/Duy-D3v/DuyD3v-Patches/compare/v1.1.0...v1.1.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **smartlife:** keep only Smart Life, remove Tuya Smart, BARDI and Krisbow ([033073f](https://github.com/Duy-D3v/DuyD3v-Patches/commit/033073fdeb85843c2fe746f26ca7db8a56cb2147))",
+  "download_url": "https://github.com/Duy-D3v/DuyD3v-Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "signature_download_url": "",
+  "version": "1.1.1"
+}

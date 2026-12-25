@@ -416,7 +416,9 @@ internal fun MutableMethod.validateRemoveContactStub() {
 
 /**
  * The stub's replacement: Messenger's own removal start with the screen, account and user id it's given. It answers
- * the future the delete finishes and the fetch of the contact, since a failed fetch never finishes the other one.
+ * the future the delete finishes, the fetch of the contact, since a failed fetch never finishes the other one, and the
+ * future Messenger's delete waits on. Only the extension sets that one, with the fetched contact, once the contact has
+ * the server id Messenger's delete sends its DELETE to (#346).
  */
 internal fun removeContactBuilder(stub: MutableMethod, recipe: RemoveContactRecipe): MutableMethod {
     stub.validateRemoveContactStub()
@@ -455,14 +457,20 @@ internal fun removeContactBuilder(stub: MutableMethod, recipe: RemoveContactReci
         "const/16 v7, ${recipe.case}",
     ) + moves + listOf(
         "invoke-direct/range {v6 .. v11}, ${recipe.callback}-><init>$CONTACT_CALLBACK_INIT",
+        // #346: the callback waits on a future of its own, which the extension sets with the fetched contact once it has
+        // a server id. Messenger's delete crashes Messenger on a contact without one.
+        "invoke-static {}, ${recipe.settable}",
+        "move-result-object v7",
         "iget-object v2, v0, ${recipe.executor}",
-        "invoke-static {v6, v5, v2}, ${recipe.registrar}",
-        "const/4 v2, 0x2",
+        "invoke-static {v6, v7, v2}, ${recipe.registrar}",
+        "const/4 v2, 0x3",
         "new-array v2, v2, [$CONTACT_OBJECT",
         "const/4 v3, 0x0",
         "aput-object v1, v2, v3",
         "const/4 v3, 0x1",
         "aput-object v5, v2, v3",
+        "const/4 v3, 0x2",
+        "aput-object v7, v2, v3",
         "return-object v2",
     )
     val built = stub.emptyCopy(15)

@@ -223,7 +223,8 @@ public final class OfflinePicker {
                     Field fa = model.getClass().getDeclaredField("a");
                     fa.setAccessible(true);
                     android.content.Context ctx = (android.content.Context) fa.get(model);
-                    android.widget.Toast.makeText(ctx, "Downloading " + made + " maps",
+                    android.widget.Toast.makeText(ctx,
+                            I18n.isGerman() ? made + " Karten werden heruntergeladen" : "Downloading " + made + " maps",
                             android.widget.Toast.LENGTH_LONG).show();
                 } catch (Throwable ignored) {}
             } catch (Throwable t) {

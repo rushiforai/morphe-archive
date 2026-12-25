@@ -63,7 +63,7 @@ final class AccountSaves {
                     String here = listHere((int) list.num(2), id);
                     if (here.startsWith(OWN)) {
                         String title = list.str(5).trim();
-                        names.put(here, title.isEmpty() ? "Saved list" : title);
+                        names.put(here, title.isEmpty() ? I18n.tr("Saved list", "Gespeicherte Liste") : title);
                     }
                     if (client != null && !client.isEmpty()) where.put(client, here);
                     if (server != null && !server.isEmpty()) where.put(server, here);

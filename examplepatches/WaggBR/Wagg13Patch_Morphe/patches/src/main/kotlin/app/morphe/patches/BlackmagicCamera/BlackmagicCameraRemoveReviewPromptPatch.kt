@@ -13,8 +13,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // ============================================================================
-// VERSÃO SUPORTADA: 3.5.2.0029 (versionCode 26111003),
-// NÃO TESTADO em aparelho.
+// VERSÃO SUPORTADA: 3.6.1.0001 (versionCode 26121004),
+// NÃO TESTADO em aparelho. Na 3.6.1 nenhuma das duas âncoras bate: não há referência a
+// com.google.android.play.core.review nos dexes (só a string de erro interna do GMS,
+// Lzua;->y()Loq1;, e as chaves DataStore em Lhq5;). O branch continua fail-soft (no-op)
+// até uma âncora ser confirmada em aparelho — ver o STATUS DA ÂNCORA abaixo.
 //
 // O único "incômodo" do app (não há anúncios): depois de N gravações com sucesso um estado de
 // "pedir avaliação" fica ligado e a tela principal dispara o fluxo do Google Play dentro do app

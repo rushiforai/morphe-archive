@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 /**
  * A website preview's image: the one a page names for link previews in its head ({@code og:image}, then its
  * {@code secure_url} and {@code url}, then {@code twitter:image} and {@code twitter:image:src}), read from the page's
- * head as fetched. Each edition fetches the page; this only reads it.
+ * head as fetched. {@code WebsitePreviews} fetches the page; this only reads it.
  */
 public final class OpenGraph {
     /** How much of a page to read, at most: the preview image is named in its head. */
@@ -52,7 +52,7 @@ public final class OpenGraph {
         }
     }
 
-    /** Fetches the head of a page, refusing hosts previews must not reach: an edition's client, a fake in tests. */
+    /** Fetches the head of a page: Sync's image client, a fake in tests. */
     public interface Pages {
         Page fetch(String link) throws IOException;
     }
@@ -63,16 +63,6 @@ public final class OpenGraph {
     public static boolean handles(String link) {
         URI uri = uri(link);
         return uri != null && "https".equalsIgnoreCase(uri.getScheme()) && hasPlainHost(uri);
-    }
-
-    /** The host in the link, without user info or port, or null. */
-    public static String host(String link) {
-        URI uri = uri(link);
-        if (uri == null || uri.getRawAuthority() == null) return null;
-        String host = uri.getRawAuthority();
-        host = host.substring(host.lastIndexOf('@') + 1);
-        int port = host.lastIndexOf(':');
-        return port > host.lastIndexOf(']') ? host.substring(0, port) : host;
     }
 
     /**

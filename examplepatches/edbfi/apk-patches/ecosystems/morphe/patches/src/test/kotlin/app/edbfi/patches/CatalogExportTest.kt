@@ -26,6 +26,7 @@ class CatalogExportTest {
                             mapOf(
                                 "key" to option.key,
                                 "title" to option.title,
+                                "description" to option.description,
                                 "type" to option.type.toString(),
                                 "default" to option.default,
                                 "required" to option.required,

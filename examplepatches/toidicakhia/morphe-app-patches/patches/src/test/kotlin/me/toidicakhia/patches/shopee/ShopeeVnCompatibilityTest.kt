@@ -33,7 +33,7 @@ class ShopeeVnCompatibilityTest {
     fun `SHOPEE_COMPATIBILITY pins verified com shopee vn 3 88 15 APKM build`() {
         val compat = Constants.SHOPEE_COMPATIBILITY
         assertEquals("com.shopee.vn", compat.packageName)
-        assertEquals("Shopee", compat.name)
+        assertEquals("Shopee VN", compat.name)
         assertEquals(ApkFileType.APKM, compat.apkFileType)
         assertEquals(0xFC3810, compat.appIconColor)
         assertEquals(

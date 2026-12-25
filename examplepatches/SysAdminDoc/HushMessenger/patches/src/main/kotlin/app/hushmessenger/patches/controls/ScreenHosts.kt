@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import java.lang.ref.WeakReference
 
 internal const val HOST_SCREENS = "Lapp/hushmessenger/extension/HostScreens;"
 internal const val BUNDLED_CONTROLS = "$HOST_SCREENS->bundledControls()Ljava/lang/String;"
@@ -157,16 +158,40 @@ internal fun MutableMethod.followShortcutWrites(): Int {
  */
 internal fun followShortcutWrites(classes: Iterable<ClassDef>) {
     var count = 0
-    for ((type, writers) in shortcutWriters(classes))
+    for ((type, writers) in shortcutWritersFor(classes))
         for (method in mutableClassDefBy(type).methods) if (method.hookId() in writers) count += method.followShortcutWrites()
     java.util.logging.Logger.getLogger("").info("Launcher shortcuts: $count of Messenger's writes keep the pair on top")
 }
 
 /** The methods outside the extension that write launcher shortcuts, by class. HostScreens' own writes stay as they are. */
-internal fun shortcutWriters(classes: Iterable<ClassDef>): Map<String, Set<String>> = classes
-    .filterNot { it.isExtension() }
-    .mapNotNull { cls ->
-        val writers = cls.methods.filter { it.shortcutWrites().isNotEmpty() }.map { it.hookId() }.toSet()
-        if (writers.isEmpty()) null else cls.type to writers
+internal fun shortcutWriters(classes: Iterable<ClassDef>): Map<String, Set<String>> =
+    writersOf(classes.filterNot { it.isExtension() }.flatMap { cls -> cls.methods.map { cls to it } })
+
+/**
+ * [shortcutWriters] of the classes findControls walked, which it found from the few methods its walk said may call one,
+ * so they aren't all read again; null for any other classes. Kept for one patch run and only weakly tied to the classes.
+ */
+internal var walkedShortcutWriters: Pair<WeakReference<Iterable<ClassDef>>, Map<String, Set<String>>>? = null
+
+/** Called in findControls' walk. Nothing that runs before followShortcutWrites adds or drops a shortcut write. */
+internal fun keepShortcutWriters(classes: Iterable<ClassDef>) {
+    walkedShortcutWriters = WeakReference(classes) to writersOf(codeReferrers(classes, methods = SHORTCUT_WRITES.keys))
+}
+
+/** What findControls' walk kept for [classes], used once, or [shortcutWriters] when it walked other classes or none. */
+internal fun shortcutWritersFor(classes: Iterable<ClassDef>): Map<String, Set<String>> {
+    val walked = walkedShortcutWriters
+    walkedShortcutWriters = null
+    return walked?.takeIf { it.first.get() === classes }?.second ?: shortcutWriters(classes)
+}
+
+/** The writers among [sites], by class type in class order, as shortcutWriters always listed them. */
+private fun writersOf(sites: List<Pair<ClassDef, Method>>): Map<String, Set<String>> {
+    val runs = mutableListOf<Pair<ClassDef, MutableSet<String>>>()
+    for ((cls, method) in sites) {
+        if (cls.isExtension() || method.shortcutWrites().isEmpty()) continue
+        if (runs.lastOrNull()?.first !== cls) runs.add(cls to mutableSetOf())
+        runs.last().second.add(method.hookId())
     }
-    .toMap()
+    return runs.associate { (cls, writers) -> cls.type to writers }
+}

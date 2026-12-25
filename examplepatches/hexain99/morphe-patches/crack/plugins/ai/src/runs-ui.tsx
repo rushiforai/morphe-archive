@@ -1,7 +1,7 @@
 // The runs in which a model called tools, as the settings screens show them: a row for each run the
 // plugin keeps in memory, and a run as a timeline of what the model said and did.
 import { crack, crackIcon } from '../../lib/crack.ts';
-import type { Color, IconPaths } from '../../lib/crack.ts';
+import type { Color } from '../../lib/crack.ts';
 import { ButtonRow, Note, Spinner } from '../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
@@ -23,45 +23,11 @@ import type { RunStep, RunStatus } from './summary.ts';
 /** How much of a long text shows before the user asks for all of it, in UTF-16 units. */
 const SHOWN = 600;
 
-/** Crack's own icons, from the path data of its icon modules. */
-const ICONS = {
-  check: [
-    '0 0 24 24',
-    [['m19.266 7.214-9.048 9.754-5.756-6.235 1.176-1.086 4.583 4.965 7.872-8.486z', true]],
-  ],
-  cancel: [
-    '0 0 24 24',
-    [
-      [
-        'm10.869 12-4.934 4.934 1.13 1.132L12 13.13l4.935 4.935 1.13-1.132L13.133 12l4.934-4.934-1.131-1.132L12 10.87 7.066 5.934 5.935 7.066z',
-        true,
-      ],
-    ],
-  ],
-  warning: [
-    '0 0 24 25',
-    [
-      [
-        'M12 2.427c-5.528 0-10.01 4.482-10.01 10.01S6.472 22.447 12 22.447c5.529 0 10.01-4.482 10.01-10.01S17.53 2.427 12 2.427m-.8 11.9v-7.14h1.6v7.14zm0 1.36v2h1.6v-2z',
-        true,
-      ],
-    ],
-  ],
-  down: [
-    '0 0 24 24',
-    [['m5.645 9.566 1.13-1.132L12 13.66l5.224-5.225 1.132 1.132L12 15.92z', true]],
-  ],
-  up: [
-    '0 0 24 24',
-    [['m12 7.369 6.356 6.355-1.132 1.132L12 9.63l-5.224 5.225-1.131-1.132z', true]],
-  ],
-} satisfies Record<string, IconPaths>;
-
-const CheckIcon = crackIcon(ICONS.check);
-const CancelIcon = crackIcon(ICONS.cancel);
-const WarningIcon = crackIcon(ICONS.warning);
-const DownIcon = crackIcon(ICONS.down);
-const UpIcon = crackIcon(ICONS.up);
+const CheckIcon = crackIcon('checkStroke');
+const CancelIcon = crackIcon('cancelStroke');
+const WarningIcon = crackIcon('warningCircleFill');
+const DownIcon = crackIcon('arrowShortDownStroke');
+const UpIcon = crackIcon('arrowShortUpStroke');
 
 /** The width of a mark's column, and the height of the line of text it stands beside. */
 const MARK = 20;

@@ -5,15 +5,15 @@ import app.morphe.patcher.patch.intOption
 @Suppress("unused")
 val unlimitedHogwartsTimerToffees = hogwartsPatch(
     name = "Unlimited timer toffees",
-    description = "Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose, from 0 to 100.",
+    description = "Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose.",
 ) {
     val minimum = intOption(
         key = "minimum",
         default = 1,
         title = "Minimum stock",
-        description = "Whole number from 0 to 100. Opening a toffee screen tops up each kind of toffee to this number. 0 gives none.",
+        description = "Whole number from 0, with no upper limit. Opening a toffee screen tops up each kind of toffee to this number. 0 gives none.",
         required = true,
-    ) { it != null && it in 0..100 }
+    ) { it != null && it >= 0 }
 
     execute {
         // The compiled code ends with the minimum, a little-endian integer.

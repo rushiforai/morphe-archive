@@ -237,13 +237,13 @@ class MarkReadButtonTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).let { hooks ->
+    private fun found(classes: List<MutableClass>) = findControls(classes).let { hooks ->
         hooks.getValue(MARK_READ_BAR).map { it.hookId() } + hooks.getValue(MARK_READ_CLICK).map { it.hookId() }
     }
 
     @Test fun theTopBarAndItsListenerAreFoundWithEveryValueTheButtonCopies() {
         assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(markReadFixture()))
-        validateControls(mirroredControls(markReadFixture()), setOf(MARK_READ_BAR, MARK_READ_CLICK))
+        validateControls(findControls(markReadFixture()), setOf(MARK_READ_BAR, MARK_READ_CLICK))
         val recipe = markReadRecipe!!
         assertEquals(SOCKET, recipe.socketType)
         assertEquals("$SOCKET->A0O:$FB_USER_SESSION", recipe.session)
@@ -334,7 +334,7 @@ class MarkReadButtonTest {
         val factory = fixtureMethod(SYNTHETIC_MARK_READ_FACTORY, body, 10, AccessFlags.PUBLIC.value)
         val classes = markReadFixture(factoryMethod = factory) + fixtureClass(LIST_HELPER, listOf(helper))
         assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(classes))
-        validateControls(mirroredControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK))
+        validateControls(findControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK))
         // p0 is the receiver, so the session, chat and colors are p2..p4, and the scratch stays below it.
         val site = body.lines().filter { !it.startsWith(":") }.indexOfLast { "return-object" in it }
         assertEquals(MarkReadFactory(site, 0, factory.parameterRegister(2), factory.parameterRegister(3), factory.parameterRegister(4),
@@ -393,13 +393,13 @@ class MarkReadButtonTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK)) }
         }
     }
 
     @Test fun theButtonJoinsTheListRightBeforeTheWalk() {
         val method = bar()
-        mirroredControls(markReadFixture(barMethod = method))
+        findControls(markReadFixture(barMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(method, factory()), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
@@ -414,7 +414,7 @@ class MarkReadButtonTest {
 
     @Test fun theNewerBarReturnsItsListThroughTheExtensionAndBackIntoAnImmutableList() {
         val method = factory()
-        mirroredControls(markReadFixture(factoryMethod = method))
+        findControls(markReadFixture(factoryMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
@@ -440,7 +440,7 @@ class MarkReadButtonTest {
     @Test fun aFactoryThatReusesItsParameterRegistersStillHandsTheChatOver() {
         // 590's factory copies the session and chat out and reuses their registers before it builds the list.
         val method = factory(FACTORY_BODY.replace("const/4 v0, 0x0", "const/4 v0, 0x0\nmove-object p1, v0\nmove-object p2, v0"))
-        mirroredControls(markReadFixture(factoryMethod = method))
+        findControls(markReadFixture(factoryMethod = method))
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
         assertEquals(listOf(method.parameterRegister(1), method.parameterRegister(2), method.parameterRegister(3)),
@@ -451,7 +451,7 @@ class MarkReadButtonTest {
 
     @Test fun ourTagAnswersTheTapAndEveryOtherButtonGoesOnAsBefore() {
         val method = click()
-        mirroredControls(markReadFixture(clickMethod = method))
+        findControls(markReadFixture(clickMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), factory()), MARK_READ_CLICK to listOf(method)))
         val code = method.code()
@@ -471,7 +471,7 @@ class MarkReadButtonTest {
             val barMethod = bar()
             val factoryMethod = factory()
             val clickMethod = click()
-            mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+            findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
             val hide = { injectControl(HIDE_CALL_BUTTONS, mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod))) }
             val mark = { injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(barMethod, factoryMethod), MARK_READ_CLICK to listOf(clickMethod))) }
             if (hideFirst) { hide(); mark() } else { mark(); hide() }
@@ -485,9 +485,10 @@ class MarkReadButtonTest {
         val barMethod = bar()
         val factoryMethod = factory()
         val clickMethod = click()
-        mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+        findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
         val clickBefore = clickMethod.code()
-        assertEquals(setOf(HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL), controlHooks.getValue("call_confirm"))
+        // Call again and Join on a finished call's bubble ask first too (#310).
+        assertEquals(setOf(HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL, CALL_AGAIN_BUTTON), controlHooks.getValue("call_confirm"))
         injectControl("call_confirm", mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod)))
         assertEquals(MARK_READ_ADD, barMethod.code()[BAR_SITE].ref())
         assertEquals(1, factoryMethod.code().count { it.ref() == MARK_READ_ADD_TO })
@@ -503,7 +504,7 @@ class MarkReadButtonTest {
         val barMethod = bar()
         val factoryMethod = factory()
         val clickMethod = click()
-        mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+        findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
         val clickBefore = clickMethod.code()
         injectControl(HIDE_CALL_BUTTONS, mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod)))
         assertEquals(MARK_READ_ADD, barMethod.code()[BAR_SITE].ref())
@@ -513,7 +514,7 @@ class MarkReadButtonTest {
 
     @Test fun aStrayMethodRefusesTheControlBeforeAnyEdit() {
         val method = bar()
-        mirroredControls(markReadFixture(barMethod = method))
+        findControls(markReadFixture(barMethod = method))
         val before = method.code()
         val stray = fixtureMethod("LX/MrOther;->onClick(Landroid/view/View;)V", "return-void", 5)
         assertFailsWith<PatchException> { injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(method), MARK_READ_CLICK to listOf(stray))) }
@@ -521,7 +522,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun theBuiltButtonCopiesTheQrBlockWithTheMarkAsReadIconAndOurTag() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val stub = markReadButtonStub()
         val built = markReadBuilder(stub, markReadRecipe!!)
         assertEquals(MARK_READ_BUTTON_BUILD, built.hookId())
@@ -552,7 +553,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun theOlderBarsSocketHandsItsChatAndColorsToTheButton() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val stub = markReadStub()
         val built = markReadSocketBuilder(stub, markReadRecipe!!)
         assertEquals(MARK_READ_BUILD, built.hookId())
@@ -571,7 +572,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun aChangedStubIsRefusedBeforeAnyEdit() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val recipe = markReadRecipe!!
         val other = fixtureMethod("$MARK_READ->tag(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", "const/4 v0, 0x0\nreturn-object v0", 3, STATIC)
         val cases = mapOf(

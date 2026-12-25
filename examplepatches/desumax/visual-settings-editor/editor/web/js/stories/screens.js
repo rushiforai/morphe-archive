@@ -2,7 +2,7 @@
 // Stories: app look, navigation, ambient mode, captions, comments, Shorts and other screens.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, V } from "../core.js";
+import { ART, V } from "../core.js";
 import { SCN_HOLD, SCN_KNOWS, scen, part7, device, devScale, scStretch, situation, later, at, KEEP, fingerTo,
   tapF } from "./kit.js";
 import { ytVersion, entriesFor } from "./version.js";
@@ -238,23 +238,20 @@ scen("look", "spoof_app_version_target", (box, v) => { spoofStory(box, spoofLabe
 // other theme's colour is too close to the stock white / black to see, Light pink / Material You (Primary)
 // stand in so the change can be seen.
 // (the look must follow the theme settings as Morphe's code does; it used to show a made-up teal.)
-// (Off and On did nothing: the words only changed colour where they stood. The You page is opened from
-// the feed, so both phones move, and the feed, its navigation bar and the You page are written in the stock colour or
-// the other theme's.)
+// (Off and On did nothing: the words only changed colour where they stood. Then the You page was opened from the
+// feed, but the tap on the You tab sat in the faded bottom of the phone, out of sight (Max, Dec 24: end on the
+// Home page). Now the feed is written in the stock colour, and with the setting on, its words and icons then turn
+// the other theme's colour.)
 scen("look", "theme_color_change_foreground", (box, on) => {
   const dark = V("morphe_theme_color_dark") !== "APP_DEFAULT", bg = themeColor(dark), stock = dark ? "#f1f1f1" : "#0f0f0f";
   const near = (x, y) => [1, 3, 5].every(i => Math.abs(parseInt(x.substr(i, 2), 16) - parseInt(y.substr(i, 2), 16)) < 24);
   let ink = themeColor(!dark); if (near(ink, stock)) ink = dark ? "#fccff3" : youColor("MATERIAL_YOU_PRIMARY", true);
-  const fg = on ? ink : stock;
-  const items = [["clock", "History"], ["plist", "Playlists"], ["dl", "Downloads"], ["gear", "Settings"]];
-  const you = `<div class="yu7" style="position:absolute;left:0;right:0;top:0;bottom:16px;background:${bg};padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:${fg};opacity:0">${top7("You", ["cast", "search", "gear"])}<div style="display:grid;gap:3px">${items.map(([i, t]) => `<div style="display:flex;gap:5px;align-items:center">${I(i, "ico", 'style="width:9px;height:9px"')}<span>${t}</span></div>`).join("")}</div></div>`;
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7() + you);
-  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), pg = dev.querySelector(".pg7"), nav = pg.nextElementSibling, yu = dev.querySelector(".yu7");
-  dev.style.background = bg; pg.style.background = bg; pg.style.color = fg; nav.style.background = bg;
-  dev.querySelectorAll("svg.ico").forEach(e => { if (!e.closest(".finger")) e.style.fill = fg; });
-  at(500, () => fingerOn(dev, f, nav.lastElementChild));
-  at(800, () => tapF(f));
-  at(920, () => { f.classList.remove("show"); yu.animate([{ opacity: 0, transform: "translateX(16px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7());
+  const dev = box.querySelector(".dev"), pg = dev.querySelector(".pg7"), nav = pg.nextElementSibling;
+  const icons = [...dev.querySelectorAll("svg.ico")].filter(e => !e.closest(".finger")), ms = 400 * scStretch;
+  const paint = c => { pg.style.color = c; icons.forEach(e => { e.style.fill = c; }); };
+  dev.style.background = bg; pg.style.background = bg; nav.style.background = bg; paint(stock);
+  if (on) at(700, () => { [pg, ...icons].forEach(e => { e.style.transition = `color ${ms}ms, fill ${ms}ms`; }); paint(ink); });
   return "";
 });
 // The phone's home screen, one drawing for every story that leaves YouTube or opens it (Background play

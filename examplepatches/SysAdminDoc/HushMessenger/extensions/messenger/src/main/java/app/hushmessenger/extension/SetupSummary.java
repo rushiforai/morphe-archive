@@ -6,7 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import java.util.Map;
 
-/** The App tab's Copy setup text: the build, each control's state and what failed, for a problem report. */
+/** Copy setup's text in Your choices: the build, each control's state and what failed, for a problem report. */
 final class SetupSummary {
     private SetupSummary() {}
 

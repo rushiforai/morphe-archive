@@ -297,14 +297,14 @@ class ExternalGalleryTest {
             .end packed-switch
         """.trimIndent(), registers = 2, flags = STATIC)))
         val all = setOf(GALLERY_HANDLER, GALLERY_PLUGIN, CHAT_CAMERA_START, COMPOSER_RESULT, GALLERY_ITEMS)
-        val found = mirroredControls(galleryClasses(looked) + table("com.facebook.xapp.messaging.composer.gallery.event.ActivateGalleryEvent"))
+        val found = findControls(galleryClasses(looked) + table("com.facebook.xapp.messaging.composer.gallery.event.ActivateGalleryEvent"))
             .getValue(EXTERNAL_GALLERY)
         assertEquals(all, found.map { it.hookId() }.toSet())
         assertEquals(GalleryHandler(GALLERY_HANDLER, GALLERY_PROVIDER, "LX/0c8;"), galleryRoute!!.handlers.single { it.id == GALLERY_HANDLER })
         // No table, or one that answers the key with another event, leaves it Messenger's own.
         for ((case, classes) in listOf("no table" to galleryClasses(looked),
             "another event" to galleryClasses(looked) + table("com.facebook.xapp.messaging.composer.gallery.event.CloseGalleryEvent"))) {
-            assertEquals(all - GALLERY_HANDLER, mirroredControls(classes).getValue(EXTERNAL_GALLERY).map { it.hookId() }.toSet(), case)
+            assertEquals(all - GALLERY_HANDLER, findControls(classes).getValue(EXTERNAL_GALLERY).map { it.hookId() }.toSet(), case)
         }
     }
 
@@ -332,7 +332,7 @@ class ExternalGalleryTest {
         // 585 reads the provider into one register and moves it, with the event, into a range call to the editor.
         val ranged = GALLERY_HANDLER_BODY.replace("invoke-static {p2, v1}, $GALLERY_EDITOR",
             "move-object/from16 v3, p2\nmove-object v4, v1\ninvoke-static/range {v3 .. v4}, $GALLERY_EDITOR")
-        val found = mirroredControls(galleryClasses(handlerClass(ranged))).getValue(EXTERNAL_GALLERY)
+        val found = findControls(galleryClasses(handlerClass(ranged))).getValue(EXTERNAL_GALLERY)
         assertEquals(setOf(GALLERY_HANDLER, GALLERY_PLUGIN, CHAT_CAMERA_START, COMPOSER_RESULT, GALLERY_ITEMS), found.map { it.hookId() }.toSet())
         assertEquals(GalleryHandler(GALLERY_HANDLER, GALLERY_PROVIDER, "LX/0c8;"), galleryRoute!!.handlers.single { it.id == GALLERY_HANDLER })
         val handler = MutableMethod(found.single { it.hookId() == GALLERY_HANDLER })
@@ -343,18 +343,18 @@ class ExternalGalleryTest {
         // A move from anything but the handler's own field read still proves nothing about what the provider holds.
         for ((case, body) in listOf("moved from a parameter" to ranged.replace("move-object v4, v1", "move-object/from16 v4, p1"),
             "moved from another field" to ranged.replace("iget-object v1, v0, $GALLERY_PROVIDER", "iget-object v1, v0, LX/6CD;->A0L:LX/0c8;"))) {
-            assertTrue(mirroredControls(galleryClasses(handlerClass(body))).getValue(EXTERNAL_GALLERY).isEmpty(), case)
+            assertTrue(findControls(galleryClasses(handlerClass(body))).getValue(EXTERNAL_GALLERY).isEmpty(), case)
             assertEquals(null, galleryRoute, case)
         }
     }
 
     @Test fun aPhotoHandlerTheHookCantReachRefusesBeforeMutation() {
-        // No local for the intent, or the thread past v15 where the hook's plain invoke can't reach it. CompatReport has to
-        // refuse both as well, or it would pass a build the patch then stops on.
+        // No local for the intent, or the thread past v15 where the hook's plain invoke can't reach it. The patch has to
+        // refuse both before it edits anything.
         val threadLast = "LX/B5V;->A00($ACTIVITY_RESULT_EVENT${ANDROIDX_FRAGMENT}${FB_USER_SESSION}LX/6NI;$THREAD_KEY_TYPE)V"
         val eventFirst = GALLERY_ITEMS_BODY.replace("p3", "p0").lines().filterNot { it.startsWith("invoke-static") }.joinToString("\n")
         for ((id, cls) in listOf(GALLERY_ITEMS to itemsClass(registers = 5), threadLast to itemsClass(eventFirst, threadLast, registers = 20))) {
-            val found = mirroredControls(galleryClasses(cls)).getValue(EXTERNAL_GALLERY)
+            val found = findControls(galleryClasses(cls)).getValue(EXTERNAL_GALLERY)
             assertEquals(id, galleryRoute!!.items, id)
             val items = MutableMethod(found.single { it.hookId() == id })
             assertFailsWith<PatchException> { items.validateHook(EXTERNAL_GALLERY) }
@@ -427,7 +427,7 @@ class ExternalGalleryTest {
         // 586's armv7 handler reuses the event's register once its reads are done, with no branch after.
         for (reuse in listOf("invoke-static {p0, p2, v2}", "return-void")) {
             val reused = itemsClass(GALLERY_ITEMS_BODY.replace(reuse, "const/4 p3, 0x0\n$reuse"))
-            assertTrue(mirroredControls(galleryClasses(reused)).getValue(EXTERNAL_GALLERY).isNotEmpty(), reuse)
+            assertTrue(findControls(galleryClasses(reused)).getValue(EXTERNAL_GALLERY).isNotEmpty(), reuse)
             assertTrue(findExternalGallery(galleryClasses(reused)).isNotEmpty(), reuse)
             assertEquals(ITEMS_INTENT, galleryRoute?.itemsIntent, reuse)
         }
@@ -484,7 +484,7 @@ class ExternalGalleryTest {
             "items field missing" to galleryClasses(resultEventClass(intentName = "A03")),
             "items field static" to galleryClasses(resultEventClass(intentFlags = STATIC)),
             "items no event class" to galleryClasses().filterNot { it.type == ACTIVITY_RESULT_EVENT })) {
-            assertTrue(mirroredControls(classes).getValue(EXTERNAL_GALLERY).isEmpty(), case)
+            assertTrue(findControls(classes).getValue(EXTERNAL_GALLERY).isEmpty(), case)
             assertEquals(null, galleryRoute, case)
         }
         // And without the chat camera's launcher there's nothing to hand the gallery button to.

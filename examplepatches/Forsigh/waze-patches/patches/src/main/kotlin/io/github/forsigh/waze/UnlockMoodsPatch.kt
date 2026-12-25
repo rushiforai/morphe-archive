@@ -237,7 +237,7 @@ val unlockMoodsPatch = bytecodePatch(
         val babyGate = boundMethodOrNull(BabyGateFingerprint)
         if (babyGate != null) {
             babyGate.addInstructions(0, "const/4 p0, 0x0\n\nreturn p0\n")
-            println("unlockMoodsPatch: baby gate (isBaby) forced off")
+            patchLog("unlockMoodsPatch: baby gate (isBaby) forced off")
         } else {
             // 5.25.90.900: no Java gate to force. p() reads isBabyNTV() and passes the result as
             // the boolean argument of the Lcom/waze/fu sync payload, so overwrite it right after
@@ -264,7 +264,7 @@ val unlockMoodsPatch = bytecodePatch(
                     )
                 }
                 method.addInstructions(callIndex + 2, "const/4 v${moved.registerA}, 0x0")
-                println("unlockMoodsPatch: baby flag overwritten at its source (${method.name} -> payload)")
+                patchLog("unlockMoodsPatch: baby flag overwritten at its source (${method.name} -> payload)")
                 patchedBaby = true
                 break
             }
@@ -287,7 +287,7 @@ val unlockMoodsPatch = bytecodePatch(
             // MoodManager.r(). Forcing the first argument to 1 asks for the unfiltered lists.
             listDefault.addInstructions(0, "const/4 p1, 0x1\n")
             listCustom.addInstructions(0, "const/4 p1, 0x1\n")
-            println("unlockMoodsPatch: mood eligibility, baby gate and catalogue filters opened (5.30)")
+            patchLog("unlockMoodsPatch: mood eligibility, baby gate and catalogue filters opened (5.30)")
         } else {
             val refresh = resolveAnchor(
                 "mood catalogue", MoodCatalogueProtosFingerprint, MoodCatalogueByListCallFingerprint,
@@ -330,11 +330,11 @@ val unlockMoodsPatch = bytecodePatch(
                 val hint = if (register > 15) "const/16 v$register, 0x1" else "const/4 v$register, 0x1"
                 refresh.addInstructions(site, hint + "\n")
             }
-            println("unlockMoodsPatch: mood eligibility, baby gate and ${sites.size} catalogue filters opened")
+            patchLog("unlockMoodsPatch: mood eligibility, baby gate and ${sites.size} catalogue filters opened")
         }
 
         if (keepMood != true) {
-            println("unlockMoodsPatch: mood memory off")
+            patchLog("unlockMoodsPatch: mood memory off")
             return@execute
         }
         // Waze keeps the pick in memory only: MoodManager holds it in an observable holder and pushes
@@ -388,7 +388,7 @@ val unlockMoodsPatch = bytecodePatch(
             val register = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
             method.addInstructions(0, "sput-object $register, $MOOD_MANAGER->uaMoodContext:Landroid/content/Context;")
         }
-        println(
+        patchLog(
             "unlockMoodsPatch: context stashed from ${contextHooks.size} method(s) " +
                 "(${contextHooks.joinToString { it.name }}())",
         )
@@ -530,7 +530,7 @@ val unlockMoodsPatch = bytecodePatch(
             returnAfterEntry,
             "invoke-static {}, $MOOD_MANAGER->$MOOD_RESTORE()V",
         )
-        println(
+        patchLog(
             "unlockMoodsPatch: mood memory on - pick kept in own prefs, manager stashed at o() entry and " +
                 "re-applied through a no-argument helper before its return",
         )

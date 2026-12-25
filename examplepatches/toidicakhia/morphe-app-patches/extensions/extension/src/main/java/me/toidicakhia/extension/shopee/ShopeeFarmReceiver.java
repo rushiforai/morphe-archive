@@ -23,7 +23,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Reschedules or delivers local Vietnam-time Shopee Farm reminders. */
+/** Reschedules or delivers local region-time Shopee VN/PH Farm reminders. */
 public class ShopeeFarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {

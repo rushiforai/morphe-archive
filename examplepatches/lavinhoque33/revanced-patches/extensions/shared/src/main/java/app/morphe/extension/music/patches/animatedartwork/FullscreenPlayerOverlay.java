@@ -58,10 +58,6 @@ final class FullscreenPlayerOverlay extends FrameLayout {
     private static final int BOTTOM_PADDING_DP = 20;
     private static final int COVER_SIZE_DP = 48;
     private static final int COVER_RADIUS_DP = 8;
-    /**
-     * Extra height above and below the lyrics line that still counts as a tap on it.
-     */
-    private static final int LYRICS_TAP_SLOP_DP = 8;
     private static final int TEXT_SHADOW_COLOR = 0x80000000;
     private static final int ARTIST_TEXT_COLOR = 0xB8FFFFFF;
     private static final int TIME_TEXT_COLOR = 0xB3FFFFFF;
@@ -263,19 +259,6 @@ final class FullscreenPlayerOverlay extends FrameLayout {
     protected void onDetachedFromWindow() {
         setRefreshing(false);
         super.onDetachedFromWindow();
-    }
-
-    /**
-     * @return If the screen position is on the live lyrics line.
-     */
-    boolean isOnLyrics(float rawX, float rawY) {
-        if (getVisibility() != VISIBLE || lyricsView.getVisibility() != VISIBLE) return false;
-
-        int[] location = new int[2];
-        lyricsView.getLocationOnScreen(location);
-        final int slop = Dim.dp(LYRICS_TAP_SLOP_DP);
-        return rawX >= location[0] && rawX <= location[0] + lyricsView.getWidth()
-                && rawY >= location[1] - slop && rawY <= location[1] + lyricsView.getHeight() + slop;
     }
 
     private void setRefreshing(boolean refreshing) {

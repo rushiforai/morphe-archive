@@ -1,0 +1,853 @@
+{
+  "baseline": "2a2d1fceaf1d52db0c903d001f7c9c60a626e0e8",
+  "method": "Static text comparison against pinned archives named in the patch registry. Candidates are explicit upstream paths and same-basename source files in credited archives. Lines are whitespace-normalized and short lines, comments, package/import declarations and annotation-prefixed lines are omitted. Record the longest contiguous run of six or more retained identical lines for each pair. These file-level overlaps do not establish the direction of reuse, patch-specific ownership, or absence of reuse elsewhere.",
+  "archives": [
+    "https://github.com/Akash-Sriram/morphe-google-photos/tree/6fe105e9e8990ca8a7db4d84d59e7c7437dab9f1",
+    "https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f",
+    "https://github.com/QWEA0/Liquid-Glass-Android/tree/09006632f03cd07eb5341a27b16175eee0fcd1ab",
+    "https://github.com/RookieEnough/De-Vanced/tree/2ed98b3ee43265ce12a31e4d25b1c888e6dba956",
+    "https://github.com/bearinmindcat/morphe-patches/tree/fe4a6a149b0f111d32079b4ab32953995b4efbb5",
+    "https://github.com/hmy0901/GPhotos-MediaScanner/tree/c9f55703968215392cdecc3d7f0db23ab73c8c8c",
+    "https://github.com/lokesh-sparrow/loki-patches/tree/9a75565a2977549d8b18c7292dbbc8016b58999e",
+    "https://github.com/rushiforai/morphe-patches/tree/1aa52934593635cde03763d0c11b97d8eeae4751",
+    "https://github.com/semicoloncolonel/mobile-morphe-patches/tree/518bd7ff5904049cdbdfa7b1b8a26a24f313057c",
+    "https://github.com/zeldrisho/morphe-patches/tree/7503e6fe0ae1147cbefa50466392f2f57f3c4a87"
+  ],
+  "rows": [
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "AMOLED pure black dark theme",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Custom app name & launcher icons",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Customize bottom nav, floating dock & Story fonts",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "DCIM Camera roll & per-folder backup control",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "GmsCore / MicroG-RE support",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Hide AI & Gemini tools",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Hide Google One, storage & print store promos",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Hide Memories nags & top stories carousel",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Lift 200 MiB media cap to 10 GiB (4K)",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Local, SD card & USB OTG media scanner",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Photos Phenotype & Dynamic Flag Lab",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Photos zero-telemetry privacy shield",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Proactive on-device AI & MDD prefetcher",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Restore Creations & Made-for-You archive",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Smart 4K upload cap, grace window & power guard",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Spoof Pixel device profile",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "name": "Timeline folder filter & filename EXIF date restorer",
+      "comparedPairs": 3,
+      "matches": []
+    },
+    {
+      "packageName": "com.locket.Locket",
+      "name": "Locket Aurora Control Hub",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "382 Hidden Genre Codes & IMDb/TMDB",
+      "comparedPairs": 3,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Ad-Free Video & Ad Break Skipper",
+      "comparedPairs": 57,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Always-On Picture-in-Picture (PiP)",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Background Audio Playback",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Disable Player Pause Timeout",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Disable Trailer & Episode Autoplay",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Keep Screen Awake, Brightness & Controls Timeout",
+      "comparedPairs": 2,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Player Orientation & System Rotation Lock",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Remove Unwanted Bottom Nav Tabs",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "Smart Auto-Skip Intros & Recaps",
+      "comparedPairs": 13,
+      "matches": []
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "name": "libkxguard.so Native Launch Guard",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "1-Tap Master Ghost Mode & Stealth Receipts",
+      "comparedPairs": 15,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "1-Tap Media, Story Saver & Expired Media",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/SaveMediaPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/SaveMediaPatch.kt",
+          "normalizedLineCount": 86,
+          "localStart": 400,
+          "localEnd": 516,
+          "upstreamStart": 369,
+          "upstreamEnd": 485
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "5x2 Contacts Grid, Focus Reader & Profile MP3 Music",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
+      "comparedPairs": 12,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideZaloVideoAdsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/HideZaloVideoAdsPatch.kt",
+          "normalizedLineCount": 58,
+          "localStart": 29,
+          "localEnd": 142,
+          "upstreamStart": 27,
+          "upstreamEnd": 140
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Adaptive Launcher Icon Studio",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAppIconPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomAppIconPatch.kt",
+          "normalizedLineCount": 55,
+          "localStart": 238,
+          "localEnd": 321,
+          "upstreamStart": 224,
+          "upstreamEnd": 307
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Anti-Recall Keeper & Recalled Message Vault",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/RecalledMessageVaultPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/KeepRecalledMessagesPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 268,
+          "localEnd": 273,
+          "upstreamStart": 121,
+          "upstreamEnd": 126
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Bottom Navigation Customizer & Minimal Top Bar",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomizeNavigationTabsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomizeNavigationTabsPatch.kt",
+          "normalizedLineCount": 18,
+          "localStart": 32,
+          "localEnd": 62,
+          "upstreamStart": 27,
+          "upstreamEnd": 57
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Call, Send & Sticker Confirmation Guards",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Chat Attachment Audit and PDF Export",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Chat Ergonomics, Multi-Select & Pin Jump",
+      "comparedPairs": 5,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageInputLinesPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/MessageInputLinesPatch.kt",
+          "normalizedLineCount": 29,
+          "localStart": 22,
+          "localEnd": 78,
+          "upstreamStart": 20,
+          "upstreamEnd": 76
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Clean Search, Private DNS & Block Update/Rating Nags",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Composer Translation and Checked Copy",
+      "comparedPairs": 4,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Confirm Calls in Floating Chats",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Conversation Notification Groups and Quiet Hours",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Conversation Tints and Bubble Contrast",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Custom & Per-Contact Notification Ringtones",
+      "comparedPairs": 4,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomSoundsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomSoundsPatch.kt",
+          "normalizedLineCount": 29,
+          "localStart": 82,
+          "localEnd": 114,
+          "upstreamStart": 84,
+          "upstreamEnd": 116
+        },
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/PerContactSoundPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 32,
+          "localEnd": 39,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Custom Wallpaper, Typeface, Font Scale & Timestamps",
+      "comparedPairs": 4,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomFontPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomFontPatch.kt",
+          "normalizedLineCount": 50,
+          "localStart": 107,
+          "localEnd": 175,
+          "upstreamStart": 115,
+          "upstreamEnd": 183
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Draft Countdown and Text Attachments",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Dynamic Accent Colors, Bubble Text & Avatar Comet",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAccentColorPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CustomAccentColorPatch.kt",
+          "normalizedLineCount": 224,
+          "localStart": 581,
+          "localEnd": 949,
+          "upstreamStart": 594,
+          "upstreamEnd": 962
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "External Link Opener, Partial Copy & Exact Time",
+      "comparedPairs": 8,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/OpenLinksExternallyPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/OpenLinksExternallyPatch.kt",
+          "normalizedLineCount": 139,
+          "localStart": 307,
+          "localEnd": 497,
+          "upstreamStart": 319,
+          "upstreamEnd": 509
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Floating Mini Chat Heads & Foldable Bounds Guard",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatHeadsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ChatHeadsPatch.kt",
+          "normalizedLineCount": 24,
+          "localStart": 379,
+          "localEnd": 407,
+          "upstreamStart": 102,
+          "upstreamEnd": 130
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Glass Inbox Filter Chips, Tags & Work Labels",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Google Photos Picker Redirect",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Highlighted Chat Filter",
+      "comparedPairs": 2,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Inbox Privacy Declutter & Compact Layout",
+      "comparedPairs": 8,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideBusinessBoxPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/HideBusinessBoxPatch.kt",
+          "normalizedLineCount": 14,
+          "localStart": 42,
+          "localEnd": 57,
+          "upstreamStart": 70,
+          "upstreamEnd": 85
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Inline 8-Language Chat Translator & Smart Auto-Reply",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/SmartAutoReplyPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 22,
+          "localEnd": 29,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Local OA List and Timed Chat Mute",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Lossless Original Photos & Wall Picker",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/SendPhotoAsFilePatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/SendPhotoAsFilePatch.kt",
+          "normalizedLineCount": 18,
+          "localStart": 86,
+          "localEnd": 107,
+          "upstreamStart": 62,
+          "upstreamEnd": 83
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Metered Network Photo Rules",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "MicroG Dynamite Google Maps Location Bridge",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "MicroG-RE Drive Backup, OAuth, Intervals & Media Age",
+      "comparedPairs": 6,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/DriveBackupMicroGPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/DriveBackupMicroGPatch.kt",
+          "normalizedLineCount": 9,
+          "localStart": 53,
+          "localEnd": 61,
+          "upstreamStart": 169,
+          "upstreamEnd": 177
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Notification Burst Cooldown & History Log",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationCooldownPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 15,
+          "localEnd": 22,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        },
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationHistoryPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 16,
+          "localEnd": 23,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Notification Quick Mark-Read, Promo & Stranger Filter",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 13,
+          "localStart": 19,
+          "localEnd": 41,
+          "upstreamStart": 17,
+          "upstreamEnd": 39
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Official Accounts & zStyle Blocker",
+      "comparedPairs": 2,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideOfficialAccountsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/HideOfficialAccountsPatch.kt",
+          "normalizedLineCount": 7,
+          "localStart": 47,
+          "localEnd": 55,
+          "upstreamStart": 74,
+          "upstreamEnd": 82
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Offline Chat Image Text Search",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Offline HTML/TXT Chat History Exporter",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Offline VietQR Invoice, Bill Splitter & Entity Studio",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Passcode Relock Grace Timer",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/PasscodeRelockGracePatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/PasscodeRelockGracePatch.kt",
+          "normalizedLineCount": 67,
+          "localStart": 176,
+          "localEnd": 288,
+          "upstreamStart": 190,
+          "upstreamEnd": 302
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Per-Contact Call Auto-Record & Auto-Mute",
+      "comparedPairs": 2,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "PrismGlass AGSL Nav Dock, Chat & Context Menu",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/LiquidGlassNavigationBarPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/LiquidGlassNavigationBarPatch.kt",
+          "normalizedLineCount": 37,
+          "localStart": 158,
+          "localEnd": 208,
+          "upstreamStart": 107,
+          "upstreamEnd": 157
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Pro Camera & 1080p Video Capture",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Pure-Java 1:1 & Group Voice/Video Call Recorder",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/CallRecordingPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/CallRecordingPatch.kt",
+          "normalizedLineCount": 81,
+          "localStart": 114,
+          "localEnd": 272,
+          "upstreamStart": 128,
+          "upstreamEnd": 286
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Read-Only Composer Lock, Custom TTL & E2EE",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Recents Shield, Message Blur & Lockscreen Redactor",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationPrivacyShieldPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 23,
+          "localEnd": 30,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Rich Text Toolbar, Inline VN Calculator & Quick Replies",
+      "comparedPairs": 12,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/RichTextFormattingPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/RichTextFormattingPatch.kt",
+          "normalizedLineCount": 70,
+          "localStart": 159,
+          "localEnd": 266,
+          "upstreamStart": 202,
+          "upstreamEnd": 309
+        },
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/UnlimitedQuickMessagesPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/UnlimitedQuickMessagesPatch.kt",
+          "normalizedLineCount": 53,
+          "localStart": 90,
+          "localEnd": 178,
+          "upstreamStart": 95,
+          "upstreamEnd": 183
+        },
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageInputLinesPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/MessageInputLinesPatch.kt",
+          "normalizedLineCount": 29,
+          "localStart": 22,
+          "localEnd": 78,
+          "upstreamStart": 20,
+          "upstreamEnd": 76
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Sculpted Glass Chat Controls",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Side-by-side app clone",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/ClonePackagePatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ClonePackagePatch.kt",
+          "normalizedLineCount": 37,
+          "localStart": 151,
+          "localEnd": 197,
+          "upstreamStart": 155,
+          "upstreamEnd": 201
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Stealth Story Viewer, Online Status & Peek",
+      "comparedPairs": 3,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/ViewOnlineStatusPrivatelyPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/ViewOnlineStatusPrivatelyPatch.kt",
+          "normalizedLineCount": 142,
+          "localStart": 83,
+          "localEnd": 260,
+          "upstreamStart": 92,
+          "upstreamEnd": 269
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "True-Black OLED Static Theme",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/AmoledThemePatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/AmoledThemePatch.kt",
+          "normalizedLineCount": 34,
+          "localStart": 62,
+          "localEnd": 99,
+          "upstreamStart": 60,
+          "upstreamEnd": 97
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "VN Notification Keyword Rules & @All Mute",
+      "comparedPairs": 4,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/MuteAllNotificationsPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/MuteAllNotificationsPatch.kt",
+          "normalizedLineCount": 67,
+          "localStart": 76,
+          "localEnd": 181,
+          "upstreamStart": 76,
+          "upstreamEnd": 181
+        },
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationRulesPatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/NotificationMarkAsReadPatch.kt",
+          "normalizedLineCount": 6,
+          "localStart": 16,
+          "localEnd": 23,
+          "upstreamStart": 19,
+          "upstreamEnd": 26
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Video Call Beauty, Rotation, Volume Boost & HUD",
+      "comparedPairs": 0,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Video Call Speaker Volume Fix",
+      "comparedPairs": 1,
+      "matches": [
+        {
+          "localPath": "patches/src/main/kotlin/app/zaxor/patches/zalo/FixVideoCallVolumePatch.kt",
+          "upstream": "https://github.com/Nezumi-2711/morphe-patches/blob/10a2e2032c0407a5118af7db40b1a570fe12828f/patches/src/main/kotlin/app/template/patches/zalo/FixVideoCallVolumePatch.kt",
+          "normalizedLineCount": 33,
+          "localStart": 140,
+          "localEnd": 205,
+          "upstreamStart": 189,
+          "upstreamEnd": 254
+        }
+      ]
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Wristwatch Video Speaker Routing",
+      "comparedPairs": 2,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Zalo Core & Aurora Hub",
+      "comparedPairs": 3,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Zalo custom app name",
+      "comparedPairs": 1,
+      "matches": []
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "name": "Zero-Telemetry, Background Trackers & QoS Blocker",
+      "comparedPairs": 0,
+      "matches": []
+    }
+  ]
+}

@@ -30,6 +30,10 @@ public final class LyricsFeatures {
         return false;
     }
 
+    public static boolean keepControlsVisible() {
+        return false;
+    }
+
     public static boolean frameRateLimit() {
         return false;
     }

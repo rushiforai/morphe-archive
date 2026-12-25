@@ -118,6 +118,14 @@ public final class ExpressiveCollectionBridge {
         }
     }
 
+    /** Renames the Collection top-bar title to "Library" to match the navigation dock. */
+    public static String resolveCollectionTopBarTitle(String original) {
+        if (!MaterialYouConfig.isExpressiveCollectionEnabled()) {
+            return original;
+        }
+        return "Library";
+    }
+
     /** Replaces {@code BorderKt.border(modifier, width, color, shape)} with a borderless modifier. */
     public static Object stripBorder(Object modifier, float widthDp, long colorCompose, Object shape) {
         return modifier;

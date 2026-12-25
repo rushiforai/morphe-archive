@@ -1,5 +1,6 @@
 package dev.materialtidal.extension.tidal.player;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -10,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -37,8 +39,10 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.KeyEvent;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -55,12 +59,14 @@ import dev.materialtidal.extension.tidal.navbar.ExpressiveMiniPlayerView;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsFetcher;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsModels;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsModels.SyllableLyricsDocument;
+import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsMotion;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsRenderer;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllablePlaybackClock;
 import dev.materialtidal.extension.tidal.player.waveform.SongWaveformAnalyzer;
 import dev.materialtidal.extension.tidal.player.waveform.SongWaveformBridge;
 import dev.materialtidal.extension.tidal.player.waveform.SongWaveformExtractor;
 import dev.materialtidal.extension.tidal.player.waveform.WaveformSeekbarRenderer;
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -87,9 +93,10 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 @SuppressWarnings("unused")
 public final class ExpressivePlayerView extends View {
 
-    private static final int ART_CACHE_SIZE = 16;
+    private static final int ART_CACHE_SIZE = 24;
     private static final int BLUR_BITMAP_SIZE = 96;
     private static final int BLUR_RADIUS = 20;
+    private static final float LYRICS_HEADER_BUTTON_ALPHA_SCALE = 0.62f;
 
     private static final LruCache<String, Bitmap> HI_RES_ART_CACHE = new LruCache<>(ART_CACHE_SIZE);
     private static final LruCache<String, Bitmap> BLUR_ART_CACHE = new LruCache<>(ART_CACHE_SIZE);
@@ -97,6 +104,7 @@ public final class ExpressivePlayerView extends View {
     private static final ConcurrentHashMap<String, Integer> ICON_RES_ID_CACHE = new ConcurrentHashMap<>();
     private static volatile boolean iconsPrewarmed = false;
     private static final ExecutorService ART_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final ExecutorService ADJACENT_ART_EXECUTOR = Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static final int HIT_NONE = 0;
@@ -127,7 +135,9 @@ public final class ExpressivePlayerView extends View {
     private static final int HIT_DESKTOP_OPEN_FULL_QUEUE = 25;
     private static final int HIT_DESKTOP_VOLUME_ICON = 26;
     private static final int HIT_DESKTOP_VOLUME_SLIDER = 27;
-    private static final int HIT_COUNT = 28;
+    private static final int HIT_LYRICS_FULLSCREEN = 28;
+    private static final int HIT_LYRICS_FULLSCREEN_CLOSE = 29;
+    private static final int HIT_COUNT = 30;
 
     private static final int TAB_QUEUE = 0;
     private static final int TAB_LYRICS = 1;
@@ -151,6 +161,37 @@ public final class ExpressivePlayerView extends View {
         int lyricsActiveText;
         int lyricsInactiveText;
         int shadowBase;
+    }
+
+    private static final class LyricsScrollSnapshot {
+        final float fraction;
+        final boolean preserveBrowse;
+
+        LyricsScrollSnapshot(float fraction, boolean preserveBrowse) {
+            this.fraction = fraction;
+            this.preserveBrowse = preserveBrowse;
+        }
+    }
+
+    private static final class FullscreenBackController {
+        private final android.window.OnBackInvokedDispatcher dispatcher;
+        private final android.window.OnBackInvokedCallback callback;
+
+        FullscreenBackController(Activity activity, Runnable onBack) {
+            dispatcher = activity.getOnBackInvokedDispatcher();
+            callback = new android.window.OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    onBack.run();
+                }
+            };
+            dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
+        }
+
+        void unregister() {
+            dispatcher.unregisterOnBackInvokedCallback(callback);
+        }
     }
 
     private final float density;
@@ -224,6 +265,7 @@ public final class ExpressivePlayerView extends View {
     private Bitmap prevCoverBitmap;
     private Bitmap currentCoverBitmap;
     private float coverFadeAlpha = 1f;
+    private boolean suppressNextCoverTransition;
     private final CoverLiquidTransitionRenderer coverLiquidRenderer = new CoverLiquidTransitionRenderer();
     private int coverTransitionDir = CoverLiquidTransitionRenderer.DIR_NEXT;
     private float coverTransitionSeed = 0.7f;
@@ -245,6 +287,7 @@ public final class ExpressivePlayerView extends View {
     private float playShapeVel = 0f;
     private float coverScale = 0.95f;
     private boolean insetsFromPreview;
+    private boolean hasSeededLastRealInsets;
     private float previewOriginLeftInset;
     private float previewOriginTopInset;
     private float previewOriginRightInset;
@@ -254,6 +297,7 @@ public final class ExpressivePlayerView extends View {
     private float rawInsetsRight;
     private float rawInsetsBottom;
     private boolean hasRawInsets;
+    private final float[] tempResolvedInsets = new float[4];
     private final int[] tempLocWin = new int[2];
     private final int[] tempLocRoot = new int[2];
 
@@ -261,6 +305,8 @@ public final class ExpressivePlayerView extends View {
     private static volatile int lastRealRelY = 0;
     private static volatile int lastRealWidth = 0;
     private static volatile int lastRealHeight = 0;
+    private static volatile int lastRealRootWidth = 0;
+    private static volatile int lastRealRootHeight = 0;
     private static volatile boolean hasRecordedRealOrigin = false;
     private static volatile float lastRealLeftInset = 0f;
     private static volatile float lastRealTopInset = 0f;
@@ -287,6 +333,14 @@ public final class ExpressivePlayerView extends View {
     private float lyricsReveal = 0f;
     private float lyricsRevealVel = 0f;
 
+    // Immersive, distraction-free lyrics surface. Layer changes are immediate so
+    // touch routing and the shared renderer never see two different layouts at once.
+    private boolean lyricsFullscreen;
+    private boolean systemBarsHiddenForLyrics;
+    private int savedSystemUiVisibility;
+    private boolean reducedMotion;
+    private FullscreenBackController fullscreenBackController;
+
     private float shuffleFrac = 0f;
     private float shuffleVel = 0f;
     private float repeatFrac = 0f;
@@ -299,6 +353,7 @@ public final class ExpressivePlayerView extends View {
     private float broadcastVel = 0f;
 
     private float bufferingAngleDeg = 0f;
+    private ExpressiveLoadingIndicatorDrawable loadingIndicator;
     private float bgBreathPhase = 0f;
     private long lastExpansionAnimMs = 0L;
 
@@ -317,6 +372,20 @@ public final class ExpressivePlayerView extends View {
     private float coverDragVel = 0f;
     private boolean isSwipingCover;
     private boolean coverSwipeTriggered;
+    private String prevQueueCoverId;
+    private String nextQueueCoverId;
+    private Bitmap prevQueueCoverBitmap;
+    private Bitmap nextQueueCoverBitmap;
+    private boolean adjacentCoversRequestedOnce;
+    private int coverPeekDir = 0; // -1 = peeking Next on right, +1 = peeking Prev on left, 0 = none
+    private boolean coverSwipeCommitted = false;
+    private float coverPeekCommitFade = 1f;
+    private final RectF peekCoverRect = new RectF();
+    private final Runnable deferredAdjacentRefreshRunnable = () -> {
+        if (isAttachedToWindow() && !isPreviewInstance) {
+            refreshAdjacentCovers(false);
+        }
+    };
 
     // Seekbar scrubbing
     private boolean isScrubbing;
@@ -329,6 +398,12 @@ public final class ExpressivePlayerView extends View {
     private final List<Float> lyricItemHeights = new ArrayList<>();
     private float[] lyricLineFocus;
     private float[] nativeLyricBlurPx;
+    private float[] nativeLyricCascadeY;
+    private float[] nativeLyricCascadeVel;
+    private LinearGradient nativeLineSweepShader;
+    private int cachedNativeSweepSung = 0;
+    private int cachedNativeSweepUnsung = 0;
+    private final Matrix nativeSweepMatrix = new Matrix();
     private RenderNode[] nativeBlurNodes;
     private float[] nativeAppliedBlurPx;
     private float lyricsBrowseBoost = 0f;
@@ -347,6 +422,8 @@ public final class ExpressivePlayerView extends View {
     private long lastMoveTimeMs = 0L;
     private int lastLayoutLyricsWidth = 0;
     private String[] lastLayoutSourceLines;
+    private float lastImmersiveLayoutW = -1f;
+    private float lastImmersiveLayoutH = -1f;
 
     // Syllable-synced karaoke lyrics engine
     private final SyllablePlaybackClock syllableClock = new SyllablePlaybackClock();
@@ -381,6 +458,7 @@ public final class ExpressivePlayerView extends View {
 
     // Animation ticker
     private long lastFrameMs;
+    private long lastReducedMotionCheckMs;
     private boolean isAnimating;
     private final Runnable frameTick = this::stepAnimations;
 
@@ -439,6 +517,8 @@ public final class ExpressivePlayerView extends View {
     private final RectF lyricsMiniCoverRect = new RectF();
     private final RectF lyricsHeaderTitleRect = new RectF();
     private final RectF lyricsCloseRect = new RectF();
+    private final RectF lyricsFullscreenToggleRect = new RectF();
+    private final RectF lyricsFullscreenCloseRect = new RectF();
     private final RectF lyricsViewportRect = new RectF();
     private final RectF lyricsSyncPillRect = new RectF();
     private final RectF lyricsSeekRect = new RectF();
@@ -456,6 +536,8 @@ public final class ExpressivePlayerView extends View {
     private final RectF drawPlayRect = new RectF();
     private final RectF drawNextRect = new RectF();
     private final RectF tempRect = new RectF();
+    // Callers may pass tempRect as the source rect; never overwrite it while drawing shadows.
+    private final RectF shadowRect = new RectF();
 
     // Desktop & Tablet layout rectangles
     private final RectF sourceChipRect = new RectF();
@@ -505,7 +587,7 @@ public final class ExpressivePlayerView extends View {
         super(context);
         this.density = context.getResources().getDisplayMetrics().density;
         this.scaledDensity = context.getResources().getDisplayMetrics().scaledDensity;
-        this.syllableRenderer = new SyllableLyricsRenderer(this.density);
+        this.syllableRenderer = new SyllableLyricsRenderer(this.density, this.scaledDensity);
         this.desktopQueueRenderer = new DesktopQueuePanelRenderer(this.density, this::invalidate);
         AudioManager am = null;
         try {
@@ -523,6 +605,7 @@ public final class ExpressivePlayerView extends View {
         setWillNotDraw(false);
         setClickable(true);
         setFocusable(true);
+        setFocusableInTouchMode(true);
 
         headerPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         headerPaint.setTextSize(17.5f * density);
@@ -616,11 +699,17 @@ public final class ExpressivePlayerView extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         requestApplyInsets();
+        refreshReducedMotion();
         syncSystemBarsForPalette(targetPalette);
+        refreshAdjacentCovers(true);
     }
 
     public void setPreviewInstance(boolean preview) {
         this.isPreviewInstance = preview;
+    }
+
+    public void suppressNextCoverTransition() {
+        suppressNextCoverTransition = true;
     }
 
     public void setPreviewFavorite(boolean favorite) {
@@ -631,6 +720,10 @@ public final class ExpressivePlayerView extends View {
 
     public static boolean hasLastRealLayout() {
         return hasRecordedRealOrigin && lastRealWidth > 0 && lastRealHeight > 0;
+    }
+
+    public static boolean hasLastRealLayoutForRoot(int rootW, int rootH) {
+        return hasLastRealLayout() && lastRealRootWidth == rootW && lastRealRootHeight == rootH;
     }
 
     public static int getLastRealRelX() {
@@ -647,6 +740,14 @@ public final class ExpressivePlayerView extends View {
 
     public static int getLastRealHeight() {
         return lastRealHeight;
+    }
+
+    public static int getLastRealRootWidth() {
+        return lastRealRootWidth;
+    }
+
+    public static int getLastRealRootHeight() {
+        return lastRealRootHeight;
     }
 
     public static float getLastRealLeftInset() {
@@ -674,6 +775,37 @@ public final class ExpressivePlayerView extends View {
         this.statusBarInsetPx = Math.max(20f * density, topPx);
         this.rightInsetPx = Math.max(0f, rightPx);
         this.navBarInsetPx = Math.max(14f * density, bottomPx);
+        this.previewOriginLeftInset = this.leftInsetPx;
+        this.previewOriginTopInset = this.statusBarInsetPx;
+        this.previewOriginRightInset = this.rightInsetPx;
+        this.previewOriginBottomInset = this.navBarInsetPx;
+    }
+
+    public void setExactWindowInsetsPx(float leftPx, float topPx, float rightPx, float bottomPx) {
+        this.leftInsetPx = Math.max(0f, leftPx);
+        this.statusBarInsetPx = Math.max(0f, topPx);
+        this.rightInsetPx = Math.max(0f, rightPx);
+        this.navBarInsetPx = Math.max(0f, bottomPx);
+    }
+
+    public void setPreviewWindowOriginInsets(float winLeftPx, float winTopPx, float winRightPx, float winBottomPx) {
+        this.previewOriginLeftInset = Math.max(0f, winLeftPx);
+        this.previewOriginTopInset = Math.max(0f, winTopPx);
+        this.previewOriginRightInset = Math.max(0f, winRightPx);
+        this.previewOriginBottomInset = Math.max(0f, winBottomPx);
+    }
+
+    public void seedInsetsFromLastReal() {
+        if (!hasLastRealLayout()) {
+            return;
+        }
+        setExactWindowInsetsPx(
+                lastRealLeftInset,
+                lastRealTopInset,
+                lastRealRightInset,
+                lastRealBottomInset
+        );
+        this.hasSeededLastRealInsets = true;
     }
 
     private void syncVolumeFromSystem(boolean force) {
@@ -778,6 +910,9 @@ public final class ExpressivePlayerView extends View {
     }
 
     private boolean isLyricsTargetOpen() {
+        if (lyricsFullscreen) {
+            return true;
+        }
         if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE) {
             return desktopPanelOpen && desktopPanelTab == TAB_LYRICS;
         }
@@ -785,21 +920,257 @@ public final class ExpressivePlayerView extends View {
     }
 
     private boolean isLyricsCanvasVisible() {
+        if (lyricsFullscreen) {
+            return true;
+        }
         if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE) {
             return desktopPanelReveal > 0.02f && desktopTabFrac > 0.02f;
         }
         return lyricsReveal > 0.02f;
     }
 
-    private Window findHostWindow() {
+    private Activity findHostActivity() {
         Context ctx = getContext();
         while (ctx instanceof ContextWrapper) {
             if (ctx instanceof Activity) {
-                return ((Activity) ctx).getWindow();
+                return (Activity) ctx;
             }
             ctx = ((ContextWrapper) ctx).getBaseContext();
         }
         return null;
+    }
+
+    private Window findHostWindow() {
+        Activity activity = findHostActivity();
+        return activity != null ? activity.getWindow() : null;
+    }
+
+    private void registerFullscreenBackCallback() {
+        unregisterFullscreenBackCallback();
+        if (Build.VERSION.SDK_INT < 33 || isPreviewInstance) {
+            return;
+        }
+        Activity activity = findHostActivity();
+        if (activity == null) {
+            return;
+        }
+        try {
+            fullscreenBackController = new FullscreenBackController(activity, this::exitLyricsFullscreen);
+        } catch (Throwable ignored) {
+            fullscreenBackController = null;
+        }
+    }
+
+    private void unregisterFullscreenBackCallback() {
+        if (fullscreenBackController == null) {
+            return;
+        }
+        try {
+            fullscreenBackController.unregister();
+        } catch (Throwable ignored) {
+        }
+        fullscreenBackController = null;
+    }
+
+    private boolean isReducedMotion() {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            return true;
+        }
+        try {
+            float scale = android.provider.Settings.Global.getFloat(
+                    getContext().getContentResolver(),
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+            );
+            return scale <= 0.01f;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void refreshReducedMotion() {
+        reducedMotion = isReducedMotion();
+        syllableRenderer.setReducedMotion(reducedMotion);
+    }
+
+    private void hideSystemBarsForLyrics() {
+        if (isPreviewInstance) {
+            return;
+        }
+        Window window = findHostWindow();
+        if (window == null) {
+            return;
+        }
+        View decor = window.getDecorView();
+        if (!systemBarsHiddenForLyrics) {
+            savedSystemUiVisibility = decor.getSystemUiVisibility();
+            systemBarsHiddenForLyrics = true;
+        }
+        int layoutFlags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int visibilityMask = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN;
+                // Preserve appearance and other host flags (notably LIGHT_STATUS_BAR),
+                // then let the controller be the final authority for bar visibility.
+                decor.setSystemUiVisibility(
+                        (savedSystemUiVisibility & ~visibilityMask) | layoutFlags);
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                return;
+            }
+        }
+        decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | layoutFlags
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+        );
+    }
+
+    private void restoreSystemBarsForLyrics() {
+        if (!systemBarsHiddenForLyrics) {
+            return;
+        }
+        Window window = findHostWindow();
+        if (window == null) {
+            return;
+        }
+        systemBarsHiddenForLyrics = false;
+        View decor = window.getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                // Restore every saved flag, including light-bar appearance, then
+                // show the bars last so legacy flags cannot leave them hidden.
+                decor.setSystemUiVisibility(savedSystemUiVisibility);
+                controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                syncSystemBarsForPalette(targetPalette != null ? targetPalette : activePalette);
+                return;
+            }
+        }
+        decor.setSystemUiVisibility(savedSystemUiVisibility);
+        syncSystemBarsForPalette(targetPalette != null ? targetPalette : activePalette);
+    }
+
+    private LyricsScrollSnapshot captureLyricsScrollSnapshot() {
+        float viewportH = lyricsViewportRect.height() > 1f
+                ? lyricsViewportRect.height()
+                : Math.max(1f, getHeight() * 0.60f);
+        float maxScroll = Math.max(0f, activeTotalLyricsContentH() - viewportH);
+        float autoY = computeAutoLyricsScrollY();
+        boolean preserveBrowse = maxScroll > 0f
+                && Math.abs(lyricsScrollY - autoY) > 90f * density;
+        float fraction = maxScroll > 0f
+                ? Math.max(0f, Math.min(1f, lyricsScrollY / maxScroll))
+                : 0f;
+        return new LyricsScrollSnapshot(fraction, preserveBrowse);
+    }
+
+    private void applyLyricsScrollSnapshot(LyricsScrollSnapshot snapshot) {
+        float viewportH = lyricsViewportRect.height() > 1f
+                ? lyricsViewportRect.height()
+                : Math.max(1f, getHeight() * 0.60f);
+        float maxScroll = Math.max(0f, activeTotalLyricsContentH() - viewportH);
+        if (snapshot != null && snapshot.preserveBrowse && maxScroll > 0f) {
+            lyricsScrollY = Math.max(0f, Math.min(1f, snapshot.fraction)) * maxScroll;
+            targetLyricsScrollY = lyricsScrollY;
+            // Keep the browse hold alive across the layout change instead of
+            // immediately snapping back to the currently sung line.
+            lastUserLyricsScrollMs = SystemClock.uptimeMillis();
+        } else {
+            targetLyricsScrollY = computeAutoLyricsScrollY();
+            lyricsScrollY = targetLyricsScrollY;
+            lastUserLyricsScrollMs = 0L;
+        }
+        lyricsScrollVel = 0f;
+        lyricsFlingVel = 0f;
+    }
+
+    private void ensureCurrentLyricsLayout() {
+        float padH = (lyricsFullscreen ? 18f : 24f) * density;
+        int contentW = Math.max(80, Math.round(lyricsViewportRect.width() - padH * 2f));
+        if (isSyllableModeActive()) {
+            syllableRenderer.ensureLayout(contentW, lyricsViewportRect.height());
+        } else {
+            ensureLyricsLayouts(contentW);
+        }
+    }
+
+    private void enterLyricsFullscreen() {
+        if (lyricsFullscreen) {
+            return;
+        }
+        LyricsScrollSnapshot scrollSnapshot = captureLyricsScrollSnapshot();
+        lyricsFullscreen = true;
+        localLyricsOpen = true;
+        requestFocus();
+        refreshReducedMotion();
+        computeLayout(getWidth(), getHeight());
+        hideSystemBarsForLyrics();
+        registerFullscreenBackCallback();
+        syllableRenderer.setFullscreenMode(true);
+        lastLayoutLyricsWidth = 0;
+        lastLayoutSourceLines = null;
+        updateImmersiveLayout(getWidth(), getHeight());
+        ensureCurrentLyricsLayout();
+        applyLyricsScrollSnapshot(scrollSnapshot);
+        startAnimationLoop();
+        invalidate();
+    }
+
+    private void exitLyricsFullscreen() {
+        if (!lyricsFullscreen) {
+            return;
+        }
+        LyricsScrollSnapshot scrollSnapshot = captureLyricsScrollSnapshot();
+        lyricsFullscreen = false;
+        unregisterFullscreenBackCallback();
+        restoreSystemBarsForLyrics();
+        syllableRenderer.setFullscreenMode(false);
+        lastLayoutLyricsWidth = 0;
+        lastLayoutSourceLines = null;
+        syllableRenderer.invalidateLayout();
+        computeLayout(getWidth(), getHeight());
+        ensureCurrentLyricsLayout();
+        applyLyricsScrollSnapshot(scrollSnapshot);
+        startAnimationLoop();
+        invalidate();
+    }
+
+    private void updateImmersiveLayout(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        float side = Math.max(16f * density, leftInsetPx + 12f * density);
+        float top = Math.max(20f * density, statusBarInsetPx * 0.45f);
+        float bottom = Math.max(16f * density, navBarInsetPx * 0.35f);
+        float availableW = Math.max(80f * density, w - side * 2f);
+        float columnW = Math.min(availableW, 680f * density);
+        float left = (w - columnW) * 0.5f;
+        float right = left + columnW;
+
+        float closeSize = 48f * density;
+        lyricsFullscreenCloseRect.set(
+                right - closeSize, top, right, top + closeSize);
+        float viewportTop = top + closeSize + 12f * density;
+        float viewportBottom = Math.max(viewportTop + 1f, h - bottom);
+        float viewportW = right - left;
+        float viewportH = viewportBottom - viewportTop;
+        if (Math.abs(lastImmersiveLayoutW - viewportW) > 0.5f
+                || Math.abs(lastImmersiveLayoutH - viewportH) > 0.5f) {
+            lastImmersiveLayoutW = viewportW;
+            lastImmersiveLayoutH = viewportH;
+            lastLayoutLyricsWidth = 0;
+            lastLayoutSourceLines = null;
+            syllableRenderer.invalidateLayout();
+        }
+        lyricsViewportRect.set(left, viewportTop, right, viewportBottom);
     }
 
     private void syncSystemBarsForPalette(PlayerPalette pal) {
@@ -870,6 +1241,7 @@ public final class ExpressivePlayerView extends View {
             boolean miniCanSkipNext,
             boolean miniExplicit
     ) {
+        boolean suppressInitialTransition = suppressNextCoverTransition;
         this.springsInitialized = false;
         ExpressivePlayerBridge.applyLatestToPreview(this);
         this.favoriteFrac = this.isFavorite ? 1f : 0f;
@@ -883,10 +1255,20 @@ public final class ExpressivePlayerView extends View {
 
         this.title = miniTitle != null ? miniTitle : "";
         this.artist = miniArtist != null ? miniArtist : "";
+        if (!this.title.trim().isEmpty() && !this.artist.trim().isEmpty()) {
+            this.lastTrackedSongSig = this.title.trim().toLowerCase(Locale.ROOT)
+                    + "|" + this.artist.trim().toLowerCase(Locale.ROOT);
+        }
         this.isNextEnabled = miniCanSkipNext;
         this.isExplicit = miniExplicit;
         this.isLyricsVisible = false;
         this.localLyricsOpen = false;
+        unregisterFullscreenBackCallback();
+        if (lyricsFullscreen || systemBarsHiddenForLyrics) {
+            lyricsFullscreen = false;
+            syllableRenderer.setFullscreenMode(false);
+            restoreSystemBarsForLyrics();
+        }
         this.lyricsReveal = 0f;
         this.lyricsRevealVel = 0f;
 
@@ -945,7 +1327,7 @@ public final class ExpressivePlayerView extends View {
                 if (hiRes != null && blurred == null) {
                     prewarmArtwork(miniCoverId);
                 } else {
-                    loadCoverAndBlurAsync(miniCoverId);
+                    loadCoverAndBlurAsync(miniCoverId, suppressInitialTransition);
                 }
             }
         }
@@ -960,6 +1342,7 @@ public final class ExpressivePlayerView extends View {
         if (src == null) {
             return;
         }
+        boolean suppressInitialTransition = suppressNextCoverTransition;
         this.title = src.title;
         this.artist = src.artist;
         this.coverId = src.coverId;
@@ -1043,11 +1426,19 @@ public final class ExpressivePlayerView extends View {
         this.statusBarInsetPx = src.statusBarInsetPx;
         this.rightInsetPx = src.rightInsetPx;
         this.navBarInsetPx = src.navBarInsetPx;
-        this.previewOriginLeftInset = src.leftInsetPx;
-        this.previewOriginTopInset = src.statusBarInsetPx;
-        this.previewOriginRightInset = src.rightInsetPx;
-        this.previewOriginBottomInset = src.navBarInsetPx;
+        if (src.previewOriginTopInset <= 0f && src.statusBarInsetPx > 0f) {
+            this.previewOriginLeftInset = src.leftInsetPx;
+            this.previewOriginTopInset = src.statusBarInsetPx;
+            this.previewOriginRightInset = src.rightInsetPx;
+            this.previewOriginBottomInset = src.navBarInsetPx;
+        } else {
+            this.previewOriginLeftInset = src.previewOriginLeftInset;
+            this.previewOriginTopInset = src.previewOriginTopInset;
+            this.previewOriginRightInset = src.previewOriginRightInset;
+            this.previewOriginBottomInset = src.previewOriginBottomInset;
+        }
         this.insetsFromPreview = true;
+        this.hasSeededLastRealInsets = false;
         this.desktopPanelOpen = src.desktopPanelOpen;
         this.desktopPanelReveal = src.desktopPanelReveal;
         this.desktopPanelTab = src.desktopPanelTab;
@@ -1057,7 +1448,7 @@ public final class ExpressivePlayerView extends View {
 
         if (this.coverId != null && !this.coverId.isEmpty()
                 && (this.currentCoverBitmap == null || HI_RES_ART_CACHE.get(this.coverId) == null)) {
-            loadCoverAndBlurAsync(this.coverId);
+            loadCoverAndBlurAsync(this.coverId, suppressInitialTransition);
         }
     }
 
@@ -1073,22 +1464,31 @@ public final class ExpressivePlayerView extends View {
             rawInsetsTop = bars.top;
             rawInsetsBottom = nav.bottom;
             hasRawInsets = true;
-            if (insetsFromPreview) {
-                View rootView = getRootView();
-                int rootW = rootView != null ? rootView.getWidth() : 0;
-                int rootH = rootView != null ? rootView.getHeight() : 0;
-                int w = getWidth();
-                int h = getHeight();
-                if (rootW > 0 && rootH > 0 && w > 0 && h > 0) {
-                    getLocationInWindow(tempLocWin);
-                    rootView.getLocationInWindow(tempLocRoot);
-                    int relX = tempLocWin[0] - tempLocRoot[0];
-                    int relY = tempLocWin[1] - tempLocRoot[1];
-                    if (relY >= -2 && relY + h <= rootH + 2 && relY <= rootH * 0.25f) {
-                        reconcilePreviewInsets(relX, relY, w, h, rootW, rootH);
-                    }
+            View rootView = getRootView();
+            int rootW = rootView != null ? rootView.getWidth() : 0;
+            int rootH = rootView != null ? rootView.getHeight() : 0;
+            int w = getWidth();
+            int h = getHeight();
+            if (w > 0 && h > 0 && rootW > 0 && rootH > 0) {
+                getLocationInWindow(tempLocWin);
+                rootView.getLocationInWindow(tempLocRoot);
+                int relX = tempLocWin[0] - tempLocRoot[0];
+                int relY = tempLocWin[1] - tempLocRoot[1];
+                boolean isRestingExpanded = relY >= -2
+                        && relY + h <= rootH + 2
+                        && relY <= rootH * 0.25f;
+                if (isRestingExpanded) {
+                    reconcileEffectiveInsets(relX, relY, w, h, rootW, rootH);
+                } else if (!insetsFromPreview && !hasSeededLastRealInsets) {
+                    int missingH = Math.max(0, rootH - h);
+                    float estTop = Math.min(rawInsetsTop, missingH);
+                    float estBot = Math.min(rawInsetsBottom, Math.max(0f, missingH - estTop));
+                    leftInsetPx = rawInsetsLeft;
+                    rightInsetPx = rawInsetsRight;
+                    statusBarInsetPx = Math.max(0f, Math.max(20f * density, rawInsetsTop) - estTop);
+                    navBarInsetPx = Math.max(0f, Math.max(14f * density, rawInsetsBottom) - estBot);
                 }
-            } else {
+            } else if (!insetsFromPreview && !hasSeededLastRealInsets) {
                 leftInsetPx = rawInsetsLeft;
                 rightInsetPx = rawInsetsRight;
                 statusBarInsetPx = Math.max(20f * density, rawInsetsTop);
@@ -1099,25 +1499,32 @@ public final class ExpressivePlayerView extends View {
         return super.onApplyWindowInsets(insets);
     }
 
-    private void reconcilePreviewInsets(int relX, int relY, int w, int h, int rootW, int rootH) {
-        if (!insetsFromPreview || isPreviewInstance || rootW <= 0 || rootH <= 0 || w <= 0 || h <= 0) {
+    private void reconcileEffectiveInsets(int relX, int relY, int w, int h, int rootW, int rootH) {
+        if (isPreviewInstance || rootW <= 0 || rootH <= 0 || w <= 0 || h <= 0) {
             return;
         }
-        float alreadyLeft = Math.max(0f, relX);
-        float alreadyTop = Math.max(0f, relY);
-        float alreadyRight = Math.max(0f, rootW - (relX + w));
-        float alreadyBottom = Math.max(0f, rootH - (relY + h));
-        float rawL = hasRawInsets ? rawInsetsLeft : 0f;
-        float rawR = hasRawInsets ? rawInsetsRight : 0f;
-        float rawT = hasRawInsets ? rawInsetsTop : 0f;
-        float rawB = hasRawInsets ? rawInsetsBottom : 0f;
-
-        leftInsetPx = Math.max(rawL, Math.max(0f, previewOriginLeftInset - alreadyLeft));
-        rightInsetPx = Math.max(rawR, Math.max(0f, previewOriginRightInset - alreadyRight));
-        float minTop = alreadyTop > 1f ? 0f : 20f * density;
-        float minBottom = alreadyBottom > 1f ? 0f : 14f * density;
-        statusBarInsetPx = Math.max(Math.max(minTop, rawT), Math.max(0f, previewOriginTopInset - alreadyTop));
-        navBarInsetPx = Math.max(Math.max(minBottom, rawB), Math.max(0f, previewOriginBottomInset - alreadyBottom));
+        if (hasRawInsets) {
+            PlayerDesktopLayoutSolver.resolveEffectiveInsets(
+                    relX, relY, w, h, rootW, rootH, density,
+                    rawInsetsLeft, rawInsetsTop, rawInsetsRight, rawInsetsBottom,
+                    tempResolvedInsets
+            );
+            leftInsetPx = tempResolvedInsets[0];
+            statusBarInsetPx = tempResolvedInsets[1];
+            rightInsetPx = tempResolvedInsets[2];
+            navBarInsetPx = tempResolvedInsets[3];
+        } else if (insetsFromPreview) {
+            PlayerDesktopLayoutSolver.resolveEffectiveInsets(
+                    relX, relY, w, h, rootW, rootH, density,
+                    previewOriginLeftInset, previewOriginTopInset,
+                    previewOriginRightInset, previewOriginBottomInset,
+                    tempResolvedInsets
+            );
+            leftInsetPx = tempResolvedInsets[0];
+            statusBarInsetPx = tempResolvedInsets[1];
+            rightInsetPx = tempResolvedInsets[2];
+            navBarInsetPx = tempResolvedInsets[3];
+        }
     }
 
     public void updateState(
@@ -1221,6 +1628,9 @@ public final class ExpressivePlayerView extends View {
             String newIsrc,
             long newTrackDurMs
     ) {
+        boolean suppressCoverTransition = suppressNextCoverTransition;
+        suppressNextCoverTransition = false;
+
         String safeTitle = newTitle != null ? newTitle : "";
         String safeArtist = newArtist != null ? newArtist : "";
         String safePlay = newPlayState != null ? newPlayState : "PAUSED";
@@ -1285,6 +1695,8 @@ public final class ExpressivePlayerView extends View {
             this.highlightedLyricIndex = -1;
             this.lyricLineFocus = null;
             this.nativeLyricBlurPx = null;
+            this.nativeLyricCascadeY = null;
+            this.nativeLyricCascadeVel = null;
             this.nativeBlurNodes = null;
             this.nativeAppliedBlurPx = null;
             this.lastLayoutLyricsWidth = 0;
@@ -1350,6 +1762,8 @@ public final class ExpressivePlayerView extends View {
                 || prevLyricsSynced != newIsLyricsSynced
                 || lyricsLinesChanged;
         boolean highlightChanged = this.highlightedLyricIndex != resolvedHighlightedIdx;
+        boolean shuffleChanged = this.isShuffleOn != newIsShuffleOn;
+        boolean repeatChanged = !safeRepeat.equals(this.repeatMode);
 
         this.title = safeTitle;
         this.artist = safeArtist;
@@ -1382,6 +1796,8 @@ public final class ExpressivePlayerView extends View {
             this.highlightedLyricIndex = -1;
             this.lyricLineFocus = null;
             this.nativeLyricBlurPx = null;
+            this.nativeLyricCascadeY = null;
+            this.nativeLyricCascadeVel = null;
             this.nativeBlurNodes = null;
             this.nativeAppliedBlurPx = null;
             this.lastLayoutLyricsWidth = 0;
@@ -1446,6 +1862,8 @@ public final class ExpressivePlayerView extends View {
             if (this.lyricLines != null) {
                 this.lyricLineFocus = new float[this.lyricLines.length];
                 this.nativeLyricBlurPx = new float[this.lyricLines.length];
+                this.nativeLyricCascadeY = new float[this.lyricLines.length];
+                this.nativeLyricCascadeVel = new float[this.lyricLines.length];
                 this.nativeBlurNodes = null;
                 this.nativeAppliedBlurPx = null;
                 if (this.isLyricsSynced && this.highlightedLyricIndex >= 0
@@ -1455,6 +1873,8 @@ public final class ExpressivePlayerView extends View {
             } else {
                 this.lyricLineFocus = null;
                 this.nativeLyricBlurPx = null;
+                this.nativeLyricCascadeY = null;
+                this.nativeLyricCascadeVel = null;
                 this.nativeBlurNodes = null;
                 this.nativeAppliedBlurPx = null;
             }
@@ -1486,9 +1906,15 @@ public final class ExpressivePlayerView extends View {
             refreshDesktopQueueAndSpec(true);
         }
 
+        if (!isPreviewInstance && (songChanged || coverChanged || shuffleChanged
+                || repeatChanged || !adjacentCoversRequestedOnce)) {
+            adjacentCoversRequestedOnce = true;
+            refreshAdjacentCovers(true);
+        }
+
         if (coverChanged) {
-            loadCoverAndBlurAsync(newCoverId);
-        } else if (songChanged && !isPreviewInstance && springsInitialized
+            loadCoverAndBlurAsync(newCoverId, suppressCoverTransition);
+        } else if (songChanged && !suppressCoverTransition && !isPreviewInstance && springsInitialized
                 && currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
             prevCoverBitmap = currentCoverBitmap;
             coverFadeAlpha = 0f;
@@ -1688,7 +2114,8 @@ public final class ExpressivePlayerView extends View {
     }
 
     private boolean isEffectiveLyricsVisible() {
-        return isLyricsVisible
+        return lyricsFullscreen
+                || isLyricsVisible
                 || (localLyricsOpen && (isSyllableModeActive() || isExternalLineLyricsActive() || isFetchingSyllables));
     }
 
@@ -1803,7 +2230,7 @@ public final class ExpressivePlayerView extends View {
             this.lastUserLyricsScrollMs = 0L;
 
             if (lyricsViewportRect.width() > 10f && lyricsViewportRect.height() > 10f) {
-                float padH = 24f * density;
+                float padH = (lyricsFullscreen ? 18f : 24f) * density;
                 int contentW = Math.max(80, Math.round(lyricsViewportRect.width() - padH * 2f));
                 syllableRenderer.ensureLayout(contentW, lyricsViewportRect.height());
                 boolean playing = "PLAYING".equals(playState);
@@ -1846,6 +2273,8 @@ public final class ExpressivePlayerView extends View {
             this.lastLayoutSourceLines = null;
             this.lyricLineFocus = new float[n];
             this.nativeLyricBlurPx = new float[n];
+            this.nativeLyricCascadeY = new float[n];
+            this.nativeLyricCascadeVel = new float[n];
             this.nativeBlurNodes = null;
             this.nativeAppliedBlurPx = null;
             if (this.extHighlightedLyricIndex >= 0 && this.extHighlightedLyricIndex < n) {
@@ -1854,7 +2283,7 @@ public final class ExpressivePlayerView extends View {
             this.lastUserLyricsScrollMs = 0L;
 
             if (isExternalLineLyricsActive() && lyricsViewportRect.width() > 10f && lyricsViewportRect.height() > 10f) {
-                float padH = 24f * density;
+                float padH = (lyricsFullscreen ? 18f : 24f) * density;
                 int contentW = Math.max(80, Math.round(lyricsViewportRect.width() - padH * 2f));
                 ensureLyricsLayouts(contentW);
             }
@@ -1899,6 +2328,10 @@ public final class ExpressivePlayerView extends View {
     }
 
     private void loadCoverAndBlurAsync(final String resourceId) {
+        loadCoverAndBlurAsync(resourceId, false);
+    }
+
+    private void loadCoverAndBlurAsync(final String resourceId, final boolean suppressTransition) {
         if (resourceId == null || resourceId.isEmpty()) {
             prevCoverBitmap = currentCoverBitmap;
             currentCoverBitmap = null;
@@ -1914,7 +2347,7 @@ public final class ExpressivePlayerView extends View {
         PlayerPalette cachedPal = PALETTE_CACHE.get(makePaletteKey(resourceId));
 
         if (cachedHiRes != null && cachedBlur != null && cachedPal != null) {
-            applyNewArtAndBlur(cachedHiRes, cachedBlur, cachedPal, false);
+            applyNewArtAndBlur(cachedHiRes, cachedBlur, cachedPal, false, suppressTransition);
             return;
         }
 
@@ -1930,7 +2363,7 @@ public final class ExpressivePlayerView extends View {
             if (cachedPal == null && quickPal != null) {
                 PALETTE_CACHE.put(palKey, quickPal);
             }
-            applyNewArtAndBlur(miniSeed, quickBlur, quickPal, false);
+            applyNewArtAndBlur(miniSeed, quickBlur, quickPal, false, suppressTransition);
         }
 
         final String requestedId = resourceId;
@@ -1960,7 +2393,7 @@ public final class ExpressivePlayerView extends View {
             final PlayerPalette finalPal = pal;
             MAIN_HANDLER.post(() -> {
                 if (requestedId.equals(ExpressivePlayerView.this.coverId)) {
-                    applyNewArtAndBlur(hiRes, finalBlur, finalPal, miniSeed != null);
+                    applyNewArtAndBlur(hiRes, finalBlur, finalPal, miniSeed != null, suppressTransition);
                 }
             });
         });
@@ -1970,7 +2403,8 @@ public final class ExpressivePlayerView extends View {
             Bitmap cover,
             Bitmap blurred,
             PlayerPalette pal,
-            boolean isUpgradeFromSeed
+            boolean isUpgradeFromSeed,
+            boolean suppressTransition
     ) {
         if (isUpgradeFromSeed && cover != null) {
             // Sharp crisp swap from 160px seed to 640px high-res without resetting an active wave
@@ -1993,7 +2427,7 @@ public final class ExpressivePlayerView extends View {
         if (currentCoverBitmap != cover) {
             prevCoverBitmap = currentCoverBitmap;
             currentCoverBitmap = cover;
-            if (prevCoverBitmap != null && !isPreviewInstance) {
+            if (prevCoverBitmap != null && !isPreviewInstance && !suppressTransition) {
                 coverFadeAlpha = 0f;
                 coverTransitionDir = CoverLiquidTransitionRenderer.peekRecentSkipDirection(
                         CoverLiquidTransitionRenderer.DIR_NEXT);
@@ -2005,13 +2439,100 @@ public final class ExpressivePlayerView extends View {
         if (currentBlurredBitmap != blurred && blurred != null) {
             prevBlurredBitmap = currentBlurredBitmap;
             currentBlurredBitmap = blurred;
-            blurFadeAlpha = (prevBlurredBitmap != null && !isPreviewInstance) ? 0f : 1f;
+            blurFadeAlpha = (prevBlurredBitmap != null && !isPreviewInstance && !suppressTransition) ? 0f : 1f;
         }
         if (pal != null) {
             transitionToPalette(pal);
         }
         startAnimationLoop();
         invalidate();
+    }
+
+    private void refreshAdjacentCovers(boolean scheduleFollowUp) {
+        if (isPreviewInstance) {
+            return;
+        }
+        String[] adj = ExpressivePlayerBridge.fetchAdjacentCoverIds(repeatMode);
+        if (adj == null || adj.length < 2) {
+            prevQueueCoverId = null;
+            nextQueueCoverId = null;
+            prevQueueCoverBitmap = null;
+            nextQueueCoverBitmap = null;
+        } else {
+            String prevId = adj[0];
+            String nextId = adj[1];
+            prevQueueCoverId = (prevId != null && !prevId.isEmpty()) ? prevId : null;
+            nextQueueCoverId = (nextId != null && !nextId.isEmpty()) ? nextId : null;
+            prefetchAdjacentBitmap(prevQueueCoverId, false);
+            prefetchAdjacentBitmap(nextQueueCoverId, true);
+        }
+        if (scheduleFollowUp) {
+            MAIN_HANDLER.removeCallbacks(deferredAdjacentRefreshRunnable);
+            MAIN_HANDLER.postDelayed(deferredAdjacentRefreshRunnable, 300L);
+        }
+    }
+
+    private void prefetchAdjacentBitmap(final String requestedId, final boolean isNext) {
+        if (requestedId == null || requestedId.isEmpty()) {
+            if (isNext) {
+                nextQueueCoverBitmap = null;
+            } else {
+                prevQueueCoverBitmap = null;
+            }
+            return;
+        }
+        Bitmap cachedHiRes = HI_RES_ART_CACHE.get(requestedId);
+        if (cachedHiRes != null && !cachedHiRes.isRecycled()) {
+            if (isNext) {
+                nextQueueCoverBitmap = cachedHiRes;
+            } else {
+                prevQueueCoverBitmap = cachedHiRes;
+            }
+            return;
+        }
+        Bitmap miniSeed = ExpressiveMiniPlayerView.getCachedArtwork(requestedId);
+        if (miniSeed != null && !miniSeed.isRecycled()) {
+            if (isNext) {
+                nextQueueCoverBitmap = miniSeed;
+            } else {
+                prevQueueCoverBitmap = miniSeed;
+            }
+        } else {
+            if (isNext) {
+                nextQueueCoverBitmap = null;
+            } else {
+                prevQueueCoverBitmap = null;
+            }
+        }
+        ADJACENT_ART_EXECUTOR.execute(() -> {
+            try {
+                Bitmap hiRes = HI_RES_ART_CACHE.get(requestedId);
+                if (hiRes == null || hiRes.isRecycled()) {
+                    hiRes = fetchCoverBitmap(requestedId);
+                    if (hiRes != null) {
+                        HI_RES_ART_CACHE.put(requestedId, hiRes);
+                    }
+                }
+                if (hiRes == null) {
+                    return;
+                }
+                final Bitmap finalBmp = hiRes;
+                MAIN_HANDLER.post(() -> {
+                    String currentTarget = isNext ? nextQueueCoverId : prevQueueCoverId;
+                    if (isAttachedToWindow() && requestedId.equals(currentTarget)) {
+                        if (isNext) {
+                            nextQueueCoverBitmap = finalBmp;
+                        } else {
+                            prevQueueCoverBitmap = finalBmp;
+                        }
+                        if (Math.abs(coverDragX) > 0.5f) {
+                            invalidate();
+                        }
+                    }
+                });
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     private void transitionToPalette(PlayerPalette next) {
@@ -2475,6 +2996,10 @@ public final class ExpressivePlayerView extends View {
         long now = SystemClock.uptimeMillis();
         float dt = Math.min(0.032f, Math.max(0.004f, (now - lastFrameMs) / 1000f));
         lastFrameMs = now;
+        if (now - lastReducedMotionCheckMs >= 1000L) {
+            lastReducedMotionCheckMs = now;
+            refreshReducedMotion();
+        }
 
         boolean settled = true;
         boolean playing = "PLAYING".equals(playState);
@@ -2529,7 +3054,9 @@ public final class ExpressivePlayerView extends View {
 
         if (playing && waveAmpMorph > 0.02f) {
             wavePhaseRad = (wavePhaseRad + 2.35f * dt) % ((float) (Math.PI * 2.0));
-            bgBreathPhase = (bgBreathPhase + 0.42f * dt) % ((float) (Math.PI * 2.0));
+            if (!reducedMotion) {
+                bgBreathPhase = (bgBreathPhase + 0.42f * dt) % ((float) (Math.PI * 2.0));
+            }
             settled = false;
         }
         if (MaterialYouConfig.isPlayerWaveformSeekbarEnabled()) {
@@ -2596,6 +3123,14 @@ public final class ExpressivePlayerView extends View {
                 syncPillVel = 0f;
                 tappedLyricIndex = -1;
                 tappedLyricFlash = 0f;
+                if (nativeLyricCascadeY != null) {
+                    for (int k = 0; k < nativeLyricCascadeY.length; k++) {
+                        nativeLyricCascadeY[k] = 0f;
+                        if (nativeLyricCascadeVel != null && k < nativeLyricCascadeVel.length) {
+                            nativeLyricCascadeVel[k] = 0f;
+                        }
+                    }
+                }
                 syllableRenderer.resetTransientState();
             }
         }
@@ -2657,19 +3192,28 @@ public final class ExpressivePlayerView extends View {
         }
 
         if (lyricLineFocus != null && lyricsCanvasActive) {
-            float lineLerp = 1f - (float) Math.exp(-9.5 * dt);
-            float blurSharpLerp = 1f - (float) Math.exp(-12.0 * dt);
-            float blurSoftLerp = 1f - (float) Math.exp(-6.5 * dt);
+            float lineLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-9.5 * dt);
+            float blurSharpLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-12.0 * dt);
+            float blurSoftLerp = reducedMotion ? 1f : 1f - (float) Math.exp(-6.5 * dt);
             boolean nativeSynced = isActiveNativeLyricsSynced();
             int activeHilite = activeNativeHighlightedIndex();
             boolean nativeBlurOn = nativeSynced && MaterialYouConfig.isLyricsProgressiveBlurEnabled();
             float blurMult = MaterialYouConfig.getLyricsBlurMultiplier();
             float browseClear = 1f - Math.max(0f, Math.min(1f, lyricsBrowseBoost));
 
+            if (playing && nativeSynced && !isSyllableModeActive()) {
+                settled = false;
+            }
+
             if (nativeLyricBlurPx == null || nativeLyricBlurPx.length != lyricLineFocus.length) {
                 nativeLyricBlurPx = new float[lyricLineFocus.length];
             }
+            if (nativeLyricCascadeY == null || nativeLyricCascadeY.length != lyricLineFocus.length) {
+                nativeLyricCascadeY = new float[lyricLineFocus.length];
+                nativeLyricCascadeVel = new float[lyricLineFocus.length];
+            }
 
+            int anchorIdx = activeHilite >= 0 ? activeHilite : 0;
             for (int i = 0; i < lyricLineFocus.length; i++) {
                 float targetF = (nativeSynced && i == activeHilite) ? 1f : 0f;
                 if (Math.abs(lyricLineFocus[i] - targetF) > 0.004f) {
@@ -2680,7 +3224,7 @@ public final class ExpressivePlayerView extends View {
                 }
 
                 float targetBlur = 0f;
-                if (nativeBlurOn && activeHilite >= 0) {
+                if (nativeBlurOn && !reducedMotion && activeHilite >= 0) {
                     float baseDp = SyllableLyricsRenderer.computeProgressiveBlurDp(i - activeHilite);
                     targetBlur = baseDp * density * blurMult * (1f - lyricLineFocus[i]) * browseClear;
                 }
@@ -2690,6 +3234,27 @@ public final class ExpressivePlayerView extends View {
                     settled = false;
                 } else {
                     nativeLyricBlurPx[i] = targetBlur;
+                }
+
+                int clampedDist = Math.max(-5, Math.min(5, i - anchorIdx));
+                float targetCascade = reducedMotion ? 0f : Math.max(
+                        -15f * density,
+                        Math.min(15f * density, -lyricsScrollVel * 0.0052f * clampedDist)
+                );
+                if (reducedMotion) {
+                    nativeLyricCascadeY[i] = 0f;
+                    nativeLyricCascadeVel[i] = 0f;
+                } else if (Math.abs(nativeLyricCascadeY[i] - targetCascade) > 0.08f
+                        || Math.abs(nativeLyricCascadeVel[i]) > 0.25f) {
+                    float k = 118f;
+                    float c = 2f * 0.80f * (float) Math.sqrt(k);
+                    float force = -k * (nativeLyricCascadeY[i] - targetCascade) - c * nativeLyricCascadeVel[i];
+                    nativeLyricCascadeVel[i] += force * dt;
+                    nativeLyricCascadeY[i] += nativeLyricCascadeVel[i] * dt;
+                    settled = false;
+                } else {
+                    nativeLyricCascadeY[i] = targetCascade;
+                    nativeLyricCascadeVel[i] = 0f;
                 }
             }
         }
@@ -2883,11 +3448,21 @@ public final class ExpressivePlayerView extends View {
         } else if (!isSwipingCover) {
             coverDragX = 0f;
             coverDragVel = 0f;
+            coverPeekDir = 0;
+            coverSwipeCommitted = false;
+            coverPeekCommitFade = 1f;
         }
 
         // 11. Cover, blur & palette crossfades
+        if (coverSwipeCommitted && coverPeekCommitFade > 0f) {
+            coverPeekCommitFade = Math.max(0f, coverPeekCommitFade - dt / 0.11f);
+            settled = false;
+        }
+
         if (coverFadeAlpha < 1f) {
-            float coverDur = (prevCoverBitmap != null) ? 1.12f : 0.24f;
+            float coverDur = !ValueAnimator.areAnimatorsEnabled()
+                    ? 0.14f
+                    : ((prevCoverBitmap != null) ? 0.62f : 0.22f);
             coverFadeAlpha = Math.min(1f, coverFadeAlpha + dt / coverDur);
             if (coverFadeAlpha >= 1f) {
                 prevCoverBitmap = null;
@@ -2981,11 +3556,30 @@ public final class ExpressivePlayerView extends View {
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        lastLayoutLyricsWidth = 0;
+        lastLayoutSourceLines = null;
+        syllableRenderer.invalidateLayout();
+        if (lyricsFullscreen) {
+            computeLayout(w, h);
+            updateImmersiveLayout(w, h);
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
+        unregisterFullscreenBackCallback();
+        if (lyricsFullscreen || systemBarsHiddenForLyrics) {
+            lyricsFullscreen = false;
+            syllableRenderer.setFullscreenMode(false);
+            restoreSystemBarsForLyrics();
+        }
         super.onDetachedFromWindow();
         removeCallbacks(frameTick);
         isAnimating = false;
         if (!isPreviewInstance) {
+            MAIN_HANDLER.removeCallbacks(deferredAdjacentRefreshRunnable);
             ExpressivePlayerBridge.clearActivePlayerIfMatch(this);
             MaterialYouColorEngine.applySystemBarAppearance(
                     findHostWindow(), MaterialYouColorEngine.isLightMode(getContext()));
@@ -3124,10 +3718,17 @@ public final class ExpressivePlayerView extends View {
         // 7. Full-Screen Lyrics Target Layout & Morph Interpolation
         float miniSize = 46f * density;
         lyricsMiniCoverRect.set(sidePad, topY + 1f * density, sidePad + miniSize, topY + 1f * density + miniSize);
-        float closeSize = 42f * density;
+        float closeSize = 48f * density;
         lyricsCloseRect.set(w - sidePad - closeSize, topY + 3f * density, w - sidePad, topY + 3f * density + closeSize);
+        float fullscreenGap = 6f * density;
+        lyricsFullscreenToggleRect.set(
+                lyricsCloseRect.left - fullscreenGap - closeSize,
+                lyricsCloseRect.top,
+                lyricsCloseRect.left - fullscreenGap,
+                lyricsCloseRect.bottom
+        );
         lyricsHeaderTitleRect.set(lyricsMiniCoverRect.right + 12f * density, topY,
-                lyricsCloseRect.left - 12f * density, topY + 48f * density);
+                lyricsFullscreenToggleRect.left - 12f * density, topY + 48f * density);
 
         float lTransH = 58f * density;
         float lTransBot = botY;
@@ -3294,10 +3895,17 @@ public final class ExpressivePlayerView extends View {
 
         float miniSize = 46f * density;
         lyricsMiniCoverRect.set(lLeft, topY + 1f * density, lLeft + miniSize, topY + 1f * density + miniSize);
-        float closeSize = 42f * density;
+        float closeSize = 48f * density;
         lyricsCloseRect.set(lRight - closeSize, topY + 3f * density, lRight, topY + 3f * density + closeSize);
+        float fullscreenGap = 6f * density;
+        lyricsFullscreenToggleRect.set(
+                lyricsCloseRect.left - fullscreenGap - closeSize,
+                lyricsCloseRect.top,
+                lyricsCloseRect.left - fullscreenGap,
+                lyricsCloseRect.bottom
+        );
         lyricsHeaderTitleRect.set(lyricsMiniCoverRect.right + 12f * density, topY,
-                lyricsCloseRect.left - 12f * density, topY + 48f * density);
+                lyricsFullscreenToggleRect.left - 12f * density, topY + 48f * density);
 
         float lTransH = 60f * density;
         float lTransBot = botY;
@@ -3418,6 +4026,8 @@ public final class ExpressivePlayerView extends View {
         lyricsMiniCoverRect.setEmpty();
         lyricsHeaderTitleRect.setEmpty();
         lyricsCloseRect.setEmpty();
+        lyricsFullscreenToggleRect.setEmpty();
+        lyricsFullscreenCloseRect.setEmpty();
         bottomCapsuleRect.setEmpty();
         npMetaRect.setEmpty();
     }
@@ -3437,6 +4047,23 @@ public final class ExpressivePlayerView extends View {
             return;
         }
 
+        if (lyricsFullscreen) {
+            // No second player layout is drawn underneath: the immersive surface
+            // owns both rendering and touch routing until it is explicitly closed.
+            drawLyricsImmersive(canvas, w, h, 1f);
+        } else {
+            drawPlayer(canvas);
+        }
+    }
+
+    private void drawPlayer(Canvas canvas) {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+
+        boolean isRestingExpanded = false;
         if (!isPreviewInstance) {
             View rootView = getRootView();
             int rootW = rootView != null ? rootView.getWidth() : 0;
@@ -3446,15 +4073,26 @@ public final class ExpressivePlayerView extends View {
                 rootView.getLocationInWindow(tempLocRoot);
                 int relX = tempLocWin[0] - tempLocRoot[0];
                 int relY = tempLocWin[1] - tempLocRoot[1];
-                boolean isRestingExpanded = relY >= -2
+                isRestingExpanded = relY >= -2
                         && relY + h <= rootH + 2
                         && relY <= rootH * 0.25f;
                 if (isRestingExpanded) {
-                    reconcilePreviewInsets(relX, relY, w, h, rootW, rootH);
+                    reconcileEffectiveInsets(relX, relY, w, h, rootW, rootH);
+                    int clampedRelX = Math.max(0, relX);
+                    int clampedRelY = Math.max(0, relY);
+                    boolean rootChanged = (rootW != lastRealRootWidth || rootH != lastRealRootHeight);
                     boolean sizeChanged = (w != lastRealWidth || h != lastRealHeight);
-                    if (sizeChanged || !hasRecordedRealOrigin || relY < lastRealRelY) {
-                        lastRealRelX = Math.max(0, relX);
-                        lastRealRelY = Math.max(0, relY);
+                    boolean insetsChanged = Math.abs(leftInsetPx - lastRealLeftInset) > 0.5f
+                            || Math.abs(statusBarInsetPx - lastRealTopInset) > 0.5f
+                            || Math.abs(rightInsetPx - lastRealRightInset) > 0.5f
+                            || Math.abs(navBarInsetPx - lastRealBottomInset) > 0.5f;
+                    if (rootChanged || sizeChanged || !hasRecordedRealOrigin
+                            || clampedRelY < lastRealRelY
+                            || (clampedRelY <= lastRealRelY + 1 && insetsChanged)) {
+                        lastRealRootWidth = rootW;
+                        lastRealRootHeight = rootH;
+                        lastRealRelX = clampedRelX;
+                        lastRealRelY = clampedRelY;
                         lastRealWidth = w;
                         lastRealHeight = h;
                         lastRealLeftInset = leftInsetPx;
@@ -3478,7 +4116,8 @@ public final class ExpressivePlayerView extends View {
             drawDesktopRightPanel(canvas, 1f);
             drawDesktopBottomDock(canvas, 1f);
 
-            if (!isPreviewInstance && (currentCoverBitmap != null || coverId == null || coverId.isEmpty())) {
+            if (!isPreviewInstance && isRestingExpanded
+                    && (currentCoverBitmap != null || coverId == null || coverId.isEmpty())) {
                 dev.materialtidal.extension.tidal.navbar.ExpressiveScaffoldBridge.onRealFullPlayerDrawn();
             }
             return;
@@ -3531,7 +4170,8 @@ public final class ExpressivePlayerView extends View {
         // 7. Morphed Primary Transport Row (Previous, Play/Pause Squircle, Next)
         drawTransportControls(canvas);
 
-        if (!isPreviewInstance && (currentCoverBitmap != null || coverId == null || coverId.isEmpty())) {
+        if (!isPreviewInstance && isRestingExpanded
+                && (currentCoverBitmap != null || coverId == null || coverId.isEmpty())) {
             dev.materialtidal.extension.tidal.navbar.ExpressiveScaffoldBridge.onRealFullPlayerDrawn();
         }
     }
@@ -3657,12 +4297,18 @@ public final class ExpressivePlayerView extends View {
         clipPath.reset();
         clipPath.addRoundRect(tempRect, cornerRadii, Path.Direction.CW);
 
-        // Drop shadow is painted strictly outside the sheet shape so it never darkens the
-        // translucent frosted mini-player surface from behind.
-        if (p < 0.96f) {
+        // Keep the mini-player phase flat: a sheet shadow here reads as a dark band
+        // underneath the pill. Fade it in only once the sheet has started expanding,
+        // and fade it out again as the full-screen player takes over.
+        float sheetShadowAlpha = smoothstep(0.12f, 0.38f, p)
+                * (1f - smoothstep(0.90f, 0.98f, p));
+        if (sheetShadowAlpha > 0.01f) {
+            int shadowColor = MaterialYouColorEngine.withAlpha(
+                    activePalette.shadowBase,
+                    Math.round(Color.alpha(activePalette.shadowBase) * sheetShadowAlpha));
             canvas.save();
             canvas.clipOutPath(clipPath);
-            drawSoftRectShadow(canvas, tempRect, topRadius, activePalette.shadowBase);
+            drawSoftRectShadow(canvas, tempRect, topRadius, shadowColor);
             canvas.restore();
         }
 
@@ -3947,7 +4593,9 @@ public final class ExpressivePlayerView extends View {
         canvas.drawRect(0f, 0f, w, h, fillPaint);
 
         int style = MaterialYouConfig.getPlayerColorStyle();
-        float breathScale = 1.07f + 0.025f * (float) Math.sin(bgBreathPhase);
+        float breathScale = reducedMotion
+                ? 1.07f
+                : 1.07f + 0.025f * (float) Math.sin(bgBreathPhase);
 
         // Lift brightness/softness slightly in Screenshot Pastel mode while keeping heavy cover blur vivid
         if (style == MaterialYouConfig.PLAYER_STYLE_COVER_PASTEL) {
@@ -4083,6 +4731,103 @@ public final class ExpressivePlayerView extends View {
         canvas.restore();
     }
 
+    private void drawPeekingAdjacentCover(
+            Canvas canvas,
+            float lr,
+            float morphedBaseScale,
+            float dragX,
+            float tiltDeg,
+            float radius
+    ) {
+        if (lr >= 0.35f || coverPeekDir == 0 || coverPeekCommitFade <= 0.01f) {
+            return;
+        }
+        boolean peekingNext = coverPeekDir < 0 && dragX < -1f && isNextEnabled;
+        boolean peekingPrev = coverPeekDir > 0 && dragX > 1f;
+        if (!peekingNext && !peekingPrev) {
+            return;
+        }
+
+        String peekId = peekingNext ? nextQueueCoverId : prevQueueCoverId;
+        Bitmap peekBmp = peekingNext ? nextQueueCoverBitmap : prevQueueCoverBitmap;
+        if ((peekBmp == null || peekBmp.isRecycled()) && peekId != null && !peekId.isEmpty()) {
+            Bitmap hiRes = HI_RES_ART_CACHE.get(peekId);
+            if (hiRes != null && !hiRes.isRecycled()) {
+                peekBmp = hiRes;
+            } else {
+                Bitmap mini = ExpressiveMiniPlayerView.getCachedArtwork(peekId);
+                if (mini != null && !mini.isRecycled()) {
+                    peekBmp = mini;
+                }
+            }
+        }
+        if ((peekId == null || peekId.isEmpty()) && (peekBmp == null || peekBmp.isRecycled())) {
+            return;
+        }
+
+        float triggerPx = 68f * density;
+        float dragFrac = Math.max(0f, Math.min(1f, Math.abs(dragX) / triggerPx));
+        float peekReveal = smoothstep(0.03f, 0.26f, dragFrac);
+        float peekAlpha = peekReveal * (0.72f + 0.28f * dragFrac) * (1f - lr) * coverPeekCommitFade;
+        if (peekAlpha <= 0.01f) {
+            return;
+        }
+
+        float peekScale = (0.89f + 0.08f * easeOutCubic(dragFrac)) * morphedBaseScale;
+        float peekTiltDeg = tiltDeg * 0.45f;
+        float coverGap = 16f * density;
+        if (peekingNext) {
+            float pLeft = activeCoverRect.right + coverGap + dragX;
+            peekCoverRect.set(pLeft, activeCoverRect.top, pLeft + activeCoverRect.width(), activeCoverRect.bottom);
+        } else {
+            float pRight = activeCoverRect.left - coverGap + dragX;
+            peekCoverRect.set(pRight - activeCoverRect.width(), activeCoverRect.top, pRight, activeCoverRect.bottom);
+        }
+
+        int baseShadowAlpha = (activePalette.shadowBase >>> 24) & 0xFF;
+        int peekShadow = MaterialYouColorEngine.withAlpha(
+                activePalette.shadowBase,
+                Math.round(baseShadowAlpha * (1f - lr * 0.65f) * peekAlpha * 0.65f));
+
+        canvas.save();
+        if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE
+                && !desktopLayout.leftPaneBox.isEmpty()) {
+            canvas.clipRect(desktopLayout.leftPaneBox.left, 0f, desktopLayout.leftPaneBox.right, getHeight());
+        }
+
+        float pCx = peekCoverRect.centerX();
+        float pCy = peekCoverRect.centerY();
+        canvas.rotate(peekTiltDeg, pCx, pCy);
+        canvas.scale(peekScale, peekScale, pCx, pCy);
+
+        drawSoftRectShadow(canvas, peekCoverRect, radius, peekShadow);
+
+        clipPath.reset();
+        clipPath.addRoundRect(peekCoverRect, radius, radius, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(clipPath);
+
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(MaterialYouColorEngine.withAlpha(
+                activePalette.capsuleSegmentBg, Math.round(255f * peekAlpha)));
+        canvas.drawRect(peekCoverRect, fillPaint);
+
+        if (peekBmp != null && !peekBmp.isRecycled()) {
+            bitmapPaint.setAlpha(Math.round(255f * peekAlpha));
+            canvas.drawBitmap(peekBmp, null, peekCoverRect, bitmapPaint);
+            bitmapPaint.setAlpha(255);
+        }
+
+        int dimAlpha = Math.round(40f * (1f - dragFrac) * peekAlpha);
+        if (dimAlpha > 1) {
+            fillPaint.setColor(Color.argb(dimAlpha, 0, 0, 0));
+            canvas.drawRect(peekCoverRect, fillPaint);
+        }
+
+        canvas.restore();
+        canvas.restore();
+    }
+
     private void drawMorphingCover(Canvas canvas) {
         float lr = (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE)
                 ? 0f
@@ -4099,6 +4844,8 @@ public final class ExpressivePlayerView extends View {
 
         float coverCx = activeCoverRect.centerX();
         float coverCy = activeCoverRect.centerY();
+
+        drawPeekingAdjacentCover(canvas, lr, morphedBaseScale, dragX, tiltDeg, radius);
 
         canvas.save();
         canvas.translate(dragX, 0f);
@@ -4150,6 +4897,11 @@ public final class ExpressivePlayerView extends View {
         canvas.restore();
     }
 
+    private static int withScaledAlpha(int color, float scale) {
+        int alpha = (color >>> 24) & 0xFF;
+        return MaterialYouColorEngine.withAlpha(color, Math.round(alpha * scale));
+    }
+
     private void drawLyricsTopHeader(Canvas canvas, float alpha, float slideY) {
         int saveLayer = alpha < 0.99f
                 ? canvas.saveLayerAlpha(0f, Math.max(0f, lyricsHeaderTitleRect.top - 12f * density),
@@ -4198,13 +4950,36 @@ public final class ExpressivePlayerView extends View {
         canvas.drawText(ellipsizedArtist, left, artistBaseline, lyricsHeaderArtistPaint);
         canvas.restore();
 
+        // Expand the reading surface without leaving the lyrics context.
+        if (lyricsFullscreenToggleRect.width() > 1f) {
+            float fullscreenScale = 1f - 0.10f * buttonPress[HIT_LYRICS_FULLSCREEN];
+            canvas.save();
+            canvas.translate(0f, slideY);
+            canvas.scale(fullscreenScale, fullscreenScale,
+                    lyricsFullscreenToggleRect.centerX(), lyricsFullscreenToggleRect.centerY());
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(withScaledAlpha(
+                    activePalette.glassPillBg, LYRICS_HEADER_BUTTON_ALPHA_SCALE));
+            canvas.drawOval(lyricsFullscreenToggleRect, fillPaint);
+            int expandColor = activePalette.primaryDeep;
+            if (!drawTidalIcon(canvas, iconMaximize,
+                    lyricsFullscreenToggleRect.centerX(), lyricsFullscreenToggleRect.centerY(),
+                    17f * density, expandColor)) {
+                drawExpandMaximizeIcon(canvas,
+                        lyricsFullscreenToggleRect.centerX(), lyricsFullscreenToggleRect.centerY(),
+                        8f * density, expandColor);
+            }
+            canvas.restore();
+        }
+
         // Circular Close Lyrics button on right
         float closeScale = 1f - 0.10f * buttonPress[HIT_LYRICS_CLOSE];
         canvas.save();
         canvas.translate(0f, slideY);
         canvas.scale(closeScale, closeScale, lyricsCloseRect.centerX(), lyricsCloseRect.centerY());
         fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setColor(activePalette.glassPillBg);
+        fillPaint.setColor(withScaledAlpha(
+                activePalette.glassPillBg, LYRICS_HEADER_BUTTON_ALPHA_SCALE));
         canvas.drawOval(lyricsCloseRect, fillPaint);
         drawCloseXIcon(canvas, lyricsCloseRect.centerX(), lyricsCloseRect.centerY(),
                 6.2f * density, activePalette.primaryDeep);
@@ -4216,15 +4991,23 @@ public final class ExpressivePlayerView extends View {
     }
 
     private void drawFullScreenLyrics(Canvas canvas, float reveal) {
+        drawFullScreenLyrics(canvas, reveal, false);
+    }
+
+    private void drawFullScreenLyrics(Canvas canvas, float reveal, boolean immersive) {
         if (reveal < 0.02f || lyricsViewportRect.height() <= 10f) {
             return;
         }
 
-        float padH = 24f * density;
+        float padH = (immersive ? 18f : 24f) * density;
         int contentW = Math.max(80, Math.round(lyricsViewportRect.width() - padH * 2f));
 
         if (isEffectiveLyricsLoading()) {
-            drawLyricsSkeleton(canvas, reveal, padH, contentW);
+            if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+                drawLyricsLoadingIndicator(canvas, reveal);
+            } else {
+                drawLyricsSkeleton(canvas, reveal, padH, contentW);
+            }
             return;
         }
 
@@ -4282,8 +5065,8 @@ public final class ExpressivePlayerView extends View {
             lyricsEdgeMaskShader = new LinearGradient(
                     0f, lyricsViewportRect.top,
                     0f, lyricsViewportRect.bottom,
-                    new int[]{0x00000000, 0xFF000000, 0xFF000000, 0x00000000},
-                    new float[]{0f, 0.11f, 0.84f, 1f},
+                    new int[]{0x00000000, 0x52000000, 0xFF000000, 0xFF000000, 0x52000000, 0x00000000},
+                    new float[]{0f, 0.04f, 0.115f, 0.835f, 0.925f, 1f},
                     Shader.TileMode.CLAMP
             );
         }
@@ -4291,9 +5074,40 @@ public final class ExpressivePlayerView extends View {
         canvas.drawRect(lyricsViewportRect, lyricsMaskPaint);
         canvas.restoreToCount(vpLayer);
 
-        // Floating "Sync" pill when scrolled away from active synced line
-        if (syncPillReveal > 0.02f) {
+        // Floating "Sync" pill when scrolled away from active synced line.
+        // Immersive mode stays completely free of player chrome.
+        if (!immersive && syncPillReveal > 0.02f) {
             drawLyricsSyncPill(canvas, syncPillReveal * reveal);
+        }
+    }
+
+    private void drawLyricsImmersive(Canvas canvas, int w, int h, float reveal) {
+        float eased = easeOutCubic(reveal);
+        drawBlurredBackground(canvas, w, h);
+        updateImmersiveLayout(w, h);
+
+        // A restrained tonal veil keeps the larger type readable without adding chrome.
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(MaterialYouColorEngine.withAlpha(activePalette.blurWashColor, 0x28));
+        canvas.drawRect(0f, 0f, w, h, fillPaint);
+
+        drawFullScreenLyrics(canvas, eased, true);
+
+        if (lyricsFullscreenCloseRect.width() > 1f) {
+            int buttonBg = MaterialYouColorEngine.withAlpha(activePalette.glassPillBg, 220);
+            float closeScale = 1f - 0.10f * buttonPress[HIT_LYRICS_FULLSCREEN_CLOSE];
+            canvas.save();
+            canvas.scale(closeScale, closeScale,
+                    lyricsFullscreenCloseRect.centerX(), lyricsFullscreenCloseRect.centerY());
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(withScaledAlpha(
+                    buttonBg, LYRICS_HEADER_BUTTON_ALPHA_SCALE * eased));
+            canvas.drawOval(lyricsFullscreenCloseRect, fillPaint);
+            drawCloseXIcon(canvas,
+                    lyricsFullscreenCloseRect.centerX(), lyricsFullscreenCloseRect.centerY(),
+                    7f * density,
+                    MaterialYouColorEngine.withAlpha(activePalette.primaryDeep, Math.round(255f * eased)));
+            canvas.restore();
         }
     }
 
@@ -4302,11 +5116,19 @@ public final class ExpressivePlayerView extends View {
             return;
         }
         String[] activeLines = activeNativeLyricLines();
+        long[] activeTimes = activeNativeLyricTimesMs();
         boolean nativeSynced = isActiveNativeLyricsSynced();
         int activeHilite = activeNativeHighlightedIndex();
         float vpHeight = lyricsViewportRect.height();
+        long nowPosMs = (nativeSynced && activeTimes != null && activeTimes.length > 0)
+                ? syllableClock.getInterpolatedPositionMs(
+                        SystemClock.elapsedRealtime(), "PLAYING".equals(playState), isScrubbing, scrubProgress)
+                : 0L;
         for (int i = 0; i < lyricLayouts.size(); i++) {
-            float itemTop = lyricItemTops.get(i) - lyricsScrollY;
+            float cascadeY = (nativeLyricCascadeY != null && i < nativeLyricCascadeY.length)
+                    ? nativeLyricCascadeY[i]
+                    : 0f;
+            float itemTop = lyricItemTops.get(i) - lyricsScrollY + cascadeY;
             float itemH = lyricItemHeights.get(i);
             if (itemTop + itemH < -40f * density || itemTop > vpHeight + 40f * density) {
                 continue;
@@ -4353,6 +5175,7 @@ public final class ExpressivePlayerView extends View {
             }
 
             StaticLayout sl = lyricLayouts.get(i);
+            lyricPaint.setShader(null);
             lyricPaint.setColor(lineColor);
             if (focus > 0.15f) {
                 int glowColor = MaterialYouColorEngine.withAlpha(
@@ -4362,9 +5185,10 @@ public final class ExpressivePlayerView extends View {
                 lyricPaint.clearShadowLayer();
             }
 
-            float scale = 1f + 0.055f * focus;
+            float scale = reducedMotion ? 1f : 1f + 0.055f * focus;
             float blurPx = (nativeLyricBlurPx != null && i < nativeLyricBlurPx.length) ? nativeLyricBlurPx[i] : 0f;
-            if (blurPx >= 0.35f && canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT >= 31) {
+            boolean willBlur = blurPx >= 0.35f && canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT >= 31;
+            if (willBlur) {
                 if (drawNativeLineWithBlur(canvas, i, sl, itemTop, itemH, contentW, scale, blurPx)) {
                     continue;
                 }
@@ -4375,10 +5199,108 @@ public final class ExpressivePlayerView extends View {
             if (scale > 1.001f) {
                 canvas.scale(scale, scale, 0f, itemH * 0.5f);
             }
-            sl.draw(canvas);
+
+            boolean drewSweep = false;
+            if (nativeSynced && i == activeHilite && focus > 0.35f && !willBlur
+                    && activeTimes != null && i < activeTimes.length) {
+                long lineStartMs = activeTimes[i];
+                long nextStartMs = (i + 1 < activeTimes.length)
+                        ? activeTimes[i + 1]
+                        : (lineStartMs + 4500L);
+                float lineProg = SyllableLyricsMotion.estimateLineReadProgress(
+                        nowPosMs, lineStartMs, nextStartMs, rawText.length());
+                if (lineProg > 0.005f && lineProg < 0.995f) {
+                    int sungSweepColor = MaterialYouColorEngine.withAlpha(
+                            activePalette.lyricsActiveText, Math.round(255f * finalOpacity * reveal));
+                    int unsungSweepColor = MaterialYouColorEngine.withAlpha(
+                            baseRgb, Math.round(255f * finalOpacity * 0.72f * reveal));
+                    drawNativeLineWithSweep(canvas, sl, lineProg, sungSweepColor, unsungSweepColor);
+                    drewSweep = true;
+                }
+            }
+            if (!drewSweep) {
+                sl.draw(canvas);
+            }
             canvas.restore();
         }
+        lyricPaint.setShader(null);
         lyricPaint.clearShadowLayer();
+    }
+
+    private void drawNativeLineWithSweep(
+            Canvas canvas,
+            StaticLayout sl,
+            float lineProg,
+            int sungColor,
+            int unsungColor
+    ) {
+        LinearGradient shader = getNativeLineSweepShader(sungColor, unsungColor);
+        CharSequence text = sl.getText();
+        int rowCount = sl.getLineCount();
+        float totalW = 0f;
+        for (int r = 0; r < rowCount; r++) {
+            totalW += Math.max(1f, sl.getLineWidth(r));
+        }
+        float targetW = totalW * Math.max(0f, Math.min(1f, lineProg));
+        float cumW = 0f;
+        for (int r = 0; r < rowCount; r++) {
+            float rowLeft = sl.getLineLeft(r);
+            float rowW = Math.max(1f, sl.getLineWidth(r));
+            float rowBase = sl.getLineBaseline(r);
+            int rowStart = sl.getLineStart(r);
+            int rowEnd = sl.getLineEnd(r);
+            while (rowEnd > rowStart && text.charAt(rowEnd - 1) == '\n') {
+                rowEnd--;
+            }
+            if (rowEnd > rowStart) {
+                if (targetW >= cumW + rowW) {
+                    lyricPaint.setShader(null);
+                    lyricPaint.setColor(sungColor);
+                } else if (targetW <= cumW) {
+                    lyricPaint.setShader(null);
+                    lyricPaint.setColor(unsungColor);
+                } else {
+                    float localFrac = (targetW - cumW) / rowW;
+                    float feather = Math.max(16f * density, Math.min(28f * density, rowW * 0.28f));
+                    float transLeft = rowLeft + (rowW + feather) * localFrac - feather;
+                    nativeSweepMatrix.setScale(feather, 1f);
+                    nativeSweepMatrix.postTranslate(transLeft, 0f);
+                    shader.setLocalMatrix(nativeSweepMatrix);
+                    lyricPaint.setShader(shader);
+                    lyricPaint.setAlpha(255);
+                }
+                canvas.drawText(text, rowStart, rowEnd, rowLeft, rowBase, lyricPaint);
+            }
+            cumW += rowW;
+        }
+        lyricPaint.setShader(null);
+    }
+
+    private LinearGradient getNativeLineSweepShader(int sungColor, int unsungColor) {
+        if (nativeLineSweepShader != null
+                && cachedNativeSweepSung == sungColor
+                && cachedNativeSweepUnsung == unsungColor) {
+            return nativeLineSweepShader;
+        }
+        cachedNativeSweepSung = sungColor;
+        cachedNativeSweepUnsung = unsungColor;
+        int sungAlpha = (sungColor >>> 24) & 0xFF;
+        int unsungAlpha = (unsungColor >>> 24) & 0xFF;
+        int peakGlow = MaterialYouColorEngine.withAlpha(
+                MaterialYouColorEngine.blendRgb(sungColor, 0xFFFFFFFF, 0.28f),
+                sungAlpha
+        );
+        int midShoulder = MaterialYouColorEngine.withAlpha(
+                MaterialYouColorEngine.blendRgb(unsungColor, sungColor, 0.48f),
+                Math.round(unsungAlpha + (sungAlpha - unsungAlpha) * 0.54f)
+        );
+        nativeLineSweepShader = new LinearGradient(
+                0f, 0f, 1f, 0f,
+                new int[]{sungColor, peakGlow, midShoulder, unsungColor},
+                new float[]{0.0f, 0.42f, 0.72f, 1.0f},
+                Shader.TileMode.CLAMP
+        );
+        return nativeLineSweepShader;
     }
 
     private boolean drawNativeLineWithBlur(
@@ -4443,6 +5365,23 @@ public final class ExpressivePlayerView extends View {
         }
     }
 
+    private void drawInlineLoadingIndicator(Canvas canvas, float cx, float cy, float radius, int color) {
+        if (loadingIndicator == null) {
+            loadingIndicator = new ExpressiveLoadingIndicatorDrawable(getContext(), true);
+        }
+        loadingIndicator.drawInline(canvas, cx, cy, radius, color);
+    }
+
+    private void drawLyricsLoadingIndicator(Canvas canvas, float reveal) {
+        if (loadingIndicator == null) {
+            loadingIndicator = new ExpressiveLoadingIndicatorDrawable(getContext(), true);
+        }
+        float radius = 24f * density;
+        float cy = lyricsViewportRect.top + lyricsViewportRect.height() * 0.30f + (1f - reveal) * 18f * density;
+        loadingIndicator.drawContained(canvas, lyricsViewportRect.centerX(), cy, radius,
+                MaterialYouColorEngine.getPrimaryAccent(), MaterialYouColorEngine.getPrimaryContainer(), reveal);
+    }
+
     private void drawLyricsSkeleton(Canvas canvas, float reveal, float padH, int contentW) {
         float[] widthFracs = {0.78f, 0.54f, 0.86f, 0.62f, 0.44f};
         float barH = 22f * density;
@@ -4467,9 +5406,11 @@ public final class ExpressivePlayerView extends View {
         int baseAlpha = (baseColor >>> 24) & 0xFF;
         float baseR = 4.2f * density;
         for (int d = 0; d < 3; d++) {
-            float pulse = focus > 0.1f
+            float pulse = reducedMotion
+                    ? 0.5f
+                    : (focus > 0.1f
                     ? (0.5f + 0.5f * (float) Math.sin(bgBreathPhase * 3.5f - d * 0.95f))
-                    : 0.35f;
+                    : 0.35f);
             float r = baseR * (0.85f + 0.30f * pulse * Math.max(0.25f, focus));
             int a = Math.round(baseAlpha * (0.55f + 0.45f * pulse));
             fillPaint.setColor(MaterialYouColorEngine.withAlpha(baseColor, a));
@@ -4531,9 +5472,9 @@ public final class ExpressivePlayerView extends View {
         float bottomPad = vpH * 0.48f;
 
         lyricPaint.setTextAlign(Paint.Align.LEFT);
-        lyricPaint.setTextSize(26f * density);
+        lyricPaint.setTextSize((lyricsFullscreen ? 34f : 26f) * scaledDensity);
         float y = topPad;
-        float lineSpacing = 24f * density;
+        float lineSpacing = (lyricsFullscreen ? 30f : 24f) * density;
 
         for (String line : activeLines) {
             String text = line == null ? "" : line;
@@ -4574,10 +5515,10 @@ public final class ExpressivePlayerView extends View {
         if (lyricItemTops.isEmpty() || activeHilite < 0 || activeHilite >= lyricItemTops.size()) {
             return 0f;
         }
-        float itemCenter = lyricItemTops.get(activeHilite) + lyricItemHeights.get(activeHilite) * 0.5f;
-        float viewCenter = vpH * 0.34f;
+        float focusY = lyricItemTops.get(activeHilite) + Math.min(lyricItemHeights.get(activeHilite) * 0.5f, 44f * density);
+        float viewCenter = vpH * 0.31f;
         float maxScroll = Math.max(0f, totalLyricsContentH - vpH);
-        return Math.max(0f, Math.min(maxScroll, itemCenter - viewCenter));
+        return Math.max(0f, Math.min(maxScroll, focusY - viewCenter));
     }
 
     private void updateAutoLyricsScrollTarget() {
@@ -4913,11 +5854,16 @@ public final class ExpressivePlayerView extends View {
             float ringR = isDesktop
                     ? ((desktopCompactHeight ? 8.2f : 9.6f) * density)
                     : ((11f - 1.2f * lr) * density);
-            tempRect.set(drawPlayRect.centerX() - ringR, drawPlayRect.centerY() - ringR,
-                    drawPlayRect.centerX() + ringR, drawPlayRect.centerY() + ringR);
-            strokePaint.setColor(activePalette.centerPlayIcon);
-            strokePaint.setStrokeWidth(2.8f * density);
-            canvas.drawArc(tempRect, bufferingAngleDeg, 260f, false, strokePaint);
+            if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+                drawInlineLoadingIndicator(canvas, drawPlayRect.centerX(), drawPlayRect.centerY(),
+                        ringR * 1.25f, activePalette.centerPlayIcon);
+            } else {
+                tempRect.set(drawPlayRect.centerX() - ringR, drawPlayRect.centerY() - ringR,
+                        drawPlayRect.centerX() + ringR, drawPlayRect.centerY() + ringR);
+                strokePaint.setColor(activePalette.centerPlayIcon);
+                strokePaint.setStrokeWidth(2.8f * density);
+                canvas.drawArc(tempRect, bufferingAngleDeg, 260f, false, strokePaint);
+            }
         } else if ("PLAYING".equals(playState)) {
             drawPauseBars(canvas, drawPlayRect.centerX(), drawPlayRect.centerY(), iconR, activePalette.centerPlayIcon);
         } else {
@@ -5467,12 +6413,12 @@ public final class ExpressivePlayerView extends View {
         for (int i = 0; i < spreads.length; i++) {
             float exp = spreads[i] * density;
             float dy = dys[i] * density;
-            tempRect.set(rect.left - exp * 0.4f, rect.top + dy - exp * 0.3f,
+            shadowRect.set(rect.left - exp * 0.4f, rect.top + dy - exp * 0.3f,
                     rect.right + exp * 0.4f, rect.bottom + dy + exp * 0.6f);
             shadowPaint.setStyle(Paint.Style.FILL);
             shadowPaint.setColor(MaterialYouColorEngine.withAlpha(
                     baseShadowColor, Math.round(baseAlpha * factors[i])));
-            canvas.drawRoundRect(tempRect, radius + exp * 0.35f, radius + exp * 0.35f, shadowPaint);
+            canvas.drawRoundRect(shadowRect, radius + exp * 0.35f, radius + exp * 0.35f, shadowPaint);
         }
     }
 
@@ -5963,6 +6909,15 @@ public final class ExpressivePlayerView extends View {
 
     private int hitTest(float x, float y) {
         float slop = 6f * density;
+        if (lyricsFullscreen) {
+            if (containsWithSlop(lyricsFullscreenCloseRect, x, y, slop)) {
+                return HIT_LYRICS_FULLSCREEN_CLOSE;
+            }
+            if (containsWithSlop(lyricsViewportRect, x, y, 0f)) {
+                return HIT_LYRICS_AREA;
+            }
+            return HIT_NONE;
+        }
         if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE) {
             if (containsWithSlop(collapseRect, x, y, slop)) return HIT_COLLAPSE;
             if (desktopShowSourceChip && containsWithSlop(sourceChipRect, x, y, 4f * density)) return HIT_SOURCE_CHIP;
@@ -6002,6 +6957,7 @@ public final class ExpressivePlayerView extends View {
         }
 
         if (lyricsReveal > 0.5f) {
+            if (containsWithSlop(lyricsFullscreenToggleRect, x, y, slop)) return HIT_LYRICS_FULLSCREEN;
             if (containsWithSlop(lyricsCloseRect, x, y, slop)) return HIT_LYRICS_CLOSE;
             if (containsWithSlop(lyricsMiniCoverRect, x, y, 4f * density)
                     || containsWithSlop(lyricsHeaderTitleRect, x, y, 4f * density)) return HIT_LYRICS_MINI_COVER;
@@ -6046,6 +7002,19 @@ public final class ExpressivePlayerView extends View {
     }
 
     @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (lyricsFullscreen
+                && (event.getKeyCode() == KeyEvent.KEYCODE_BACK
+                || event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                exitLyricsFullscreen();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         float x = event.getX();
         float y = event.getY();
@@ -6058,6 +7027,12 @@ public final class ExpressivePlayerView extends View {
                 lastTouchY = y;
                 lastMoveTimeMs = SystemClock.uptimeMillis();
                 activeHitTarget = hit;
+                coverSwipeCommitted = false;
+                coverPeekCommitFade = 1f;
+                coverPeekDir = 0;
+                if (hit == HIT_COVER && !isPreviewInstance) {
+                    refreshAdjacentCovers(false);
+                }
                 isSwipingCover = false;
                 coverSwipeTriggered = false;
                 isScrollingLyrics = false;
@@ -6177,6 +7152,11 @@ public final class ExpressivePlayerView extends View {
 
                     if (isSwipingCover) {
                         coverDragX = dx * 0.56f;
+                        if (coverDragX < -1f) {
+                            coverPeekDir = -1;
+                        } else if (coverDragX > 1f) {
+                            coverPeekDir = 1;
+                        }
                         float triggerPx = 68f * density;
                         boolean crossed = Math.abs(coverDragX) >= triggerPx
                                 && (coverDragX < 0 ? isNextEnabled : true);
@@ -6244,6 +7224,7 @@ public final class ExpressivePlayerView extends View {
                         ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_PREVIOUS);
                     }
                     coverDragVel = -finalDragX * 5.5f;
+                    coverSwipeCommitted = (finalDragX <= -triggerPx && isNextEnabled) || finalDragX >= triggerPx;
                     startAnimationLoop();
                     return true;
                 }
@@ -6319,6 +7300,14 @@ public final class ExpressivePlayerView extends View {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 ExpressivePlayerBridge.dispatchCollapsePlayer(getContext());
                 break;
+            case HIT_LYRICS_FULLSCREEN:
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                enterLyricsFullscreen();
+                break;
+            case HIT_LYRICS_FULLSCREEN_CLOSE:
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                exitLyricsFullscreen();
+                break;
             case HIT_LYRICS_CLOSE:
             case HIT_LYRICS_MINI_COVER:
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -6362,6 +7351,9 @@ public final class ExpressivePlayerView extends View {
                         for (int i = 0; i < lyricItemTops.size(); i++) {
                             float top = lyricItemTops.get(i);
                             float bot = top + lyricItemHeights.get(i) + 22f * density;
+                            if (i + 1 < lyricItemTops.size()) {
+                                bot = Math.min(bot, lyricItemTops.get(i + 1) - 8f * density);
+                            }
                             if (localY >= top - 8f * density && localY <= bot && i < activeTimes.length) {
                                 tappedLyricIndex = i;
                                 tappedLyricFlash = 1f;
@@ -6409,7 +7401,11 @@ public final class ExpressivePlayerView extends View {
                 break;
             case HIT_DESKTOP_OPEN_FULL_QUEUE:
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_QUEUE);
+                if (desktopPanelTab == TAB_LYRICS) {
+                    enterLyricsFullscreen();
+                } else {
+                    ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_QUEUE);
+                }
                 break;
             case HIT_DESKTOP_QUEUE_AREA: {
                 DesktopQueuePanelRenderer.HitResult hr = desktopQueueRenderer.hitTest(

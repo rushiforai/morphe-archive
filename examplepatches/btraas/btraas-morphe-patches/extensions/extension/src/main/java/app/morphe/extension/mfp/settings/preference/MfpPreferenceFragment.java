@@ -4,6 +4,7 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.preference.ListPreference;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
@@ -18,9 +19,11 @@ import app.morphe.extension.mfp.patches.HideRecipeSuggestionsPatch;
 import app.morphe.extension.mfp.patches.QuickLogPatch;
 import app.morphe.extension.mfp.patches.TabBarPatch;
 import app.morphe.extension.mfp.patches.TodayLayoutPatch;
+import app.morphe.extension.mfp.patches.WeightChart;
 import app.morphe.extension.mfp.settings.MorpheSettingsActivity;
 import app.morphe.extension.mfp.settings.Settings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.Logger;
 
 /**
@@ -82,6 +85,16 @@ public class MfpPreferenceFragment extends PreferenceFragment {
             }
         }
 
+        if (WeightChart.isPatchIncluded()) {
+            PreferenceCategory chart = new PreferenceCategory(context);
+            chart.setTitle("Weight chart");
+            screen.addPreference(chart);
+            chart.addPreference(labelsList(context, Settings.WEIGHT_CHART_Y_LABELS, "Weight labels",
+                    "Labels and grid lines on the measurements screen's weight axis"));
+            chart.addPreference(labelsList(context, Settings.WEIGHT_CHART_X_LABELS, "Date labels",
+                    "Labels on the measurements screen's date axis"));
+        }
+
         if (CustomWeeklyGoalPatch.isPatchIncluded()) {
             PreferenceCategory goals = new PreferenceCategory(context);
             goals.setTitle("Goals");
@@ -113,6 +126,27 @@ public class MfpPreferenceFragment extends PreferenceFragment {
             premium.addPreference(switchFor(context, Settings.HIDE_PREMIUM_PROMOTIONS));
             premium.addPreference(switchFor(context, Settings.HIDE_PREMIUM_FEATURES));
         }
+    }
+
+    /** A choice of the number of axis labels, or the app's. */
+    private static ListPreference labelsList(Context context, StringSetting setting, String title, String summary) {
+        ListPreference pref = new ListPreference(context);
+        String[] values = {"0", "3", "4", "5", "6", "8", "10", "12"};
+        String[] names = {"App default", "3", "4", "5", "6", "8", "10", "12"};
+        pref.setTitle(title);
+        pref.setDialogTitle(title);
+        pref.setEntries(names);
+        pref.setEntryValues(values);
+        pref.setKey(setting.key);
+        pref.setPersistent(false);
+        pref.setValue(setting.get());
+        pref.setSummary(summary + ": %s");
+        pref.setOnPreferenceChangeListener((preference, value) -> {
+            setting.save((String) value);
+            ((ListPreference) preference).setValue((String) value);
+            return true;
+        });
+        return pref;
     }
 
     private static SwitchPreference switchFor(Context context, BooleanSetting setting) {

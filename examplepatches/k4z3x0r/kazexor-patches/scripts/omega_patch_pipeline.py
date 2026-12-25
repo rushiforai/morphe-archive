@@ -45,6 +45,7 @@ DEFAULT_LOCAL_TEST_KS = pathlib.Path.home() / ".kazexor" / "signing" / "kazexor-
 DEFAULT_LOCAL_TEST_PASS_FILE = pathlib.Path.home() / ".kazexor" / "signing" / "kazexor-local-test.pass"
 
 CLONE_PATCH_NAMES: Dict[str, str] = {
+    "capcut": "CapCut Isolated Workspace",
     "warp1111": "WARP Side-by-Side Clone Package",
     "booking": "Booking Side-by-Side Clone Package",
     "duolingo": "Duolingo Side-by-Side Clone Package",
@@ -117,6 +118,15 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
         )
 
     splits = sorted(p for p in app_dir.glob("split_*.apk") if p.is_file())
+    pinned = baseline.get("splitSha256")
+    if slug == "capcut" and not pinned:
+        raise RuntimeError("Missing verified CapCut split inventory")
+    if pinned is not None:
+        if len(splits) != baseline["splitCount"] or {sp.name for sp in splits} != set(pinned):
+            raise RuntimeError(f"Unexpected split inventory for {slug}")
+        for sp in splits:
+            if sha256_file(sp) != pinned[sp.name]:
+                raise RuntimeError(f"SHA-256 mismatch on {sp.name}")
     INPUTS_DIR.mkdir(parents=True, exist_ok=True)
     if not splits:
         return {
@@ -134,6 +144,15 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
             with zipfile.ZipFile(bundle_path, "r") as zf:
                 if sorted(zf.namelist()) != sorted(expected_members):
                     rebuild = True
+                elif pinned is not None:
+                    for name, digest in {"base.apk": actual_sha, **pinned}.items():
+                        with zf.open(name) as member:
+                            h = hashlib.sha256()
+                            for block in iter(lambda: member.read(1024 * 1024), b""):
+                                h.update(block)
+                            if h.hexdigest() != digest:
+                                rebuild = True
+                                break
         except zipfile.BadZipFile:
             rebuild = True
 
@@ -334,6 +353,15 @@ def patch_single_app(
         out_size = out_apk.stat().st_size
         out_sha256 = sha256_file(out_apk)
 
+    output_package = None
+    if slug == "capcut" and out_apk.is_file():
+        aapt = build_tools / ("aapt2.exe" if os.name == "nt" else "aapt2")
+        badging = subprocess.run([str(aapt), "dump", "badging", str(out_apk)],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+        match = re.search(r"^package: name='([^']+)'", badging.stdout, re.MULTILINE)
+        if badging.returncode == 0 and match:
+            output_package = match.group(1)
+
     # Extract failed patches from Morphe report or stdout/stderr
     failed_steps: List[str] = []
     if isinstance(morphe_json, dict):
@@ -345,9 +373,13 @@ def patch_single_app(
         if any(tok in line for tok in ("PatchException", "SEVERE:", "Failed to apply", "Exception:", "Error:")):
             failed_steps.append(line.strip())
 
+    if slug == "capcut" and output_package != (pkg + ".x0r" if clone_mode else pkg):
+        failed_steps.append(f"Unexpected CapCut output package {output_package!r}")
+
     success = (
         proc.returncode == 0
         and out_apk.is_file()
+        and (slug != "capcut" or output_package == (pkg + ".x0r" if clone_mode else pkg))
         and isinstance(morphe_json, dict)
         and morphe_json.get("success") is True
         and not morphe_json.get("failedPatches")
@@ -360,6 +392,7 @@ def patch_single_app(
         "slug": slug,
         "appName": app_entry["appName"],
         "packageName": pkg,
+        **({"outputPackage": output_package} if slug == "capcut" else {}),
         "targetVersion": ver,
         "mode": mode_tag,
         "validateFlag": validate,

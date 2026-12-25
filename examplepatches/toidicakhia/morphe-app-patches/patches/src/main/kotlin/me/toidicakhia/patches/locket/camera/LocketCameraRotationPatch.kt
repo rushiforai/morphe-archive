@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.camera
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Lets the camera viewfinder rotate with the device by publishing
+ * `android_orientation_rotation_enabled=true` (the stock camera config
+ * disables rotation when this key is present and false). Applies after
+ * restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketCameraRotationPatch = locketConfigTogglePatch(
     name = "Camera orientation rotation",

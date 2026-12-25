@@ -272,14 +272,24 @@ public final class ExpressiveSearchStyler {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
             mlp.width = size;
             mlp.height = size;
-            mlp.setMarginStart(dp(density, 12f));
-            mlp.setMarginEnd(dp(density, 8f));
+            mlp.setMarginStart(dp(density, 14f));
+            mlp.setMarginEnd(dp(density, 12f));
             mlp.topMargin = 0;
             mlp.bottomMargin = 0;
             if (!alignConstraintVerticalCenter(mlp, searchAnchor)) {
                 mlp.topMargin = dp(density, 8f);
             }
             iv.setLayoutParams(mlp);
+        }
+
+        if (searchAnchor != null && searchAnchor.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams searchMlp =
+                    (ViewGroup.MarginLayoutParams) searchAnchor.getLayoutParams();
+            int gap = dp(density, 12f);
+            if (searchMlp.getMarginStart() != gap) {
+                searchMlp.setMarginStart(gap);
+                searchAnchor.setLayoutParams(searchMlp);
+            }
         }
 
         iv.setBackground(createCircularTonalRipple(
@@ -420,11 +430,24 @@ public final class ExpressiveSearchStyler {
                 alp.height = badgeSize;
                 iv.setLayoutParams(alp);
             }
-            int pad = dp(density, 9f);
-            iv.setPadding(pad, pad, pad, pad);
             iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            iv.setImageTintList(ColorStateList.valueOf(
-                    isHistory ? palette.primaryAccent : palette.onSurfaceVariant));
+            if (isHistory) {
+                if (iv.getDrawable() instanceof SearchSuggestionIconDrawable) {
+                    int historyResId = ctx.getResources().getIdentifier(
+                            "ic_search_suggestion_history", "drawable", ctx.getPackageName());
+                    if (historyResId != 0) {
+                        iv.setImageResource(historyResId);
+                    }
+                }
+                int pad = dp(density, 7f);
+                iv.setPadding(pad, pad, pad, pad);
+                iv.setImageTintList(ColorStateList.valueOf(palette.primaryAccent));
+            } else {
+                int pad = dp(density, 9f);
+                iv.setPadding(pad, pad, pad, pad);
+                iv.setImageTintList(null);
+                iv.setImageDrawable(new SearchSuggestionIconDrawable(palette.onSurfaceVariant, density));
+            }
 
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
@@ -1166,6 +1189,72 @@ public final class ExpressiveSearchStyler {
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
             fillPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Clean Material 3 magnifying glass icon replacing TIDAL's circle-backed suggestion vector. */
+    private static final class SearchSuggestionIconDrawable extends Drawable {
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int sizePx;
+
+        SearchSuggestionIconDrawable(int color, float density) {
+            this.sizePx = dp(density, 20f);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setColor(color);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            strokePaint.setStrokeWidth(Math.max(1.5f, 1.85f * density));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty()) {
+                return;
+            }
+            float w = b.width();
+            float h = b.height();
+            float side = Math.min(w, h);
+            float ox = b.left + (w - side) * 0.5f;
+            float oy = b.top + (h - side) * 0.5f;
+
+            float stroke = strokePaint.getStrokeWidth();
+            float r = side * 0.30f;
+            float cx = ox + side * 0.42f;
+            float cy = oy + side * 0.42f;
+            canvas.drawCircle(cx, cy, r, strokePaint);
+
+            float diag = 0.70710678f;
+            float startX = cx + r * diag;
+            float startY = cy + r * diag;
+            float endX = ox + side - stroke * 0.8f;
+            float endY = oy + side - stroke * 0.8f;
+            canvas.drawLine(startX, startY, endX, endY, strokePaint);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return sizePx;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return sizePx;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            strokePaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            strokePaint.setColorFilter(colorFilter);
         }
 
         @Override

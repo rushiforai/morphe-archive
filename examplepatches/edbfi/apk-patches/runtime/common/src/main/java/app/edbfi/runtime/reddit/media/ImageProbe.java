@@ -17,35 +17,30 @@ import java.util.Map;
  * repairs the same cached gallery each time it opens. "Not found" isn't kept, since Reddit may still finish an
  * unprocessed image; nor are failed lookups.
  */
-public final class ImageProbe implements GalleryRepair.Probe {
+public final class ImageProbe {
     static final int REMEMBERED = 256;
-    /** How long after a gallery's first lookup another may start: they run one after another. */
+    /** A gallery's time for its lookups, which run one after another, from the first one. */
     static final long LOOKUP_MS = 15_000;
     private static final String TAG = "edbfi";
-    // The answer to a HEAD has no body.
-    private static final int MAX_BYTES = 64 * 1024;
 
-    private final GalleryRepair.Probe network;
+    /** Asks for one image, waiting {@code timeoutMs} to connect and for each read; a fake in tests. */
+    interface Network {
+        boolean exists(String url, int timeoutMs) throws IOException;
+    }
+
+    private final Network network;
+    private final int timeoutMs;
     // Null for a probe that remembers nothing.
     private final Map<String, Boolean> answers;
 
-    /** A probe over {@code transport}, waiting {@code timeoutMs} to connect and for the answer. */
-    public ImageProbe(final Http.Transport transport, final int timeoutMs, boolean remember) {
-        this(new GalleryRepair.Probe() {
-            @Override
-            public boolean exists(String url) throws IOException {
-                return head(transport, url, timeoutMs);
-            }
-        }, remember);
+    /** A probe over {@code transport}, waiting at most {@code timeoutMs} to connect and for each read. */
+    public ImageProbe(Http.Transport transport, int timeoutMs, boolean remember) {
+        this((url, timeout) -> head(transport, url, timeout), timeoutMs, remember);
     }
 
-    /** A remembering probe that asks {@code network}. */
-    ImageProbe(GalleryRepair.Probe network) {
-        this(network, true);
-    }
-
-    private ImageProbe(GalleryRepair.Probe network, boolean remember) {
+    ImageProbe(Network network, int timeoutMs, boolean remember) {
         this.network = network;
+        this.timeoutMs = timeoutMs;
         this.answers = !remember ? null : new LinkedHashMap<String, Boolean>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
@@ -54,10 +49,8 @@ public final class ImageProbe implements GalleryRepair.Probe {
         };
     }
 
-    @Override
-    public boolean exists(String url) throws IOException {
-        if (remembers(url)) return true;
-        boolean answer = network.exists(url);
+    private boolean ask(String url, int timeout) throws IOException {
+        boolean answer = network.exists(url, timeout);
         if (answer && answers != null) {
             synchronized (answers) {
                 answers.put(url, true);
@@ -79,18 +72,18 @@ public final class ImageProbe implements GalleryRepair.Probe {
     }
 
     /**
-     * One gallery's lookups. {@link #LOOKUP_MS} after the first, the next one fails instead of being sent, and
-     * {@link GalleryRepair} sends none after a failed one: a gallery of lost images on a slow connection still opens,
-     * without them.
+     * One gallery's lookups. Each waits no longer than what is left of {@link #LOOKUP_MS} since the first, to connect
+     * and for each read, and fails unsent with nothing left. {@link GalleryRepair} sends none after a failed one: a
+     * gallery of lost images on a slow connection still opens, without them.
      */
     public final class Lookup implements GalleryRepair.Probe {
-        private final long limitNanos;
+        private final long limitMs;
         private long startedNanos;
         private boolean started;
         private boolean failed;
 
         Lookup(long limitMs) {
-            limitNanos = limitMs * 1_000_000;
+            this.limitMs = limitMs;
         }
 
         @Override
@@ -102,11 +95,12 @@ public final class ImageProbe implements GalleryRepair.Probe {
                 startedNanos = now;
             }
             try {
-                if (now - startedNanos > limitNanos) {
+                long leftMs = limitMs - (now - startedNanos) / 1_000_000;
+                if (leftMs <= 0) {
                     Log.w(TAG, "Gallery search ran out of time at " + url);
                     throw new IOException("No time left to look up " + url);
                 }
-                return ImageProbe.this.exists(url);
+                return ask(url, (int) Math.min(timeoutMs, leftMs));
             } catch (IOException error) {
                 failed = true;
                 throw error;
@@ -124,7 +118,8 @@ public final class ImageProbe implements GalleryRepair.Probe {
         headers.put("User-Agent", Http.systemUserAgent());
         headers.put("Accept", "image/*");
         try {
-            int status = transport.send("HEAD", url, headers, null, false, timeoutMs, MAX_BYTES).status;
+            // The answer to a HEAD has no body.
+            int status = transport.send("HEAD", url, headers, null, false, timeoutMs, 0).status;
             // Only 404 says the image is gone. Anything else is a refusal, such as a rate limit or a block (403).
             if (status != 200 && status != 404) throw new IOException("HTTP " + status);
             return status == 200;

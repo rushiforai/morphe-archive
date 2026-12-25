@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.4.5 (it must match `version` in gradle.properties). This builds and tests the
+# Push a tag like v1.6.0 (it must match `version` in gradle.properties). This builds and tests the
 # patches, attaches the .mpp to a GitHub release, and commits the regenerated patches-list.json and
 # patches-bundle.json back to the default branch so Morphe Manager sees the new version.
 

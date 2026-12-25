@@ -5,7 +5,7 @@
 import { crack, showToast } from '../../lib/crack.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { ButtonRow, LinkRow, Note, Section, SelectRow, TextRow } from '../../lib/kit.tsx';
-import { h, useEffect, useState } from '../../lib/react.ts';
+import { h, useEffect, useState, useSyncExternalStore } from '../../lib/react.ts';
 import { ScreenPage, useVisits } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
 import type { GalleryRoom, Store } from './store.ts';
@@ -134,7 +134,7 @@ export function EditorScreen(props: {
   /** By a card's position, why the name typed in it was not taken. The card still shows that text. */
   const [badNames, setBadNames] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
-  const [, setChanges] = useState(0);
+  const preventSpoilers = useSyncExternalStore(store.onSettingsChange, store.preventSpoilers);
   const visits = useVisits(props.navigation);
   useEffect(() => {
     let showing = true;
@@ -252,11 +252,8 @@ export function EditorScreen(props: {
           accessibilityLabel={SPOILERS}
           label={SPOILERS}
           description="채팅에 나오지 않은 이미지를 흐리게 표시합니다. 모든 채팅에 적용됩니다."
-          value={store.preventSpoilers()}
-          onValueChange={(on) => {
-            store.setPreventSpoilers(on);
-            setChanges((count) => count + 1);
-          }}
+          value={preventSpoilers}
+          onValueChange={(on) => store.setPreventSpoilers(on)}
         />
       </Section>
       <Section title="확인">

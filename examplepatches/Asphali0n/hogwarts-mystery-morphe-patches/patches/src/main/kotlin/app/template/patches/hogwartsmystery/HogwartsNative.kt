@@ -29,7 +29,6 @@ internal val hogwartsCompatibility = Compatibility(
         AppTarget(
             version = VERSION,
             versionCodes = PotterAbi.entries.associate { it.abi to VERSION_CODE },
-            isExperimental = true,
             description = "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device.",
         ),
     ),
@@ -43,6 +42,8 @@ internal class PotterEdit(val offset: Long, original: String, replacement: Strin
         require(offset >= 0 && this.original.isNotEmpty() && this.original.size == this.replacement.size)
     }
 }
+
+internal class PotterEdits(val arm64: List<PotterEdit>, val x64: List<PotterEdit>)
 
 private fun ResourcePatchContext.potterLibraries(): Map<PotterAbi, File> {
     val libraries = PotterAbi.entries.mapNotNull { abi ->
@@ -79,6 +80,9 @@ internal val verifyHogwartsBuild = rawResourcePatch {
     }
 }
 
+internal fun ResourcePatchContext.editPotterLibraries(edits: PotterEdits) = editPotterLibraries(edits.arm64, edits.x64)
+
+// An edit that another patch already made is accepted.
 internal fun ResourcePatchContext.editPotterLibraries(arm64: List<PotterEdit>, x64: List<PotterEdit>) {
     val libraries = potterLibraries()
     val edits = mapOf(PotterAbi.ARM64 to arm64, PotterAbi.X64 to x64)
@@ -89,7 +93,7 @@ internal fun ResourcePatchContext.editPotterLibraries(arm64: List<PotterEdit>, x
                 if (edit.offset <= file.length() - actual.size) {
                     file.seek(edit.offset)
                     file.readFully(actual)
-                    if (actual.contentEquals(edit.original)) continue
+                    if (actual.contentEquals(edit.original) || actual.contentEquals(edit.replacement)) continue
                 }
                 throw PatchException("Unexpected Hogwarts Mystery ${abi.directory} instructions at 0x${edit.offset.toString(16)}.")
             }

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -15,8 +16,7 @@ import android.graphics.drawable.RippleDrawable;
  * The fill behind a row of the {@link LocalQueueSheet}.
  * <p>
  * On the stock sheet a row is opaque, in the color of the sheet. With glass menus on, that fill would cover the
- * frosted sheet and leave only its handle, header and bottom edge frosted. So a row has no fill of its own while it
- * rests and the frosted sheet shows through. A row that is swiped or dragged over the other rows is lifted: it takes
+ * rests or moves vertically. Only a horizontal swipe needs an opaque fill to cover the red delete layer.
  * its opaque fill back, which hides the rows under it and the red delete layer behind it.
  */
 final class QueueRowFill {
@@ -50,7 +50,7 @@ final class QueueRowFill {
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, null);
     }
 
-    /** The row is swiped or dragged over other rows. */
+    /** The row is swiped to reveal the delete action. */
     void lift() {
         content.setColor(liftedColor);
     }

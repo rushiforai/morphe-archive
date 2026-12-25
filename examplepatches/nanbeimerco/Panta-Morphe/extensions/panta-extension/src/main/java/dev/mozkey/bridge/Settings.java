@@ -130,7 +130,7 @@ final class Settings {
         choice(strip, STRIP_DRAG_LINES, "区切りをドラッグ中の最大行数", "3",
             a("1", "2", "3", "4", "5", "6"), a("1行", "2行まで", "3行まで", "4行まで", "5行まで", "6行まで"));
 
-        Section word = section("単語の登録（実験的）");
+        Section word = section("単語の登録");
         choice(word, WORD_REGISTER, "変換にない語を組み立てたとき", WORD_ASK,
             a(WORD_ASK, WORD_OFF), a("登録ボタンを出す", "何もしない"));
 
@@ -280,7 +280,9 @@ final class Settings {
     /** "field=value" lines for the engine: the settings the user changed, strip's own excluded. */
     static String engineText(Context ctx) {
         StringBuilder b = new StringBuilder();
-        for (Map.Entry<String, ?> e : prefs(ctx).getAll().entrySet()) {
+        Map<String, Object> all = new java.util.HashMap<>(prefs(ctx).getAll());
+        Tutorial.override(all);
+        for (Map.Entry<String, Object> e : all.entrySet()) {
             if (e.getKey().startsWith("strip.") || e.getValue() == null) continue;
             b.append(e.getKey()).append('=').append(e.getValue()).append('\n');
         }

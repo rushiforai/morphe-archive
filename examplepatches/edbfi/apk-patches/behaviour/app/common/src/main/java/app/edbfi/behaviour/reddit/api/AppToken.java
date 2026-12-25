@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.api;
 
+import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -24,10 +25,7 @@ public final class AppToken {
     /** Whether a request to this URL, given as its parts, takes the app-only token. */
     public static boolean usesAppToken(String scheme, String host, String path) {
         if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return false;
-        if (host == null) return false;
-        String name = host.toLowerCase(Locale.ROOT);
-        if (!name.equals("reddit.com") && !name.endsWith(".reddit.com")) return false;
-        if (NOT_API.contains(name)) return false;
+        if (!RedditHost.matches(host) || NOT_API.contains(host.toLowerCase(Locale.ROOT))) return false;
         return path == null || !path.startsWith(TOKEN_PATH);
     }
 }

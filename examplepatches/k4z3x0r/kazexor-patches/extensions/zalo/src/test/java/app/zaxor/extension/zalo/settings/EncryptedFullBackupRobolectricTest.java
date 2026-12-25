@@ -24,6 +24,7 @@ import java.io.File;
 import java.security.GeneralSecurityException;
 import java.util.List;
 
+import app.zaxor.extension.zalo.call.CallIoBarrier;
 import app.zaxor.extension.zalo.call.CallRecordingIndex;
 import app.zaxor.extension.zalo.call.SmartCallShield;
 
@@ -122,8 +123,8 @@ public class EncryptedFullBackupRobolectricTest {
         SmartCallShield.addVip(activity, "Đại Ca Tú");
         SmartCallShield.addBlocked(activity, "Spam 1900");
         SmartCallShield.recordEvent(activity, "9900", "Spam 1900", SmartCallShield.MODE_SILENCE, "blocked_list");
-        // Allow background single-thread writers to flush atomic files
-        Thread.sleep(300);
+        CallIoBarrier.recordings();
+        CallIoBarrier.shield();
 
         // 2. Build & encrypt AES-256-GCM .kxbackup envelope
         char[] pass = "KazeXor#2026!".toCharArray();

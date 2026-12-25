@@ -55,6 +55,14 @@ class ExportSafetyTypeTest {
     }
 
     @Test
+    fun `the type follows the name between HEIC and HEIF`() {
+        assertEquals("image/heic", ExportSafety.mimeForName("IMG_1.heic", "image/heif"))
+        assertEquals("image/heif", ExportSafety.mimeForName("IMG_1.HEIF", "image/heic"))
+        assertEquals("image/heic", ExportSafety.mimeForName("IMG_1.jpg", "image/heic"))
+        assertEquals("image/jpeg", ExportSafety.mimeForName("IMG_1.heic", "image/jpeg"))
+    }
+
+    @Test
     fun `an unknown type leaves the name alone`() {
         assertEquals("clip.mp4", ExportSafety.nameForMime("clip.mp4", "video/mp4"))
     }

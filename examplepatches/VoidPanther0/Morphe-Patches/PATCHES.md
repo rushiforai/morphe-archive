@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **43 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **60 patches** across **9 apps** · back to [README](README.md)
 
 ---
 
@@ -27,6 +27,19 @@
 
 ---
 
+## Hamro Nepali Keyboard (com.hamrokeyboard)
+
+**Supported versions:** `5.4.4`
+
+| Patch | Details |
+|---|---|
+| **Disable Hamro Keyboard AppMeasurement components** | Disables the Google Analytics AppMeasurement receiver and services, so queued events are not uploaded. |
+| **Disable Hamro Keyboard Crashlytics collection** | Disables Crashlytics collection through manifest metadata; crash reporting stops. |
+| **Disable Hamro Keyboard Firebase Analytics collection** | Disables Firebase Analytics collection and automatic screen reporting through manifest metadata. |
+| **Disable MiniApp browser banner ads** | Forces the MiniAppBrowser banner-ad disable flag to true so the ad container stays hidden. Server-side subscription state is unaffected. |
+
+---
+
 ## Hamro Patro (com.hamropatro)
 
 **Supported versions:** `10.7.34`
@@ -48,6 +61,18 @@
 
 ---
 
+## IME Pay (com.swifttechnology.imepay)
+
+**Supported versions:** `3.3.4`
+
+| Patch | Details |
+|---|---|
+| **Disable IME Pay AppMeasurement components** | Disables the Google Analytics AppMeasurement receiver and services, so queued events are not uploaded. |
+| **Disable IME Pay Crashlytics collection** | Disables Crashlytics collection through manifest metadata; crash reporting stops. |
+| **Disable IME Pay Firebase Analytics collection** | Disables Firebase Analytics collection and automatic screen reporting through manifest metadata. |
+
+---
+
 ## Khalti (com.khalti)
 
 **Supported versions:** `3.48.01`
@@ -61,6 +86,19 @@
 | **Disable PairIP license check** | Disables the local PairIP license check; server-side checks are unaffected. |
 | **Disable Sentry telemetry** | Drops the Sentry DSN so events and crash reports are not uploaded. |
 | **Remove Sentry manifest providers** | Removes Sentry's manifest providers, disabling app-start performance instrumentation and NDK crash capture. |
+
+---
+
+## MeroShare (com.meroshare.app)
+
+**Supported versions:** `2.0.5`
+
+| Patch | Details |
+|---|---|
+| **Bypass certificate pinning** | Disables the client-side OkHttp certificate pinning check. Server-side checks are unaffected. |
+| **Disable MeroShare AppMeasurement components** | Disables the Google Analytics AppMeasurement receiver and services, so queued events are not uploaded. |
+| **Disable MeroShare Crashlytics collection** | Disables Crashlytics collection through manifest metadata; crash reporting stops. |
+| **Disable MeroShare Firebase Analytics collection** | Disables Firebase Analytics collection and automatic screen reporting through manifest metadata. |
 
 ---
 
@@ -80,5 +118,29 @@
 | **Hide developer options and USB debugging status** | Reports developer options and USB debugging as disabled to the safe_device plugin. This only hides the status from the app; the system settings are unchanged. |
 | **Hide root detection details** | Makes the safe_device root, emulator and su-path detail checks return false. This hides entries from the app's root report; it does not make the device unrooted. |
 | **Ignore mock location flag** | Reports locations as not coming from a mock provider. This changes only the flag the app reads; the location request itself is untouched. |
+
+---
+
+## Ncell App (com.mventus.ncell.activity)
+
+**Supported versions:** `8.4.0.0`
+
+| Patch | Details |
+|---|---|
+| **Bypass Ncell certificate pinning** | Skips installation of the OkHttp certificate pinner built from the React Native pin config. Server-side checks are unaffected. |
+| **Disable Ncell AppMeasurement components** | Disables the Google Analytics AppMeasurement receiver and services, so queued events are not uploaded. |
+| **Disable Ncell Firebase Analytics collection** | Disables Firebase Analytics collection and automatic screen reporting by overriding the existing manifest metadata. |
+| **Disable Ncell Firebase Performance collection** | Disables Firebase Performance monitoring collection by overriding the existing manifest metadata. |
+
+---
+
+## Nepal Telecom (shirantech.android.nepaltelecom)
+
+**Supported versions:** `4.0.50`
+
+| Patch | Details |
+|---|---|
+| **Disable Nepal Telecom AppMeasurement components** | Disables the Google Analytics AppMeasurement receiver and services, so queued events are not uploaded. |
+| **Disable Nepal Telecom Firebase Analytics collection** | Disables Firebase Analytics collection and automatic screen reporting through manifest metadata. |
 
 ---

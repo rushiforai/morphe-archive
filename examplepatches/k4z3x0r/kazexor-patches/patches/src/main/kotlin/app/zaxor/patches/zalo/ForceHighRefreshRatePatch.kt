@@ -9,9 +9,9 @@ import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal val forceHighRefreshRatePatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // Application lifecycle integration is independent of native patches.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

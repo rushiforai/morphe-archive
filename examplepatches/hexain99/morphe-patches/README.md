@@ -72,9 +72,9 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2026.12.5](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
+> **[v2026.12.6](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;23 patches total
 <details open>
-<summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;19 patches</summary>
+<summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;21 patches</summary>
 <br>
 
 **Package name:** `com.wrtn.character`
@@ -86,8 +86,10 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Chat mode prompts](#chat-mode-prompts) | Adds a prompt you write for each chat mode to messages sent in that mode, then removes it from the chat. |  |
 | [Collapsible code blocks](#collapsible-code-blocks) | Makes AI reply code blocks collapsible, with a setting for their default state. |  |
 | [Disable hot updates](#disable-hot-updates) | Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one). |  |
+| [Disable native memory](#disable-native-memory) | Adds a switch to story chats' 요약 메모리 screen that turns Crack's own summary memory off, by wiping it every time Crack updates it. On until you turn it off in a chat. |  |
 | [External image gallery](#external-image-gallery) | Adds "외부 이미지" to chat settings and the menu of a story's page: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies. |  |
 | [Extract chat text](#extract-chat-text) | Adds "대화 텍스트 추출" to story chat settings to save chats as txt files. |  |
 | [Extract native libraries](#extract-native-libraries) | Unpacks native libraries at install for arm64-translating x86_64 emulators. |  |
@@ -99,7 +101,7 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 | [Install plugins from URLs](#install-plugins-from-urls) | Adds "플러그인 관리" to Settings to install auto-updating plugins from URLs. Only install trusted ones. |  |
 | [Lore injector](#lore-injector) | Adds an AI-extracted lorebook injected into chat messages, synced with 에리의 크랙 로어 인젝터. |  |
 | [Pin last-known-good bundle](#pin-last-known-good-bundle) | Pins Crack to the latest verified hot update bundle for its version. | • Last-known-good bundle |
-| [Quality of life](#quality-of-life) | Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a switch in the app's settings. |  |
+| [Quality of life](#quality-of-life) | Stops the 홈 tab from switching homes, lets you put 내 작품 or the feeds of the creators you follow in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, shows how each chat mode's model is doing, edits the parameters of a chat's SVG images on a long press, opens the Cracker shop on the web, makes the tabs of a creator's page work after scrolling, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a setting in the app's settings. |  |
 | [Show developer tools](#show-developer-tools) | Adds the internal "개발자 도구" menu and Storybook to Settings. |  |
 | [Show reply details](#show-reply-details) | Shows the turn number, letter count, time, and crackers spent under each reply in story chats. On by default, with a switch per chat. |  |
 | [Spending statistics](#spending-statistics) | Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras. |  |

@@ -457,6 +457,52 @@ final class TStrings {
         load("sk", SK());
         load("sl", SL());
         fillSingular();
+        fillCameraSound();
+    }
+
+    /** The "always sound near cameras" and camera volume rows, kept apart from the generated blocks. */
+    private static void fillCameraSound() {
+        String[] keys = {"Always sound near cameras",
+                "Also under the limit: three double beeps 500 m before the camera.", "Camera alert volume"};
+        String[][] rows = {
+                {"fr", "Toujours sonner près des radars", "Même sous la limite : trois doubles bips 500 m avant le radar.", "Volume des alertes radar"},
+                {"de", "Bei Blitzern immer piepen", "Auch unter dem Limit: drei Doppeltöne 500 m vor dem Blitzer.", "Lautstärke der Blitzerwarnung"},
+                {"es", "Avisar siempre cerca de radares", "También por debajo del límite: tres pitidos dobles 500 m antes del radar.", "Volumen de los avisos de radar"},
+                {"it", "Suona sempre vicino agli autovelox", "Anche sotto il limite: tre doppi bip 500 m prima dell'autovelox.", "Volume degli avvisi autovelox"},
+                {"pt", "Avisar sempre perto de radares", "Mesmo abaixo do limite: três bipes duplos 500 m antes do radar.", "Volume dos alertas de radar"},
+                {"nl", "Altijd piepen bij flitspalen", "Ook onder de limiet: drie dubbele piepjes 500 m voor de flitspaal.", "Volume van flitserwaarschuwingen"},
+                {"pl", "Zawsze sygnalizuj fotoradary", "Także poniżej limitu: trzy podwójne sygnały 500 m przed fotoradarem.", "Głośność alertów fotoradarów"},
+                {"ru", "Всегда сигналить у камер", "И без превышения: три двойных сигнала за 500 м до камеры.", "Громкость сигналов камер"},
+                {"uk", "Завжди сигналити біля камер", "І без перевищення: три подвійні сигнали за 500 м до камери.", "Гучність сигналів камер"},
+                {"tr", "Kameralarda her zaman uyar", "Sınırın altında da: kameraya 500 m kala üç çift bip.", "Kamera uyarı sesi düzeyi"},
+                {"ar", "التنبيه دائمًا قرب الكاميرات", "حتى تحت الحد المسموح: ثلاث نغمات مزدوجة قبل الكاميرا بـ 500 م.", "مستوى صوت تنبيهات الكاميرا"},
+                {"hi", "कैमरे के पास हमेशा बीप", "सीमा से कम गति पर भी: कैमरे से 500 मी पहले तीन दोहरी बीप।", "कैमरा अलर्ट की आवाज़"},
+                {"id", "Selalu bunyikan dekat kamera", "Juga di bawah batas: tiga bunyi ganda 500 m sebelum kamera.", "Volume peringatan kamera"},
+                {"ms", "Sentiasa berbunyi dekat kamera", "Juga di bawah had: tiga bunyi berganda 500 m sebelum kamera.", "Kelantangan amaran kamera"},
+                {"th", "ส่งเสียงเสมอเมื่อใกล้กล้อง", "แม้ไม่เกินจำกัด: เสียงคู่สามครั้งก่อนถึงกล้อง 500 ม.", "ระดับเสียงเตือนกล้อง"},
+                {"vi", "Luôn báo khi gần camera", "Cả khi dưới giới hạn: ba tiếng bíp đôi trước camera 500 m.", "Âm lượng cảnh báo camera"},
+                {"ja", "取締機の近くで常に音を鳴らす", "制限速度以下でも、取締機の500 m手前で二連音を3回鳴らします。", "取締機の警告音量"},
+                {"ko", "카메라 근처에서 항상 알림", "제한 속도 이하에서도 카메라 500 m 전에 이중 경고음이 세 번 울립니다.", "카메라 알림 음량"},
+                {"zh", "接近摄像头时始终提示", "未超速时也提示：距摄像头500米处响三次双音。", "测速提示音量"},
+                {"zh_TW", "接近測速照相時一律提示", "未超速時也提示：距測速照相500公尺處響三次雙音。", "測速提示音量"},
+                {"sv", "Pip alltid vid kameror", "Även under gränsen: tre dubbelpip 500 m före kameran.", "Volym för kameravarningar"},
+                {"fi", "Piippaa aina kameran lähellä", "Myös rajoituksen alla: kolme kaksoispiippausta 500 m ennen kameraa.", "Kameravaroitusten äänenvoimakkuus"},
+                {"et", "Piiksu alati kaamerate juures", "Ka alla piirkiiruse: kolm topeltpiiksu 500 m enne kaamerat.", "Kaamerahoiatuste helitugevus"},
+                {"hu", "Mindig jelezzen traffipaxnál", "A határ alatt is: három dupla sípolás 500 m-rel a traffipax előtt.", "Traffipax-jelzések hangereje"},
+                {"bg", "Винаги сигнал при камери", "И под ограничението: три двойни сигнала 500 м преди камерата.", "Сила на звука за камерите"},
+                {"cs", "Vždy pípat u kamer", "I pod limitem: tři dvojitá pípnutí 500 m před kamerou.", "Hlasitost upozornění na kamery"},
+                {"da", "Bip altid ved kameraer", "Også under grænsen: tre dobbeltbip 500 m før kameraet.", "Lydstyrke for kameraadvarsler"},
+                {"el", "Πάντα ήχος κοντά σε κάμερες", "Και κάτω από το όριο: τρία διπλά μπιπ 500 μ. πριν από την κάμερα.", "Ένταση ειδοποιήσεων κάμερας"},
+                {"hr", "Uvijek zvuk kod radara", "I ispod ograničenja: tri dvostruka bipa 500 m prije radara.", "Glasnoća upozorenja za radare"},
+                {"lt", "Visada pyptelėti prie kamerų", "Ir neviršijant: trys dvigubi pyptelėjimai likus 500 m iki kameros.", "Kamerų įspėjimų garsumas"},
+                {"nb", "Pip alltid ved kameraer", "Også under grensen: tre dobbeltpip 500 m før kameraet.", "Volum for kameravarsler"},
+                {"ro", "Sună mereu lângă radare", "Și sub limită: trei bipuri duble cu 500 m înainte de radar.", "Volumul alertelor radar"},
+                {"sk", "Vždy pípať pri kamerách", "Aj pod limitom: tri dvojité pípnutia 500 m pred kamerou.", "Hlasitosť upozornení na kamery"},
+                {"sl", "Vedno opozori pri kamerah", "Tudi pod omejitvijo: trije dvojni piski 500 m pred kamero.", "Glasnost opozoril za kamere"},
+        };
+        for (String[] row : rows) {
+            for (int i = 0; i < keys.length; i++) T.add(keys[i], row[0], row[i + 1]);
+        }
     }
 
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://morphe.software/add-source?github=crimera/piko-ig-lite">
+  <a href="https://morphe.software/add-source?github=piko-org/ig-minimal-patches">
     <img src="assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
   </a>
 </p>

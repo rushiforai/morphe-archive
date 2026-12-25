@@ -28,7 +28,7 @@ internal val gboardClipboardPrunePatch = bytecodePatch(
     execute {
         val mutableMethod = findMutableMethodOrThrow(
             classType = CLIPBOARD_PRUNE_CALLABLE_CLASS,
-            name = "g",
+            name = "h",
             returnType = "V",
             parameterTypes = emptyList()
         )
@@ -39,7 +39,7 @@ internal val gboardClipboardPrunePatch = bytecodePatch(
 internal fun MutableMethod.applyClipboardPruneDelegate() {
     requireExactClipboardTarget(
         CLIPBOARD_PRUNE_CALLABLE_CLASS,
-        "g",
+        "h",
         "V",
         emptyList(),
     )
@@ -60,14 +60,14 @@ private fun MutableMethod.classifyClipboardPrune(): VerifiedTransformationState 
         ?: error("No instructions in $definingClass->$name")
     val delegateCount = instructions.count { it.isMethodReference(PRUNE_METHOD_DESCRIPTOR) }
     
-    // 18.8.3 release pattern: Lfsl;->g()V starts with new-instance + invoke-direct + invoke-interface
+    // 18.8.3 release pattern: Lfsl;->h()V starts with move-object + iget-object + const
     val isRelease1883Pattern = instructions.size >= 6 &&
-        instructions[0].isOpcode("NEW_INSTANCE") &&
-        instructions[1].isOpcode("CONST") &&
-        instructions[2].isOpcode("INVOKE_DIRECT") &&
-        instructions[3].isOpcode("IGET_OBJECT") &&
-        instructions[4].isOpcode("INVOKE_INTERFACE") &&
-        instructions[5].isOpcode("MOVE_RESULT_OBJECT")
+        (instructions[0].isOpcode("MOVE_OBJECT_FROM16") ||
+            instructions[0].isOpcode("MOVE_OBJECT")) &&
+        instructions[1].isOpcode("IGET_OBJECT") &&
+        instructions[2].isOpcode("CONST") &&
+        instructions[3].isOpcode("CONST_WIDE") &&
+        instructions[4].isOpcode("INVOKE_STATIC")
     
     // Old pattern (for other variants): range invoke -> move-result -> if-eqz -> return-void
     val completedOld = instructions.size >= 4 &&

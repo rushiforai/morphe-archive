@@ -1,5 +1,7 @@
 package dev.materialtidal.extension.tidal.mediapages;
 
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
+
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -249,6 +251,7 @@ public final class ExpressiveSubpageStyler {
         View pb = find(rootView, ctx, "progressBar");
         if (pb instanceof ProgressBar) {
             ((ProgressBar) pb).setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install((ProgressBar) pb, palette.primaryAccent);
         }
 
         final SearchPageIds searchIds = new SearchPageIds(ctx);
@@ -1172,6 +1175,7 @@ public final class ExpressiveSubpageStyler {
                         MaterialYouColorEngine.withAlpha(palette.outlineVariant, 0x44));
             } else {
                 bar.setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
+                ExpressiveLoadingIndicatorDrawable.install(bar, palette.primaryAccent);
             }
         }
     }

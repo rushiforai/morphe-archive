@@ -81,6 +81,16 @@ public final class SpeedCameras {
             "About 175 km",
     };
 
+    static String[] areaLabels() {
+        if (!I18n.isGerman()) return AREA_LABELS;
+        return new String[] {
+                "Etwa 25 km (aktuelles Quadrat)",
+                "Etwa 75 km (inkl. Nachbarquadrate)",
+                "Etwa 125 km",
+                "Etwa 175 km",
+        };
+    }
+
     static final int SPEED = 0, RED_LIGHT = 1, AVERAGE = 2, STOP = 3, PLATE = 4;
 
     /** Speed cameras: alerts and downloads; their pins on the map. */
@@ -175,6 +185,7 @@ public final class SpeedCameras {
     private static volatile Location last;
     private static Location previous;
     private static boolean navigating, listening, tracking;
+    private static String listenRateKey = "";
     private static int resumed;
 
     // ---- settings ----------------------------------------------------------------------
@@ -323,41 +334,60 @@ public final class SpeedCameras {
         @Override public void onProviderDisabled(String p) {}
     };
 
+    static void onBatterySaverChanged() {
+        if (listening) MAIN.post(SpeedCameras::listen);
+    }
+
     /** GPS (and the rough sources) on while switched on and Maps is open or navigating; off otherwise. Main thread. */
     private static void listen() {
         Context c = Shapes.appContext();
         if (c == null) return;
         boolean want = active() && (resumed > 0 || navigating);
-        if (want == listening) return;
+        boolean needFineGps = ON || FLOCK_ALERT;
+        long gpsMs = (!navigating && MobileSpeedCameras.BATTERY_SAVER) ? 3_000L : 1_000L;
+        float gpsM = (!navigating && MobileSpeedCameras.BATTERY_SAVER) ? 15f : 0f;
+        String targetRateKey = want ? (needFineGps ? ("gps:" + gpsMs) : "rough") : "off";
+        if (want == listening && targetRateKey.equals(listenRateKey)) return;
         LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) return;
         try {
             if (want) {
                 if (c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, GPS, Looper.getMainLooper());
+                boolean wasListening = listening;
+                lm.removeUpdates(GPS);
+                lm.removeUpdates(ROUGH);
+                if (needFineGps) {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, gpsMs, gpsM, GPS, Looper.getMainLooper());
+                }
                 List<String> providers = lm.getAllProviders();
                 // Android's network location only when Maps itself asks it (Location source: Android):
                 // with Google's or microG's chosen, it may be served by the other one.
                 List<String> rough = new ArrayList<>();
                 rough.add(LocationManager.PASSIVE_PROVIDER);
                 if (!Shapes.playLocation()) rough.add(LocationManager.NETWORK_PROVIDER);
+                long roughMs = needFineGps ? 10_000L : 5_000L;
+                float roughM = needFineGps ? 100f : 50f;
                 for (String p : rough) {
                     if (!providers.contains(p)) continue;
                     try {
-                        lm.requestLocationUpdates(p, 10_000L, 100f, ROUGH, Looper.getMainLooper());
+                        long pMs = LocationManager.NETWORK_PROVIDER.equals(p) ? Math.max(roughMs, 15_000L) : roughMs;
+                        float pM = LocationManager.NETWORK_PROVIDER.equals(p) ? Math.max(roughM, 120f) : roughM;
+                        lm.requestLocationUpdates(p, pMs, pM, ROUGH, Looper.getMainLooper());
                     } catch (Throwable t) {
                         android.util.Log.w("UA", "speed cameras: " + p + " location", t);
                     }
                 }
-                // To begin with, the newest fix any source still has.
-                Location known = null;
-                for (String p : providers) {
-                    Location k = lm.getLastKnownLocation(p);
-                    if (k != null && (known == null || k.getElapsedRealtimeNanos() > known.getElapsedRealtimeNanos())) known = k;
-                }
-                if (known != null) {
-                    if (LocationManager.GPS_PROVIDER.equals(known.getProvider())) located(known);
-                    else roughly(known);
+                if (!wasListening) {
+                    // To begin with, the newest fix any source still has.
+                    Location known = null;
+                    for (String p : providers) {
+                        Location k = lm.getLastKnownLocation(p);
+                        if (k != null && (known == null || k.getElapsedRealtimeNanos() > known.getElapsedRealtimeNanos())) known = k;
+                    }
+                    if (known != null) {
+                        if (LocationManager.GPS_PROVIDER.equals(known.getProvider())) located(known);
+                        else roughly(known);
+                    }
                 }
             } else {
                 lm.removeUpdates(GPS);
@@ -365,6 +395,7 @@ public final class SpeedCameras {
                 previous = null;
             }
             listening = want;
+            listenRateKey = targetRateKey;
         } catch (Throwable t) {
             android.util.Log.w("UA", "speed cameras: location", t);
         }
@@ -458,7 +489,7 @@ public final class SpeedCameras {
         android.util.Log.i("UA", "camera ahead: " + label(best) + ", " + Math.round(bestDistance) + " m");
         Chime.camera();
         Context c = Shapes.appContext();
-        if (c != null) Toast.makeText(c, emoji(best.kind) + " " + label(best) + " ahead", Toast.LENGTH_LONG).show();
+        if (c != null) Toast.makeText(c, emoji(best.kind) + " " + label(best) + I18n.tr(" ahead", " voraus"), Toast.LENGTH_LONG).show();
     }
 
     /** The cameras around [lat],[lng] that may alert: speed cameras when on, plate readers when their alert is. */
@@ -473,23 +504,32 @@ public final class SpeedCameras {
     static String label(Camera c) {
         if (c.kind == PLATE) {
             String maker = c.limit == null ? "" : c.limit.trim();
-            if (maker.toLowerCase(Locale.ROOT).startsWith("flock")) return "Flock camera";
+            if (maker.toLowerCase(Locale.ROOT).startsWith("flock")) return I18n.tr("Flock camera", "Flock-Kamera");
             boolean known = !maker.isEmpty() && !maker.equalsIgnoreCase("unknown");
-            return known ? "License plate reader · " + maker : "License plate reader";
+            return known ? I18n.tr("License plate reader · ", "Kennzeichenleser · ") + maker
+                    : I18n.tr("License plate reader", "Kennzeichenleser");
         }
         String what;
         switch (c.kind) {
-            case RED_LIGHT: what = "Red light camera"; break;
-            case AVERAGE: what = "Average speed camera"; break;
-            case STOP: what = "Stop sign camera"; break;
-            default: what = "Speed camera";
+            case RED_LIGHT: what = I18n.tr("Red light camera", "Ampelblitzer"); break;
+            case AVERAGE: what = I18n.tr("Average speed camera", "Streckenblitzer"); break;
+            case STOP: what = I18n.tr("Stop sign camera", "Stoppschild-Blitzer"); break;
+            default: what = I18n.tr("Speed camera", "Blitzer");
         }
         return c.limit == null || c.limit.isEmpty() ? what : what + " · " + c.limit;
     }
 
     /** The name of a kind's list on the map. */
     private static String listName(int kind) {
-        if (kind == PLATE) return "Flock cameras";
+        if (kind == PLATE) return I18n.tr("Flock cameras", "Flock-Kameras");
+        if (I18n.isGerman()) {
+            switch (kind) {
+                case RED_LIGHT: return "Ampelblitzer";
+                case AVERAGE: return "Streckenblitzer";
+                case STOP: return "Stoppschild-Blitzer";
+                default: return "Blitzer";
+            }
+        }
         return label(new Camera(0, 0, 0, kind, null)) + "s";
     }
 
@@ -506,10 +546,10 @@ public final class SpeedCameras {
         }
         // Fallback when SpeedCameras patch is installed without MobileSpeedCameras
         switch (kind) {
-            case RED_LIGHT: return "\uD83D\uDED1";
-            case STOP: return "\uD83D\uDED1";
-            case PLATE: return "\uD83D\uDFE3";
-            default: return "\u26D4";
+            case RED_LIGHT: return "\uD83D\uDEA6";
+            case STOP: return "\u26A0\uFE0F";
+            case PLATE: return "\uD83D\uDCE1";
+            default: return "\uD83D\uDCF8";
         }
     }
 
@@ -525,10 +565,10 @@ public final class SpeedCameras {
         if (size == MobileSpeedCameras.MARKER_SIZE_COMPACT) {
             if (!speedNum.isEmpty()) return speedNum;
             switch (cam.kind) {
-                case RED_LIGHT: return "Red light";
-                case STOP: return "Stop cam";
+                case RED_LIGHT: return I18n.tr("Red light", "Ampel");
+                case STOP: return I18n.tr("Stop cam", "Stopp");
                 case PLATE: return "Flock";
-                default: return "Fixed cam";
+                default: return I18n.tr("Fixed cam", "Fest");
             }
         }
         if (size == MobileSpeedCameras.MARKER_SIZE_LARGE) {
@@ -536,9 +576,11 @@ public final class SpeedCameras {
         }
         // Standard: speed limit front-and-center
         if (cam.kind == PLATE) return "Flock";
-        if (cam.kind == RED_LIGHT) return !speedNum.isEmpty() ? (speedNum + " · Red light") : "Red light";
-        if (cam.kind == STOP) return "Stop cam";
-        return (cam.limit != null && !cam.limit.isEmpty()) ? cam.limit : "Fixed cam";
+        if (cam.kind == RED_LIGHT) return !speedNum.isEmpty()
+                ? (speedNum + I18n.tr(" · Red light", " · Ampel"))
+                : I18n.tr("Red light", "Ampel");
+        if (cam.kind == STOP) return I18n.tr("Stop cam", "Stopp");
+        return (cam.limit != null && !cam.limit.isEmpty()) ? cam.limit : I18n.tr("Fixed cam", "Fest");
     }
 
     // ---- the map -----------------------------------------------------------------------
@@ -567,7 +609,9 @@ public final class SpeedCameras {
             if (added >= max) break;
             Object list = lists.get(cam.kind);
             if (list == null && !lists.containsKey(cam.kind)) {
-                list = SavedOnMap.cachedListInfo("ungoogled:cameras:" + style + ":" + cam.kind, "CUSTOM", listName(cam.kind), emoji(cam.kind));
+                String listEmoji = emoji(cam.kind);
+                list = SavedOnMap.cachedListInfo("ungoogled:cameras:v3:" + style + ":" + cam.kind + ":"
+                        + Integer.toHexString(listEmoji.hashCode()), "CUSTOM", listName(cam.kind), listEmoji);
                 lists.put(cam.kind, list);
             }
             String title = pinTitle(cam);
@@ -607,6 +651,44 @@ public final class SpeedCameras {
 
     static List<Camera> cachedCamerasNear(double lat, double lng) {
         return near(CAMERAS, lat, lng, Math.max(1, RING));
+    }
+
+    /**
+     * Resolves an OSM speed/red-light/stop camera or Flock ALPR camera near (lat, lng) for Place Sheet display.
+     * Returns {title, subtitle} or null.
+     */
+    static String[] findNearestTrapText(double lat, double lng, double maxDistMeters) {
+        if ((!ON && !FLOCK) || Double.isNaN(lat) || Double.isNaN(lng)) return null;
+        Camera best = null;
+        double bestDist = maxDistMeters;
+        if (ON && MAP) {
+            List<Camera> osm = near(CAMERAS, lat, lng, 1);
+            for (int i = 0; i < osm.size(); i++) {
+                Camera c = osm.get(i);
+                double d = MobileSpeedCameras.distMeters(lat, lng, c.lat, c.lng);
+                if (d <= bestDist) {
+                    bestDist = d;
+                    best = c;
+                }
+            }
+        }
+        if (FLOCK && FLOCK_MAP) {
+            List<Camera> fl = near(FLOCKS, lat, lng, 1);
+            for (int i = 0; i < fl.size(); i++) {
+                Camera c = fl.get(i);
+                double d = MobileSpeedCameras.distMeters(lat, lng, c.lat, c.lng);
+                if (d <= bestDist) {
+                    bestDist = d;
+                    best = c;
+                }
+            }
+        }
+        if (best == null) return null;
+        String title = label(best);
+        String sub = (best.kind == PLATE)
+                ? "ALPR camera · OpenStreetMap"
+                : "Stationary camera · OpenStreetMap";
+        return new String[]{title, sub};
     }
 
     /**
@@ -802,26 +884,32 @@ public final class SpeedCameras {
     /** One line on speed cameras ([plates] false) or Flock cameras: how many, or what they wait for. */
     static String status(boolean plates) {
         Layer layer = plates ? FLOCKS : CAMERAS;
-        if (!layer.on()) return "Off";
+        if (!layer.on()) return I18n.off();
         Location l = last;
-        if (l == null) return "Waiting for your location";
+        if (l == null) return I18n.tr("Waiting for your location", "Warte auf Standort");
         long center = tile(l.getLatitude(), l.getLongitude()), ty = center >>> 32, tx = center & 0xffffffffL;
         int ring = RING, missing = 0;
         for (long y = ty - ring; y <= ty + ring; y++) {
             for (long x = tx - ring; x <= tx + ring; x++) if (!layer.fresh.contains(y << 32 | x)) missing++;
         }
         int n = near(layer, l.getLatitude(), l.getLongitude(), ring).size();
-        String count = n == 1 ? "1 camera" : n + " cameras";
+        String count = I18n.isGerman()
+                ? (n == 1 ? "1 Kamera" : n + " Kameras")
+                : (n == 1 ? "1 camera" : n + " cameras");
         String asking = layer.asking;
-        if (asking != null) return count + " so far, downloading from " + asking;
-        if (missing == 0) return count + " around you";
+        if (asking != null) return count + I18n.tr(" so far, downloading from ", " bisher, lade von ") + asking;
+        if (missing == 0) return count + I18n.tr(" around you", " in der N\u00E4he");
         long wait = layer.retryAt - System.currentTimeMillis();
         if (wait > 0) {
             long s = (wait + 999) / 1000;
-            String in = s < 60 ? s + " seconds" : (s + 59) / 60 + " minutes";
-            return count + " so far. The server did not answer; trying again in " + in + ", or tap to try now";
+            String in = s < 60
+                    ? s + I18n.tr(" seconds", " Sekunden")
+                    : (s + 59) / 60 + I18n.tr(" minutes", " Minuten");
+            return I18n.isGerman()
+                    ? count + " bisher. Server antwortet nicht; erneuter Versuch in " + in + " (tippen zum Sofortversuch)"
+                    : count + " so far. The server did not answer; trying again in " + in + ", or tap to try now";
         }
-        return count + " so far, downloading";
+        return count + I18n.tr(" so far, downloading", " bisher, lade herunter");
     }
 
     /**

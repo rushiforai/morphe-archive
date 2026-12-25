@@ -141,8 +141,12 @@ public final class GboardRamblerScriptFix {
                 + " · CS-CRF:" + (GboardRamblerCodeSwitchModel.isLoaded() ? "ready" : "lazy") + " · Punct:" + (GboardRamblerPunctuation.isLoaded() ? "ready" : "lazy");
     }
 
-    static int classifyLayout3(String str, String str2, int i) {
-        return (str != null && str.toLowerCase(Locale.US).startsWith("bn")) ? (((str2 != null && str2.toLowerCase(Locale.US).startsWith("en")) || i == -486158728) ? 2 : 1) : 3;
+    public static int classifyLayout3(String locale, String tag, int subtypeId) {
+        String loc = locale == null ? "" : locale.toLowerCase(Locale.US).replace('_', '-');
+        String lang = tag == null ? "" : tag.toLowerCase(Locale.US).replace('_', '-');
+        if (!loc.startsWith("bn") && !lang.startsWith("bn")) return 3;
+        if (loc.startsWith("bn-xa") || lang.startsWith("bn-xa") || lang.startsWith("bn-latn")) return 3;
+        return loc.startsWith("bn-xu") || lang.startsWith("bn-xu") || lang.startsWith("en") || subtypeId == -486158728 ? 2 : 1;
     }
     static String convertToken(String str, String str2) { return GboardRamblerLoanSpell.token(str, str2, null, null); }
     static String convertToken(String str, String str2, String prevBn, String nextBn) { return GboardRamblerLoanSpell.token(str, str2, prevBn, nextBn); }
@@ -155,8 +159,9 @@ public final class GboardRamblerScriptFix {
     }
 
     public static String processVoice(String str) { return processVoice(null, str); }
-    public static String processVoice(Context ctx, String str) {
-        GboardRamblerLoanSpell.enterVoice(); try { return GboardRamblerLoanSpell.exitText(str, process(str, null, true, ctx)); } finally { GboardRamblerLoanSpell.exitVoice(); }
+    public static String processVoice(Context ctx, String str) { return processVoice(ctx, str, 0); }
+    public static String processVoice(Context ctx, String str, int layout) {
+        GboardRamblerLoanSpell.enterVoice(); try { return GboardRamblerLoanSpell.exitText(str, process(str, null, true, ctx, layout)); } finally { GboardRamblerLoanSpell.exitVoice(); }
     }
     public static PipelineTrace traceVoice(String input, int forcedLayout3, boolean banglaDigits) {
         return traceVoice(input, forcedLayout3, banglaDigits, GboardRamblerScriptFixSettings.isBanglaItnEnabled(), GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(), GboardRamblerScriptFixSettings.getAutoPunctuationMode());
@@ -169,9 +174,9 @@ public final class GboardRamblerScriptFix {
     }
 
     public static String process(String str) { return process(str, null); }
-    public static String process(String str, Locale locale) { return process(str, locale, false, null); }
-    private static String process(String str, Locale locale, boolean isVoice, Context ctx) {
-        String out = runUnifiedPipeline(str, locale, isVoice, ctx, 0, false, false, false, false, null, null);
+    public static String process(String str, Locale locale) { return process(str, locale, false, null, 0); }
+    private static String process(String str, Locale locale, boolean isVoice, Context ctx, int layout) {
+        String out = runUnifiedPipeline(str, locale, isVoice, ctx, layout, false, false, false, false, null, null);
         if (str != null && out != null) GboardRamblerDiag.bump(out.equals(str) ? "diag_process_unchanged" : "diag_process_changed");
         return out;
     }
@@ -218,7 +223,7 @@ public final class GboardRamblerScriptFix {
                     if (trace) addStep(traceSteps, "Phrase Join & Numeric Clitics", pre, curr, cliticExpanded ? "Expanded Bangla numeric clitics" : (curr.equals(pre) ? "Unchanged" : "Joined split phrase"), t0);
                     long tConv = trace ? System.nanoTime() : 0L; String beforeConv = curr;
                     if (voiceMultilingual) {
-                        curr = GboardRamblerSegmentLock.process(curr);
+                        curr = convertRemainingBanglishLatin(GboardRamblerSegmentLock.process(repairReportedZiaurRahmanName(curr)));
                         if (trace) addStep(traceSteps, "Mixed SegmentLock", beforeConv, curr, curr.equals(beforeConv) ? "English/protected kept" : "Converted Bangla spans", tConv);
                     } else {
                         LatinPassResult pass = convertLatinTokens(curr, banglaOnly, isVoice);
@@ -264,6 +269,31 @@ public final class GboardRamblerScriptFix {
             if (trace) { traceSteps.add(new StageStep("Voice Pipeline Error", raw, raw, th.getClass().getSimpleName(), false, (System.nanoTime() - totalStartNs) / 1000L)); return raw; }
             logw(th); return curr;
         } finally { if (voiceEntered) { GboardRamblerLoanSpell.exitVoice(); GboardRamblerScriptFixSettings.setSuppressSideEffectsForCurrentThread(prevSuppress); } }
+    }
+
+    static String repairReportedZiaurRahmanName(String text) {
+        if (text == null || text.isEmpty()) return text;
+        return text.replaceAll("(?i)\\bPresident\\s+Ziaur\\s+Rahman\\b", "প্রেসিডেন্ট জিয়াউর রহমান");
+    }
+
+    /** Converts leftover Banglish tokens that mixed-mode kept as Latin, and the reported Ziaur Rahman name phrase. */
+    static String convertRemainingBanglishLatin(String text) {
+        if (text == null || text.isEmpty() || !containsLatin(text)) return text;
+        String named = repairReportedZiaurRahmanName(text);
+        if (!containsBengali(named) && named.equals(text)) return text;
+        StringBuilder out = null; int last = 0;
+        for (int i = 0; i < named.length(); ) {
+            if (!isLatinLetter(named.charAt(i))) { i++; continue; }
+            int end = i + 1; while (end < named.length() && isLatinLetter(named.charAt(end))) end++;
+            String tok = named.substring(i, end), lo = fastLowerAscii(tok, true);
+            String mapped = "bangladesher".equals(lo) ? "বাংলাদেশের" : ((ENGLISH != null && ENGLISH.contains(lo)) ? null : GboardRamblerLoanSpell.banglish(lo));
+            if (mapped != null && !mapped.isEmpty()) {
+                if (out == null) out = new StringBuilder(named.length() + 8);
+                out.append(named, last, i).append(mapped); last = end;
+            }
+            i = end;
+        }
+        return out == null ? named : out.append(named, last, named.length()).toString();
     }
 
     private static LatinPassResult convertLatinTokens(String text, boolean banglaOnlyLayout, boolean isVoice) {

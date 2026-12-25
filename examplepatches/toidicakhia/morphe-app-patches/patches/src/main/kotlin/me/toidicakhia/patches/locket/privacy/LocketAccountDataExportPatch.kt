@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,13 @@ package me.toidicakhia.patches.locket.privacy
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Enables Locket's built-in account data export in Privacy settings. Native
+ * 2.4.1 gates this feature with `android_user_data_export_enabled`.
+ * Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches.
+ */
 @Suppress("unused")
 val locketAccountDataExportPatch = locketConfigTogglePatch(
     name = "Account data export",

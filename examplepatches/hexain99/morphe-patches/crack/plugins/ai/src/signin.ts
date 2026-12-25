@@ -13,7 +13,7 @@ import {
 import { isError, logged, post } from './call.ts';
 import type { Answered } from './call.ts';
 import type { CredentialOf, SignInCredential } from './credentials.ts';
-import { needsRenewal } from './renew.ts';
+import type { RenewSignIn } from './renew.ts';
 import type { AiError } from './result.ts';
 import { sseData } from './util.ts';
 import {
@@ -38,8 +38,7 @@ export interface SignIn<C extends SignInCredential> {
   timeoutMs: number;
   signal?: AbortSignalLike | null;
   credential: C;
-  /** The sign-in with a new access token. Rejects when the provider turns the refresh token away. */
-  renew: (credential: C) => Promise<C>;
+  renew: RenewSignIn<C>;
   /** Told what the result of a call leaves out: what a provider wrote, and why a renewal failed. */
   warn: (message: string) => void;
   /** Told each time a request is sent again with a renewed token or to another host. */
@@ -56,8 +55,9 @@ function parse(body: string): Record<string, unknown> {
 }
 
 /**
- * Sends with the sign-in's access token: renewed first when it is about to expire, and once more,
- * with the request sent again, when the server turns it away.
+ * Sends with the sign-in's access token as it is stored when the request goes out: renewed first
+ * when it is about to expire. When the server turns it away, the request is sent once more, with the
+ * token another call has stored meanwhile or else a renewed one.
  */
 function signedSend<C extends SignInCredential>(
   signIn: SignIn<C>,
@@ -67,12 +67,10 @@ function signedSend<C extends SignInCredential>(
   let signedIn = signIn.credential;
   return async (request) => {
     try {
-      if (needsRenewal(signedIn)) {
-        signedIn = await signIn.renew(signedIn);
-      }
+      signedIn = await signIn.renew(signedIn);
       let response = await attempt(signedIn, request);
       if (!isError(response) && response.status === 401) {
-        signedIn = await signIn.renew(signedIn);
+        signedIn = await signIn.renew(signedIn, signedIn.accessToken);
         signIn.resent();
         response = await attempt(signedIn, request);
       }
@@ -87,7 +85,8 @@ function signedSend<C extends SignInCredential>(
 /**
  * A Codex answer, which streams as server-sent events, as the response object the completed (or
  * incomplete) event carries. Codex may leave that object's output empty, so it is then the items
- * the stream finished one by one. Throws when the stream says the response failed.
+ * the stream finished one by one. Throws when the stream says the response failed, or breaks off
+ * before either event.
  */
 export function readCodexResponse(body: string): Record<string, unknown> {
   let response: Record<string, unknown> | null = null;
@@ -112,11 +111,34 @@ export function readCodexResponse(body: string): Record<string, unknown> {
   }
   // A server that answered with plain JSON.
   if (!response) {
-    response = items.length ? {} : parse(body);
+    response = parse(body);
+    if (!Object.keys(response).length) {
+      throw new Error('Codex stream ended before response.completed');
+    }
   }
   return Array.isArray(response.output) && response.output.length
     ? response
     : { ...response, output: items };
+}
+
+/** The answer with its stream as the one JSON answer `read` makes of it, or an error to try again when that throws. */
+function joined<C extends SignInCredential>(
+  signIn: SignIn<C>,
+  response: Answered,
+  read: (body: string) => Record<string, unknown>,
+  failed: string,
+): Answered | AiError {
+  try {
+    return { ...response, text: JSON.stringify(read(response.text)) };
+  } catch (error) {
+    signIn.warn(logged(errorMessage(error)));
+    return {
+      code: 'invalid-response',
+      message: failed,
+      status: response.status,
+      retryable: true,
+    };
+  }
 }
 
 /** A ChatGPT sign-in: the Responses request, streamed as Codex's backend requires, with the Codex CLI's headers. */
@@ -140,20 +162,9 @@ export function codexSend(signIn: SignIn<CredentialOf<'codex'>>): Send {
         signIn.timeoutMs,
         signIn.signal,
       );
-      if (isError(response) || !response.ok) {
-        return response;
-      }
-      try {
-        return { ...response, text: JSON.stringify(readCodexResponse(response.text)) };
-      } catch (error) {
-        signIn.warn(logged(errorMessage(error)));
-        return {
-          code: 'invalid-response',
-          message: 'Codex 응답 실패',
-          status: response.status,
-          retryable: true,
-        };
-      }
+      return isError(response) || !response.ok
+        ? response
+        : joined(signIn, response, readCodexResponse, 'Codex 응답 실패');
     },
     'ChatGPT 로그인 갱신 실패. 다시 로그인할 것',
   );
@@ -213,7 +224,7 @@ export function antigravitySend(
         };
       }
       return response.ok
-        ? { ...response, text: JSON.stringify(joinAntigravityStream(response.text)) }
+        ? joined(signIn, response, joinAntigravityStream, 'Antigravity 응답 실패')
         : response;
     },
     'Google 로그인 갱신 실패. 다시 로그인할 것',

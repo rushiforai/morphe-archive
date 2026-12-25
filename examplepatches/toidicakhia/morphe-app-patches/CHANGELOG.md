@@ -1,3 +1,23 @@
+## [1.16.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.1...v1.16.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **locket:** move Extra to Privacy and restore stock captions ([#260](https://github.com/toidicakhia/morphe-app-patches/issues/260)) ([c12098c](https://github.com/toidicakhia/morphe-app-patches/commit/c12098c8df2fdc2af13a01c5332129a930f4a857))
+* **locket:** preserve Privacy row registers ([410362d](https://github.com/toidicakhia/morphe-app-patches/commit/410362dd3eee38b3e9ad5db70e59b48efae1567f))
+* **locket:** restore upstream attribution comments stripped in [#117](https://github.com/toidicakhia/morphe-app-patches/issues/117) ([#266](https://github.com/toidicakhia/morphe-app-patches/issues/266)) ([072cbe5](https://github.com/toidicakhia/morphe-app-patches/commit/072cbe5f73cd4171f7e5eaba3168d67bdb512cee)), closes [113/#121](https://github.com/113/morphe-app-patches/issues/121)
+* **tdtu:** fit handbook layout and unify back navigation history ([99b63ac](https://github.com/toidicakhia/morphe-app-patches/commit/99b63acd3c8f40e611a7589feafc3834ddcf3894))
+* **tdtu:** size notice sender badges to content and align unread rows ([082f768](https://github.com/toidicakhia/morphe-app-patches/commit/082f768d08c44f60830c97dcf3a38f7759617c2c))
+* **w3schools:** fix Meta SDK fingerprints and optional Advent tour rule ([10c49b2](https://github.com/toidicakhia/morphe-app-patches/commit/10c49b25369f953371e082fb8874d7c1ba2a7689))
+
+### ✨ New Features
+
+* **claude:** support 1.261221.19 (26122119) ([#255](https://github.com/toidicakhia/morphe-app-patches/issues/255)) ([#259](https://github.com/toidicakhia/morphe-app-patches/issues/259)) ([c70db55](https://github.com/toidicakhia/morphe-app-patches/commit/c70db5566ffbd67ea2ffe303a859a945c3dbfbed))
+* **locket:** add camera and widget quality-of-life patches ([2adbd82](https://github.com/toidicakhia/morphe-app-patches/commit/2adbd8262d7e008855aaaf1604fde9ffd669e15c))
+* **shopee:** add Shopee PH patches ([#257](https://github.com/toidicakhia/morphe-app-patches/issues/257)) ([f59c04a](https://github.com/toidicakhia/morphe-app-patches/commit/f59c04a4db30534f3bf52fe1fea6ce39d0592292))
+* **shopee:** add spoof signature patch ([#271](https://github.com/toidicakhia/morphe-app-patches/issues/271)) ([4db934c](https://github.com/toidicakhia/morphe-app-patches/commit/4db934c1f6e02fafe24de699962eae52c912b8d8))
+* **tdtu:** add home screen schedule widgets ([#272](https://github.com/toidicakhia/morphe-app-patches/issues/272)) ([48d04ea](https://github.com/toidicakhia/morphe-app-patches/commit/48d04ea3b0f5c97dd245b84c81c21ab87d3e7c57))
+* **wifikey:** support WiFi Master 5.6.9 ([#258](https://github.com/toidicakhia/morphe-app-patches/issues/258)) ([a99e08b](https://github.com/toidicakhia/morphe-app-patches/commit/a99e08bb1aed1980146b76fefb4d2a9a77df68f8))
+
 ## [1.16.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.0...v1.16.1) (2026-12-22)
 
 ### 🐛 Bug Fixes

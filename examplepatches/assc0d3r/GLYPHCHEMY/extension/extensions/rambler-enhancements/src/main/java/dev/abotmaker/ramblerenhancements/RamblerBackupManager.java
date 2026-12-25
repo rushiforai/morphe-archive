@@ -2,7 +2,6 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -78,11 +77,21 @@ public final class RamblerBackupManager {
             JSONObject behavior = new JSONObject();
             behavior.put("useDictionaryWords",
                     RamblerEnhancementsSettings.readUseDictionaryWords(context));
+            behavior.put("autoSyncContacts",
+                    RamblerEnhancementsSettings.readAutoSyncContactsEnabled(context));
             behavior.put("appendOnly", RamblerEnhancementsSettings.readAppendOnly(context));
             behavior.put("cursorEditingEnabled",
                     RamblerEnhancementsSettings.readCursorEditingEnabled(context));
             behavior.put("reselectAfterEdit",
                     RamblerEnhancementsSettings.readReselectAfterEditEnabled(context));
+            behavior.put("smartCursorAfterEdit",
+                    RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(context));
+            behavior.put("preserveTranscriptOnUndo",
+                    RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context));
+            behavior.put("strictBiasingGuard",
+                    RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(context));
+            behavior.put("dualStreamArbitration",
+                    RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(context));
             behavior.put("appContextEnabled",
                     RamblerEnhancementsSettings.readAppContextEnabled(context));
             behavior.put("autoParallelRetry",
@@ -103,6 +112,46 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(context));
             behavior.put("spacebarLongPressMode",
                     RamblerEnhancementsSettings.readSpacebarLongPressMode(context));
+            behavior.put("spacebarGesturesEnabled",
+                    RamblerEnhancementsSettings.readSpacebarGesturesEnabled(context));
+            behavior.put("voiceTranslateEnabled",
+                    RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+            behavior.put("voiceTranslateDefaultLang",
+                    RamblerEnhancementsSettings.readVoiceTranslateDefaultLang(context));
+            behavior.put("byokApplyAppRules",
+                    RamblerEnhancementsSettings.readByokApplyAppRulesEnabled(context));
+            behavior.put("customPostPromptsEnabled",
+                    RamblerEnhancementsSettings.readCustomPostPromptsEnabled(context));
+            behavior.put("postActionChipsEnabled",
+                    RamblerEnhancementsSettings.readPostActionChipsEnabled(context));
+            behavior.put("postActionChipsMode",
+                    RamblerEnhancementsSettings.readPostActionChipsMode(context));
+            behavior.put("postActionChipsAutoTimeoutSeconds",
+                    RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutSeconds(context));
+            behavior.put("dynamicTemplatesEnabled",
+                    RamblerEnhancementsSettings.readDynamicTemplatesEnabled(context));
+            behavior.put("dictationHapticsEnabled",
+                    RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
+            behavior.put("dictationSoundsEnabled",
+                    RamblerEnhancementsSettings.readDictationSoundsEnabled(context));
+            behavior.put("dictationSoundsStyle",
+                    RamblerEnhancementsSettings.readDictationSoundsStyle(context));
+            behavior.put("dictationSoundsVolume",
+                    RamblerEnhancementsSettings.readDictationSoundsVolume(context));
+            behavior.put("dictationSoundsHeadphonesOnly",
+                    RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(context));
+            behavior.put("minimizeKeyboardButton",
+                    RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(context));
+            behavior.put("surviveScreenRotation",
+                    RamblerEnhancementsSettings.readSurviveScreenRotation(context));
+            behavior.put("rescueDetachedTranscript",
+                    RamblerEnhancementsSettings.readRescueDetachedTranscript(context));
+            behavior.put("autoLearnFixesEnabled",
+                    RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context));
+            behavior.put("autoLearnToastEnabled",
+                    RamblerEnhancementsSettings.readAutoLearnToastEnabled(context));
+            behavior.put("uiLanguage",
+                    RamblerEnhancementsSettings.readUiLanguage(context));
             root.put("behavior", behavior);
 
             // 3. Hands-free voice actions
@@ -133,6 +182,9 @@ public final class RamblerBackupManager {
             customInstr.put("rules", new JSONArray(
                     RamblerCustomInstructionRules.serializeRulesJson(
                             RamblerCustomInstructionRules.readRules(context))));
+            customInstr.put("localeRules", new JSONArray(
+                    RamblerCustomInstructionRules.serializeLocaleRulesJson(
+                            RamblerCustomInstructionRules.readLocaleRules(context))));
             JSONArray disabledArr = new JSONArray();
             Set<String> disabled = RamblerCustomInstructionRules.readDisabledApps(context);
             for (String pkg : disabled) {
@@ -141,13 +193,60 @@ public final class RamblerBackupManager {
             customInstr.put("disabledApps", disabledArr);
             root.put("customInstructions", customInstr);
 
-            // 5. Snippets & Find/Replace rules
+            // 5. Snippets, Find/Replace & Auto-learned fixes
             root.put("snippets", new JSONArray(
                     RamblerTextPipeline.serializeSnippetsJson(
                             RamblerTextPipeline.readSnippets(context))));
             root.put("replaceRules", new JSONArray(
                     RamblerTextPipeline.serializeReplaceRulesJson(
                             RamblerTextPipeline.readReplaceRules(context))));
+            root.put("translationRules", new JSONArray(
+                    RamblerPostDictationByok.serializeTranslationRulesJson(
+                            RamblerPostDictationByok.readTranslationRules(context))));
+            root.put("customPrompts", new JSONArray(
+                    RamblerPostDictationByok.serializeCustomPromptsJson(
+                            RamblerPostDictationByok.readCustomPrompts(context))));
+            root.put("postActionChips", new JSONArray(
+                    RamblerPostDictationByok.serializeActionChipsJson(
+                            RamblerPostDictationByok.readActionChips(context))));
+            root.put("dynamicTemplates", new JSONArray(
+                    RamblerPostDictationByok.serializeTemplatesJson(
+                            RamblerPostDictationByok.readTemplates(context))));
+            JSONObject learnedObj = new JSONObject();
+            learnedObj.put("records", new JSONArray(
+                    RamblerLearnedFixes.serializeRecordsJson(
+                            RamblerLearnedFixes.readRecords(context))));
+            learnedObj.put("disabledIds", new JSONArray(
+                    RamblerLearnedFixes.serializeDisabledIdsJson(
+                            RamblerLearnedFixes.readDisabledIds(context))));
+            root.put("learnedFixes", learnedObj);
+
+            // 5b. AI Write (Writing Tools V2) settings & saved prompts
+            JSONObject writingTools = new JSONObject();
+            writingTools.put("promptFixEnabled",
+                    RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(context));
+            writingTools.put("savedPromptsBarEnabled",
+                    RamblerEnhancementsSettings.readWritingToolsSavedPromptsBarEnabled(context));
+            writingTools.put("savedPrompts", new JSONArray(
+                    RamblerWritingToolsPrompts.serializePromptsJson(
+                            RamblerWritingToolsPrompts.readPrompts(context))));
+            writingTools.put("hiddenBuiltInStyles", new JSONArray(
+                    RamblerWritingToolsPrompts.serializeHiddenBuiltInStylesJson(
+                            RamblerWritingToolsPrompts.readHiddenBuiltInStyles(context))));
+            writingTools.put("mainPanelPlacement",
+                    RamblerWritingToolsPrompts.readMainPanelPlacement(context));
+            // Export non-secret BYOK config only (never write API keys into plaintext backups).
+            RamblerWritingToolsByokClient.Config byok =
+                    RamblerWritingToolsByokClient.readConfig(context);
+            writingTools.put("byokProvider", byok.provider);
+            writingTools.put("byokBaseUrl", byok.baseUrl);
+            writingTools.put("byokModel", byok.model);
+            writingTools.put("byokFallbackToGboard", byok.fallbackToGboard);
+            writingTools.put("byokBackup",
+                    RamblerWritingToolsByokClient.readBackupPresetId(context));
+            writingTools.put("byokBackupModel",
+                    RamblerWritingToolsByokClient.readBackupModel(context));
+            root.put("writingTools", writingTools);
 
             // 5b. AI Write (Writing Tools V2) settings & saved prompts
             JSONObject writingTools = new JSONObject();
@@ -177,14 +276,14 @@ public final class RamblerBackupManager {
 
             return root.toString(2) + "\n";
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to serialize backup JSON", err);
+            RamblerLog.w(TAG, "Failed to serialize backup JSON", err);
             return "{}";
         }
     }
 
     public static ImportResult importJson(Context context, String rawJson) {
         if (context == null || rawJson == null || rawJson.trim().isEmpty()) {
-            return new ImportResult(false, "Backup file is empty.");
+            return new ImportResult(false, RamblerText.get(context, R.string.rambler_backup_empty_file));
         }
         try {
             JSONObject root = new JSONObject(rawJson);
@@ -268,6 +367,31 @@ public final class RamblerBackupManager {
                             context, behavior.optBoolean("reselectAfterEdit",
                                     RamblerEnhancementsSettings.DEFAULT_RESELECT_AFTER_EDIT));
                 }
+                if (behavior.has("smartCursorAfterEdit")) {
+                    RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(
+                            context, behavior.optBoolean("smartCursorAfterEdit",
+                                    RamblerEnhancementsSettings.DEFAULT_SMART_CURSOR_AFTER_EDIT));
+                }
+                if (behavior.has("preserveTranscriptOnUndo")) {
+                    RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                            context, behavior.optBoolean("preserveTranscriptOnUndo",
+                                    RamblerEnhancementsSettings.DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO));
+                }
+                if (behavior.has("strictBiasingGuard")) {
+                    RamblerEnhancementsSettings.writeStrictBiasingGuardEnabled(
+                            context, behavior.optBoolean("strictBiasingGuard",
+                                    RamblerEnhancementsSettings.DEFAULT_STRICT_BIASING_GUARD));
+                }
+                if (behavior.has("dualStreamArbitration")) {
+                    RamblerEnhancementsSettings.writeDualStreamArbitrationEnabled(
+                            context, behavior.optBoolean("dualStreamArbitration",
+                                    RamblerEnhancementsSettings.DEFAULT_DUAL_STREAM_ARBITRATION));
+                }
+                if (behavior.has("autoSyncContacts")) {
+                    RamblerEnhancementsSettings.writeAutoSyncContactsEnabled(
+                            context, behavior.optBoolean("autoSyncContacts",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_SYNC_CONTACTS));
+                }
                 if (behavior.has("appContextEnabled")) {
                     RamblerEnhancementsSettings.writeAppContextEnabled(
                             context, behavior.optBoolean("appContextEnabled",
@@ -315,6 +439,143 @@ public final class RamblerBackupManager {
                             behavior.optString(
                                     "spacebarLongPressMode",
                                     RamblerEnhancementsSettings.DEFAULT_SPACEBAR_LONG_PRESS_MODE));
+                }
+                if (behavior.has("spacebarGesturesEnabled")) {
+                    RamblerEnhancementsSettings.writeSpacebarGesturesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "spacebarGesturesEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_SPACEBAR_GESTURES_ENABLED));
+                }
+                if (behavior.has("voiceTranslateEnabled")) {
+                    RamblerEnhancementsSettings.writeVoiceTranslateEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "voiceTranslateEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_TRANSLATE_ENABLED));
+                }
+                if (behavior.has("voiceTranslateDefaultLang")) {
+                    RamblerEnhancementsSettings.writeVoiceTranslateDefaultLang(
+                            context,
+                            behavior.optString(
+                                    "voiceTranslateDefaultLang",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_TRANSLATE_DEFAULT_LANG));
+                }
+                if (behavior.has("byokApplyAppRules")) {
+                    RamblerEnhancementsSettings.writeByokApplyAppRulesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "byokApplyAppRules",
+                                    RamblerEnhancementsSettings.DEFAULT_BYOK_APPLY_APP_RULES));
+                }
+                if (behavior.has("customPostPromptsEnabled")) {
+                    RamblerEnhancementsSettings.writeCustomPostPromptsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "customPostPromptsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_CUSTOM_POST_PROMPTS_ENABLED));
+                }
+                if (behavior.has("postActionChipsEnabled")) {
+                    RamblerEnhancementsSettings.writePostActionChipsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "postActionChipsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_ENABLED));
+                }
+                if (behavior.has("postActionChipsMode")) {
+                    RamblerEnhancementsSettings.writePostActionChipsMode(
+                            context,
+                            behavior.optString(
+                                    "postActionChipsMode",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_MODE));
+                }
+                if (behavior.has("postActionChipsAutoTimeoutSeconds")) {
+                    RamblerEnhancementsSettings.writePostActionChipsAutoTimeoutSeconds(
+                            context,
+                            behavior.optInt(
+                                    "postActionChipsAutoTimeoutSeconds",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC));
+                }
+                if (behavior.has("dynamicTemplatesEnabled")) {
+                    RamblerEnhancementsSettings.writeDynamicTemplatesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "dynamicTemplatesEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_DYNAMIC_TEMPLATES_ENABLED));
+                }
+                if (behavior.has("dictationHapticsEnabled")) {
+                    RamblerEnhancementsSettings.writeDictationHapticsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "dictationHapticsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_HAPTICS_ENABLED));
+                }
+                if (behavior.has("dictationSoundsEnabled")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "dictationSoundsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_ENABLED));
+                }
+                if (behavior.has("dictationSoundsStyle")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsStyle(
+                            context,
+                            behavior.optString(
+                                    "dictationSoundsStyle",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_STYLE));
+                }
+                if (behavior.has("dictationSoundsVolume")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsVolume(
+                            context,
+                            behavior.optString(
+                                    "dictationSoundsVolume",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_VOLUME));
+                }
+                if (behavior.has("dictationSoundsHeadphonesOnly")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsHeadphonesOnly(
+                            context,
+                            behavior.optBoolean(
+                                    "dictationSoundsHeadphonesOnly",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY));
+                }
+                if (behavior.has("minimizeKeyboardButton")) {
+                    RamblerEnhancementsSettings.writeMinimizeKeyboardButtonEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "minimizeKeyboardButton",
+                                    RamblerEnhancementsSettings.DEFAULT_MINIMIZE_KEYBOARD_BUTTON));
+                }
+                if (behavior.has("surviveScreenRotation")) {
+                    RamblerEnhancementsSettings.writeSurviveScreenRotation(
+                            context,
+                            behavior.optBoolean(
+                                    "surviveScreenRotation",
+                                    RamblerEnhancementsSettings.DEFAULT_SURVIVE_SCREEN_ROTATION));
+                }
+                if (behavior.has("rescueDetachedTranscript")) {
+                    RamblerEnhancementsSettings.writeRescueDetachedTranscript(
+                            context, behavior.optBoolean("rescueDetachedTranscript"));
+                }
+                if (behavior.has("uiLanguage")) {
+                    RamblerEnhancementsSettings.writeUiLanguage(
+                            context,
+                            behavior.optString(
+                                    "uiLanguage",
+                                    RamblerEnhancementsSettings.UI_LANGUAGE_SYSTEM));
+                }
+                if (behavior.has("autoLearnFixesEnabled")) {
+                    RamblerEnhancementsSettings.writeAutoLearnFixesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "autoLearnFixesEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_LEARN_FIXES));
+                }
+                if (behavior.has("autoLearnToastEnabled")) {
+                    RamblerEnhancementsSettings.writeAutoLearnToastEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "autoLearnToastEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_LEARN_TOAST));
                 }
                 restoredSections++;
             }
@@ -381,6 +642,13 @@ public final class RamblerBackupManager {
                             context,
                             RamblerCustomInstructionRules.parseRulesJson(rulesArr.toString()));
                 }
+                JSONArray localeRulesArr = customInstr.optJSONArray("localeRules");
+                if (localeRulesArr != null) {
+                    RamblerCustomInstructionRules.writeLocaleRules(
+                            context,
+                            RamblerCustomInstructionRules.parseLocaleRulesJson(
+                                    localeRulesArr.toString()));
+                }
                 JSONArray disabledArr = customInstr.optJSONArray("disabledApps");
                 if (disabledArr != null) {
                     List<String> disabled = new ArrayList<String>(disabledArr.length());
@@ -407,6 +675,115 @@ public final class RamblerBackupManager {
                 RamblerTextPipeline.writeReplaceRules(
                         context,
                         RamblerTextPipeline.parseReplaceRulesJson(replaceArr.toString()));
+                restoredSections++;
+            }
+            JSONArray translationRulesArr = root.optJSONArray("translationRules");
+            if (translationRulesArr != null) {
+                RamblerPostDictationByok.writeTranslationRules(
+                        context,
+                        RamblerPostDictationByok.parseTranslationRulesJson(
+                                translationRulesArr.toString()));
+                restoredSections++;
+            }
+            JSONArray customPromptsArr = root.optJSONArray("customPrompts");
+            if (customPromptsArr != null) {
+                RamblerPostDictationByok.writeCustomPrompts(
+                        context,
+                        RamblerPostDictationByok.parseCustomPromptsJson(
+                                customPromptsArr.toString()));
+                restoredSections++;
+            }
+            JSONArray actionChipsArr = root.optJSONArray("postActionChips");
+            if (actionChipsArr != null) {
+                RamblerPostDictationByok.writeActionChips(
+                        context,
+                        RamblerPostDictationByok.parseActionChipsJson(
+                                actionChipsArr.toString()));
+                restoredSections++;
+            }
+            JSONArray templatesArr = root.optJSONArray("dynamicTemplates");
+            if (templatesArr != null) {
+                RamblerPostDictationByok.writeTemplates(
+                        context,
+                        RamblerPostDictationByok.parseTemplatesJson(templatesArr.toString()));
+                restoredSections++;
+            }
+            JSONObject learnedObj = root.optJSONObject("learnedFixes");
+            if (learnedObj != null) {
+                JSONArray recArr = learnedObj.optJSONArray("records");
+                if (recArr != null) {
+                    RamblerLearnedFixes.writeRecords(
+                            context, RamblerLearnedFixes.parseRecordsJson(recArr.toString()));
+                }
+                JSONArray disArr = learnedObj.optJSONArray("disabledIds");
+                if (disArr != null) {
+                    RamblerLearnedFixes.writeDisabledIds(
+                            context, RamblerLearnedFixes.parseDisabledIdsJson(disArr.toString()));
+                }
+                restoredSections++;
+            }
+
+            // 5b. AI Write (Writing Tools V2) settings & saved prompts
+            JSONObject writingToolsObj = root.optJSONObject("writingTools");
+            if (writingToolsObj != null) {
+                if (writingToolsObj.has("promptFixEnabled")) {
+                    RamblerEnhancementsSettings.writeWritingToolsPromptFixEnabled(
+                            context,
+                            writingToolsObj.optBoolean(
+                                    "promptFixEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_WRITING_TOOLS_PROMPT_FIX));
+                }
+                if (writingToolsObj.has("savedPromptsBarEnabled")) {
+                    RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(
+                            context,
+                            writingToolsObj.optBoolean(
+                                    "savedPromptsBarEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR));
+                }
+                JSONArray savedPromptsArr = writingToolsObj.optJSONArray("savedPrompts");
+                if (savedPromptsArr != null) {
+                    RamblerWritingToolsPrompts.writePrompts(
+                            context,
+                            RamblerWritingToolsPrompts.parsePromptsJson(
+                                    savedPromptsArr.toString()));
+                }
+                JSONArray hiddenStylesArr = writingToolsObj.optJSONArray("hiddenBuiltInStyles");
+                if (hiddenStylesArr != null) {
+                    RamblerWritingToolsPrompts.writeHiddenBuiltInStyles(
+                            context,
+                            RamblerWritingToolsPrompts.parseHiddenBuiltInStylesJson(
+                                    hiddenStylesArr.toString()));
+                }
+                if (writingToolsObj.has("mainPanelPlacement")) {
+                    RamblerWritingToolsPrompts.writeMainPanelPlacement(
+                            context,
+                            writingToolsObj.optString(
+                                    "mainPanelPlacement",
+                                    RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST));
+                }
+                if (writingToolsObj.has("byokBackup")) {
+                    RamblerWritingToolsByokClient.writeBackup(
+                            context,
+                            writingToolsObj.optString("byokBackup", ""),
+                            writingToolsObj.optString("byokBackupModel", ""));
+                }
+                if (writingToolsObj.has("byokProvider")
+                        || writingToolsObj.has("byokBaseUrl")
+                        || writingToolsObj.has("byokModel")
+                        || writingToolsObj.has("byokFallbackToGboard")) {
+                    RamblerWritingToolsByokClient.Config existingByok =
+                            RamblerWritingToolsByokClient.readConfig(context);
+                    RamblerWritingToolsByokClient.writeConfig(
+                            context,
+                            new RamblerWritingToolsByokClient.Config(
+                                    existingByok.enabled,
+                                    writingToolsObj.optString("byokProvider", existingByok.provider),
+                                    existingByok.apiKey,
+                                    writingToolsObj.optString("byokBaseUrl", existingByok.baseUrl),
+                                    writingToolsObj.optString("byokModel", existingByok.model),
+                                    writingToolsObj.optBoolean(
+                                            "byokFallbackToGboard", existingByok.fallbackToGboard)));
+                }
                 restoredSections++;
             }
 
@@ -474,18 +851,26 @@ public final class RamblerBackupManager {
 
             RamblerFlagRuntime.refreshLiveFlags();
 
-            StringBuilder summary = new StringBuilder("Restored ");
-            summary.append(restoredSections).append(" setting section(s)");
+            String sectionsText = RamblerText.quantity(
+                    context, R.plurals.rambler_backup_section_count, restoredSections);
+            String summary;
             if (dictAdded > 0) {
-                summary.append(" + ").append(dictAdded).append(" dictionary word(s)");
+                String wordsText = RamblerText.quantity(
+                        context, R.plurals.rambler_backup_word_count, dictAdded);
+                summary = RamblerText.format(
+                        context, R.string.rambler_backup_restored_with_dict, sectionsText, wordsText);
             } else if (dictPending) {
-                summary.append(" (dictate once to restore dictionary words)");
+                summary = RamblerText.format(
+                        context, R.string.rambler_backup_restored_dict_pending, sectionsText);
+            } else {
+                summary = RamblerText.format(
+                        context, R.string.rambler_backup_restored_summary, sectionsText);
             }
-            summary.append('.');
-            return new ImportResult(true, summary.toString());
+            RamblerLog.i("Backup", "import ok: schema=" + version);
+            return new ImportResult(true, summary);
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to import backup JSON", err);
-            return new ImportResult(false, "Invalid backup JSON file.");
+            RamblerLog.w(TAG, "Failed to import backup JSON", err);
+            return new ImportResult(false, RamblerText.get(context, R.string.rambler_backup_invalid_json));
         }
     }
 }

@@ -44,6 +44,8 @@
           "patches-list.json",
           "README.md",
           "PATCHES.md",
+          "docs/PATCH_CREDITS.md",
+          "docs/PATCH_CREDITS.en.md",
           ".github/assets/kazexor-banner-*.svg",
           ".github/ISSUE_TEMPLATE/*.yml"
         ],

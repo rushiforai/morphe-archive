@@ -69,6 +69,7 @@ import me.toidicakhia.patches.tdtu.tdtuPrefsHookPatch
 import me.toidicakhia.patches.tdtu.tdtuPrefsSetStringHookPatch
 import me.toidicakhia.patches.tdtu.tdtuRuntimeConfigPatch
 import me.toidicakhia.patches.tdtu.tdtuWindowHookPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuHomeWidgetsPatch
 import me.toidicakhia.patches.tdtu.ui.tdtuKeepScreenAwakePatch
 import me.toidicakhia.patches.tdtu.ui.tdtuMaterial3ExpressivePatch
 import me.toidicakhia.patches.tdtu.ui.tdtuRotationManifestResourcePatch
@@ -241,6 +242,7 @@ class PatchDependenciesTest {
     fun `tdtu student patches target TDTU_COMPATIBILITY and declare internal hook and resource dependencies`() {
         val allTdtuPatches: List<Patch> = listOf(
             tdtuMaterial3ExpressivePatch,
+            tdtuHomeWidgetsPatch,
             tdtuSettingsMenuPatch,
             tdtuRotationPatch,
             tdtuKeepScreenAwakePatch,
@@ -252,9 +254,9 @@ class PatchDependenciesTest {
             tdtuDisableImpellerPatch,
         )
 
-        assertEquals(10, allTdtuPatches.size)
+        assertEquals(11, allTdtuPatches.size)
         val names = allTdtuPatches.map { assertNotNull(it.name, "User-facing TDTU patch must have a name") }
-        assertEquals(10, names.toSet().size, "All 10 TDTU patches must have unique names")
+        assertEquals(11, names.toSet().size, "All 11 TDTU patches must have unique names")
 
         for (patch in allTdtuPatches) {
             val compatibility = assertNotNull(patch.compatibility, "Missing compatibility on ${patch.name}")
@@ -273,6 +275,8 @@ class PatchDependenciesTest {
         assertTrue(tdtuWindowHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
         assertTrue(tdtuPrefsHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
         assertTrue(tdtuPrefsSetStringHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+
+        assertTrue(tdtuMaterial3ExpressivePatch in tdtuHomeWidgetsPatch.dependencies)
 
         assertTrue(tdtuWindowHookPatch in tdtuKeepScreenAwakePatch.dependencies)
         assertTrue(tdtuPrefsHookPatch in tdtuDisableInAppUpdatesPatch.dependencies)
@@ -300,6 +304,7 @@ class PatchDependenciesTest {
 
         val sharedHookPatches = listOf(
             tdtuMaterial3ExpressivePatch,
+            tdtuHomeWidgetsPatch,
             tdtuSettingsMenuPatch,
             tdtuKeepScreenAwakePatch,
             tdtuNotificationFixPatch,

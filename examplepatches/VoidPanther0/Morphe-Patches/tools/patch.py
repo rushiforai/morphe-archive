@@ -2,13 +2,13 @@
 you can install.
 
     # a split set pulled into apks/<key>/ (see tools/intake.py), then installed
-    python tools/patch.py --package np.com.nepalipatro --install --serial emulator-5554
+    python tools/patch.py --package com.example.app --install --serial emulator-5554
 
     # one APK, no device
     python tools/patch.py --apk ~/Downloads/app.apk
 
     # what would apply, without patching
-    python tools/patch.py --package np.com.nepalipatro --list
+    python tools/patch.py --package com.example.app --list
 
 Why this is more than `java -jar morphe-desktop.jar patch`:
 

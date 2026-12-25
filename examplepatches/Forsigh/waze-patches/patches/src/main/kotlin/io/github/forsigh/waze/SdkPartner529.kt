@@ -130,7 +130,7 @@ internal fun BytecodePatchContext.registerPartners529(partners: List<Pair<String
         append("move-object v2, v3\n")
     }
     q.addInstructions(insertIndex, snippet)
-    println(
+    patchLog(
         "partner registration 5.29: ${partners.size} partner(s) appended in ${q.name}() " +
             "(${partners.joinToString { it.first }})"
     )
@@ -174,7 +174,7 @@ internal fun BytecodePatchContext.registerPartners529(partners: List<Pair<String
         }
     }
     visibleList.addInstructions(returnIndex - 1, append.trimEnd())
-    println(
+    patchLog(
         "partner registration 5.29: ${partners.size} partner(s) appended to ${visibleList.name}() " +
             "output (bypassing the visibility filter)"
     )

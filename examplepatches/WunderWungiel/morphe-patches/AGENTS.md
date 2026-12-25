@@ -6,11 +6,11 @@ For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.
 
 ## Repository layout
 
-This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, SAFE Intercom, eduVULCAN and Fruit Ninja Classic.
+This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, eduVULCAN, Fruit Ninja Classic and Niagara Launcher.
 
-- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/` or `fruitninja/`. App packages must not import one another.
+- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/` or `niagara/`. App packages must not import one another.
 - Shared native validation and edit primitives live in `shared/native/`. Catalog generation lives in `util/`. Tests mirror the main Kotlin packages under `patches/src/test/kotlin/`.
-- The injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/` and `patches/src/eduvulcanRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
+- The injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
 
 ## Build and test
 

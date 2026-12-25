@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.originaltitles;
@@ -61,6 +62,7 @@ import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowTitleIcon;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowBrandingRequest;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
+import app.morphe.extension.youtube.patches.utils.VideoTitleMarker;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -273,13 +275,7 @@ public final class RestoreOriginalTitlesPatch {
      * The marker is made of invisible characters: a start character, and each character of the
      * video id as 3 digits of base 4.
      */
-    private static final char TITLE_MARKER_START = '\u2060'; // Word joiner.
-    private static final char TITLE_MARKER_FIRST_DIGIT = '\u2061'; // Invisible operators U+2061 to U+2064.
-    private static final String VIDEO_ID_CHARACTERS =
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    private static final int VIDEO_ID_LENGTH = 11;
-    private static final int TITLE_MARKER_DIGITS_PER_CHARACTER = 3;
-    private static final int TITLE_MARKER_LENGTH = 1 + VIDEO_ID_LENGTH * TITLE_MARKER_DIGITS_PER_CHARACTER;
+    private static final VideoTitleMarker TITLE_MARKER = new VideoTitleMarker('\u2060');
 
     /**
      * Minimum length of a translated title that is replaced inside other texts,
@@ -666,7 +662,7 @@ public final class RestoreOriginalTitlesPatch {
                     : null;
             for (ProtoNode node : textNodes) {
                 String nodeText = node.getText();
-                if (findTitleMarker(nodeText) >= 0) {
+                if (TITLE_MARKER.find(nodeText) >= 0) {
                     continue;
                 }
                 String text = nodeText.trim();
@@ -716,10 +712,10 @@ public final class RestoreOriginalTitlesPatch {
 
             CharSequence translatedText = text;
             Set<String> videoIds = null;
-            final int markerStart = findTitleMarker(text);
+            final int markerStart = TITLE_MARKER.find(text);
             if (markerStart >= 0) {
                 translatedText = text.subSequence(0, markerStart);
-                String markedVideoId = decodeTitleMarker(text, markerStart);
+                String markedVideoId = TITLE_MARKER.decode(text, markerStart);
                 if (markedVideoId != null) {
                     videoIds = Collections.singleton(markedVideoId);
                 }
@@ -1016,9 +1012,9 @@ public final class RestoreOriginalTitlesPatch {
 
                 // The title of the element that opened the video can be marked with the video id,
                 // such as the title shown on the watch page while the video is loading.
-                final int markerStart = findTitleMarker(text);
+                final int markerStart = TITLE_MARKER.find(text);
                 String videoId = markerStart >= 0
-                        ? decodeTitleMarker(text, markerStart)
+                        ? TITLE_MARKER.decode(text, markerStart)
                         : findVideoIdOfTitle(title, null);
                 if (videoId == null) {
                     titleViewVideoIds.remove(view);
@@ -1618,39 +1614,8 @@ public final class RestoreOriginalTitlesPatch {
         }
     }
 
-    /**
-     * @return The index of the title marker at the end of the text, or -1 if the text has no marker.
-     */
-    private static int findTitleMarker(CharSequence text) {
-        final int markerStart = text.length() - TITLE_MARKER_LENGTH;
-        return markerStart >= 0 && text.charAt(markerStart) == TITLE_MARKER_START
-                ? markerStart
-                : -1;
-    }
-
-    /**
-     * @return The video id of the title marker, or null if the marker is not valid.
-     */
-    @Nullable
-    private static String decodeTitleMarker(CharSequence text, int markerStart) {
-        char[] videoId = new char[VIDEO_ID_LENGTH];
-        int index = markerStart + 1;
-        for (int i = 0; i < VIDEO_ID_LENGTH; i++) {
-            int value = 0;
-            for (int digit = 0; digit < TITLE_MARKER_DIGITS_PER_CHARACTER; digit++) {
-                final int digitValue = text.charAt(index++) - TITLE_MARKER_FIRST_DIGIT;
-                if (digitValue < 0 || digitValue > 3) {
-                    return null;
-                }
-                value = (value << 2) | digitValue;
-            }
-            videoId[i] = VIDEO_ID_CHARACTERS.charAt(value);
-        }
-        return new String(videoId);
-    }
-
     private static String removeTitleMarker(String text) {
-        final int markerStart = findTitleMarker(text);
+        final int markerStart = TITLE_MARKER.find(text);
         return markerStart < 0 ? text : text.substring(0, markerStart);
     }
 
@@ -1667,18 +1632,8 @@ public final class RestoreOriginalTitlesPatch {
         for (ProtoNode node : textNodes) {
             String nodeText = node.getText();
             String text = nodeText.trim();
-            if (findTitleMarker(nodeText) < 0 && (text.equals(translatedTitle) || truncatedTitles.contains(text))) {
-                // The marker of the video id is added after the title.
-                StringBuilder builder = new StringBuilder(nodeText.length() + TITLE_MARKER_LENGTH)
-                        .append(nodeText)
-                        .append(TITLE_MARKER_START);
-                for (int i = 0; i < VIDEO_ID_LENGTH; i++) {
-                    final int value = VIDEO_ID_CHARACTERS.indexOf(videoId.charAt(i));
-                    for (int shift = 2 * (TITLE_MARKER_DIGITS_PER_CHARACTER - 1); shift >= 0; shift -= 2) {
-                        builder.append((char) (TITLE_MARKER_FIRST_DIGIT + ((value >> shift) & 3)));
-                    }
-                }
-                node.setText(builder.toString());
+            if (TITLE_MARKER.find(nodeText) < 0 && (text.equals(translatedTitle) || truncatedTitles.contains(text))) {
+                node.setText(TITLE_MARKER.append(nodeText, videoId));
                 marked = true;
             }
         }

@@ -12,7 +12,7 @@ function extract(start, end) {
 }
 const funcs = extract('    function shareLink(name, uri)', '    function sendMessage(orig, self, args)');
 const ctx = {
-    Set, settings: {hyperlinks: false}, enabled: () => true,
+    Set, settings: {hyperlinks: false}, padding: false, enabled: key => key !== 'emojiPadding' || ctx.padding,
     user: {id:'1', premiumType:0},
     currentUser() { return ctx.user; },
     channelStore: {getChannel: () => ({guild_id:'10'})},

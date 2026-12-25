@@ -12,6 +12,42 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class SettingsBackupTest {
+    @Test public void bubbleMeasurementsAreIndependentAndRestoreOnlyAllowedPercentages() {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (int[] pair : new int[][]{{65, 200}, {95, 50}, {0, 0}, {200, 65}, {-1, Integer.MAX_VALUE}}) {
+            values.put(ZaxorPrefs.TEXT_BUBBLE_WIDTH, pair[0]);
+            values.put(ZaxorPrefs.TEXT_BUBBLE_SPACING, pair[1]);
+            SettingsBackup.ParseResult restored = SettingsBackup.parseBackupJson(SettingsBackup.exportToJson(values, "2.5.0"));
+            assertTrue(restored.isOk());
+            assertEquals(pair[0] == 65 || pair[0] == 95 ? pair[0] : 0, restored.entries.get(ZaxorPrefs.TEXT_BUBBLE_WIDTH));
+            assertEquals(pair[1] == 200 || pair[1] == 50 ? pair[1] : 0, restored.entries.get(ZaxorPrefs.TEXT_BUBBLE_SPACING));
+        }
+    }
+
+    @Test public void bubbleMeasurementsRespectNativeBoundsAndRoundOnce() {
+        assertEquals(160, TextBubbleLayout.scale(200, 65, 160, true));
+        assertEquals(100, TextBubbleLayout.scale(100, 65, 160, true));
+        assertEquals(195, TextBubbleLayout.scale(300, 65, 160, true));
+        assertEquals(2, TextBubbleLayout.scale(3, 50, 1, false));
+        assertEquals(0, TextBubbleLayout.scale(0, 200, 1, false));
+        assertEquals(-1, TextBubbleLayout.scale(-1, 200, 1, false));
+        assertEquals(Integer.MAX_VALUE, TextBubbleLayout.scale(Integer.MAX_VALUE, 200, 1, false));
+    }
+
+    @Test public void videoRateUsesMbpsAndRejectsUnlistedValues() {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(ZaxorPrefs.VIDEO_LIMIT_METERED, true);
+        values.put(ZaxorPrefs.VIDEO_LIMIT_HOT, false);
+        for (int rate : new int[]{0, 1, 6, 25, -1, 5, 26, Integer.MAX_VALUE}) {
+            values.put(ZaxorPrefs.VIDEO_LIMIT_MBPS, rate);
+            SettingsBackup.ParseResult restored = SettingsBackup.parseBackupJson(SettingsBackup.exportToJson(values, "2.5.0"));
+            assertTrue(restored.isOk());
+            assertEquals(true, restored.entries.get(ZaxorPrefs.VIDEO_LIMIT_METERED));
+            assertEquals(false, restored.entries.get(ZaxorPrefs.VIDEO_LIMIT_HOT));
+            assertEquals(rate == 1 || rate == 6 || rate == 25 ? rate : 0, restored.entries.get(ZaxorPrefs.VIDEO_LIMIT_MBPS));
+        }
+    }
+
     @Test
     public void roundTripAllowlistedTypesAndFiltersPrivateOrDeviceLocalKeys() {
         Map<String, Object> input = new LinkedHashMap<>();

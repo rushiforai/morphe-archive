@@ -16,9 +16,9 @@ import java.util.ArrayList;
 
 /** Runtime code merged into Google; no dependency on the patcher's runtime. */
 public final class MicrogPermissions {
-    private static final String EXTENDED = "app.revanced.gms.EXTENDED_ACCESS";
-    private static final String PROVIDER = "app.revanced.android.gms";
-    private static final String PREFS = "morphe_microg_permissions";
+    private static final String EXTENDED = MicrogConfig.ACCESS;
+    private static final String PROVIDER = MicrogConfig.PACKAGE;
+    private static final String PREFS = "morphe_microg_permissions" + MicrogConfig.PREF_SUFFIX;
     private static final String DECIDED = "explanation_decided_v1";
     private static final String TAG = "morphe.microg.account.permissions";
 
@@ -48,7 +48,15 @@ public final class MicrogPermissions {
         // The Google host owns this task. Some launchers use its task label instead of the activity label.
         if ("com.google.android.apps.search.assistant.surfaces.voice.robin.main.MainActivity"
                 .equals(activity.getComponentName().getClassName())) {
-            activity.setTaskDescription(new ActivityManager.TaskDescription("Gemini (Morphe)"));
+            try {
+                CharSequence title = activity.getPackageManager()
+                        .getActivityInfo(activity.getComponentName(), 0).loadLabel(activity.getPackageManager());
+                if (title != null && title.length() != 0) {
+                    activity.setTaskDescription(new ActivityManager.TaskDescription(title.toString()));
+                }
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // The activity's manifest label remains the system default.
+            }
         }
         MicrogUpdates.check(activity, TAG);
         AccountRefresh.install(activity);

@@ -200,12 +200,17 @@ namespace PatchLab.AI {
 
     if (useStream && onToken) {
       let full = "";
+      let streamErr = "";
       const handle = PatchLab.nativeStream({ url: spec.url, method: "POST", headers: spec.headers, body: spec.body, timeoutMs: profile.timeoutMs }, (line) => {
         const trimmed = line.trim();
         if (!trimmed || trimmed === "data: [DONE]") return;
         const jsonStr = trimmed.startsWith("data:") ? trimmed.slice(5).trim() : trimmed;
         try {
           const obj = JSON.parse(jsonStr);
+          if (obj.error) {
+            streamErr = typeof obj.error === "string" ? obj.error : (obj.error.message || JSON.stringify(obj.error));
+            return;
+          }
           let delta = "";
           if (obj.choices?.[0]?.delta?.content) delta = obj.choices[0].delta.content;
           else if (obj.delta?.text) delta = obj.delta.text;
@@ -220,7 +225,8 @@ namespace PatchLab.AI {
       const promptChars = messages.reduce((acc, m) => acc + (m.content ? m.content.length : 0), 0);
       stats.promptTokens += Math.ceil(promptChars / 4);
       stats.completionTokens += Math.ceil(full.length / 4);
-      if (fin.error) { stats.errors++; return { text: full, latencyMs, error: fin.error }; }
+      const errMsg = fin.error || streamErr;
+      if (errMsg) { stats.errors++; return { text: full, latencyMs, error: errMsg }; }
       return { text: full, latencyMs, cancelled: !!fin.cancelled };
     }
 
@@ -314,19 +320,39 @@ namespace PatchLab.AI {
     return { notes: files.length - skipped, chunks: next.length, skippedSensitive: skipped, elapsedMs: Math.round(performance.now() - t0) };
   }
 
-  async function fetchEmbedding(prof: AiProfile, input: string): Promise<number[] | null> {
+  export function buildEmbeddingRequestSpec(prof: AiProfile, input: string): { url: string; headers: Record<string, string>; body: string } | null {
+    if (!prof.embeddingModel || prof.providerType === "anthropic") return null;
     const base = prof.baseUrl.replace(/\/+$/, "");
+    if (prof.providerType === "gemini") {
+      return {
+        url: `${base}/models/${encodeURIComponent(prof.embeddingModel)}:embedContent`,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": `{{SECRET:${prof.secretKey}}}`
+        },
+        body: JSON.stringify({ content: { parts: [{ text: input }] } })
+      };
+    }
     const url = prof.providerType === "ollama" ? `${base}/api/embeddings` : `${base}/embeddings`;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (PatchLab.hasSecret(prof.secretKey)) headers["Authorization"] = `Bearer {{SECRET:${prof.secretKey}}}`;
     const body = prof.providerType === "ollama"
       ? JSON.stringify({ model: prof.embeddingModel, prompt: input })
       : JSON.stringify({ model: prof.embeddingModel, input });
-    const r = await PatchLab.nativeHttp({ url, method: "POST", headers, body, timeoutMs: 20000 });
+    return { url, headers, body };
+  }
+
+  async function fetchEmbedding(prof: AiProfile, input: string): Promise<number[] | null> {
+    const spec = buildEmbeddingRequestSpec(prof, input);
+    if (!spec) return null;
+    const r = await PatchLab.nativeHttp({ url: spec.url, method: "POST", headers: spec.headers, body: spec.body, timeoutMs: 20000 });
     if (!r.ok) return null;
     try {
       const j = JSON.parse(r.body || "{}");
-      return j.data?.[0]?.embedding || j.embedding || null;
+      if (Array.isArray(j.data?.[0]?.embedding)) return j.data[0].embedding;
+      if (Array.isArray(j.embedding?.values)) return j.embedding.values;
+      if (Array.isArray(j.embedding)) return j.embedding;
+      return null;
     } catch { return null; }
   }
 

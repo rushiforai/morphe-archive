@@ -76,6 +76,6 @@ val noUsageStatsPatch = bytecodePatch(
         )
 
         StatsDispatchFingerprint.method.addInstruction(0, "return-void")
-        println("noUsageStatsPatch: stats module off, background monitors off, dispatcher silenced")
+        patchLog("noUsageStatsPatch: stats module off, background monitors off, dispatcher silenced")
     }
 }

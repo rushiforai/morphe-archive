@@ -217,6 +217,29 @@ public class InChatMenuTest {
         assertEquals(Arrays.asList(24f), effects.get(column));
     }
 
+    /** #407: a long press on a reply keeps the reply sharp too, not only the quote of the earlier message over it. */
+    @Test public void aReplyIsLiftedWithTheQuoteOverIt() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+        on(MenuBlur.KEY);
+        column.removeView(message);
+        FrameLayout line = new FrameLayout(activity);
+        message = new View(activity);
+        message.setClickable(true);
+        line.addView(message, new FrameLayout.LayoutParams(200, 60, Gravity.END));
+        View reply = new View(activity);
+        reply.setClickable(true);
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(250, 60, Gravity.END);
+        under.topMargin = 64;
+        line.addView(reply, under);
+        column.addView(line, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 130));
+        idle();
+
+        openFilledIn();
+
+        assertSame(message, lift().message);
+        assertEquals(Arrays.asList(message, reply), lift().parts);
+    }
+
     @Test public void aMenuThatNeverFillsInIsLeftAsMessengerDrewIt() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
         on(MenuBlur.KEY, FloatingMenu.KEY);

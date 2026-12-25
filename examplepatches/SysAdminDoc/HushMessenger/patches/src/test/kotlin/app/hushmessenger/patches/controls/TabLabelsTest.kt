@@ -100,7 +100,7 @@ class TabLabelsTest {
     @AfterTest fun reset() { activeProfile = SYNTHETIC_PROFILE }
 
     private fun found(vararg methods: MutableMethod) =
-        mirroredControls(methods.groupBy { it.definingClass }.map { (type, group) -> fixtureClass(type, group) })
+        findControls(methods.groupBy { it.definingClass }.map { (type, group) -> fixtureClass(type, group) })
 
     @Test fun theTitleGoesInBlankRightWhereMessengerStoresIt() {
         val method = description()

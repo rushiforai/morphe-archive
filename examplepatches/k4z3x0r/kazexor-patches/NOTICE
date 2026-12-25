@@ -87,7 +87,11 @@ Zalo (com.zing.zalo):
   Copyright (c) 2025-2026 pandadog): LiquidGlassView.java.
 - PATCoder97/morphe-zalo-tp75 (https://github.com/PATCoder97/morphe-zalo-tp75, GPL-3.0)
 - segfawlt/morphe-patches-zalo (https://github.com/segfawlt/morphe-patches-zalo, GPL-3.0)
-- MrZen287/zensetting-patches (https://github.com/MrZen287/zensetting-patches, GPL-3.0)
+- MrZen287/zensetting-patches (https://github.com/MrZen287/zensetting-patches, GPL-3.0).
+  Zalo ChatBubbleGlass retains drawable handling. VietnameseLunarCalendar
+  retains date representation, labels and conversion. The astronomical
+  algorithm credits Ho Ngoc Duc and Jean Meeus. KazeXor adds bubble
+  rendering controls and the navigable month dialog. See docs/PROVENANCE_AUDIT.md.
 - rustybrozen/anhpan-patches (https://github.com/rustybrozen/anhpan-patches, GPL-3.0)
 - mnhqngl/quang-patches (https://github.com/mnhqngl/quang-patches, GPL-3.0)
 - ElectroHeavenVN/morphe-patches (https://github.com/ElectroHeavenVN/morphe-patches, GPL-3.0)

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "patches": [
     {
       "name": "60s video recording",
@@ -371,6 +371,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.8.3.1022711984-release-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
@@ -404,6 +411,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.8.3.1022711984-release-arm64-v8a",
               "versionCodes": null,
@@ -847,6 +861,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.8.3.1022711984-release-arm64-v8a",
               "versionCodes": null,
@@ -1806,7 +1827,7 @@
     },
     {
       "name": "Live WebP frames & Photobooth",
-      "description": "Adds live WebP camera frame overlays (Locket.vn, iOS, Idol, Mascots) and multi-shot Photobooth mode.",
+      "description": "Adds 363 on-demand cached WebP frames (40 curated + 323 Elingo across 9 themes), 5 animated themes, offline beauty/makeup, and exact-cell Photobooth mode.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2028,6 +2049,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.8.3.1022711984-release-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
@@ -2155,6 +2183,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.2.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
             {
               "version": "11.2.2",
               "versionCodes": null,
@@ -2345,6 +2380,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.2.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
             {
               "version": "11.2.2",
               "versionCodes": null,

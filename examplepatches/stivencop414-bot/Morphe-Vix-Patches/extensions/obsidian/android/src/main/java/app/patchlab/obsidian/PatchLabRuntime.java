@@ -94,6 +94,7 @@ public final class PatchLabRuntime {
 
     public static void onActivityDestroy(Activity activity) {
         try {
+            PatchLabSecurity.onActivityDestroy(activity);
             Activity active = currentActivity.get();
             if (activity == null || (activity == active && activity.isFinishing())) {
                 PatchLabLocalServer.stop();
@@ -162,7 +163,11 @@ public final class PatchLabRuntime {
                 }
                 Map<String, String> headers = new HashMap<>();
                 if (originalResponse.getResponseHeaders() != null) {
-                    headers.putAll(originalResponse.getResponseHeaders());
+                    for (Map.Entry<String, String> entry : originalResponse.getResponseHeaders().entrySet()) {
+                        if (entry.getKey() != null && !"content-length".equalsIgnoreCase(entry.getKey())) {
+                            headers.put(entry.getKey(), entry.getValue());
+                        }
+                    }
                 }
                 return new WebResourceResponse(
                         "text/html", "UTF-8",

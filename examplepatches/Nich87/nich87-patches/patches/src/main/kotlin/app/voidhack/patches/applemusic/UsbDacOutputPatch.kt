@@ -145,7 +145,7 @@ val usbDacOutputPatch = bytecodePatch(
     description = "Adds bit-perfect USB DAC output to bypass Android resampling and mixing via Android 14+ USB exclusive/native-rate mixer modes or an experimental userspace USB Direct driver with DAC hardware volume. Configured from the Now Playing audio quality sheet.",
     default = false,
 ) {
-    dependsOn(audioQualityBasePatch, usbDacResources)
+    dependsOn(audioQualityBasePatch, usbDacResources, thirdPartyLicensesPatch)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
 

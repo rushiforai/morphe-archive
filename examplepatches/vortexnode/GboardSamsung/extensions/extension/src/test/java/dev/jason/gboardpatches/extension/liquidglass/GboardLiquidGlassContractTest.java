@@ -95,4 +95,60 @@ public final class GboardLiquidGlassContractTest {
         Assert.assertEquals(1, screen.getSections().size());
         Assert.assertEquals(17, screen.getSections().get(0).getItems().size());
     }
+
+    @Test
+    public void keyDrawableModeSettersDoNotInvalidateWhenStateIsUnchanged() {
+        Context context = RuntimeEnvironment.getApplication();
+        android.view.View host = new android.view.View(context);
+        host.layout(0, 0, 100, 80);
+        GboardLiquidGlassKeyDrawable drawable = new GboardLiquidGlassKeyDrawable(
+                host, host, true, false, false, 92, 78, 64, false, false);
+        drawable.setBounds(0, 0, 100, 80);
+
+        final int[] invalidations = {0};
+        drawable.setCallback(new android.graphics.drawable.Drawable.Callback() {
+            @Override
+            public void invalidateDrawable(android.graphics.drawable.Drawable who) {
+                invalidations[0]++;
+            }
+
+            @Override
+            public void scheduleDrawable(android.graphics.drawable.Drawable who, Runnable what, long when) {
+            }
+
+            @Override
+            public void unscheduleDrawable(android.graphics.drawable.Drawable who, Runnable what) {
+            }
+        });
+
+        drawable.setPanelMode(28f);
+        Assert.assertEquals(1, invalidations[0]);
+        drawable.setPanelMode(28f);
+        drawable.setPanelMode(28f);
+        Assert.assertEquals("Repeated setPanelMode with same radius must not invalidate", 1, invalidations[0]);
+
+        drawable.setAccessPointItemMode(28f);
+        Assert.assertEquals(2, invalidations[0]);
+        drawable.setAccessPointItemMode(28f);
+        Assert.assertEquals("Repeated setAccessPointItemMode must not invalidate", 2, invalidations[0]);
+
+        drawable.setRoundAccentMode(0);
+        Assert.assertEquals(3, invalidations[0]);
+        drawable.setRoundAccentMode(0);
+        drawable.setRoundAccentMode(0);
+        Assert.assertEquals("Repeated setRoundAccentMode must not invalidate", 3, invalidations[0]);
+
+        drawable.setPopupPanelMode(24f);
+        Assert.assertEquals(4, invalidations[0]);
+        drawable.setPopupPanelMode(24f);
+        Assert.assertEquals("Repeated setPopupPanelMode must not invalidate", 4, invalidations[0]);
+    }
+
+    @Test
+    public void onWindowHiddenStopsTiltAndAnimationsCleanly() {
+        Context context = RuntimeEnvironment.getApplication();
+        GboardLiquidGlassRuntime.onWindowShown(context);
+        GboardLiquidGlassRuntime.onWindowHidden(context);
+        Assert.assertFalse(GboardLiquidGlassShader.shaderBroken);
+    }
 }

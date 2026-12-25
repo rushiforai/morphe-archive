@@ -27,10 +27,10 @@ import me.toidicakhia.patches.shared.Constants
 @Suppress("unused")
 val shopeeFarmAssistantPatch = patch(
     name = "Shopee Farm assistant",
-    description = "In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
+    description = "In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
 ) {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeFarmResourcesPatch)
     extendWith("extensions/extension.mpe")
 

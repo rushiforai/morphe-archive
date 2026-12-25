@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.watchhistory
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.util.findFreeRegister
+import app.morphe.patcher.util.findFreeRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private fun CharSequence.registerWidth(): Int = if (this == "J" || this == "D") 2 else 1

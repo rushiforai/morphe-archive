@@ -21,6 +21,14 @@ All contributors and automated engineering sessions operating in `k4z3x0r/kazexo
 12. **Develop original features through requirements-first design** with explicit acceptance tests and security boundaries.
 13. **Review every retained application independently** rather than copying identical feature templates across apps.
 
+### Attribution and KazeXor contributions for every app
+
+- Keep separate README sections for upstream credits and KazeXor development and research, with Vietnamese before English. For each app, state the scope of KazeXor-authored work and distinguish an implementation from an APK research finding. Link authored work to the source or provenance registry and research to the engineering record. Use the credit section for upstream reuse and the specific changes made to it.
+- For every reused file, code fragment, or asset, record the upstream author or project, the original path and revision when verifiable, the applicable license, and the specific material reused. Keep upstream copyright and license notices intact. Apply the same rule to material carried through an earlier KazeXor version or an intermediate repository, and record each verified source in that chain.
+- For every modified or extended upstream feature, describe what KazeXor changed or added in the provenance registry and the public audit. Name the affected behavior or implementation. When a change only ports existing behavior or updates compatibility, describe that work as a port or compatibility update.
+- Regenerate the bilingual patch and file credits with `python scripts/generate_patch_credits.py` when the catalog or source-credit records change.
+- Keep source headers, the provenance registry, and the distributed notices in sync. For inspiration, cite the reference and describe its actual influence. For unresolved lineage, record what is known and what still needs verification before distribution.
+
 ## 3. Rigorous Testing & Cryptographic Signing
 
 14. **Validate every distributed patch** through compilation, unit/sync tests, `AnimalSniffer` API 26 checks, CI gates (`scripts/provenance_attribution_gate.py --strict` and all portfolio/localization/bytecode gates), and Morphe CLI `--validate` where authorized stock APKs exist.
@@ -38,7 +46,7 @@ All contributors and automated engineering sessions operating in `k4z3x0r/kazexo
 
 ## 5. Branching & Release Governance
 
-23. **All development targets `dev`** (or short-lived branches targeting `dev`); never develop directly on `main`.
+23. **Commit and push all development and automated updates directly to `dev`.** Use only `dev` and `main` for repository work. Do not create feature, fix, temporary, or bot branches for updates. When the current checkout has unrelated changes, prepare the commit in a detached worktree based on `origin/dev` and push it to `dev` without force. Reserve `main` for the stable promotion in rule 28.
 24. **Never force push `main`** or rewrite public `main` / release tag history.
 25. **Never unnecessarily repeat the initial `dev` reset** once legitimate `dev` development has resumed.
 26. **Publish development releases through validated workflows** (`.github/workflows/ci.yml` and `.github/workflows/release.yml`) and verify actual remote Actions results and asset SHA-256 checksums.
@@ -57,6 +65,10 @@ All contributors and automated engineering sessions operating in `k4z3x0r/kazexo
 36. **Maintain release manifests and rollback procedures** linking source revisions, artifacts, hashes, and verified issues.
 37. **Continue independent original research and development** across accessibility, localization, reliability, UX, and developer tooling.
 38. **Prioritize quality, originality, reliability, and community value over patch counts.**
+
+## Build and device workflow for every app
+
+Push patch source directly to `dev` and let GitHub Actions build the `.mpp`. For a development candidate without a release, run Canary & Rollback Artifact on `dev` in canary mode. Verify the bundle checksum and source commit before testing. Apply the verified bundle with Morphe on the designated rooted Android test device and use the isolated test package where required. Use the Windows workstation for editing, static checks and transferring verified inputs. Keep Gradle builds and APK patching off the Windows workstation.
 
 ## Technical Safety Invariants
 

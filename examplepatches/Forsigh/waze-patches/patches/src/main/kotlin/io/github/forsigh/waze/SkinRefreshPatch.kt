@@ -55,7 +55,7 @@ val skinRefreshPatch = resourcePatch(
                         "extracted skins cannot be refreshed and a theme would never appear"
                 )
             if (current >= PLAY_LOCK_BASE) {
-                println(
+                patchLog(
                     "skinRefreshPatch: a Play-lock value is already in place ($current); " +
                         "skins re-extract from the lock's own value change - no bump needed"
                 )
@@ -66,7 +66,7 @@ val skinRefreshPatch = resourcePatch(
             }
         }
         if (bumped > 0) {
-            println("skinRefreshPatch: versionCode advanced by $bumped so Waze re-extracts its skins")
+            patchLog("skinRefreshPatch: versionCode advanced by $bumped so Waze re-extracts its skins")
         }
     }
 }

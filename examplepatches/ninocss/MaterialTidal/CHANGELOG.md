@@ -2,7 +2,7 @@
 
 All notable changes to **MaterialTidal** are documented in this file.
 
-## [0.5.0]
+## [0.6.0]
 
 ### Added
 - **Material 3 Expressive homescreen widgets (`ExpressiveWidgetPatch`):**

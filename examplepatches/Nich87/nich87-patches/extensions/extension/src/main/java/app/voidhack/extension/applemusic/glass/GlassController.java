@@ -108,6 +108,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
         if (nativeBlur != null) nativeBlur.setActive(navigation.getBackground() == material);
         if (navigation.getVisibility() != View.VISIBLE && !touch.active()) return true;
         if (material.backdrop != null && navigation.isShown()) {
+            if (navigation.getBackground() == material) material.backdrop.refreshIfDirty();
             // The player sheet translates the bar without re-recording its background.
             navigation.getLocationOnScreen(navigationLocation);
             target.getLocationOnScreen(targetLocation);

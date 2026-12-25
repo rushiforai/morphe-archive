@@ -301,6 +301,14 @@ const REASONING_SETTINGS: Record<Provider, 'Reasoning' | 'DeepSeekReasoning' | '
     antigravity: 'OpenAIReasoning',
   };
 
+/**
+ * Whether an API type has Gemini's own models and reasoning settings. Antigravity serves Gemini models
+ * too, but has a list and settings of its own. An API type this plugin cannot call counts as Gemini.
+ */
+export function usesGeminiModels(apiType: string | undefined): boolean {
+  return REASONING_SETTINGS[providerOf(apiType) ?? 'gemini'] === 'Reasoning';
+}
+
 /** DeepSeek's reasoning for every feature without a choice of its own: the switch and the strength of the API connection. */
 const deepSeekMainReasoning = (config: Config): string =>
   config.autoExtDeepSeekThinking ? config.autoExtDeepSeekReasoning || 'high' : 'off';

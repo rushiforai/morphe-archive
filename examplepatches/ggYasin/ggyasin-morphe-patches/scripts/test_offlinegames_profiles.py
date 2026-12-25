@@ -27,14 +27,14 @@ class Profiles(unittest.TestCase):
         table = re.search(r'"3\.17\.1", "arm64-v8a",(.*?)\n    \),', source, re.S)
         self.assertIsNotNone(table)
         assert table is not None
-        actual = re.findall(r'NativeEdit\((\w+)\.name, (0x[0-9A-Fa-f]+), "([0-9a-f ]+)", "([0-9a-f ]+)"\)', table[1])
+        actual = re.findall(r'NativeEdit\((\w+)\.name, (0x[0-9A-Fa-f]+), "([0-9a-f ]+)", "([0-9a-f ]+)"(?:, previous = "[0-9a-f ]+")?\)', table[1])
         expected = [
             ('rewardedAdFallback', 0x1B353A8, '00010036', '40000014'),
             ('rewardedAdDownload', 0x1622610, 'fe57bea9', 'c0035fd6'),
             ('houseAdHideCounter', 0x192A90C, 'e1d79f1a', 'e1031f2a'),
             ('houseAdShowClose', 0x192A928, 'e1179f1a', '21008052'),
             ('houseAdCounter', 0x192B128, '081040b9', 'e8031f2a'),
-            ('houseAdStoreRedirect', 0x192B03C, 'fe0f1ef8', 'c0035fd6'),
+            ('houseAdStoreRedirect', 0x192B03C, 'fe0f1ef8', 'eeffff17'),
             ('startupFirebaseWait', 0x1608C9C, '0a010054', '08000014'),
             ('startupCountryWait', 0x16095D8, '60260036', '33010014'),
             ('startupParallelAds', 0x1609DB8, '75090036', '1f2003d5'),
@@ -70,7 +70,7 @@ class Profiles(unittest.TestCase):
         stock = pathlib.Path(fixture).read_bytes()
         patched = bytearray(stock)
         for offset, (_, replacement) in (EDITS | STARTUP).items():
-            patched[offset:offset + 4] = bytes.fromhex(replacement)
+            patched[offset:offset + len(replacement) // 2] = bytes.fromhex(replacement)
         validate_native(stock, bytes(patched), True)
         for label, offset in [('unrelated mutation', 0x100), ('missing selected edit', 0x192A90C)]:
             with self.subTest(label=label):

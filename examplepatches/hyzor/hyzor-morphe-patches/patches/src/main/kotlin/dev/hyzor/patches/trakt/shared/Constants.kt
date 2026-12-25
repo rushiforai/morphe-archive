@@ -76,11 +76,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xED1C24,
 
-        // 3.34.1 declares minSdkVersion 31 (Android 12), so the target has to say so: Morphe
-        // rejects a target whose minSdk is below the APK's, and a missing one is treated as
-        // "unknown", which it reports as an error on every apply.
+        // The variants of 3.34.1 disagree: the universal bundle declares minSdkVersion 32 and the
+        // arm64-v8a one 31. Declare the higher value: Morphe reports an error, and offers the
+        // app to devices that cannot install it, when a target's minSdk is below the APK's. A
+        // higher value than the APK's is only a warning.
         targets = listOf(
-            AppTarget(version = "3.34.1", versionCode = 460, minSdk = 31),
+            AppTarget(version = "3.34.1", versionCode = 460, minSdk = 32),
         ),
     )
 }

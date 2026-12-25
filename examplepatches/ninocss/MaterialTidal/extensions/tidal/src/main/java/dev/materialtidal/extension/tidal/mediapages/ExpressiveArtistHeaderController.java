@@ -202,7 +202,7 @@ final class ExpressiveArtistHeaderController {
         if (heroFade) {
             heroCoverHeightPx = isWide
                     ? dp(300f)
-                    : Math.round(Math.min(screenW * 1.00f, dp(420f)));
+                    : Math.round(Math.min(screenW * 1.04f, dp(440f)));
         } else {
             heroCoverHeightPx = Math.round(statusBarInsetPx + dp(68f) + dp(220f) + dp(24f));
         }
@@ -295,9 +295,9 @@ final class ExpressiveArtistHeaderController {
             ExpressiveMediaStyleKit.disableSlidingTextMarquee(artistNameView);
             artistNameView.setGravity(Gravity.START);
             artistNameView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            artistNameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f);
-            artistNameView.setTypeface(artistNameView.getTypeface(), Typeface.BOLD);
-            artistNameView.setLetterSpacing(-0.025f);
+            artistNameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f);
+            artistNameView.setTypeface(ExpressiveCollectionChrome.typeface(800));
+            artistNameView.setLetterSpacing(-0.03f);
             artistNameView.setLineSpacing(dpf(2f), 1f);
             if (MaterialYouColorEngine.isLightMode(context)) {
                 artistNameView.setShadowLayer(0f, 0f, 0f, 0);
@@ -326,10 +326,11 @@ final class ExpressiveArtistHeaderController {
 
         if (contributorRolesView != null) {
             contributorRolesView.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            contributorRolesView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            contributorRolesView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            contributorRolesView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             contributorRolesView.setMaxLines(1);
             contributorRolesView.setEllipsize(TextUtils.TruncateAt.END);
-            contributorRolesView.setPadding(dp(12f), dp(6f), dp(12f), dp(6f));
+            contributorRolesView.setPadding(dp(14f), dp(7f), dp(14f), dp(7f));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -347,12 +348,12 @@ final class ExpressiveArtistHeaderController {
 
         if (firstPlaybackButton != null) {
             ExpressiveMediaStyleKit.attachSpringPressEffect(firstPlaybackButton);
-            primaryActionRow.addView(firstPlaybackButton, new LinearLayout.LayoutParams(0, dp(52f), 1f));
+            primaryActionRow.addView(firstPlaybackButton, new LinearLayout.LayoutParams(0, dp(54f), 1f));
         }
         if (secondPlaybackButton != null) {
             ExpressiveMediaStyleKit.attachSpringPressEffect(secondPlaybackButton);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52f), 1f);
-            lp.setMarginStart(dp(10f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(54f), 1f);
+            lp.setMarginStart(dp(12f));
             primaryActionRow.addView(secondPlaybackButton, lp);
         }
 
@@ -378,14 +379,14 @@ final class ExpressiveArtistHeaderController {
             btn.setMinimumWidth(0);
             btn.setPadding(dp(4f), dp(9f), dp(4f), dp(8f));
             ExpressiveMediaStyleKit.attachSpringPressEffect(btn);
-            secondaryActionRow.addView(btn, new LinearLayout.LayoutParams(0, dp(56f), 1f));
+            secondaryActionRow.addView(btn, new LinearLayout.LayoutParams(0, dp(62f), 1f));
         }
 
         LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        secLp.topMargin = dp(12f);
+        secLp.topMargin = dp(14f);
         foregroundColumn.addView(secondaryActionRow, secLp);
 
         container.addView(foregroundColumn, new FrameLayout.LayoutParams(
@@ -499,14 +500,13 @@ final class ExpressiveArtistHeaderController {
         }
         GradientDrawable chipBg = new GradientDrawable();
         chipBg.setShape(GradientDrawable.RECTANGLE);
-        chipBg.setCornerRadius(dpf(16f));
+        chipBg.setCornerRadius(dpf(999f));
         chipBg.setColor(MaterialYouColorEngine.blendRgb(
-                activePalette.surfaceContainerHigh, activePalette.primaryAccent, 0.14f));
-        chipBg.setStroke(Math.max(1, dp(1f)), activePalette.secondaryOutline);
+                activePalette.surfaceContainerHigh, MaterialYouColorEngine.getPrimaryContainer(), 0.35f));
 
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(dpf(16f));
+        mask.setCornerRadius(dpf(999f));
         mask.setColor(0xFFFFFFFF);
 
         contributorRolesView.setBackground(new RippleDrawable(
@@ -527,7 +527,7 @@ final class ExpressiveArtistHeaderController {
 
         if (secondPlaybackButton != null && secondPlaybackButton.getLayoutParams() instanceof LinearLayout.LayoutParams) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) secondPlaybackButton.getLayoutParams();
-            int targetMargin = firstVisible ? dp(10f) : 0;
+            int targetMargin = firstVisible ? dp(12f) : 0;
             if (lp.getMarginStart() != targetMargin) {
                 lp.setMarginStart(targetMargin);
                 secondPlaybackButton.setLayoutParams(lp);
@@ -569,7 +569,7 @@ final class ExpressiveArtistHeaderController {
         int topPad = heroFade
                 ? Math.max(Math.round(statusBarInsetPx + dp(112f)), heroCoverHeightPx - dp(96f))
                 : Math.round(statusBarInsetPx + dp(66f) + dp(220f) + dp(20f));
-        foregroundColumn.setPaddingRelative(hPad, topPad, hPad, dp(10f));
+        foregroundColumn.setPaddingRelative(hPad, topPad, hPad, dp(16f));
     }
 
     private void updateTopSpacingForInsets() {

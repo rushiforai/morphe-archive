@@ -140,7 +140,7 @@ class MessageActionsTest {
         saveVoiceMenuRecipe = null
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     private fun changed(body: String, old: String, new: String): String {
         val replaced = body.replace(old, new)
@@ -151,7 +151,7 @@ class MessageActionsTest {
     @Test fun bothHooksAreFoundByTheirShape() {
         assertEquals(setOf(ACTIONS_BAR), found(messageActionsFixture(), MESSAGE_ACTIONS))
         assertEquals(setOf(ACTIONS_MORE), found(messageActionsFixture(), MESSAGE_ACTIONS_MORE))
-        validateControls(mirroredControls(messageActionsFixture()), setOf(MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE))
+        validateControls(findControls(messageActionsFixture()), setOf(MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE))
     }
 
     @Test fun aSentFlagAskedOfTheParameterOrACopyOfACopyStillCounts() {
@@ -167,7 +167,7 @@ class MessageActionsTest {
             "invoke-interface {v3}, $SENT_CALL")
         val classes = listOf(barClass(barMethod(later)), moreClass())
         assertEquals(setOf(ACTIONS_BAR), found(classes, MESSAGE_ACTIONS))
-        validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS))
+        validateControls(findControls(classes), setOf(MESSAGE_ACTIONS))
 
         val cases = mapOf(
             "a row written over before its flag" to changed(BAR_BODY, ask, "move-result-object v3\nconst/4 v3, 0x0\ninvoke-interface {v3}, $SENT_CALL"),
@@ -176,7 +176,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val refused = listOf(barClass(barMethod(body)), moreClass())
             assertEquals(emptySet(), found(refused, MESSAGE_ACTIONS), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(MESSAGE_ACTIONS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(refused), setOf(MESSAGE_ACTIONS)) }
         }
     }
 
@@ -201,7 +201,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val classes = listOf(barClass(barMethod(body)), moreClass())
             assertEquals(emptySet(), found(classes, MESSAGE_ACTIONS), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MESSAGE_ACTIONS)) }
         }
         val static = listOf(barClass(barMethod(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)), moreClass())
         assertEquals(emptySet(), found(static, MESSAGE_ACTIONS), "a static builder")
@@ -227,7 +227,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val classes = listOf(barClass(), moreClass(moreMethod(body)))
             assertEquals(emptySet(), found(classes, MESSAGE_ACTIONS_MORE), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS_MORE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MESSAGE_ACTIONS_MORE)) }
         }
         val static = listOf(barClass(), moreClass(moreMethod(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         assertEquals(emptySet(), found(static, MESSAGE_ACTIONS_MORE), "a static sheet")
@@ -319,7 +319,7 @@ class MessageActionsTest {
         val body = changed(MORE_BODY, "invoke-virtual {v1, v0}, $ADD_ALL\ninvoke-static {v1}, $BUILD\n", "invoke-static {v1, v0}, $BUILD_WITH_REST\n")
         val classes = listOf(barClass(), moreClass(moreMethod(body)))
         assertEquals(setOf(ACTIONS_MORE), found(classes, MESSAGE_ACTIONS_MORE))
-        validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS_MORE))
+        validateControls(findControls(classes), setOf(MESSAGE_ACTIONS_MORE))
         val method = moreMethod(body)
         val before = method.code()
         val at = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }

@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.patch.*

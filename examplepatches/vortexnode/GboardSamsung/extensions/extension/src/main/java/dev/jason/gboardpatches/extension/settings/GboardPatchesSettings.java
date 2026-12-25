@@ -164,6 +164,9 @@ public final class GboardPatchesSettings {
         }
     }
 
+    private static final java.util.WeakHashMap<Context, java.util.Map<String, SharedPreferences>>
+            OPEN_PREFS_CACHE = new java.util.WeakHashMap<>();
+
     /** Use this for new runtime settings; neither lookup nor value reads escape the guard. */
     /** Opens a named SharedPreferences store with Direct Boot fallback for patch modules. */
     public static SharedPreferences openPreferences(Context context, String prefsName) {
@@ -172,22 +175,48 @@ public final class GboardPatchesSettings {
         }
         Context app = context.getApplicationContext();
         Context base = app != null ? app : context;
+        boolean unlocked = isUserUnlocked(base);
+        if (unlocked) {
+            synchronized (OPEN_PREFS_CACHE) {
+                java.util.Map<String, SharedPreferences> perContext = OPEN_PREFS_CACHE.get(base);
+                if (perContext != null) {
+                    SharedPreferences cached = perContext.get(prefsName);
+                    if (cached != null) {
+                        return cached;
+                    }
+                }
+            }
+        }
+        SharedPreferences resolved = null;
         try {
             Context de = base.createDeviceProtectedStorageContext();
             if (de != null) {
                 SharedPreferences prefs = de.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
                 if (prefs != null && !prefs.getAll().isEmpty()) {
-                    return prefs;
+                    resolved = prefs;
                 }
             }
         } catch (Throwable ignored) {
             // Fall back to credential-encrypted storage.
         }
-        try {
-            return base.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
-        } catch (Throwable ignored) {
-            return null;
+        if (resolved == null) {
+            try {
+                resolved = base.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {
+                return null;
+            }
         }
+        if (unlocked && resolved != null) {
+            synchronized (OPEN_PREFS_CACHE) {
+                java.util.Map<String, SharedPreferences> perContext = OPEN_PREFS_CACHE.get(base);
+                if (perContext == null) {
+                    perContext = new java.util.HashMap<>();
+                    OPEN_PREFS_CACHE.put(base, perContext);
+                }
+                perContext.put(prefsName, resolved);
+            }
+        }
+        return resolved;
     }
 
     public static <T> T readRuntimeSetting(Context context,

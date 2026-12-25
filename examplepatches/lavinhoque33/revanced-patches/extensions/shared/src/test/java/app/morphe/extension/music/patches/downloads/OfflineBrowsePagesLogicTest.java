@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-08.
  */
@@ -109,6 +110,59 @@ public class OfflineBrowsePagesLogicTest {
         assertFalse(OfflineBrowsePagesLogic.isPlaylistId("songs"));
         assertFalse(OfflineBrowsePagesLogic.isPlaylistId("MPREb_album"));
         assertFalse(OfflineBrowsePagesLogic.isPlaylistId("OLAK5uy_album"));
+    }
+
+    @Test public void savedAlbumTracksKeepWatchMenuAndOrderAroundUnavailableSongs() throws Exception {
+        String album = "OLAK5uy_album";
+        byte[] first = albumTrack(album, "firstSongId", 0);
+        byte[] second = albumTrack(album, "secondTrack", 1);
+        byte[] third = albumTrack(album, "thirdSongId", 2);
+        byte[] fourth = albumTrack(album, "fourthTrack", 3);
+        byte[] other = albumTrack("OLAK5uy_other", "secondTrack", 0);
+        byte[] section = new ProtoWriter().message(1, first).message(1, second).message(1, third)
+                .message(1, fourth).message(1, other).toByteArray();
+        byte[] contents = wrap(section, 58_173_949, 1, 58_174_010, 4, 49_399_797);
+        byte[] page = new ProtoWriter().message(9, contents).string(13, "album header").toByteArray();
+
+        assertSame(page, PlaylistSyncPage.enableSavedAlbumTracks(page, album, id -> false));
+        var saved = Set.of("firstSongId", "secondTrack", "audioSongId");
+        byte[] playable = PlaylistSyncPage.enableSavedAlbumTracks(page, album, saved::contains);
+        assertEquals("album header", string(at(playable, 13)));
+        List<byte[]> items = fields(at(playable, 9, 58_173_949, 1, 58_174_010, 4, 49_399_797), 1);
+        assertEquals(4, items.size());
+        assertArrayEquals(third, items.get(1));
+        assertArrayEquals(other, items.get(3));
+        byte[] shelf = at(items.get(0), 175_617_300);
+        assertEquals(album, string(at(shelf, 1)));
+        List<byte[]> rows = fields(shelf, 3);
+        assertEquals(2, rows.size());
+        byte[] row = at(rows.get(1), 161_429_595);
+        assertEquals("2  Title", string(at(row, 3, 1, 1)));
+        assertEquals("Hinweis • Artist", string(at(row, 4, 1, 1)));
+        assertArrayEquals(OnlineWatchCommand.build("secondTrack", album, 1), at(row, 5));
+        assertEquals("menu", string(at(row, 9)));
+        assertArrayEquals(OnlineWatchCommand.build("audioSongId", album, 3),
+                at(items.get(2), 175_617_300, 3, 161_429_595, 5));
+        assertSame(playable, PlaylistSyncPage.enableSavedAlbumTracks(playable, album, saved::contains));
+    }
+
+    private static byte[] albumTrack(String album, String id, int position) {
+        byte[] tap = OnlineWatchCommand.build(id, album, position);
+        byte[] warning = new ProtoWriter().string(1, "yt_fill_experimental_explicit_vd_theme_24")
+                .message(2, wrap(utf8("Hinweis"), 2)).toByteArray();
+        byte[] row = new ProtoWriter().string(2, "Title").string(3, "Artist").message(19, warning)
+                .message(4, wrap(tap, 169_495_254)).message(5, wrap(utf8("menu"), 169_495_254, 98_150_882, 1))
+                .string(7, Integer.toString(position + 1)).toByteArray();
+        ProtoWriter model = new ProtoWriter().message(1, row);
+        if (position == 3) model.message(13, wrap(utf8("audioSongId"), 1, 3, 1, 3, 169_495_254, 163_162_354, 1, 1));
+        return wrap(model.toByteArray(), 50_195_462, 1, 153_515_154, 172_660_663, 1, 168_777_401, 5, 410_090_561);
+    }
+
+    private static byte[] wrap(byte[] value, int... fields) {
+        for (int i = fields.length - 1; i >= 0; i--) {
+            value = new ProtoWriter().message(fields[i], value).toByteArray();
+        }
+        return value;
     }
 
     @Test public void metadataOnlyPlaylistUsesNativeRowsWithRealArtworkAndSavedPositions() throws Exception {

@@ -7,7 +7,7 @@ on:
     paths:
       - 'extensions/**'
       - 'patches/**'
-      - 'scripts/build-v6-bundle.sh'
+      - 'scripts/**'
   workflow_dispatch:
     inputs:
       version:
@@ -84,6 +84,7 @@ jobs:
           BUNDLE_FILENAME: ${{ steps.meta.outputs.filename }}
           BUNDLE_DOWNLOAD_URL: ${{ steps.meta.outputs.download_url }}
         run: |
+          python3 scripts/verify-contracts.py
           bash scripts/build-v6-bundle.sh
           test -s "bundles/${BUNDLE_FILENAME}"
           unzip -tq "bundles/${BUNDLE_FILENAME}"

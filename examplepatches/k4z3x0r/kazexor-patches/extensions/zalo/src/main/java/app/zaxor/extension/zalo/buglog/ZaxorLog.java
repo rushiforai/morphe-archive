@@ -89,6 +89,8 @@ public final class ZaxorLog {
     }
 
     private static final boolean[] FIRED = new boolean[Patch.values().length];
+    public static boolean observed(Patch patch) { return FIRED[patch.ordinal()]; }
+
 
     /**
      * Hook breadcrumb, called through {@link Hits} from the start of every hooked Zalo method:

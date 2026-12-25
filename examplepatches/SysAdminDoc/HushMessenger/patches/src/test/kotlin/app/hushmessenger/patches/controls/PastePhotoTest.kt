@@ -124,7 +124,7 @@ class PastePhotoTest {
 
     private fun fixture(vararg replace: MutableClass): List<ClassDef> = pastePhotoFixture(*replace) + pasteChatClass()
 
-    private fun found(classes: List<ClassDef>) = mirroredControls(classes).getValue(PASTE_PHOTO)
+    private fun found(classes: List<ClassDef>) = findControls(classes).getValue(PASTE_PHOTO)
 
     @Test fun theHooksAreTheContentListenerAndTheChatsViewHandover() {
         val found = found(fixture())
@@ -170,7 +170,7 @@ class PastePhotoTest {
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
             assertEquals(null, pasteRoute, case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PASTE_PHOTO)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PASTE_PHOTO)) }
         }
     }
 
@@ -238,7 +238,7 @@ class PastePhotoTest {
     }
 
     @Test fun theKeyboardCommitListenerAsksTheExtensionBeforeMessengerTurnsItIntoASticker() {
-        val found = mirroredControls(fixture()).getValue(PASTE_PHOTO_KEYBOARD)
+        val found = findControls(fixture()).getValue(PASTE_PHOTO_KEYBOARD)
         assertEquals(listOf(SYNTHETIC_PASTE_KEYBOARD), found.map { it.hookId() })
         validateControls(mapOf(PASTE_PHOTO_KEYBOARD to found), setOf(PASTE_PHOTO_KEYBOARD))
 
@@ -258,9 +258,9 @@ class PastePhotoTest {
 
         // Unrelated OnCommitContentListener or missing free local is ignored and fails validation.
         val unrelated = pasteKeyboardClass(body = "const/4 v0, 0x0\nreturn v0")
-        assertTrue(mirroredControls(fixture(unrelated)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(unrelated)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
         val starved = pasteKeyboardClass(body = "new-instance p0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;\nreturn p2", registers = 4)
-        assertTrue(mirroredControls(fixture(starved)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(starved)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
         val switched = pasteKeyboardClass(body = """
             sparse-switch p2, :sw
             new-instance v0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;
@@ -274,7 +274,7 @@ class PastePhotoTest {
             const/4 v0, 0x0
             return v0
         """.trimIndent())
-        assertTrue(mirroredControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
     }
 
     @Tag("native") @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {

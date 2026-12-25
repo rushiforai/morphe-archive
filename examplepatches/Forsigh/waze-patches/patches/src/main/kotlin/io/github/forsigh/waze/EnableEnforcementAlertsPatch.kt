@@ -30,6 +30,6 @@ val enableEnforcementAlertsPatch = bytecodePatch(
             )
         // The police flag is a String (com/waze/config/d) key: "yes" switches police alerts on.
         recordString("enf", "CONFIG_VALUE_ALERTS_ENABLE_ENFORCEMENT_POLICE" to "yes")
-        println("enableEnforcementAlertsPatch: police and enforcement alerts forced on")
+        patchLog("enableEnforcementAlertsPatch: police and enforcement alerts forced on")
     }
 }

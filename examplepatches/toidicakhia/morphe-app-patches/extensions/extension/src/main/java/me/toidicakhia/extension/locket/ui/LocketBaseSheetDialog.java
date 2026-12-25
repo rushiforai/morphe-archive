@@ -39,11 +39,11 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public abstract class LocketBaseSheetDialog extends Dialog {
 
     private final WeakReference<Activity> hostActivityRef;
-    protected final LocketTheme theme;
-    protected final LocketSheetComponents ui;
+    public final LocketTheme theme;
+    public final LocketSheetComponents ui;
 
     protected View backdropView;
-    protected View sheetContainer;
+    public View sheetContainer;
 
     private float dragStartRawY;
     private boolean isDraggingSheet;
@@ -65,7 +65,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
      * Returns the host {@link Activity} if still alive (not GC'd, finishing, or destroyed),
      * or {@code null} otherwise.
      */
-    protected final Activity getHostActivity() {
+    public final Activity getHostActivity() {
         Activity host = hostActivityRef.get();
         if (host == null || host.isFinishing() || host.isDestroyed()) {
             return null;
@@ -73,7 +73,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
         return host;
     }
 
-    protected final boolean isHostAlive() {
+    public final boolean isHostAlive() {
         return getHostActivity() != null;
     }
 

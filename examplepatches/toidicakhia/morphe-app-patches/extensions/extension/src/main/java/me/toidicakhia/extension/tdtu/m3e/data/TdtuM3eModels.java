@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -90,6 +91,8 @@ public final class TdtuM3eModels {
         public final String errorMessage;
         public final boolean fromCache;
         public final String staleError;
+        /** Old data shown while the request for fresh data still runs. Only getExams sets this. */
+        public final boolean interim;
 
         public ApiResult(
                 boolean ok,
@@ -109,12 +112,29 @@ public final class TdtuM3eModels {
                 boolean fromCache,
                 String staleError
         ) {
+            this(ok, unauthorized401, data, errorMessage, fromCache, staleError, false);
+        }
+
+        private ApiResult(
+                boolean ok,
+                boolean unauthorized401,
+                T data,
+                String errorMessage,
+                boolean fromCache,
+                String staleError,
+                boolean interim
+        ) {
             this.ok = ok;
             this.unauthorized401 = unauthorized401;
             this.data = data;
             this.errorMessage = errorMessage != null ? errorMessage : "";
             this.fromCache = fromCache;
             this.staleError = staleError != null ? staleError : "";
+            this.interim = interim;
+        }
+
+        public static <T> ApiResult<T> interim(T data) {
+            return new ApiResult<>(true, false, data, "", true, "", true);
         }
 
         public static <T> ApiResult<T> success(T data, boolean fromCache) {
@@ -4401,7 +4421,7 @@ public final class TdtuM3eModels {
         return cal;
     }
 
-    private static int parseMinutesOfDay(String timeStr) {
+    public static int parseMinutesOfDay(String timeStr) {
         if (isBlank(timeStr)) {
             return -1;
         }
@@ -4449,7 +4469,4 @@ public final class TdtuM3eModels {
         return s != null ? s.trim() : "";
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 }

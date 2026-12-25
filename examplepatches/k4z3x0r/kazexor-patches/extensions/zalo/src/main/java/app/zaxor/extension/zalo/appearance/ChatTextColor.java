@@ -19,6 +19,7 @@ import java.util.Locale;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.ChatBubbleGlass;
+import app.zaxor.extension.zalo.settings.Studio;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 import app.zaxor.extension.zalo.ui.ZaloUi;
@@ -59,9 +60,11 @@ public final class ChatTextColor {
     private static Field bubbleFillField;
     private static Field bubbleTopFillField;
 
+    private static volatile boolean loggedGlass, loggedSolid;
     private static volatile boolean prefsRegistered;
     private static volatile boolean cachedEnabled;
     private static volatile boolean cachedBubbleGlassEnabled;
+    private static volatile boolean cachedLocalStyle;
     private static volatile int cachedOutColor;
     private static volatile int cachedInColor;
     private static volatile int cachedLinkColor;
@@ -78,8 +81,8 @@ public final class ChatTextColor {
                     || ZaxorPrefs.CHAT_TEXT_COLOR_LINK.equals(key)
                     || ZaxorPrefs.CHAT_BUBBLE_COLOR_OUT.equals(key)
                     || ZaxorPrefs.CHAT_BUBBLE_COLOR_IN.equals(key)
+                    || "lab901d_tint".equals(key) || "lab901e_contrast".equals(key)
                     || ZaxorPrefs.CHAT_BUBBLE_GLASS.equals(key)
-                    || ZaxorPrefs.LIQUID_GLASS_NAV.equals(key)
                     || ZaxorPrefs.MASTER_PAUSE.equals(key)) {
                 syncCacheFrom(prefs);
             }
@@ -285,7 +288,6 @@ public final class ChatTextColor {
      * restores the drawable's fill fields inside {@code finally} so pooled drawables stay clean.
      */
     public static void drawBubble(View row, Drawable bubble, Canvas canvas) {
-        if (app.zaxor.extension.zalo.settings.Studio.bubble(row, bubble, canvas)) return;
         if (bubble == null || canvas == null) return;
         if (row == null) {
             bubble.draw(canvas);
@@ -299,7 +301,7 @@ public final class ChatTextColor {
         ensurePrefsCached(context);
         boolean textColorOn = cachedEnabled;
         boolean bubbleGlassOn = cachedBubbleGlassEnabled;
-        if (!textColorOn && !bubbleGlassOn) {
+        if (!textColorOn && !bubbleGlassOn && !cachedLocalStyle) {
             bubble.draw(canvas);
             return;
         }
@@ -312,57 +314,6 @@ public final class ChatTextColor {
             return;
         }
 
-        if (bubbleGlassOn) {
-            int savedFill;
-            try {
-                savedFill = fillField.getInt(bubble);
-            } catch (IllegalAccessException | RuntimeException ignored) {
-                bubble.draw(canvas);
-                return;
-            }
-            // Keep transparent bubbles (stickers, emoji-only rows, bare media) untouched.
-            if (isTransparentFill(savedFill)) {
-                bubble.draw(canvas);
-                return;
-            }
-            Rect bounds = bubble.getBounds();
-            int dir = readDirection(row);
-            boolean outgoing = dir != 0
-                ? (dir > 0)
-                : ChatBubbleGlass.isOutgoingBounds(bounds.left, bounds.right, row.getWidth());
-            int customBg = textColorOn
-                ? resolveBubbleBgColor(true, outgoing, cachedBubbleOutColor, cachedBubbleInColor)
-                : 0;
-            boolean darkMode = ZaloUi.isDarkMode(context, row);
-            float density = row.getResources().getDisplayMetrics().density;
-            if (ChatBubbleGlass.drawFrostedBubble(canvas, bounds, outgoing, darkMode, density, customBg)) {
-                return;
-            }
-        }
-
-        if (!textColorOn) {
-            bubble.draw(canvas);
-            return;
-        }
-
-        int outBg = cachedBubbleOutColor;
-        int inBg = cachedBubbleInColor;
-        if (outBg == 0 && inBg == 0) {
-            bubble.draw(canvas);
-            return;
-        }
-
-        int direction = readDirection(row);
-        if (direction == 0) {
-            bubble.draw(canvas);
-            return;
-        }
-        int customBg = resolveBubbleBgColor(true, direction > 0, outBg, inBg);
-        if (customBg == 0) {
-            bubble.draw(canvas);
-            return;
-        }
-
         int savedFill;
         try {
             savedFill = fillField.getInt(bubble);
@@ -370,8 +321,26 @@ public final class ChatTextColor {
             bubble.draw(canvas);
             return;
         }
-        // Keep transparent bubbles (stickers, emoji-only rows, bare media) untouched.
         if (isTransparentFill(savedFill)) {
+            bubble.draw(canvas);
+            return;
+        }
+        Rect bounds = bubble.getBounds();
+        int direction = readDirection(row);
+        boolean outgoing = direction != 0 ? direction > 0
+            : ChatBubbleGlass.isOutgoingBounds(bounds.left, bounds.right, row.getWidth());
+        int sideColor = resolveBubbleBgColor(textColorOn, outgoing, cachedBubbleOutColor, cachedBubbleInColor);
+        boolean dark = (bubbleGlassOn || cachedLocalStyle) && ZaloUi.isDarkMode(context, row);
+        int customBg = cachedLocalStyle ? Studio.bubbleColor(row, savedFill, sideColor, dark) : sideColor;
+        if (bubbleGlassOn && ChatBubbleGlass.drawFrostedBubble(canvas, bounds, outgoing, dark,
+                row.getResources().getDisplayMetrics().density, customBg)) {
+            if (!loggedGlass) {
+                loggedGlass = true;
+                ZaxorLog.i(Patch.CUSTOM_CHAT_TEXT_COLOR, TAG, "bubble style applied: glass");
+            }
+            return;
+        }
+        if (customBg == 0) {
             bubble.draw(canvas);
             return;
         }
@@ -408,6 +377,10 @@ public final class ChatTextColor {
                 }
             }
             bubble.draw(canvas);
+            if (fillApplied && !loggedSolid) {
+                loggedSolid = true;
+                ZaxorLog.i(Patch.CUSTOM_CHAT_TEXT_COLOR, TAG, "bubble style applied: solid");
+            }
         } finally {
             if (fillApplied) {
                 try {
@@ -454,8 +427,8 @@ public final class ChatTextColor {
     private static void syncCacheFrom(SharedPreferences prefs) {
         boolean paused = readBool(prefs, ZaxorPrefs.MASTER_PAUSE, false);
         cachedEnabled = !paused && readBool(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_ENABLED, false);
-        cachedBubbleGlassEnabled = !paused
-            && readBool(prefs, ZaxorPrefs.CHAT_BUBBLE_GLASS, false);
+        cachedLocalStyle = !paused && (readBool(prefs, "lab901d_tint", false) || readBool(prefs, "lab901e_contrast", false));
+        cachedBubbleGlassEnabled = ChatBubbleGlass.isEnabledFromPrefs(prefs);
         cachedOutColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_OUT);
         cachedInColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_IN);
         cachedLinkColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_LINK);

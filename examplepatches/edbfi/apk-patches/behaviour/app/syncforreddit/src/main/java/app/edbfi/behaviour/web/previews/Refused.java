@@ -4,8 +4,9 @@ package app.edbfi.behaviour.web.previews;
 import java.io.IOException;
 
 /**
- * A website preview refused for good: a host or address previews must never reach, or a page too slow to read. Each
- * edition remembers it as it remembers an answer, so the preview isn't tried again each time it scrolls into view.
+ * A website preview that failed with an answer: a page with nothing to show, one that refused or was too slow, or a
+ * page, image or redirect a preview may not ask. {@code WebsitePreviews} remembers it, so the preview isn't tried again
+ * each time it scrolls into view.
  */
 public final class Refused extends IOException {
     public Refused(String message) {

@@ -215,6 +215,6 @@ val keepAlivePatch = bytecodePatch(
             recordBoolean("ka", true, "CONFIG_VALUE_AAOS_KEEP_APP_ALIVE_ON_MAIN_SERVICE_DESTROY")
         }
 
-        println("keepAlivePatch: $w, $m minute(s)")
+        patchLog("keepAlivePatch: $w, $m minute(s)")
     }
 }

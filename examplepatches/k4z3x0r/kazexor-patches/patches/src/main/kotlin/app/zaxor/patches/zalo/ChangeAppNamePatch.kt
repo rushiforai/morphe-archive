@@ -18,7 +18,7 @@ val changeAppNamePatch = patch(
     description = "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package",
     default = false,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("09 · Setup & Coexistence")
 
     val appName by stringOption(

@@ -37,6 +37,7 @@ import app.morphe.extension.youtube.patches.AddToQueuePatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 
 /** Draws the queue action on the thumbnail, without adding children to Litho's managed view tree. */
 public final class ThumbnailQueueButton extends Drawable {
@@ -62,7 +63,7 @@ public final class ThumbnailQueueButton extends Drawable {
     @Nullable
     private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
             ? new GlassThumbnailBadgesPatch.Glass(true) : null;
-    @Nullable private WeakReference<ComponentHost> cardRef;
+    @Nullable private WeakReference<ViewGroup> cardRef;
     private boolean pressed;
     private boolean drawnInline;
     private final Rect inlineBounds = new Rect();
@@ -86,8 +87,8 @@ public final class ThumbnailQueueButton extends Drawable {
     }
 
     @Nullable
-    public static ThumbnailQueueButton bind(ComponentHost host, @Nullable ThumbnailQueueButton previous) {
-        View owner = isInShelf(host) ? null : findOwner(host);
+    public static ThumbnailQueueButton bind(ViewGroup host, @Nullable ThumbnailQueueButton previous) {
+        View owner = isInShelf(host) ? null : host instanceof NativeFeedCard.Owner ? host : findOwner(host);
         if (previous != null && previous.ownerRef.get() == owner && previous.isBoundTo(owner)) {
             previous.place(owner);
             if (previous.glass != null) previous.glass.onCardRechecked(owner);
@@ -111,7 +112,7 @@ public final class ThumbnailQueueButton extends Drawable {
 
     @Nullable
     static ThumbnailQueueButton createBound(View owner) {
-        CharSequence label = owner.getContentDescription();
+        CharSequence label = labelOf(owner);
         ThumbnailQueuePatch.Binding binding = ThumbnailQueuePatch.binding(label);
         return binding == null ? null : new ThumbnailQueueButton(owner, label, binding);
     }
@@ -152,8 +153,13 @@ public final class ThumbnailQueueButton extends Drawable {
         return null;
     }
 
+    @Nullable
+    private static CharSequence labelOf(View owner) {
+        return owner instanceof NativeFeedCard.Owner ? NativeFeedCard.label(owner) : owner.getContentDescription();
+    }
+
     private boolean isBoundTo(@Nullable View owner) {
-        CharSequence label = owner == null ? null : owner.getContentDescription();
+        CharSequence label = owner == null ? null : labelOf(owner);
         if (!ThumbnailQueuePatch.hasBinding(label)) {
             return false;
         }
@@ -204,7 +210,7 @@ public final class ThumbnailQueueButton extends Drawable {
         return owner != null && owner.isAttachedToWindow() && owner.isShown() && isBoundTo(owner);
     }
 
-    public boolean hit(ComponentHost host, float x, float y, int[] hostLocation, int[] ownerLocation) {
+    public boolean hit(ViewGroup host, float x, float y, int[] hostLocation, int[] ownerLocation) {
         View owner = ownerRef.get();
         if (!isVisible(owner)) {
             return false;

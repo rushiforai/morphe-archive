@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * Copyright (C) 2026 RyuuseiAkira (https://github.com/RyuuseiAkira/locket-patches)
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  * Modified by https://github.com/toidicakhia/morphe-app-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -27,6 +27,13 @@ package me.toidicakhia.patches.locket.history
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Keeps the Monthly Rewind recap window available throughout the month. Native
+ * 2.4.1 reads `widget_rewind_monthly_schedule` through its `RewindSchedule`
+ * codec. Server availability still applies. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches.
+ */
 @Suppress("unused")
 val locketMonthlyRewind247Patch = locketConfigTogglePatch(
     name = "Monthly Rewind 24/7",

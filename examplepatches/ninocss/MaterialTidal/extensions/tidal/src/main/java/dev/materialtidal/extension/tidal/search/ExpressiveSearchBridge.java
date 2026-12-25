@@ -93,6 +93,17 @@ public final class ExpressiveSearchBridge {
         ExpressiveSearchPageController.onDestroyView(fragment);
     }
 
+    public static void onFeedViewCreated(Object fragment, View rootView) {
+        if (!MaterialYouConfig.isMaterialYouEnabled()) {
+            return;
+        }
+        ExpressiveSearchPageController.onFeedViewCreated(fragment, rootView);
+    }
+
+    public static void onFeedDestroyView(Object fragment) {
+        ExpressiveSearchPageController.onDestroyView(fragment);
+    }
+
     public static void onSearchFilterChipBound(View itemView, boolean selected) {
         if (!MaterialYouConfig.isExpressiveSearchEnabled() || itemView == null) {
             return;

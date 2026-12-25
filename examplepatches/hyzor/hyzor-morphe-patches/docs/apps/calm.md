@@ -258,6 +258,15 @@ First opening of the Sleep tab presents a "Sleep Playlists" bottom sheet ("Liste
 card at the top. Sign-in is what the account wall gates; the premium patch does not and cannot
 change it.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, *Unlock Premium* depends on it.
+Checked statically on 7.8 (2026-12-24): the default patch set applies with `--validate` and the
+stock SHA-1 is in the patched DEX. Whether this app's API key is restricted, and push delivery
+itself, were not tested.
+
 ## Verification
 
 ### 7.8 (2026-12-23)

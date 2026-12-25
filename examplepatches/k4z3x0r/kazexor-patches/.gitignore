@@ -142,3 +142,10 @@ local.properties
 # Python bytecode cache
 __pycache__/
 *.py[cod]
+
+# Local KZX task state
+/.work/
+/tools/kzx/
+
+# Local stock files and decoded research inputs
+/apks/capcut/

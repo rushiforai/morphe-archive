@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "2026.12.5",
+  "version": "2026.12.6",
   "patches": [
+    {
+      "name": "Chat mode prompts",
+      "description": "Adds a prompt you write for each chat mode to messages sent in that mode, then removes it from the chat.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.13",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Collapsible code blocks",
       "description": "Makes AI reply code blocks collapsible, with a setting for their default state.",
@@ -41,6 +75,40 @@
       "description": "Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one).",
       "default": true,
       "category": "Hot updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.13",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable native memory",
+      "description": "Adds a switch to story chats' 요약 메모리 screen that turns Crack's own summary memory off, by wiping it every time Crack updates it. On until you turn it off in a chat.",
+      "default": true,
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.wrtn.character",
@@ -563,7 +631,7 @@
     },
     {
       "name": "Quality of life",
-      "description": "Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a switch in the app's settings.",
+      "description": "Stops the 홈 tab from switching homes, lets you put 내 작품 or the feeds of the creators you follow in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, shows how each chat mode's model is doing, edits the parameters of a chat's SVG images on a long press, opens the Cracker shop on the web, makes the tabs of a creator's page work after scrolling, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a setting in the app's settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [

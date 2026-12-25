@@ -1,19 +1,41 @@
 package app.morphe.patches.obsidian.core
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
-import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+
+/**
+ * Replaces the return instruction at [retIdx] with `nop` and appends [smali] + [returnSmali]
+ * right after it, so any branch label targeting the original return instruction lands on `nop`
+ * and executes [smali] instead of jumping over the injected hook.
+ */
+private fun MutableMethod.injectBeforeReturn(
+    retIdx: Int,
+    returnSmali: String,
+    smali: String,
+    withLabels: Boolean = false,
+) {
+    replaceInstruction(retIdx, "nop")
+    val payload = "$smali\n$returnSmali"
+    if (withLabels) {
+        addInstructionsWithLabels(retIdx + 1, payload)
+    } else {
+        addInstructions(retIdx + 1, payload)
+    }
+}
 
 @Suppress("unused")
 val obsidianCorePatch = patch(
@@ -26,6 +48,9 @@ val obsidianCorePatch = patch(
     extendWith(::obsidianExtensionDex)
 
     execute {
+        // 0. Fail fast if user passed an incomplete Play Store split base APK (prevents INSTALL_FAILED_MISSING_SPLIT).
+        rejectIncompleteSplitBaseApk()
+
         // 1. Copy PatchLab WebView CSS/JS runtime into APK assets/patchlab/
         copyObsidianWebAsset("patchlab.css")
         copyObsidianWebAsset("patchlab-preboot.js")
@@ -46,37 +71,72 @@ val obsidianCorePatch = patch(
         } ?: throw PatchException("Could not resolve Capacitor Bridge field in MainActivity.onCreate")
 
         val bridgeClass = classDefBy(bridgeField.type)
+        // Obsidian 1.15.1 exposes Bridge.getWebView(); R8 in 1.16.2 inlines it to an instance WebView field.
         val getWebViewMethod = bridgeClass.methods.firstOrNull {
-            it.returnType == "Landroid/webkit/WebView;" && it.parameterTypes.isEmpty()
-        } ?: throw PatchException("Could not resolve WebView getter on ${bridgeClass.type}")
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.returnType == "Landroid/webkit/WebView;" &&
+                it.parameterTypes.isEmpty()
+        }
+        val webViewField = if (getWebViewMethod == null) {
+            bridgeClass.fields.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.type == "Landroid/webkit/WebView;"
+            } ?: throw PatchException("Could not resolve WebView getter or field on ${bridgeClass.type}")
+        } else {
+            null
+        }
+        val loadWebViewSmali = if (getWebViewMethod != null) {
+            """
+                invoke-virtual { v0 }, ${bridgeClass.type}->${getWebViewMethod.name}()Landroid/webkit/WebView;
+                move-result-object v1
+            """.trimIndent()
+        } else {
+            "iget-object v1, v0, ${webViewField!!.definingClass}->${webViewField.name}:${webViewField.type}"
+        }
 
         val retIdx = onCreate.indexOfFirstInstructionReversedOrThrow { opcode == Opcode.RETURN_VOID }
-        onCreate.addInstructionsWithLabels(
+        onCreate.injectBeforeReturn(
             retIdx,
+            "return-void",
             """
                 iget-object v0, p0, ${bridgeField.definingClass}->${bridgeField.name}:${bridgeField.type}
                 const/4 v1, 0x0
                 if-eqz v0, :patchlab_no_wv
-                invoke-virtual { v0 }, ${bridgeClass.type}->${getWebViewMethod.name}()Landroid/webkit/WebView;
-                move-result-object v1
+                $loadWebViewSmali
                 :patchlab_no_wv
                 invoke-static { p0, v1 }, $PATCHLAB_OBSIDIAN_RUNTIME->onMainActivityCreate(Landroid/app/Activity;Landroid/webkit/WebView;)V
             """.trimIndent(),
+            withLabels = true,
         )
 
-        // 3. Hook MainActivity$a.shouldInterceptRequest safely (immune to R8 parameter register reuse):
+        // 3. Hook BridgeWebViewClient subclass shouldInterceptRequest safely (immune to R8 repackaging & register reuse):
+        //    - Post-hook before every original return-object (formats vN vs pN correctly and preserves branch labels)
         //    - Pre-hook at index 0 (p1=WebView, p2=WebResourceRequest guaranteed valid by ART verifier)
-        //    - Post-hook before return-object (only touches retReg=WebResourceResponse)
         val intercept = MainActivityInterceptRequestFingerprint.method
-        val interceptRetIdx = intercept.indexOfFirstInstructionReversedOrThrow { opcode == Opcode.RETURN_OBJECT }
-        val retReg = (intercept.instructions[interceptRetIdx] as OneRegisterInstruction).registerA
-        intercept.addInstructions(
-            interceptRetIdx,
-            """
-                invoke-static { v$retReg }, $PATCHLAB_OBSIDIAN_RUNTIME->onPostIntercept(Landroid/webkit/WebResourceResponse;)Landroid/webkit/WebResourceResponse;
-                move-result-object v$retReg
-            """.trimIndent(),
-        )
+        val impl = intercept.implementation
+            ?: throw PatchException("shouldInterceptRequest has no implementation")
+        val paramRegs = intercept.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } +
+            (if (AccessFlags.STATIC.isSet(intercept.accessFlags)) 0 else 1)
+        val localCount = impl.registerCount - paramRegs
+        val returnIndices = intercept.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            .map { it.index }
+            .sortedDescending()
+        if (returnIndices.isEmpty()) {
+            throw PatchException("No return-object found in shouldInterceptRequest")
+        }
+        for (retIdxIntercept in returnIndices) {
+            val retReg = (intercept.instructions[retIdxIntercept] as OneRegisterInstruction).registerA
+            val retRegName = if (retReg >= localCount) "p${retReg - localCount}" else "v$retReg"
+            intercept.injectBeforeReturn(
+                retIdxIntercept,
+                "return-object $retRegName",
+                """
+                    invoke-static { $retRegName }, $PATCHLAB_OBSIDIAN_RUNTIME->onPostIntercept(Landroid/webkit/WebResourceResponse;)Landroid/webkit/WebResourceResponse;
+                    move-result-object $retRegName
+                """.trimIndent(),
+            )
+        }
         intercept.addInstructionsWithLabels(
             0,
             """
@@ -96,17 +156,17 @@ val obsidianCorePatch = patch(
 
         bridgeActivityMutable.methods.firstOrNull { it.name == "onResume" && it.parameterTypes.isEmpty() }?.apply {
             val r = indexOfFirstInstructionReversedOrThrow { opcode == Opcode.RETURN_VOID }
-            addInstructions(r, "invoke-static { p0 }, $PATCHLAB_OBSIDIAN_RUNTIME->onActivityResume(Landroid/app/Activity;)V")
+            injectBeforeReturn(r, "return-void", "invoke-static { p0 }, $PATCHLAB_OBSIDIAN_RUNTIME->onActivityResume(Landroid/app/Activity;)V")
         }
         bridgeActivityMutable.methods.firstOrNull { it.name == "onPause" && it.parameterTypes.isEmpty() }?.apply {
             val r = indexOfFirstInstructionReversedOrThrow { opcode == Opcode.RETURN_VOID }
-            addInstructions(r, "invoke-static { p0 }, $PATCHLAB_OBSIDIAN_RUNTIME->onActivityPause(Landroid/app/Activity;)V")
+            injectBeforeReturn(r, "return-void", "invoke-static { p0 }, $PATCHLAB_OBSIDIAN_RUNTIME->onActivityPause(Landroid/app/Activity;)V")
         }
         bridgeActivityMutable.methods.firstOrNull {
             it.name == "onNewIntent" && it.parameterTypes == listOf("Landroid/content/Intent;")
         }?.apply {
             val r = indexOfFirstInstructionReversedOrThrow { opcode == Opcode.RETURN_VOID }
-            addInstructions(r, "invoke-static { p0, p1 }, $PATCHLAB_OBSIDIAN_RUNTIME->onNewIntent(Landroid/app/Activity;Landroid/content/Intent;)V")
+            injectBeforeReturn(r, "return-void", "invoke-static { p0, p1 }, $PATCHLAB_OBSIDIAN_RUNTIME->onNewIntent(Landroid/app/Activity;Landroid/content/Intent;)V")
         }
         bridgeActivityMutable.methods.firstOrNull {
             it.name == "onActivityResult" && it.parameterTypes == listOf("I", "I", "Landroid/content/Intent;")

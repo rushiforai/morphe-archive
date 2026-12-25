@@ -89,6 +89,26 @@ export function staleHead(message: string): Error {
 export const isStaleHead = (error: unknown): boolean =>
   error instanceof Error && error.name === STALE_HEAD;
 
+const CHANGED_MEMORY = 'ChangedMemory';
+
+/** The error of a player's change made from a revision that is no longer what the room holds of its node. */
+export function changedMemory(message: string): Error {
+  return Object.assign(new Error(message), { name: CHANGED_MEMORY });
+}
+
+/** Whether a player's change was refused because the memory itself had changed. Retrying cannot help. */
+export const isChangedMemory = (error: unknown): boolean =>
+  error instanceof Error && error.name === CHANGED_MEMORY;
+
+/** A version of a node, shown from checkpoint `from` of a chain up to, not including, `until`. */
+export interface HistoricalEntry extends Rule {
+  predicate: string;
+  value: string | null;
+  roles: Array<{ name: string; target: string }>;
+  from: number;
+  until: number | null;
+}
+
 /** A checkpoint of a chain, with what it holds, for the room's change history. */
 export interface Step {
   id: number;
@@ -181,8 +201,11 @@ export interface Graph {
   reset(chatId: string, from: RoomHead | null): Promise<RoomHead>;
   /** The rows the room's chain and its pinned releases select. Only store/view.ts reads them. */
   candidates(chatId: string): Promise<Array<Candidate>>;
-  /** The rows the chain that ends at the checkpoint selects, as `candidates` would for a room whose head it is. */
-  candidatesAt(checkpointId: number): Promise<Array<Candidate>>;
+  /**
+   * The versions the chain that ends at `head` shows at any checkpoint from `oldest` on. Every
+   * checkpoint after `oldest` must pin the same releases as `head`.
+   */
+  historyEntries(head: number, oldest: number): Promise<Array<HistoricalEntry>>;
   /** The chain that ends at the checkpoint, newest first. */
   chain(checkpointId: number): Promise<Array<Step>>;
 }
@@ -210,11 +233,8 @@ const PINS = `${chainPins(ROOM_HEAD)} SELECT collection_id, release FROM pins WH
 /** The order rules read back in: the order their nodes were first written. */
 const FIRST_WRITTEN = '(SELECT min(f.id) FROM revision f WHERE f.node_id = r.node_id)';
 
-/**
- * The newest change of each node along the room's chain and its pinned releases, the room's own
- * first, where a removal hides what is older.
- */
-const candidatesFrom = (start: string) => `${chainPins(start)},
+/** The checkpoints of the room's chain (layer 0) and of its pinned releases (layer 1). */
+const selectedFrom = (start: string) => `${chainPins(start)},
 releases(cp, distance) AS (
   SELECT release, 0 FROM pins WHERE n = 1 AND release IS NOT NULL
   UNION ALL
@@ -222,7 +242,29 @@ releases(cp, distance) AS (
 ),
 selected(cp, distance, layer) AS (
   SELECT cp, distance, 0 FROM history UNION ALL SELECT cp, distance, 1 FROM releases
-),
+)`;
+
+/**
+ * The versions of each node that the chain shows at the oldest checkpoint asked for or later, with
+ * their links. A pinned release's rows count as there from the start.
+ */
+const HISTORY_ENTRIES = `${selectedFrom(CHECKPOINT)},
+versions AS (
+  SELECT r.id, r.node_id, r.op, CASE WHEN s.layer = 0 THEN s.cp ELSE 0 END AS since,
+    lag(CASE WHEN s.layer = 0 THEN s.cp ELSE 0 END) OVER (PARTITION BY r.node_id ORDER BY s.layer, s.distance, r.seq DESC) AS until
+  FROM selected s JOIN revision r ON r.checkpoint_id = s.cp
+)
+SELECT r.id, r.node_id, r.title, r.body, r.value, k.predicate, v.since, v.until, a.name, a.target
+FROM versions v JOIN revision r ON r.id = v.id JOIN node k ON k.id = r.node_id
+LEFT JOIN role a ON a.rev = r.id
+WHERE v.op = 'put' AND (v.until IS NULL OR v.until > ?) AND (v.until IS NULL OR v.until > v.since)
+ORDER BY ${FIRST_WRITTEN}, r.id`;
+
+/**
+ * The newest change of each node along the room's chain and its pinned releases, the room's own
+ * first, where a removal hides what is older.
+ */
+const candidatesFrom = (start: string) => `${selectedFrom(start)},
 ranked AS (
   SELECT r.*, row_number() OVER (PARTITION BY r.node_id ORDER BY s.layer, s.distance, r.seq DESC) AS n
   FROM selected s JOIN revision r ON r.checkpoint_id = s.cp
@@ -615,7 +657,32 @@ export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
 
     candidates: (chatId) => candidatesOf(candidatesFrom(ROOM_HEAD), chatId),
 
-    candidatesAt: (checkpointId) => candidatesOf(candidatesFrom(CHECKPOINT), checkpointId),
+    async historyEntries(head, oldest) {
+      const rows = await db.query(HISTORY_ENTRIES, [head, oldest]);
+      const entries = new Map<number, HistoricalEntry>();
+      for (const row of rows) {
+        const revision = number(row.id);
+        let entry = entries.get(revision);
+        if (!entry) {
+          entry = {
+            revision,
+            nodeId: text(row.node_id),
+            title: text(row.title),
+            body: text(row.body),
+            predicate: text(row.predicate),
+            value: typeof row.value === 'string' ? row.value : null,
+            from: number(row.since),
+            until: typeof row.until === 'number' ? row.until : null,
+            roles: [],
+          };
+          entries.set(revision, entry);
+        }
+        if (typeof row.target === 'string') {
+          entry.roles.push({ name: text(row.name), target: row.target });
+        }
+      }
+      return [...entries.values()];
+    },
 
     async chain(checkpointId) {
       const rows = await db.query(CHAIN, [checkpointId]);

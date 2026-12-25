@@ -463,6 +463,21 @@ public class SettingsTest {
         assertFalse(Settings.preferExternalBrowser(false, null));
     }
 
+    @Test public void theFacebookAppHandOffFollowsOpenWebLinksExternally() {
+        // #415: no is never turned into yes, and with nothing chosen Messenger's own yes stands.
+        assertFalse(Settings.facebookAppTakes(false));
+        assertTrue(Settings.facebookAppTakes(true));
+        Settings.preferences.edit().putBoolean("external_browser", true).commit();
+        assertFalse(Settings.facebookAppTakes(true));
+        assertFalse(Settings.facebookAppTakes(false));
+        // Paused, Messenger decides as it always did.
+        Settings.preferences.edit().putBoolean("paused", true).commit();
+        assertTrue(Settings.facebookAppTakes(true));
+        // No Facebook app on the phone, so Android has no "Open supported links" answer to keep it out.
+        assertFalse(Settings.facebookLinksTurnedOff(RuntimeEnvironment.getApplication()));
+        assertFalse(Settings.facebookLinksTurnedOff(null));
+    }
+
     @Test public void peopleSectionKeepsMessengersOwnHideChoiceAndPauses() {
         assertFalse(Settings.hidePeopleSection(false));
         assertTrue(Settings.hidePeopleSection(true));

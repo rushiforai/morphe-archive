@@ -10,12 +10,17 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
 
-private const val MICRO_GMS = "app.revanced.android.gms"
+import app.morphe.patches.google.microg.microgPackage
+import app.morphe.patches.google.microg.microgProviderPatch
+import app.morphe.patches.google.microg.microgAuto
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+
 private const val STOCK_GMS = "com.google.android.gms"
 private const val GOOGLE_CLONE = "com.google.android.googlequicksearchbox.morphe"
 
 /** PackageManager must be allowed to see the same clone targeted by the DEX patch. */
 private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatch {
+    dependsOn(microgProviderPatch)
     execute {
         VersionHookRegistry.requireProfile(packageMetadata)
         document("AndroidManifest.xml").use { doc ->
@@ -34,7 +39,7 @@ private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatc
                 .map { queries.childNodes.item(it) }
                 .filterIsInstance<org.w3c.dom.Element>().filter { it.tagName == "package" }
                 .map { it.getAttributeNS(androidNs, "name") }
-            for (target in listOf(GOOGLE_CLONE, MICRO_GMS)) {
+            for (target in (if (microgAuto()) listOf(GOOGLE_CLONE, "app.revanced.android.gms", "app.morphe.android.gms") else listOf(GOOGLE_CLONE, microgPackage()))) {
                 if (target !in visible) {
                     queries.appendChild(doc.createElement("package").also {
                         it.setAttributeNS(androidNs, "android:name", target)
@@ -55,6 +60,7 @@ val geminiTargetPackagePatch = bytecodePatch(
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.apps.bard"))
     dependsOn(geminiPackageVisibilityPatch, geminiClonePermissionSupport)
+    extendWith(java.util.function.Supplier { checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/auto/provider.bin")) })
     extendWith(java.util.function.Supplier {
         checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/patch-pair.bin"))
     })
@@ -81,16 +87,31 @@ val geminiTargetPackagePatch = bytecodePatch(
         val filters = (endpoints + targetPackage).map { string(it) } +
             string(uri, StringComparisonType.STARTS_WITH)
         var handoffs = 0
-        val totalReplacements = replaceStrings(filters) { _, _, value ->
-            when {
+        val dynamic = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, Int>>()
+        val totalReplacements = replaceStrings(filters) { method, index, value ->
+            val replacement = when {
                 value == targetPackage -> {
                     handoffs++
                     GOOGLE_CLONE
                 }
                 value in endpoints || value == uri || value.startsWith("$uri/") ->
-                    value.replaceFirst(STOCK_GMS, MICRO_GMS)
+                    value.replaceFirst(STOCK_GMS, microgPackage())
                 else -> null
             }
+            if (microgAuto() && replacement?.contains("app.revanced") == true) dynamic += method to index
+            replacement
+        }
+        if (microgAuto()) {
+            for (method in dynamic.map { it.first }.distinct()) {
+                val owner = mutableClassDefBy(classDefBy(method.definingClass))
+                val target = owner.methods.single { it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString) && it.returnType == method.returnType }
+                for (index in dynamic.filter { it.first == method }.map { it.second }.sortedDescending()) {
+                    val register = (target.implementation!!.instructions.toList()[index] as OneRegisterInstruction).registerA
+                    target.addInstructions(index + 1, "invoke-static/range {v$register .. v$register}, Lapp/geminipatch/extension/MicrogConfig;->route(Ljava/lang/String;)Ljava/lang/String;\nmove-result-object v$register")
+                }
+            }
+            val app = mutableClassDefBy(classDefBy("Lcom/google/android/apps/bard/Bard_Application;"))
+            app.methods.single { it.name == "onCreate" && it.parameterTypes.isEmpty() }.addInstructions(0, "invoke-static/range {p0 .. p0}, Lapp/geminipatch/extension/MicrogConfig;->install(Landroid/content/Context;)V")
         }
         check(handoffs == targetSpec.expectedMatches) { "Unexpected Gemini target count: $handoffs" }
         check(totalReplacements > handoffs) { "No Gemini GMS endpoints found" }
@@ -167,26 +188,6 @@ val geminiStandalonePatch = app.morphe.patcher.patch.resourcePatch(
                 node.parentNode?.removeChild(node)
             }
             VersionHookRegistry.logHook(HookId.SPLIT_RESTRICTION_REMOVAL, "Manifest", "SUCCESS", "Removed Gemini split restrictions")
-
-            // アプリ表示名を "Gemini (Morphe)" に変更
-            val appNode = document.getElementsByTagName("application").item(0) as? org.w3c.dom.Element
-            appNode?.setAttribute("android:label", "Gemini (Morphe)")
-
-            val activityNodes = document.getElementsByTagName("activity")
-            for (i in 0 until activityNodes.length) {
-                val act = activityNodes.item(i) as org.w3c.dom.Element
-                if (act.hasAttribute("android:label")) {
-                    act.setAttribute("android:label", "Gemini (Morphe)")
-                }
-            }
-            val aliasNodes = document.getElementsByTagName("activity-alias")
-            for (i in 0 until aliasNodes.length) {
-                val alias = aliasNodes.item(i) as org.w3c.dom.Element
-                if (alias.hasAttribute("android:label")) {
-                    alias.setAttribute("android:label", "Gemini (Morphe)")
-                }
-            }
-            VersionHookRegistry.logHook(HookId.APP_LABEL_UPDATE, "Manifest", "SUCCESS", "Updated Gemini labels to 'Gemini (Morphe)'")
         }
     }
 }

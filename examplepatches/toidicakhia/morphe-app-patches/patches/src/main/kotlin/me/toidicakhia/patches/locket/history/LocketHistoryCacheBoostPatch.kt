@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.history
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Fetches larger History pages (48 per page, 96 minimum results), caches
+ * 12 months of journal locally and uses the maximum friend-fetch batch,
+ * by publishing the native history-manager, journaling and fetch-batch
+ * config values. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketHistoryCacheBoostPatch = locketConfigTogglePatch(
     name = "Larger History cache & pages",

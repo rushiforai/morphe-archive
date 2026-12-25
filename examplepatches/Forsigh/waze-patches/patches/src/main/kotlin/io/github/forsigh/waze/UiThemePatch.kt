@@ -165,7 +165,7 @@ val uiThemeDexPatch: Patch = bytecodePatch(
     execute {
         val choice = uiThemePatch.options["darkTheme"]?.value as? String ?: "Stock"
         if (choice == "Stock") {
-            println("uiThemeDexPatch: dark theme is Stock - Compose palette left as Waze built it")
+            patchLog("uiThemeDexPatch: dark theme is Stock - Compose palette left as Waze built it")
             return@execute
         }
         val palette = DARK_PALETTES[choice]
@@ -232,7 +232,7 @@ val uiThemeDexPatch: Patch = bytecodePatch(
             method.addInstruction(ctors[1], "const-wide v$r, ${packed}L")
         }
         val repainted = fixes.size
-        println("uiThemeDexPatch: repainted $repainted Compose palette literal(s) for '$choice'")
+        patchLog("uiThemeDexPatch: repainted $repainted Compose palette literal(s) for '$choice'")
     }
 }
 
@@ -303,7 +303,7 @@ val uiThemePatch: Patch = resourcePatch(
                     "refusing to install a theme that would change nothing",
             )
         }
-        println("uiThemePatch: light='$light' dark='$dark', $edits resource value(s) themed")
+        patchLog("uiThemePatch: light='$light' dark='$dark', $edits resource value(s) themed")
     }
 }
 
@@ -316,7 +316,7 @@ private fun ResourcePatchContext.applyNightResources(palette: UiPalette): Int {
         val doc = try {
             document(path)
         } catch (e: Exception) {
-            println("uiThemePatch: $path not present - skipping")
+            patchLog("uiThemePatch: $path not present - skipping")
             continue
         }
         doc.use { d ->
@@ -355,7 +355,7 @@ private fun ResourcePatchContext.applyNightResources(palette: UiPalette): Int {
             }
         }
     } catch (e: Exception) {
-        println("uiThemePatch: night mic drawable not present - skipping")
+        patchLog("uiThemePatch: night mic drawable not present - skipping")
     }
     return edits
 }

@@ -49,7 +49,7 @@ public final class ExpressiveHomeTopBlurDrawAdapter {
         lastBlurFraction = 0f;
         lastBlurHeightPx = 0;
 
-        if (!ExpressiveHomeBridge.isHomeTopBlurActive()
+        if (!ExpressiveHomeBridge.isTopBlurActiveForState(lazyListState)
                 || ExpressiveBlurKit.CAPTURING_BACKDROP
                 || origCanvas == null
                 || !origCanvas.isHardwareAccelerated()) {
@@ -63,7 +63,11 @@ public final class ExpressiveHomeTopBlurDrawAdapter {
         }
 
         float safeDensity = density > 0f ? density : 3f;
-        float scrollPx = firstIdx > 0 ? 10000f : Math.max(0f, (float) firstOffset);
+        boolean lazyState = lazyListState != null
+                && lazyListState.getClass().getName().startsWith("androidx.compose.foundation.lazy");
+        float scrollPx = lazyState
+                ? (firstIdx > 0 ? 10000f : Math.max(0f, (float) firstOffset))
+                : ExpressiveHomeBridge.readComposeScrollStateValue(lazyListState);
         float blurFrac = smoothstep(0f, Math.max(1f, 24f * safeDensity), scrollPx);
         lastBlurFraction = blurFrac;
         if (blurFrac <= 0.01f) {
@@ -71,9 +75,17 @@ public final class ExpressiveHomeTopBlurDrawAdapter {
         }
 
         int statusBarPx = MaterialYouColorEngine.getCurrentStatusBarInsetPx(safeDensity);
-        float topBarFullPx = heightOffsetLimit < -1f ? -heightOffsetLimit : (64f * safeDensity);
-        float visibleTopBarPx = Math.max(0f, topBarFullPx + heightOffset);
-        float expandedFrac = clamp01(visibleTopBarPx / Math.max(1f, topBarFullPx));
+        float topBarFullPx;
+        float visibleTopBarPx;
+        float expandedFrac;
+        if (lazyState) {
+            topBarFullPx = heightOffsetLimit < -1f ? -heightOffsetLimit : (64f * safeDensity);
+            visibleTopBarPx = Math.max(0f, topBarFullPx + heightOffset);
+            expandedFrac = clamp01(visibleTopBarPx / Math.max(1f, topBarFullPx));
+        } else {
+            visibleTopBarPx = 64f * safeDensity;
+            expandedFrac = 1f;
+        }
         float featherPx = (32f - 8f * expandedFrac) * safeDensity;
         int blurH = Math.min(totalH, Math.max(1, Math.round(statusBarPx + visibleTopBarPx + featherPx)));
         lastBlurHeightPx = blurH;

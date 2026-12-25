@@ -14,6 +14,10 @@ internal object Constants {
         appIconColor = 0x1A73E8,
         targets = listOf(
             AppTarget(
+                version = "18.8.4.1022711984-release-arm64-v8a",
+                isExperimental = false,
+            ),
+            AppTarget(
                 version = "18.8.3.1022711984-release-arm64-v8a",
                 isExperimental = false,
             ),

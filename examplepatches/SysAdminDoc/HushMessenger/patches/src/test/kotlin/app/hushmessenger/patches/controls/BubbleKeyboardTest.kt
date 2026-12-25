@@ -146,7 +146,7 @@ class BubbleKeyboardTest {
 
     @Test fun theFinderAndItsMirrorTakeTheMeasureStep() {
         assertEquals(listOf(SYNTHETIC_BUBBLE_KEYBOARD), findBubbleKeyboard(bubbleKeyboardFixture()).map { it.hookId() })
-        val mirrored = mirroredControls(bubbleKeyboardFixture())
+        val mirrored = findControls(bubbleKeyboardFixture())
         assertEquals(listOf(SYNTHETIC_BUBBLE_KEYBOARD), mirrored.getValue(BUBBLE_KEYBOARD).map { it.hookId() })
         validateControls(mirrored, setOf(BUBBLE_KEYBOARD))
     }
@@ -178,7 +178,7 @@ class BubbleKeyboardTest {
         )
         for ((case, classes) in cases) {
             assertEquals(emptyList(), findBubbleKeyboard(classes).map { it.hookId() }, case)
-            assertEquals(emptyList(), mirroredControls(classes).getValue(BUBBLE_KEYBOARD), case)
+            assertEquals(emptyList(), findControls(classes).getValue(BUBBLE_KEYBOARD), case)
         }
         val wrong = measureStep(changed(KEYBOARD_TOP, "nop\n$KEYBOARD_TOP"))
         val before = wrong.keyboardCode()

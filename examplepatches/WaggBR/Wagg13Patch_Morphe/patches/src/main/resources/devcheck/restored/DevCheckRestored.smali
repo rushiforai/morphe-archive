@@ -8,6 +8,20 @@
     }
 .end annotation
 
+.method private static deviceFileExists(Ljava/lang/String;)Z
+    .registers 2
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-direct {v0, p0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Ljava/io/File;->canRead()Z
+
+    move-result v0
+
+    return v0
+.end method
+
 .method private constructor <init>()V
     .registers 1
 

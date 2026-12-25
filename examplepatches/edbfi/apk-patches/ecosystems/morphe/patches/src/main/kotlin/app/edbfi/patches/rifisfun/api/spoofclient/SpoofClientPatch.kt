@@ -2,257 +2,145 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.rifisfun.app.RifMembers
+import app.edbfi.behaviour.rifisfun.app.RifUrls
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.matchUserAgent
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
-import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.callee
+import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
+import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.catalogOption
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.one
-import app.edbfi.patches.shared.parameterList
-import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.remove
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.pass
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.replaceBody
-import app.edbfi.patches.shared.returnEarlyEdit
+import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.string
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val SPOOF = "$EXTENSION/SpoofClient;"
-
-// The app sent old.reddit.com's compact page, which now redirects to the full one; www.reddit.com serves Reddit's
-// current login on the same page.
-private const val AUTHORIZE_URL = "https://www.reddit.com/api/v1/authorize"
+private val SPOOF = facade("SpoofClient")
 
 @Suppress("unused")
 val spoofClientPatch =
-    patch(
-        name = "Spoof client",
-        description = "Restores login and browsing by using another app's Reddit OAuth client.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.SPOOFCLIENT) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 
-        val clientId by stringOption(
-            key = "OAuth client ID",
-            default = OAuthOptions.DEFAULT_CLIENT_ID,
-            description =
-            "The Reddit OAuth client ID of an installed app. The default is RedReader's. " +
-                "Change the redirect URI and User-Agent with it.",
-            required = true,
-        ) { OAuthOptions.clientIdProblem(it) == null }
+        val clientId by catalogOption(Catalog.SPOOFCLIENT_CLIENTID, OAuthOptions.DEFAULT_CLIENT_ID) { OAuthOptions.clientIdProblem(it) == null }
 
-        val redirectUri by stringOption(
-            key = "Redirect URI",
-            default = OAuthOptions.DEFAULT_REDIRECT_URI,
-            description = "The redirect URI registered for the client ID, without characters that need URL encoding.",
-            required = true,
-        ) { OAuthOptions.redirectUriProblem(it) == null }
+        val redirectUri by catalogOption(Catalog.SPOOFCLIENT_REDIRECTURI, OAuthOptions.DEFAULT_REDIRECT_URI) { OAuthOptions.redirectUriProblem(it) == null }
 
-        val userAgent by stringOption(
-            key = "User-Agent",
-            default = OAuthOptions.DEFAULT_USER_AGENT,
-            description = "The User-Agent of the app that owns the client ID, used for Reddit API requests.",
-            required = true,
-        ) { OAuthOptions.userAgentProblem(it) == null }
+        val userAgent by catalogOption(Catalog.SPOOFCLIENT_USERAGENT, OAuthOptions.DEFAULT_USER_AGENT) { OAuthOptions.userAgentProblem(it) == null }
 
         execute {
             val id = clientId!!
             val redirect = redirectUri!!
             val agent = OAuthOptions.userAgent(userAgent!!)
 
-            // The authorize URL: its host and, after the app decodes its own, the client ID.
-            val authorize = AuthorizeUrlFingerprint.matchSingle().method
-            val toAuthorizeUrl = authorize.rewriteStrings { if (it == APP_AUTHORIZE_URL) AUTHORIZE_URL else null }.expect(1, "authorize URL")
-            val setClientId = authorize.setQueryParameter("client_id", id)
-
+            // The authorize URL's host goes first, as the redirect URI could be the app's own authorize URL.
+            val authorize = RifMembers.AUTHORIZE_URL.mutable()
+            authorize.rewriteStrings(1, "authorize URL") { if (it == RifUrls.STOCK_AUTHORIZE) RifUrls.AUTHORIZE else null }
             // The redirect URI: in the authorize URL, where the login WebView catches the redirect, and in the code
             // exchange, which Reddit checks against the authorize request.
-            val redirectMethods = RedirectUriFingerprint.matchAll().map { it.method }
-            val redirectEdits = redirectMethods.map { method -> method.rewriteStrings { if (it == APP_REDIRECT_URI) redirect else null } }
-            val catches = redirectMethods.count { it.name == "shouldOverrideUrlLoading" }
-            val exchanges = redirectMethods.count { method -> method.instructions.any { it.string == "authorization_code" } }
-            // Count the literals, not the edits: a redirect URI equal to the app's own changes none of them.
-            val literals = redirectMethods.sumOf { method -> method.instructions.count { it.string == APP_REDIRECT_URI } }
-            if (literals != 3 || catches != 1 || exchanges != 1 || redirectMethods.none { it.definingClass == authorize.definingClass && it.name == authorize.name }) {
-                throw PatchException(
-                    "Expected the redirect URI once each in the authorize URL, the WebView's redirect catch and the code exchange, " +
-                        "found it in ${redirectMethods.map { "${it.definingClass}->${it.name}" }}",
-                )
+            val callback = RifMembers.LOGIN_CALLBACK.mutable()
+            for (method in listOf(authorize, callback, RifMembers.CODE_EXCHANGE.mutable())) {
+                method.rewriteStrings(1, "redirect URI") { if (it == RifUrls.STOCK_REDIRECT) redirect else null }
             }
-
-            val checkCallback = LoginCallbackFingerprint.matchSingle().method.checkCallback(authorize.definingClass, redirect)
-            val basic = TokenHeaderFingerprint.matchSingle().method.setAuthorization(OAuthOptions.basicAuthorization(id))
+            // The client ID, set after the app decodes its own.
+            val setClientId = authorize.only(
+                "client ID",
+                string("client_id"),
+                methodCall(definingClass = "Landroid/net/Uri\$Builder;", name = "appendQueryParameter"),
+            ) + 1
+            authorize.insert(setClientId, "const-string v${authorize.registers(setClientId)[2]}, \"$id\"")
+            // The login WebView takes Reddit's answer at the redirect URI's address only.
+            callback.checkCallback(redirect)
+            RifMembers.TOKEN_HEADER.mutable().replaceBody(
+                """
+                    const-string v0, "Authorization"
+                    const-string v1, "${OAuthOptions.basicAuthorization(id)}"
+                    invoke-virtual { p2, v0, v1 }, ${RifMembers.SET_HEADER.smali()}
+                    return-void
+                """,
+                locals = 2,
+            )
 
             // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
-            val checkAppToken = AppTokenCheckFingerprint.matchSingle().method.replaceBody(
+            RifMembers.TAKES_APP_TOKEN.mutable().replaceBody(
                 """
-                    invoke-static { p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z
+                    invoke-static { p0 }, ${SPOOF["usesAppToken"]}
                     move-result p0
                     return p0
                 """,
             )
             // The note of which client the token was issued to is kept in the app's preferences.
-            val init = ApplicationOnCreateFingerprint.matchSingle().method.insert(0, "invoke-static/range { p0 .. p0 }, $SPOOF->init(Landroid/app/Application;)V")
-            val keepAppToken = AppTokenFingerprint.matchSingle().method.keepAppTokenOfThisClient()
+            RifMembers.APP_START.mutable().insert(0, "invoke-static/range { p0 .. p0 }, ${SPOOF["init"]}")
+            RifMembers.APP_TOKEN.mutable().keepAppTokenOfThisClient()
+            fillStandIn(SPOOF.method("clientId"), id)
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
-            val loginSettings = LoginSettingsFingerprint.matchSingle().method
-            val setters = loginSettings.instructions.withIndex().filter { it.value.isStringCall("Landroid/webkit/WebSettings;", "setUserAgentString") }
-            val setter = setters.one("login User-Agent override").index
-            val keepBrowserAgent = loginSettings.remove(setter)
-
-            val returns =
-                listOf(
-                    matchUserAgent().method.returnEarlyEdit(agent),
-                    fillStandIn("$SPOOF->clientId()Ljava/lang/String;", id),
-                )
-
-            // String rewrites first: they hold indices that the inserts after them would move.
-            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + init + keepAppToken + checkAppToken + keepBrowserAgent + returns).forEach { it.apply() }
+            val settings = RifMembers.LOGIN_SETTINGS.mutable()
+            settings.removeInstruction(settings.only("User-Agent override", methodCall(definingClass = "Landroid/webkit/WebSettings;", name = "setUserAgentString")))
+            RifMembers.USER_AGENT.mutable().alwaysReturn(agent)
         }
     }
-
-/**
- * Sends [value] as the query parameter [name] of the URL the method builds: the value register of its
- * `appendQueryParameter(name, value)` call gets [value] just before the call.
- */
-private fun MutableMethod.setQueryParameter(
-    name: String,
-    value: String,
-): Edit {
-    val calls =
-        instructions.withIndex().filter { (index, instruction) ->
-            instruction.isStringCall("Landroid/net/Uri\$Builder;", "appendQueryParameter") && index > 0 &&
-                getInstruction<Instruction>(index - 1).let { it.string == name && (it as OneRegisterInstruction).registerA == (instruction as FiveRegisterInstruction).registerD }
-        }
-    val index = calls.one("$name parameter in ${this.name}").index
-    val register = getInstruction<FiveRegisterInstruction>(index).registerE
-    return insert(index, "const-string v$register, \"$value\"")
-}
-
-/** Makes the method, which sets a token request's Authorization header, set [authorization]. */
-private fun MutableMethod.setAuthorization(authorization: String): Edit {
-    val name = instructions.indices.filter { instructions[it].string == "Authorization" }.one("Authorization header in $name")
-    val setHeader = instructions.getOrNull(name + 1)?.getReference<MethodReference>()
-    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.size < 2 ||
-        setHeader?.parameterList != "Ljava/lang/String;Ljava/lang/String;" || setHeader.definingClass != parameterTypes[1]
-    ) {
-        throw PatchException("${this.name} doesn't set the header on its request")
-    }
-    return replaceBody(
-        """
-            const-string v0, "Authorization"
-            const-string v1, "$authorization"
-            invoke-virtual { p2, v0, v1 }, ${setHeader.smali()}
-            return-void
-        """,
-        locals = 2,
-    )
-}
 
 /**
  * Makes the app-only token getter get a new token when the cached one wasn't issued to this client ID, and note each
  * token it hands out; see SpoofClient.appTokenExpiry.
  */
-private fun MutableMethod.keepAppTokenOfThisClient(): List<Edit> {
-    // The first long it reads is the expiry; the time comes after.
-    val expiry = instructions.indexOfFirst { it.opcode == Opcode.MOVE_RESULT_WIDE }
-    val readToken = expiry - 2
-    if (readToken < 0 ||
-        getInstruction<Instruction>(expiry - 1).let { it.opcode != Opcode.INVOKE_VIRTUAL || it.getReference<MethodReference>()?.returnType != "J" } ||
-        getInstruction<Instruction>(readToken).opcode != Opcode.MOVE_RESULT_OBJECT
-    ) {
-        throw PatchException("$name doesn't read the token right before its expiry")
-    }
-    val token = getInstruction<OneRegisterInstruction>(readToken).registerA
-    val expiryRegister = getInstruction<OneRegisterInstruction>(expiry).registerA
-    val returns = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
-    val returnIndex = returns.one("return in $name")
-    val returned = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-    // The expiry's move-result-wide writes both halves of the pair; the token must survive it to reach the hook.
-    if (token == expiryRegister || token == expiryRegister + 1) throw PatchException("$name reads its expiry into the token's register")
-    return listOf(
-        insert(
-            expiry + 1,
-            """
-                invoke-static { v$token, v$expiryRegister, v${expiryRegister + 1} }, $SPOOF->appTokenExpiry(Ljava/lang/String;J)J
-                move-result-wide v$expiryRegister
-            """,
-        ),
-        insert(returnIndex, "invoke-static { v$returned }, $SPOOF->appTokenIssued(Ljava/lang/String;)V"),
+private fun MutableMethod.keepAppTokenOfThisClient() {
+    // It reads the token, then its expiry, a long.
+    val read = only(
+        "cached token and its expiry",
+        methodCall(parameters = listOf(), returnType = "Ljava/lang/String;"),
+        opcode(Opcode.MOVE_RESULT_OBJECT),
+        methodCall(parameters = listOf(), returnType = "J"),
+        opcode(Opcode.MOVE_RESULT_WIDE),
     )
-}
-
-/** Whether this is a virtual call to [definingClass]'s [name] that takes only strings. */
-private fun Instruction.isStringCall(
-    definingClass: String,
-    name: String,
-): Boolean {
-    val reference = getReference<MethodReference>() ?: return false
-    return opcode == Opcode.INVOKE_VIRTUAL && reference.definingClass == definingClass && reference.name == name &&
-        reference.parameterTypes.all { it == "Ljava/lang/String;" }
+    val token = registers(read + 1).first()
+    val expiry = registers(read + 3).first()
+    val end = only("return", opcode(Opcode.RETURN_OBJECT))
+    insert(end, "invoke-static { v${registers(end).first()} }, ${SPOOF["appTokenIssued"]}")
+    pass(read + 4, "v$expiry", SPOOF.method("appTokenExpiry"), "v$token, v$expiry, v${expiry + 1}")
 }
 
 /**
  * Makes the login WebView's callback take only Reddit's answer at the [redirect] URI's address: its prefix check becomes
  * SpoofClient.matchesEndpoint, and it stays on the page when SpoofClient says a navigation can't be this login's answer.
- * [helper] is the OAuth helper class, which holds the login's state.
  */
-private fun MutableMethod.checkCallback(
-    helper: String,
-    redirect: String,
-): List<Edit> {
-    // The redirect URI, then url.startsWith(redirect).
-    val check = instructions.indices.filter { instructions[it].isStringCall("Ljava/lang/String;", "startsWith") }.one("prefix check in $name")
-    val call = getInstruction<FiveRegisterInstruction>(check)
-    val literal = instructions.getOrNull(check - 1)
-    if (literal?.string != APP_REDIRECT_URI || (literal as OneRegisterInstruction).registerA != call.registerD) {
-        throw PatchException("$name doesn't check that its URL starts with the redirect URI")
-    }
-    val session = callee("login session", Opcode.INVOKE_STATIC) { it.definingClass == helper && it.prototype == "()$helper" }
-    val stateCheck = callee("state check", Opcode.INVOKE_VIRTUAL) { it.definingClass == helper && it.prototype == "(Ljava/lang/String;)Z" }
-    return listOf(
-        replace(check, "invoke-static { v${call.registerC}, v${call.registerD} }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z"),
-        fillStandIn(
-            "$SPOOF->isLoginState(Ljava/lang/String;)Z",
-            locals = 1,
-            """
-                invoke-static { }, ${session.smali()}
-                move-result-object v0
-                invoke-virtual { v0, p0 }, ${stateCheck.smali()}
-                move-result v0
-                return v0
-            """,
-        ),
-        insert(
-            0,
-            """
-                const-string v0, "$redirect"
-                invoke-static { p2, v0 }, $SPOOF->ignores(Ljava/lang/String;Ljava/lang/String;)Z
-                move-result v0
-                if-eqz v0, :original
-                return v0
-            """,
-            locals = 1,
-        ),
+private fun MutableMethod.checkCallback(redirect: String) {
+    val check = only("prefix check", string(redirect), methodCall(definingClass = "Ljava/lang/String;", name = "startsWith")) + 1
+    val (url, prefix) = registers(check)
+    replace(check, "invoke-static { v$url, v$prefix }, ${SPOOF["matchesEndpoint"]}")
+    fillStandIn(
+        SPOOF.method("isLoginState"),
+        locals = 1,
+        """
+            invoke-static { }, ${RifMembers.LOGIN_SESSION.smali()}
+            move-result-object v0
+            invoke-virtual { v0, p0 }, ${RifMembers.IS_LOGIN_STATE.smali()}
+            move-result v0
+            return v0
+        """,
+    )
+    returnIf(
+        0,
+        locals = 1,
+        """
+            const-string v0, "$redirect"
+            invoke-static { p2, v0 }, ${SPOOF["ignores"]}
+        """,
     )
 }

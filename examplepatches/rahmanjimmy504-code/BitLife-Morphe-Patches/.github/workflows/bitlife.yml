@@ -1,0 +1,96 @@
+name: BitLife bundle
+
+# Standalone Morphe bundle for BitLife (com.candywriter.bitlife), built from
+# the Gradle build at the repository root. Pushes/PRs only verify the build;
+# publishing is manual via workflow_dispatch on main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Bundle version to publish (blank = version in gradle.properties)'
+        required: false
+        default: ''
+  push:
+    paths:
+      - 'patches/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'extensions/**'
+      - '.github/workflows/bitlife.yml'
+  pull_request:
+    paths:
+      - 'patches/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'extensions/**'
+      - '.github/workflows/bitlife.yml'
+
+jobs:
+  build:
+    name: Build BitLife bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set bundle version
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        run: |
+          sed -i "s/^version = .*/version = ${{ inputs.version }}/" gradle.properties
+          cat gradle.properties
+
+      - name: Build and generate patch list
+        # No `clean` at the end: the publish step below needs the built .mpp.
+        run: ./gradlew buildAndroid generatePatchesList --no-daemon
+
+      - name: Publish BitLife bundle release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E '^version' gradle.properties | cut -d= -f2 | tr -d ' ')
+          ls -la patches/build/libs/
+          # Pick the main bundle (patches-<version>.mpp), not the
+          # -javadoc/-sources classifier variants that sort first.
+          MPP=$(ls patches/build/libs/*.mpp | grep -v -e '-javadoc\.mpp$' -e '-sources\.mpp$' | head -n1)
+          TAG="v${VERSION}"
+          gh release create "$TAG" "$MPP" \
+            --title "BitLife patches v${VERSION}" \
+            --notes "BitLife Morphe patches bundle v${VERSION}."
+          ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$MPP")"
+          CREATED=$(date -u +%Y-%m-%dT%H:%M:%S)
+          python3 - <<PYEOF
+          import json
+          bundle = {
+              "created_at": "${CREATED}",
+              "description": "BitLife Morphe patches bundle v${VERSION}.",
+              "download_url": "${ASSET_URL}",
+              "signature_download_url": "",
+              "version": "${VERSION}",
+          }
+          with open("patches-bundle.json", "w") as f:
+              json.dump(bundle, f, indent=2)
+              f.write("\n")
+          PYEOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json patches-list.json gradle.properties
+          git commit -m "chore: Publish BitLife bundle v${VERSION} [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

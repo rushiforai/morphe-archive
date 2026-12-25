@@ -33,7 +33,7 @@ DOCUMENT_CREDITS = (
 LOOKUP_NOTICE = "LocketPatchFeature.java retains the feature lookup from"
 
 
-def check(root, bundle):
+def check_documents(root):
     docs = ("NOTICE", "THIRD_PARTY_NOTICES.md", "README.md", "docs/UPSTREAM.md",
             "docs/PROVENANCE.md", "docs/PROVENANCE_AUDIT.md")
     for name in docs:
@@ -55,6 +55,10 @@ def check(root, bundle):
             for expr in re.findall(r"(?i)(?:assertFalse|forbidden\w*\s*=\s*listOf)\s*\((?:[^()]|\([^()]*\))*\)", text):
                 if re.search("toidicakhia|RyuuseiAkira", expr, re.I):
                     raise ValueError(f"Kiểm tra phủ định tên nguồn trong {path}")
+
+
+def check(root, bundle):
+    check_documents(root)
     with ZipFile(bundle) as z:
         for source in BUNDLE_NOTICES:
             entry = "META-INF/" + source
@@ -92,7 +96,13 @@ def check(root, bundle):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle", type=Path, nargs="?")
-    bundle = parser.parse_args().bundle
+    parser.add_argument("--docs-only", action="store_true", help="Check source and document credits without a bundle.")
+    args = parser.parse_args()
+    if args.docs_only:
+        check_documents(ROOT)
+        print("PASS source and document credits")
+        raise SystemExit(0)
+    bundle = args.bundle
     if bundle is None:
         version = json.loads((ROOT / "patches-list.json").read_text("utf8"))["version"]
         bundle = ROOT / f"patches/build/libs/patches-{version}.mpp"

@@ -8,6 +8,7 @@ val google178610Sa = google178219Ve.copy(
     inputSha256 = mapOf("google-base.apk" to "b0d126c5f9c50fa90ea7b45c23a3caea86ce894a7c7c21567b1a7c811f952a86"),
     validation = listOf("Standalone arm64-v8a APK, API 30. DEX compared with 17.82.19.ve.arm64."),
     hooks = google178219Ve.hooks + mapOf(
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laqwz;"),
         HookId.GEMINI_DRIVE_SELECTION to google178219Ve.hooks.getValue(HookId.GEMINI_DRIVE_SELECTION).copy(
             className = "Letzu;",
         ),

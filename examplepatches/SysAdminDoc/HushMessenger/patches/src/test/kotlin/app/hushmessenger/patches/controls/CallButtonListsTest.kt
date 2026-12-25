@@ -103,8 +103,8 @@ class CallButtonListsTest {
         val both = listOf(SYNTHETIC_BUSINESS_CALLS, SYNTHETIC_NEW_MESSAGE_CALLS)
         val fixture = classes()
         assertEquals(both, findCallButtonLists(fixture, builders(fixture)).map { it.hookId() })
-        assertEquals(both, mirroredControls(fixture).getValue(HIDE_CALL_LISTS).map { it.hookId() })
-        validateControls(mirroredControls(fixture), setOf(HIDE_CALL_LISTS))
+        assertEquals(both, findControls(fixture).getValue(HIDE_CALL_LISTS).map { it.hookId() })
+        validateControls(findControls(fixture), setOf(HIDE_CALL_LISTS))
         assertEquals(both.toSet(), SYNTHETIC_PROFILE.hooks.getValue(HIDE_CALL_LISTS))
         assertEquals(setOf(HIDE_CALL_BAR, HIDE_CALL_LISTS), controlHooks.getValue("hide_call_buttons"))
         assertEquals(0, business().callListReturn())
@@ -144,7 +144,7 @@ class CallButtonListsTest {
         )
         for ((case, fixture) in cases) {
             assertTrue(findCallButtonLists(fixture, builders(fixture)).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(fixture), setOf(HIDE_CALL_LISTS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(fixture), setOf(HIDE_CALL_LISTS)) }
         }
     }
 

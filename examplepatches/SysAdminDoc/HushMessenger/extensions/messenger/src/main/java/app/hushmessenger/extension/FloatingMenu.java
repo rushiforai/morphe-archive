@@ -62,6 +62,8 @@ final class FloatingMenu {
     static final int SMALL_ICON_DP = 52;
     /** How many layers up from what took the press the whole message can sit, like the album around one photo. */
     static final int CLIMB_LIMIT = 4;
+    /** How far apart two parts of one message can sit in its line, like a reply's quote over its own bubble, in dp. */
+    static final int PART_GAP_DP = 8;
     /** The tag Messenger puts on its own emoji row, which it finds the row by too. */
     static final String ROW_TAG = "REACTIONS_BAR_VIEW_TAG";
 
@@ -144,7 +146,7 @@ final class FloatingMenu {
         int height = height(sources.size(), density);
         Rect anchor = resting(panel);
         View message = pressed(host, overlay, anchor, density);
-        Rect bubble = message == null ? null : bounds.apply(message);
+        Rect bubble = message == null ? null : span(parts(message, host, overlay, density));
         int gap = (int) (GAP_DP * density), edge = (int) (EDGE_DP * density);
         int rise = lift == null || raised == null ? 0 : rise(anchor, bubble, frame, height, gap, edge);
         if (rise > 0) {
@@ -360,7 +362,68 @@ final class FloatingMenu {
      */
     static Rect bubble(View host, Rect panel, float density) {
         View message = pressed(host, null, panel, density);
-        return message == null ? null : bounds.apply(message);
+        return message == null ? null : span(parts(message, host, null, density));
+    }
+
+    /**
+     * Everything the pressed message is made of, in the order the chat draws it: the message, and with it whatever else
+     * in its line of the chat lines up with it and sits right over or under it (#407). A reply is the quote of the
+     * earlier message stacked on the reply's own bubble in a line as wide as the chat, which whole() won't grow into, so
+     * the press found only the quote and the reply itself stayed blurred. Empty for no message.
+     */
+    static List<View> parts(View message, View host, View menu, float density) {
+        List<View> parts = new ArrayList<>();
+        if (message == null) return parts;
+        View line = message.getParent() instanceof ViewGroup ? (View) message.getParent() : null;
+        Rect chat = bounds.apply(host);
+        Rect lineBox = line == null ? null : bounds.apply(line);
+        if (line == null || line == host || line.getVisibility() != View.VISIBLE || (menu != null && within(line, menu))
+            || ChatJump.isList(line.getClass()) || lineBox.isEmpty() || lineBox.height() > chat.height() * 3 / 4) {
+            parts.add(message);
+            return parts;
+        }
+        List<View> inLine = tree(line, CHAT_SEARCH_LIMIT);
+        List<View> chosen = new ArrayList<>();
+        chosen.add(message);
+        Rect span = bounds.apply(message);
+        int gap = (int) (PART_GAP_DP * density);
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            for (View view : inLine) {
+                if (view == line || chosen.contains(view) || view.getVisibility() != View.VISIBLE) continue;
+                if (overlapsChosen(view, chosen)) continue;
+                Rect box = bounds.apply(view);
+                if (box.isEmpty() || box.width() >= chat.width() * LINE_SHARE || box.height() > chat.height() * 3 / 4) continue;
+                if (!view.isClickable() && !view.isLongClickable() && !looksLikeBubbleContent(view, chat)) continue;
+                if (Math.min(box.right, span.right) <= Math.max(box.left, span.left)) continue;
+                boolean under = box.top > span.top && box.top <= span.bottom + gap;
+                boolean over = box.bottom < span.bottom && box.bottom >= span.top - gap;
+                if (!under && !over) continue;
+                chosen.add(view);
+                span.union(box);
+                grew = true;
+            }
+        }
+        for (View view : inLine) {
+            if (chosen.contains(view)) parts.add(view);
+        }
+        if (!parts.contains(message)) parts.add(0, message);
+        return parts;
+    }
+
+    /** Whether a view is inside one already chosen, or holds one, so drawing both would draw it twice. */
+    private static boolean overlapsChosen(View view, List<View> chosen) {
+        for (View part : chosen) {
+            if (within(view, part) || within(part, view)) return true;
+        }
+        return false;
+    }
+
+    /** Where the parts of a message take up the screen together. */
+    static Rect span(List<View> parts) {
+        Rect span = new Rect();
+        for (View part : parts) span.union(bounds.apply(part));
+        return span;
     }
 
     /**

@@ -42,6 +42,7 @@ internal const val TDTU_BIT_DISABLE_UPDATES = 1 shl 7
 internal const val TDTU_BIT_NOTIFICATION_FIX = 1 shl 11
 internal const val TDTU_BIT_SETTINGS_MENU = 1 shl 15
 internal const val TDTU_BIT_M3E_UI = 1 shl 16
+internal const val TDTU_BIT_WIDGETS = 1 shl 17
 
 internal val TDTU_ABI_LIBAPP_PATHS = listOf(
     "lib/arm64-v8a/libapp.so",

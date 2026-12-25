@@ -143,6 +143,7 @@ public final class RamblerOfflineDevUnlockTest {
     @Test
     public void disablingDeveloperOptionsRelocksAndRescuesOfflineModeToRamblerPlus() {
         RamblerEnhancementsSettings.setDeveloperOptionsEnabledForTesting(true);
+        RamblerEnhancementsSettings.writeBanglaKeyboardStandardVoice(app, false);
         for (int t = 1; t <= 15; t++) { fakeClockMs.addAndGet(50L); RamblerOfflineDevUnlockHelper.handleSecretTap(app, null); }
         assertTrue(RamblerEnhancementsSettings.isOfflineVoiceAvailable(app));
         assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(app, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE));
@@ -158,6 +159,7 @@ public final class RamblerOfflineDevUnlockTest {
     @Test
     public void writeVoiceTypingModeSyncsGboardAdvancedAndLegacyPreferences() {
         RamblerEnhancementsSettings.setDeveloperOptionsEnabledForTesting(true);
+        RamblerEnhancementsSettings.writeBanglaKeyboardStandardVoice(app, false);
         for (int t = 1; t <= 15; t++) { fakeClockMs.addAndGet(50L); RamblerOfflineDevUnlockHelper.handleSecretTap(app, null); }
         SharedPreferences gb = app.getSharedPreferences(RamblerEnhancementsSettings.GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
 

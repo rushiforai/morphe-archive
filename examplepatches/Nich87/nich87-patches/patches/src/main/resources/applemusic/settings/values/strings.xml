@@ -18,6 +18,15 @@
     <string name="voidhack_settings_library">Library</string>
     <string name="voidhack_settings_backup">Backup and restore</string>
     <string name="voidhack_settings_services">Connected services</string>
+    <string name="voidhack_settings_about">About</string>
+    <string name="voidhack_settings_licenses">Third-party licenses</string>
+    <string name="voidhack_settings_license_apache">Apache License 2.0</string>
+    <string name="voidhack_settings_license_mit">MIT License</string>
+    <string name="voidhack_settings_license_notice">Notices</string>
+    <string name="voidhack_settings_license_contributors">Contributors</string>
+    <string name="voidhack_settings_license_third_party">Third-party notices</string>
+    <string name="voidhack_settings_license_model">Model credits</string>
+    <string name="voidhack_settings_license_error">Couldn’t open the bundled document.</string>
     <string name="voidhack_settings_repository">Repository</string>
     <string name="voidhack_settings_profile">Profile</string>
     <string name="voidhack_settings_link_error">Couldn’t open the GitHub link.</string>

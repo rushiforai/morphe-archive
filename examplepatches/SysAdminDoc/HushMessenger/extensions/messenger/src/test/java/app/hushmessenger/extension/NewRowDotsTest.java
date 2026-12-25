@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +18,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
-/** #149: a dot on a switch added since settings were last opened, on its section's heading and on its page's tab. */
+/** #149: a dot on a switch added since settings were last opened, on its category's row and on its name in the long list. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class NewRowDotsTest {
@@ -77,40 +76,44 @@ public class NewRowDotsTest {
         }
     }
 
-    @Test public void newSwitchDotsItsTitleSectionAndTab() {
+    @Test public void newSwitchDotsItsTitleItsCategoryRowAndItsNameInTheList() {
         addedSince("typing");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            View tab = root.findViewWithTag("tab_controls");
-            assertEquals(List.of(tab, heading(root, "conversations"), title(root, "typing")), dotted(root));
+            android.widget.LinearLayout row = root.findViewWithTag("category_conversations");
+            // The grid's tile carries the dot too, so it shows whichever way the categories are laid out (#373).
+            android.widget.LinearLayout tile = root.findViewWithTag(CategoryGrid.TILE + "conversations");
+            assertEquals(List.of(heading(root, "conversations"), title(root, "typing"), CategoryGrid.title(tile), CategoryRows.title(row)),
+                dotted(root));
             SettingsText text = new SettingsText(screen.get());
-            // The tabs keep their tags and words: the dot says it on the side.
-            assertEquals(text.get("controls"), ((TextView) tab).getText().toString());
-            assertEquals(text.get("controls") + ". " + text.get("new_setting"), tab.getContentDescription().toString());
+            // The row keeps its words: the dot says it on the side.
+            assertEquals(text.get("conversations"), CategoryRows.title(row).getText().toString());
+            assertEquals(text.get("conversations") + ". " + text.get("new_setting"), row.getContentDescription().toString());
+            assertEquals(text.get("inbox"), root.findViewWithTag("category_inbox").getContentDescription().toString());
             // A switch reads its title, then "New", then its summary.
             String isNew = ". " + text.get("new_setting") + ". ";
             assertTrue(root.findViewWithTag("typing").getContentDescription().toString().contains(isNew));
             assertFalse(root.findViewWithTag("people").getContentDescription().toString().contains(isNew));
-            AccessibilityNodeInfo info = root.findViewWithTag("section_conversations").createAccessibilityNodeInfo();
-            assertTrue(info.getContentDescription().toString().startsWith(text.get("conversations") + ". " + text.get("new_setting") + ". "));
-            info = root.findViewWithTag("section_inbox").createAccessibilityNodeInfo();
-            assertFalse(info.getContentDescription().toString().contains(text.get("new_setting")));
+            // The name over its card in the long list says it in the table's case, not letter by letter in capitals.
+            AccessibilityNodeInfo info = heading(root, "conversations").createAccessibilityNodeInfo();
+            assertEquals(text.get("conversations") + ". " + text.get("new_setting"), info.getContentDescription().toString());
+            assertNull(heading(root, "inbox").getContentDescription());
         }
     }
 
     @Test public void dotLastsTheVisitThatShowsIt() {
         addedSince("typing");
-        // Left shut, the section never showed it: still new next time.
+        // Left on the main page, settings never showed it: still new next time.
         Robolectric.buildActivity(SettingsActivity.class).setup().pause().stop().destroy();
         assertFalse(store().getStringSet(NewRowDots.SEEN, Set.of()).contains("typing"));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             assertTrue(NewRowDots.dotted(title(root, "typing")));
-            root.findViewWithTag("section_conversations").performClick();
+            root.findViewWithTag("category_conversations").performClick();
             assertTrue(root.findViewWithTag("typing").isShown());
-            root.findViewWithTag("section_conversations").performClick();
+            screen.get().onBackPressed();
             assertFalse(root.findViewWithTag("typing").isShown());
-            // Seen once the section closes, though shut again when settings go, and the dot stays until they open again.
+            // Seen once its page has been on show, and the dot stays until settings open again.
             screen.pause();
             assertTrue(store().getStringSet(NewRowDots.SEEN, Set.of()).contains("typing"));
             assertTrue(NewRowDots.dotted(title(root, "typing")));

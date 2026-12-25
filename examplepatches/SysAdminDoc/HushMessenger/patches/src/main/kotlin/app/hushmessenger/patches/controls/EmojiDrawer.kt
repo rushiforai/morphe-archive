@@ -22,19 +22,26 @@ internal const val EMOJI_DRAWER = "emoji_drawer"
 /** Meta's server flag for the redesigned emoji drawer as 591 numbers it (590 read 36320227729948363). Meta renumbers it with each release. */
 internal const val EMOJI_DRAWER_FLAG = 36320167600406259L
 
-/** The drawer renderer throws this when the redesign can't draw. It's what ties the flag to the emoji drawer. */
+/**
+ * The redesign's second flag as 591 numbers it (590 read 72340421931374556). Meta ships it beside the first, in a getter
+ * of its own that the drawer, its tabs and the composer's buttons ask. With the first lifted and this one left on, the
+ * drawer drew its old row of buttons and the new one together (#348).
+ */
+internal const val EMOJI_DRAWER_PART_FLAG = 72340421931374571L
+
+/** The drawer renderer throws this when the redesign can't draw. It's what ties the flags to the emoji drawer. */
 internal const val EMOJI_DRAWER_ANCHOR = "Cannot render redesigned drawer with search icon "
 
 internal const val EMOJI_DRAWER_HELPER = "$SETTINGS->redesignedEmojiDrawer(Z)Z"
 
 private val FLAG_CHECKS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_VIRTUAL)
 
-internal fun Instruction.isEmojiDrawerFlag() =
-    opcode == Opcode.CONST_WIDE && (this as? WideLiteralInstruction)?.wideLiteral == EMOJI_DRAWER_FLAG
+internal fun Instruction.isEmojiDrawerFlag() = opcode == Opcode.CONST_WIDE &&
+    (this as? WideLiteralInstruction)?.wideLiteral.let { it == EMOJI_DRAWER_FLAG || it == EMOJI_DRAWER_PART_FLAG }
 
 /**
- * Every method that reads the redesign flag, but only when the one renderer that throws [EMOJI_DRAWER_ANCHOR] reads it
- * too, itself or through a call to a [isEmojiDrawerGetter] reader. Without that link nothing is found, so the switch
+ * Every method that reads either of the redesign's flags, but only when the one renderer that throws [EMOJI_DRAWER_ANCHOR]
+ * reads one too, itself or through a call to a [isEmojiDrawerGetter] reader. Without that link nothing is found, so the switch
  * can't patch an unrelated flag. A static getter is called by its own id. Family B's getter is an instance method the
  * renderer reaches through an interface of its class, which [interfaces] lists by the reader's class. 590's renderer
  * calls its instance getter straight, by the getter's own id.

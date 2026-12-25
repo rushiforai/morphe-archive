@@ -7,8 +7,10 @@ import android.view.Choreographer;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,8 +30,28 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 @SuppressWarnings("unused")
 public final class ExpressiveHomeBridge {
 
+    private static final int SHORTCUT_CORNER_TOP_START = 1;
+    private static final int SHORTCUT_CORNER_TOP_END = 2;
+    private static final int SHORTCUT_CORNER_BOTTOM_END = 4;
+    private static final int SHORTCUT_CORNER_BOTTOM_START = 8;
+    private static final int SHORTCUT_CORNER_ALL = 0xF;
+
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final ConcurrentHashMap<Class<?>, CapturedMeta> CAPTURED_META_CACHE =
+            new ConcurrentHashMap<>();
+    private static final class ShortcutItemIdAccessor {
+        final Method method;
+        final Field field;
+
+        ShortcutItemIdAccessor(Method method, Field field) {
+            this.method = method;
+            this.field = field;
+        }
+    }
+
+    private static final ConcurrentHashMap<Class<?>, ShortcutItemIdAccessor> SHORTCUT_ITEM_ID_ACCESSOR_CACHE =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Integer> SHORTCUT_CORNER_MASKS =
             new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, ExpressiveHomeTopBlurDrawAdapter> TOP_BLUR_ADAPTERS =
             new WeakHashMap<>();
@@ -106,7 +128,17 @@ public final class ExpressiveHomeBridge {
             return 8f;
         }
         float configured = MaterialYouConfig.getHomeShortcutCornerRadiusDp();
-        return MaterialYouConfig.isHomeExpressivePreset() ? Math.max(20f, configured) : configured;
+        return MaterialYouConfig.isHomeExpressivePreset()
+                ? Math.max(22f, configured)
+                : Math.max(16f, configured);
+    }
+
+    public static float getShortcutCardInnerCornerRadiusDp() {
+        if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
+            return 8f;
+        }
+        float inner = MaterialYouConfig.isHomeExpressivePreset() ? 5f : 4f;
+        return Math.min(inner, getShortcutCardCornerRadiusDp());
     }
 
     public static float getShortcutCardInnerPaddingDp() {
@@ -117,7 +149,11 @@ public final class ExpressiveHomeBridge {
         if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
             return 4f;
         }
-        return Math.max(10f, getShortcutCardCornerRadiusDp() - getShortcutCardInnerPaddingDp());
+        return Math.min(12f, Math.max(8f, getShortcutCardCornerRadiusDp() - getShortcutCardInnerPaddingDp()));
+    }
+
+    public static float resolveShortcutGridGapDp(float originalDp) {
+        return MaterialYouConfig.isExpressiveHomeEnabled() ? 4f : originalDp;
     }
 
     public static long getShortcutCardBgCompose() {
@@ -126,6 +162,134 @@ public final class ExpressiveHomeBridge {
 
     public static long getShortcutCardBorderCompose() {
         return argbToComposeColor(MaterialYouColorEngine.getHomeCardBorder());
+    }
+
+    public static void registerShortcutGridRows(Object rowsObj, String moduleUuid) {
+        if (!(rowsObj instanceof List<?>)) {
+            return;
+        }
+        List<?> rows = (List<?>) rowsObj;
+        if (SHORTCUT_CORNER_MASKS.size() > 128) {
+            SHORTCUT_CORNER_MASKS.clear();
+        }
+        String prefix = moduleUuid != null ? moduleUuid : "";
+        int rowCount = rows.size();
+        for (int r = 0; r < rowCount; r++) {
+            Object rowObj = rows.get(r);
+            if (!(rowObj instanceof List<?>)) {
+                continue;
+            }
+            List<?> row = (List<?>) rowObj;
+            int rowSize = row.size();
+            int nextRowSize = 0;
+            if (r + 1 < rowCount) {
+                Object nextRowObj = rows.get(r + 1);
+                if (nextRowObj instanceof List<?>) {
+                    nextRowSize = ((List<?>) nextRowObj).size();
+                }
+            }
+            for (int c = 0; c < rowSize; c++) {
+                String itemId = extractShortcutItemId(row.get(c));
+                if (itemId == null || itemId.isEmpty()) {
+                    continue;
+                }
+                int mask = 0;
+                if (r == 0 && c == 0) {
+                    mask |= SHORTCUT_CORNER_TOP_START;
+                }
+                if (r == 0 && c == rowSize - 1) {
+                    mask |= SHORTCUT_CORNER_TOP_END;
+                }
+                if (r == rowCount - 1 && c == 0) {
+                    mask |= SHORTCUT_CORNER_BOTTOM_START;
+                }
+                if (c == rowSize - 1 && (r == rowCount - 1 || c >= nextRowSize)) {
+                    mask |= SHORTCUT_CORNER_BOTTOM_END;
+                }
+                SHORTCUT_CORNER_MASKS.put(prefix + "\u0000" + itemId, mask);
+                SHORTCUT_CORNER_MASKS.put(itemId, mask);
+            }
+        }
+    }
+
+    private static String extractShortcutItemId(Object item) {
+        if (item == null) {
+            return null;
+        }
+        Class<?> cls = item.getClass();
+        ShortcutItemIdAccessor accessor = SHORTCUT_ITEM_ID_ACCESSOR_CACHE.get(cls);
+        if (accessor != null) {
+            try {
+                Object id = null;
+                if (accessor.method != null) {
+                    id = accessor.method.invoke(item);
+                } else if (accessor.field != null) {
+                    id = accessor.field.get(item);
+                }
+                return (id instanceof String && !((String) id).isEmpty()) ? (String) id : null;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        // Try getItemId() first; R8 may gut it to `throw null` on Deeplink/Task models.
+        try {
+            Method method = cls.getMethod("getItemId");
+            Object id = method.invoke(item);
+            if (id instanceof String && !((String) id).isEmpty()) {
+                SHORTCUT_ITEM_ID_ACCESSOR_CACHE.put(cls, new ShortcutItemIdAccessor(method, null));
+                return (String) id;
+            }
+        } catch (Throwable ignored) {
+        }
+        Field field = findShortcutItemIdField(cls);
+        if (field != null) {
+            try {
+                field.setAccessible(true);
+                SHORTCUT_ITEM_ID_ACCESSOR_CACHE.put(cls, new ShortcutItemIdAccessor(null, field));
+                Object id = field.get(item);
+                return (id instanceof String && !((String) id).isEmpty()) ? (String) id : null;
+            } catch (Throwable ignored) {
+            }
+        }
+        SHORTCUT_ITEM_ID_ACCESSOR_CACHE.put(cls, new ShortcutItemIdAccessor(null, null));
+        return null;
+    }
+
+    private static Field findShortcutItemIdField(Class<?> cls) {
+        try {
+            Field f = cls.getDeclaredField("a");
+            if (!Modifier.isStatic(f.getModifiers()) && f.getType() == String.class) {
+                return f;
+            }
+        } catch (Throwable ignored) {
+        }
+        for (Field f : cls.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) && f.getType() == String.class) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    public static int getShortcutCardCornerMask(String moduleUuid, String itemId) {
+        if (!MaterialYouConfig.isExpressiveHomeEnabled() || itemId == null || itemId.isEmpty()) {
+            return SHORTCUT_CORNER_ALL;
+        }
+        String prefix = moduleUuid != null ? moduleUuid : "";
+        Integer mask = SHORTCUT_CORNER_MASKS.get(prefix + "\u0000" + itemId);
+        if (mask == null) {
+            mask = SHORTCUT_CORNER_MASKS.get(itemId);
+        }
+        return mask != null ? mask : SHORTCUT_CORNER_ALL;
+    }
+
+    public static float getShortcutCardCornerDp(int mask, int cornerBit) {
+        if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
+            return 8f;
+        }
+        return (mask & cornerBit) != 0
+                ? getShortcutCardCornerRadiusDp()
+                : getShortcutCardInnerCornerRadiusDp();
     }
 
     // ---- Grid & Carousel Album / Playlist / Mix Artwork Corners ----
@@ -256,6 +420,22 @@ public final class ExpressiveHomeBridge {
                 && !MaterialYouColorEngine.isEffectiveAmoledBlack();
     }
 
+    public static boolean isCollectionTopBlurActive() {
+        return MaterialYouConfig.isMaterialYouEnabled()
+                && MaterialYouConfig.isExpressiveCollectionEnabled()
+                && ExpressiveBlurKit.isHardwareBlurSupported()
+                && MaterialYouConfig.isExpressiveBlurEnabled()
+                && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+    }
+
+    public static boolean isTopBlurActiveForState(Object scrollState) {
+        if (scrollState != null && scrollState.getClass().getName().startsWith(
+                "androidx.compose.foundation.lazy")) {
+            return isHomeTopBlurActive();
+        }
+        return isCollectionTopBlurActive();
+    }
+
     public static void onHomeTopBarComposed(Object scrollBehavior) {
         activeHomeTopBarBehaviorRef = new WeakReference<>(scrollBehavior);
     }
@@ -376,6 +556,29 @@ public final class ExpressiveHomeBridge {
         return 0;
     }
 
+    public static int readComposeScrollStateValue(Object scrollState) {
+        if (scrollState == null) {
+            return 0;
+        }
+        try {
+            Method method = scrollState.getClass().getMethod("getValue");
+            Object value = method.invoke(scrollState);
+            if (value instanceof Integer) {
+                return (Integer) value;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method method = scrollState.getClass().getMethod("getValue");
+            Object value = method.invoke(scrollState);
+            if (value instanceof Number) {
+                return ((Number) value).intValue();
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
     public static float readTopBarHeightOffset(Object scrollBehavior) {
         return 0f;
     }
@@ -414,6 +617,10 @@ public final class ExpressiveHomeBridge {
 
     public static Object applyShortcutCardBorder(Object modifier, Object shape) {
         return modifier;
+    }
+
+    public static Object getShortcutCardShape(String moduleUuid, String itemId) {
+        return null;
     }
 
     /** Replaces BorderKt.border(modifier, width, color, shape): returns the modifier without a border. */

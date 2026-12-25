@@ -55,10 +55,25 @@ val kuromojiNoticeResources = tasks.register<Sync>("kuromojiNoticeResources") {
 }
 sourceSets["main"].resources.srcDir(kuromojiNoticeResources)
 
-val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
-    val sourceFile = layout.projectDirectory.file("src/main/native/usb-audio/voidhack_usb_audio.c")
-    val outputRoot = layout.buildDirectory.dir("generated/usbAudioNative")
+// The patcher's own classpath also contains LICENSE and NOTICE at its root.
+tasks.processResources {
+    from(rootProject.files("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")) {
+        into("licenses")
+    }
+}
+
+fun registerAudioNative(
+    taskStem: String,
+    directory: String,
+    library: String,
+    arm64Only: Boolean = false,
+    flags: List<String> = listOf("-O2"),
+) = tasks.register("compile${taskStem}Native") {
+    val sourceFile = layout.projectDirectory.file("src/main/native/$directory/$library.c")
+    val outputRoot = layout.buildDirectory.dir("generated/${taskStem.replaceFirstChar { it.lowercase() }}Native")
     inputs.file(sourceFile)
+    inputs.property("arm64Only", arm64Only)
+    inputs.property("compilerFlags", flags)
     outputs.dir(outputRoot)
 
     doLast {
@@ -114,16 +129,17 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
 
         val srcPath = sourceFile.asFile.absolutePath
         for ((abi, compilerBase) in abis) {
+            if (arm64Only && abi != "arm64-v8a") continue
             val compiler = File(binDir, compilerBase + exeSuffix)
             check(compiler.isFile) { "Missing NDK compiler ${compiler.absolutePath}" }
-            val outDir = outputRoot.get().file("applemusic/usb-audio/jni/$abi").asFile
+            val outDir = outputRoot.get().file("applemusic/$directory/jni/$abi").asFile
             outDir.mkdirs()
-            val outSo = File(outDir, "libvoidhack_usb_audio.so")
+            val outSo = File(outDir, "lib${library}.so")
 
             val cmd = listOf(
                 compiler.absolutePath,
                 "-std=c11",
-                "-O2",
+                *flags.toTypedArray(),
                 "-Wall",
                 "-Wextra",
                 "-shared",
@@ -143,7 +159,7 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
             val log = proc.inputStream.bufferedReader().readText()
             val exit = proc.waitFor()
             if (exit != 0) {
-                error("Failed to compile libvoidhack_usb_audio.so for $abi (exit $exit):\n$log")
+                error("Failed to compile lib${library}.so for $abi (exit $exit):\n$log")
             }
             if (stripExe.isFile) {
                 val stripProc = ProcessBuilder(stripExe.absolutePath, "--strip-unneeded", outSo.absolutePath)
@@ -155,11 +171,23 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
         }
     }
 }
-sourceSets["main"].resources.srcDir(compileUsbAudioNative)
+
+sourceSets["main"].resources.srcDir(registerAudioNative("UsbAudio", "usb-audio", "voidhack_usb_audio"))
+sourceSets["main"].resources.srcDir(
+    registerAudioNative(
+        "SingFft", "sing-runtime", "voidhack_sing_fft",
+        arm64Only = true,
+        flags = listOf("-O3", "-ffp-contract=off"),
+    ),
+)
 
 sourceSets["test"].java.srcDir(project(":extensions:extension").file("src/test/java"))
 tasks.named<JavaCompile>("compileTestJava") {
     options.release.set(11)
+    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic") {
+        include("discord/DiscordActivity.java", "discord/DiscordArtwork.java", "discord/DiscordArtworkCache.java",
+            "library/DiscordStorefront.java", "recommendations/DiscordLookup.java")
+    })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/recommendations") {
         include("RecommendationEngine.java", "RecommendationHttp.java", "AppleMusicSearch.java",
             "ListeningProfile.java", "SongFeed.java", "SongCache.java", "RecommendationFeedback.java")
@@ -170,9 +198,12 @@ tasks.named<JavaCompile>("compileTestJava") {
             "GlassAppearance.java", "CompactBarLayout.java", "GlassPyramidLayout.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/library") {
-        include("LibraryBackup.java", "LibraryImportPlan.java", "LibraryFailure.java", "DaapCodec.java",
+        include("PlaylistSelection.java", "LicenseDocument.java", "LibraryBackup.java", "LibraryImportPlan.java", "LibraryFailure.java", "DaapCodec.java",
             "LibraryDaap.java", "MusicReflection.java", "MusicLibrary.java", "MetadataField.java", "MetadataCatalog.java", "LibraryMetadata.java",
-            "UnavailableModels.java", "UnavailableMatcher.java", "UnavailableCatalog.java", "RecentPlayback.java")
+            "UnavailableModels.java", "UnavailableMatcher.java", "UnavailableCatalog.java", "RecentPlayback.java",
+            "SmartRules.java", "SmartPlaylistDraft.java", "SmartPlaylist.java", "SmartPlaylistPinPolicy.java",
+            "SmartPlaylistDownloadPolicy.java", "SmartPlaylistBackupArchive.java", "SmartPlaylistCollage.java",
+            "SmartPlaylistCoverPalette.java", "SmartPlaylistExample.java", "SmartPlaylistQueue.java", "SmartPlaylistLibrary.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/lyrics") {
         include("LrclibModels.java", "LrclibMatcher.java", "TrackPickerModel.java", "PlaybackTrackReader.java", "LrclibParser.java", "LrclibApiClient.java",

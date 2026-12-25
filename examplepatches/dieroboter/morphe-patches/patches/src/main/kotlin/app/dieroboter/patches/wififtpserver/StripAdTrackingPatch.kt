@@ -1,5 +1,6 @@
 package app.dieroboter.patches.wififtpserver
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
 import org.w3c.dom.Element
@@ -41,13 +42,28 @@ val stripAdTrackingPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            val permissions = document.getElementsByTagName("uses-permission")
+            // Both declaration forms: a tracking permission declared as
+            // uses-permission-sdk-23 is still granted, so it must go too.
+            // None use the sdk-23 form in 2.4.3, so only the plain form is
+            // asserted below.
             val deadPermissions = mutableListOf<Node>()
-            for (i in 0 until permissions.length) {
-                val element = permissions.item(i) as Element
-                if (element.getAttribute("android:name") in AD_PERMISSIONS) {
-                    deadPermissions += element
+            for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+                val permissions = document.getElementsByTagName(tag)
+                for (i in 0 until permissions.length) {
+                    val element = permissions.item(i) as Element
+                    if (element.getAttribute("android:name") in AD_PERMISSIONS) {
+                        deadPermissions += element
+                    }
                 }
+            }
+            val removedNames = deadPermissions
+                .map { (it as Element).getAttribute("android:name") }
+                .toSet()
+            if (removedNames != AD_PERMISSIONS) {
+                throw PatchException(
+                    "Strip ad tracking anchor failed: expected permissions " +
+                        "$AD_PERMISSIONS, found $removedNames."
+                )
             }
             deadPermissions.forEach { it.parentNode?.removeChild(it) }
 
@@ -67,6 +83,15 @@ val stripAdTrackingPatch = resourcePatch(
                     else -> false
                 }
                 if (remove) deadChildren += node
+            }
+            // The application ID meta-data, init provider and Privacy Pass
+            // library are all present in 2.4.3; anything missing means the
+            // manifest shape changed and the strip is incomplete.
+            if (deadChildren.size != 3) {
+                throw PatchException(
+                    "Strip ad tracking anchor failed: expected 3 application " +
+                        "children to remove, found ${deadChildren.size}."
+                )
             }
             deadChildren.forEach { application.removeChild(it) }
         }

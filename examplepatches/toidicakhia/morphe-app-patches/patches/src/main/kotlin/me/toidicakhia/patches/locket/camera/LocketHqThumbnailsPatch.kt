@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.camera
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Uploads JPEG thumbnails at 1440px / 92% quality instead of the stock
+ * WebP conversion, by publishing `android_upload_use_webp_thumbnail`,
+ * `android_upload_thumbnail_image_size` and
+ * `android_upload_thumbnail_image_quality`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketHqThumbnailsPatch = locketConfigTogglePatch(
     name = "High-quality JPEG thumbnails",

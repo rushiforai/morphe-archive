@@ -48,6 +48,11 @@ public final class DesktopQueuePanelRenderer {
     private static final int ROW_TRACK = 1;
     private static final int ROW_FOOTER_ACTION = 2;
 
+    private static final int GROUP_SINGLE = 0;
+    private static final int GROUP_FIRST = 1;
+    private static final int GROUP_MIDDLE = 2;
+    private static final int GROUP_LAST = 3;
+
     private static final int THUMB_CACHE_SIZE = 64;
     private static final LruCache<String, Bitmap> THUMB_CACHE = new LruCache<>(THUMB_CACHE_SIZE);
     private static final Set<String> IN_FLIGHT_COVERS = Collections.synchronizedSet(new HashSet<>());
@@ -121,13 +126,15 @@ public final class DesktopQueuePanelRenderer {
         final int kind;
         final String headerText;
         final QueueTrackItem item;
+        final int groupPos;
         float topY;
         float height;
 
-        DisplayRow(int kind, String headerText, QueueTrackItem item) {
+        DisplayRow(int kind, String headerText, QueueTrackItem item, int groupPos) {
             this.kind = kind;
             this.headerText = headerText;
             this.item = item;
+            this.groupPos = groupPos;
         }
     }
 
@@ -178,8 +185,8 @@ public final class DesktopQueuePanelRenderer {
         this.invalidateCallback = invalidateCallback;
 
         sectionPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        sectionPaint.setTextSize(11.5f * density);
-        sectionPaint.setLetterSpacing(0.08f);
+        sectionPaint.setTextSize(12.5f * density);
+        sectionPaint.setLetterSpacing(0.02f);
 
         trackTitlePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         trackTitlePaint.setTextSize(14.5f * density);
@@ -249,10 +256,11 @@ public final class DesktopQueuePanelRenderer {
         boolean de = "de".equals(Locale.getDefault().getLanguage());
         float topPad = 6f * density;
         float bottomPad = 14f * density;
-        float headerH = 28f * density;
-        float currentH = 66f * density;
-        float itemH = 58f * density;
-        float rowGap = 6f * density;
+        float headerH = 30f * density;
+        float currentH = 68f * density;
+        float itemH = 60f * density;
+        float groupGap = 2.5f * density;
+        float sectionGap = 8f * density;
 
         float y = topPad;
         if (snapshot != null && !snapshot.items.isEmpty()) {
@@ -273,15 +281,18 @@ public final class DesktopQueuePanelRenderer {
             }
 
             if (currentItem != null) {
-                y = addHeaderRow(de ? "AKTUELLER TITEL" : "NOW PLAYING", y, headerH);
-                y = addTrackRow(currentItem, y, currentH, rowGap);
+                y = addHeaderRow(de ? "Aktueller Titel" : "Now playing", y, headerH);
+                y = addTrackRow(currentItem, y, currentH, sectionGap, GROUP_SINGLE);
             }
 
             if (!manualUpNext.isEmpty()) {
                 y += 4f * density;
-                y = addHeaderRow(de ? "ALS NÄCHSTES" : "UP NEXT", y, headerH);
-                for (int i = 0; i < manualUpNext.size(); i++) {
-                    y = addTrackRow(manualUpNext.get(i), y, itemH, rowGap);
+                y = addHeaderRow(de ? "Als Nächstes" : "Up next", y, headerH);
+                int n = manualUpNext.size();
+                for (int i = 0; i < n; i++) {
+                    int gPos = resolveGroupPos(i, n);
+                    float gap = (i == n - 1) ? sectionGap : groupGap;
+                    y = addTrackRow(manualUpNext.get(i), y, itemH, gap, gPos);
                 }
             }
 
@@ -289,23 +300,27 @@ public final class DesktopQueuePanelRenderer {
                 y += 4f * density;
                 String secLabel;
                 if (!sourceName.isEmpty()) {
-                    secLabel = (de ? "WEITER AUS " : "NEXT FROM ") + sourceName.toUpperCase(Locale.US);
+                    secLabel = (de ? "Weiter aus " : "Next from ") + sourceName;
                 } else {
-                    secLabel = de ? "WEITER IN DER WARTESCHLANGE" : "NEXT IN QUEUE";
+                    secLabel = de ? "Weiter in der Warteschlange" : "Next in queue";
                 }
                 y = addHeaderRow(secLabel, y, headerH);
-                for (int i = 0; i < sourceUpcoming.size(); i++) {
-                    y = addTrackRow(sourceUpcoming.get(i), y, itemH, rowGap);
+                int n = sourceUpcoming.size();
+                for (int i = 0; i < n; i++) {
+                    int gPos = resolveGroupPos(i, n);
+                    float gap = (i == n - 1) ? sectionGap : groupGap;
+                    y = addTrackRow(sourceUpcoming.get(i), y, itemH, gap, gPos);
                 }
             }
         }
 
         // Footer button to open TIDAL's full Expressive Play Queue & Suggested Tracks sheet
-        y += 8f * density;
+        y += 6f * density;
         DisplayRow footer = new DisplayRow(
                 ROW_FOOTER_ACTION,
                 de ? "Warteschlange & Vorschläge öffnen" : "Open Full Queue & Suggestions",
-                null
+                null,
+                GROUP_SINGLE
         );
         footer.topY = y;
         footer.height = 44f * density;
@@ -315,16 +330,23 @@ public final class DesktopQueuePanelRenderer {
         totalContentHeight = y + bottomPad;
     }
 
+    private static int resolveGroupPos(int idx, int count) {
+        if (count <= 1) return GROUP_SINGLE;
+        if (idx == 0) return GROUP_FIRST;
+        if (idx == count - 1) return GROUP_LAST;
+        return GROUP_MIDDLE;
+    }
+
     private float addHeaderRow(String title, float y, float h) {
-        DisplayRow hdr = new DisplayRow(ROW_HEADER, title, null);
+        DisplayRow hdr = new DisplayRow(ROW_HEADER, title, null, GROUP_SINGLE);
         hdr.topY = y;
         hdr.height = h;
         rows.add(hdr);
         return y + h;
     }
 
-    private float addTrackRow(QueueTrackItem item, float y, float h, float gap) {
-        DisplayRow row = new DisplayRow(ROW_TRACK, null, item);
+    private float addTrackRow(QueueTrackItem item, float y, float h, float gap, int groupPos) {
+        DisplayRow row = new DisplayRow(ROW_TRACK, null, item, groupPos);
         row.topY = y;
         row.height = h;
         rows.add(row);
@@ -561,25 +583,28 @@ public final class DesktopQueuePanelRenderer {
 
         float cardL = padH;
         float cardR = vpW - padH;
-        float cardRRad = (item.isCurrent ? 18f : 16f) * density;
         tempRect.set(cardL, rowTop, cardR, rowTop + row.height);
+
+        float[] cardRadii = resolveRowRadii(item.isCurrent, row.groupPos);
+        clipPath.reset();
+        clipPath.addRoundRect(tempRect, cardRadii, Path.Direction.CW);
 
         int bg = item.isCurrent ? activeCardBg : cardBg;
         int bgAlpha = Math.round(ColorAlpha(bg) * alpha);
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(MaterialYouColorEngine.withAlpha(bg, bgAlpha));
-        canvas.drawRoundRect(tempRect, cardRRad, cardRRad, fillPaint);
+        canvas.drawPath(clipPath, fillPaint);
 
         if (item.isCurrent) {
-            strokePaint.setStrokeWidth(1.1f * density);
-            strokePaint.setColor(MaterialYouColorEngine.withAlpha(accentBg, Math.round(92f * alpha)));
-            canvas.drawRoundRect(tempRect, cardRRad, cardRRad, strokePaint);
+            strokePaint.setStrokeWidth(1.2f * density);
+            strokePaint.setColor(MaterialYouColorEngine.withAlpha(accentBg, Math.round(145f * alpha)));
+            canvas.drawPath(clipPath, strokePaint);
         }
 
         if (item.queueIndex == tappedQueueIndex && tappedFlash > 0.01f) {
             fillPaint.setColor(MaterialYouColorEngine.withAlpha(
                     primaryText, Math.round(0x28 * tappedFlash * alpha)));
-            canvas.drawRoundRect(tempRect, cardRRad, cardRRad, fillPaint);
+            canvas.drawPath(clipPath, fillPaint);
         }
 
         // Artwork thumbnail
@@ -734,6 +759,26 @@ public final class DesktopQueuePanelRenderer {
         }
 
         canvas.drawText(ellArtist, textLeft, artistBase, trackArtistPaint);
+    }
+
+    private float[] resolveRowRadii(boolean isCurrent, int groupPos) {
+        if (isCurrent) {
+            float r = 22f * density;
+            return new float[]{r, r, r, r, r, r, r, r};
+        }
+        float outer = 20f * density;
+        float inner = 6f * density;
+        switch (groupPos) {
+            case GROUP_FIRST:
+                return new float[]{outer, outer, outer, outer, inner, inner, inner, inner};
+            case GROUP_MIDDLE:
+                return new float[]{inner, inner, inner, inner, inner, inner, inner, inner};
+            case GROUP_LAST:
+                return new float[]{inner, inner, inner, inner, outer, outer, outer, outer};
+            case GROUP_SINGLE:
+            default:
+                return new float[]{outer, outer, outer, outer, outer, outer, outer, outer};
+        }
     }
 
     private void drawPlayingEqBars(Canvas canvas, RectF box, boolean playing, float alpha, int color) {

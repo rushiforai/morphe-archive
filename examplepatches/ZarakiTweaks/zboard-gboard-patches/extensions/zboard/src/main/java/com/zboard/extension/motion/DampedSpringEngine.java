@@ -216,7 +216,7 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
         }
 
         // Tight neighborhood (~1-2 immediately adjacent keys) instead of sprawling across the board
-        float radiusPx = 96f * density;
+        float radiusPx = 108f * density;
         neighborScratch.clear();
         ZBoardKeyboardRuntime.collectNeighborKeyViews(
                 pressedKey, lightScreenX, lightScreenY, radiusPx, neighborScratch);
@@ -250,8 +250,8 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
             if (dist >= radiusPx) continue;
 
             float proximity = clamp01(1f - dist / radiusPx);
-            float target = (float) Math.pow(proximity, 1.35) * 1.0f;
-            if (target < 0.04f) continue;
+            float target = clamp01((float) Math.pow(proximity, 1.35) * 1.1f);
+            if (target < 0.03f) continue;
 
             KeyAnimState nst = activeKeys.get(neighbor);
             if (nst == null) {
@@ -397,9 +397,9 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
                     && !st.springActive
                     && !st.spotActive
                     && !st.neighborActive
-                    && Math.abs(st.scaleValue - 1f) < 0.003f
-                    && st.spotValue < 0.004f
-                    && st.neighborValue < 0.004f;
+                    && Math.abs(st.scaleValue - 1f) < 0.005f
+                    && st.spotValue < 0.008f
+                    && st.neighborValue < 0.008f;
             if (atRest) {
                 view.setScaleX(1f);
                 view.setScaleY(1f);
@@ -549,6 +549,17 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
                 updateDrawableNeighbor(child.getBackground(), progress, cx, cy, radiusPx);
                 if (child instanceof ImageView img) {
                     updateDrawableNeighbor(img.getDrawable(), progress, cx, cy, radiusPx);
+                }
+                if (child instanceof ViewGroup subGroup) {
+                    for (int j = 0, sc = subGroup.getChildCount(); j < sc; j++) {
+                        View grand = subGroup.getChildAt(j);
+                        float gx = cx - grand.getLeft();
+                        float gy = cy - grand.getTop();
+                        updateDrawableNeighbor(grand.getBackground(), progress, gx, gy, radiusPx);
+                        if (grand instanceof ImageView img2) {
+                            updateDrawableNeighbor(img2.getDrawable(), progress, gx, gy, radiusPx);
+                        }
+                    }
                 }
             }
         }

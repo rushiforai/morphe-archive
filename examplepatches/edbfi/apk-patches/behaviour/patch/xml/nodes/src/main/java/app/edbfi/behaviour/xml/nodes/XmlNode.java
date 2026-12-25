@@ -38,4 +38,17 @@ public interface XmlNode {
         for (XmlNode child : children()) all.addAll(child.all());
         return all;
     }
+
+    /** The one element, of this and all below it, whose attribute has this value; it must have this tag. */
+    default XmlNode only(String attribute, String value, String tag) {
+        List<XmlNode> found = new ArrayList<>();
+        for (XmlNode node : all()) {
+            if (value.equals(node.get(attribute))) found.add(node);
+        }
+        String what = "element with " + attribute + "=" + value;
+        if (found.size() != 1) throw new IllegalStateException("Expected one " + what + ", found " + found.size());
+        String actual = found.get(0).tag();
+        if (!actual.equals(tag)) throw new IllegalStateException("Expected " + tag + " for the " + what + ", found " + actual);
+        return found.get(0);
+    }
 }

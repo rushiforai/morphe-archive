@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 
 /**
  * Native Android security controls:
@@ -29,8 +30,10 @@ import java.io.IOException;
 public final class PatchLabSecurity {
     public static final int REQ_DEVICE_CREDENTIAL = 41901;
     private static volatile boolean unlockedThisSession = false;
+    private static volatile boolean authInProgress = false;
     private static volatile long lastPausedAtMs = 0L;
     private static volatile View lockOverlay = null;
+    private static volatile WeakReference<Activity> overlayActivity = new WeakReference<>(null);
 
     private PatchLabSecurity() {}
 
@@ -55,16 +58,31 @@ public final class PatchLabSecurity {
     }
 
     public static void onPause() {
-        lastPausedAtMs = System.currentTimeMillis();
+        if (!authInProgress) {
+            lastPausedAtMs = System.currentTimeMillis();
+        }
+    }
+
+    public static void onActivityDestroy(Activity activity) {
+        if (activity != null && activity == overlayActivity.get()) {
+            lockOverlay = null;
+            overlayActivity.clear();
+            authInProgress = false;
+        }
     }
 
     public static void onResume(Activity activity) {
         applyPrivateVaultMode(activity);
         if (!isBiometricLockEnabled()) {
+            authInProgress = false;
             removeOverlay(activity);
             return;
         }
-        long timeoutSec = PatchLabPrefs.getLong("biometric_timeout_sec", 60L);
+        if (authInProgress) {
+            ensureOverlay(activity);
+            return;
+        }
+        long timeoutSec = Math.max(0L, PatchLabPrefs.getLong("biometric_timeout_sec", 60L));
         long elapsedMs = lastPausedAtMs > 0 ? (System.currentTimeMillis() - lastPausedAtMs) : Long.MAX_VALUE;
         if (!unlockedThisSession || elapsedMs >= timeoutSec * 1000L) {
             unlockedThisSession = false;
@@ -74,12 +92,15 @@ public final class PatchLabSecurity {
 
     public static void lockNow(Activity activity) {
         unlockedThisSession = false;
+        lastPausedAtMs = 0L;
         showLockAndPrompt(activity);
     }
 
     public static void onDeviceCredentialResult(Activity activity, int resultCode) {
+        authInProgress = false;
         if (resultCode == Activity.RESULT_OK) {
             unlockedThisSession = true;
+            lastPausedAtMs = 0L;
             removeOverlay(activity);
         }
     }
@@ -93,7 +114,12 @@ public final class PatchLabSecurity {
     }
 
     private static void ensureOverlay(Activity activity) {
-        if (lockOverlay != null && lockOverlay.getParent() != null) return;
+        Activity existingAct = overlayActivity.get();
+        if (lockOverlay != null && lockOverlay.getParent() != null && existingAct == activity) return;
+        if (lockOverlay != null && existingAct != activity) {
+            lockOverlay = null;
+            overlayActivity.clear();
+        }
         ViewGroup root = activity.findViewById(android.R.id.content);
         if (root == null) return;
 
@@ -136,6 +162,7 @@ public final class PatchLabSecurity {
         root.addView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         lockOverlay = overlay;
+        overlayActivity = new WeakReference<>(activity);
     }
 
     private static void removeOverlay(Activity activity) {
@@ -146,6 +173,7 @@ public final class PatchLabSecurity {
                 ((ViewGroup) v.getParent()).removeView(v);
             }
             lockOverlay = null;
+            overlayActivity.clear();
         });
     }
 
@@ -161,7 +189,9 @@ public final class PatchLabSecurity {
                 int canAuth = bm != null ? bm.canAuthenticate(allowed) : BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE;
                 if (!deviceSecure && canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
                     // No device screen lock or biometrics configured: unlock rather than deadlocking the user
+                    authInProgress = false;
                     unlockedThisSession = true;
+                    lastPausedAtMs = 0L;
                     removeOverlay(activity);
                     return;
                 }
@@ -170,21 +200,26 @@ public final class PatchLabSecurity {
                         .setSubtitle(PatchLabPrefs.t("PatchLab Biometric Vault Lock", "Bloqueo biométrico de bóveda PatchLab"))
                         .setAllowedAuthenticators(allowed);
                 BiometricPrompt prompt = b.build();
+                authInProgress = true;
                 prompt.authenticate(new CancellationSignal(), activity.getMainExecutor(),
                         new BiometricPrompt.AuthenticationCallback() {
                             @Override
                             public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                authInProgress = false;
                                 unlockedThisSession = true;
+                                lastPausedAtMs = 0L;
                                 removeOverlay(activity);
                             }
 
                             @Override
                             public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                authInProgress = false;
                                 // Release only if device genuinely has no lock/biometric hardware enrolled
                                 if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL
                                         || errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
                                         || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT) {
                                     unlockedThisSession = true;
+                                    lastPausedAtMs = 0L;
                                     removeOverlay(activity);
                                 }
                             }
@@ -196,19 +231,24 @@ public final class PatchLabSecurity {
                         PatchLabPrefs.t("Unlock Obsidian", "Desbloquear Obsidian"),
                         PatchLabPrefs.t("Authenticate to open your vault", "Autentícate para abrir tu bóveda"));
                 if (i != null) {
+                    authInProgress = true;
                     activity.startActivityForResult(i, REQ_DEVICE_CREDENTIAL);
                     return;
                 }
             }
             // No device screen lock configured: unlock rather than deadlock user
+            authInProgress = false;
             unlockedThisSession = true;
+            lastPausedAtMs = 0L;
             removeOverlay(activity);
         } catch (Throwable t) {
+            authInProgress = false;
             // Fallback: unlock only if keyguard is not secure, otherwise keep overlay with Unlock button
             try {
                 KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
                 if (km == null || !km.isKeyguardSecure()) {
                     unlockedThisSession = true;
+                    lastPausedAtMs = 0L;
                     removeOverlay(activity);
                 }
             } catch (Throwable ignored) {}

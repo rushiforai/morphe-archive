@@ -29,6 +29,7 @@ public final class CompactInboxLayout {
     private static final WeakHashMap<View, Integer> ORIGINAL_PADDING = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> APPLIED_STATE = new WeakHashMap<>();
 
+    private static boolean loggedCompact;
     private static volatile Method mGetListItem;
     private static volatile Field fLayoutParams;
     private static volatile Method mTopPadSetter;
@@ -103,6 +104,10 @@ public final class CompactInboxLayout {
             rowView.requestLayout();
             if (wantCompact) {
                 Hits.compactInboxLayout();
+                if (!loggedCompact) {
+                    loggedCompact = true;
+                    ZaxorLog.i(Patch.COMPACT_INBOX_LAYOUT, TAG, "compact padding applied");
+                }
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.COMPACT_INBOX_LAYOUT, TAG, "afterBindRow failed", failure);

@@ -503,16 +503,6 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 if (featureIdGetter != null) placeFidMethod = featureIdGetter.name
                 if (nameGetter != null) placeNameMethod = nameGetter.name
 
-                // Hook stateClass.<init> at entry (index 0) where the $placeType argument register is guaranteed live
-                // and cannot conflict with OfflineSavedPlacesPatchKt's RETURN_VOID hook.
-                if (ctor.parameterTypes.isNotEmpty()) {
-                    val placeReg = ctor.parameterRegister(ctor.parameterTypes.size)
-                    ctor.addInstruction(
-                        0,
-                        "invoke-static/range { v$placeReg .. v$placeReg }, $MOBILE_CAMERAS->onPlaceSheetShown(Ljava/lang/Object;)V",
-                    )
-                }
-
                 val summary = runCatching { mutableClassDefBy(PlaceSummaryFingerprint.method.definingClass) }.getOrNull()
                 val categoryHelper = summary?.methods?.firstOrNull {
                     AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -529,20 +519,53 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                     }
                 if (categoryGetter != null) placeCatMethod = categoryGetter.name
 
-                // Hook ONLY the exact nameGetter and categoryGetter on $placeType (never unrelated String getters)
+                // Collect every zero-arg String getter on $placeType referenced by the Save-button state class
+                // or PlacemarkPlaceSummaryViewModel (excluding featureId, categoryGetter, and toString).
+                // resolvePlaceName() only replaces blank / raw-coordinate / generic-pin / short-pin strings,
+                // so hooking all display-name candidates prevents Maps from showing raw coordinates regardless
+                // of which getter renders the Place Sheet title in a given Maps version.
+                val candidateNameGetters = linkedSetOf<String>()
+                if (placeNameMethod.isNotEmpty()) candidateNameGetters.add(placeNameMethod)
+                listOfNotNull(stateClass, summary).forEach { cls ->
+                    cls.methods
+                        .asSequence()
+                        .mapNotNull { it.implementation }
+                        .flatMap { it.instructions.asSequence() }
+                        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                        .filter {
+                            it.definingClass == placeType &&
+                                it.returnType == "Ljava/lang/String;" &&
+                                it.parameterTypes.isEmpty() &&
+                                it.name != placeFidMethod &&
+                                it.name != placeCatMethod &&
+                                it.name != "toString"
+                        }
+                        .forEach { candidateNameGetters.add(it.name) }
+                }
+
+                // Hook stateClass.<init> at entry (index 0) where the $placeType argument register is guaranteed live
+                // and cannot conflict with OfflineSavedPlacesPatchKt's RETURN_VOID hook.
+                if (ctor.parameterTypes.isNotEmpty()) {
+                    val placeReg = ctor.parameterRegister(ctor.parameterTypes.size)
+                    ctor.addInstruction(
+                        0,
+                        "invoke-static/range { v$placeReg .. v$placeReg }, $MOBILE_CAMERAS->onPlaceSheetShown(Ljava/lang/Object;)V",
+                    )
+                }
+
                 runCatching {
                     val placeClass = mutableClassDefBy(placeType)
                     for (m in placeClass.methods) {
                         if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
                         if (!m.parameterTypes.isEmpty() || m.returnType != "Ljava/lang/String;" || m.name == "toString") continue
-                        if (m.name == placeNameMethod && placeNameMethod.isNotEmpty() && m.name != placeFidMethod) {
+                        if (m.name in candidateNameGetters && m.name != placeFidMethod) {
                             hookReturnValue(
                                 method = m,
                                 entryCallback = "onPlaceRead",
                                 entryParamIndex = 0,
                                 returnCallback = "resolvePlaceName",
                             )
-                        } else if (m.name == placeCatMethod && placeCatMethod.isNotEmpty() && m.name != placeFidMethod && m.name != placeNameMethod) {
+                        } else if (m.name == placeCatMethod && placeCatMethod.isNotEmpty() && m.name != placeFidMethod) {
                             hookReturnValue(
                                 method = m,
                                 entryCallback = "onPlaceRead",
@@ -553,7 +576,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                     }
                 }
 
-                // Hook ONLY categoryHelper on PlacemarkPlaceSummaryViewModel
+                // Hook categoryHelper on PlacemarkPlaceSummaryViewModel
                 if (categoryHelper != null) {
                     hookReturnValue(
                         method = categoryHelper,

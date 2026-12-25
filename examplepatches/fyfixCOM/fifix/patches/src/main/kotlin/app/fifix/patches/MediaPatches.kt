@@ -203,9 +203,6 @@ internal fun activityNotice(method: MutableMethod, call: String) {
     method.addInstructions(afterSuper(method), "invoke-static {p0}, $BACKGROUND_MEDIA->$call")
 }
 
-/** Instructions [mediaBridge] adds before Discord's own moveFile code, counting the nop its label lands on. */
-internal const val MEDIA_BRIDGE_SIZE = 7
-
 /**
  * Fifix settings sends the notification's texts and the playing message's details through FileModule.moveFile with a
  * private prefix (moveFile(storageDir, source, destination, promise): p1 carries the prefix and request, p4 is the

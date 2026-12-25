@@ -1,3 +1,27 @@
+## [4.27.2](https://github.com/vortexnode/GboardSamsung/compare/v4.27.0...v4.27.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Battery & Performance Optimization:** Polished Liquid Glass mode and fixed excessive battery drain, including when Liquid Glass is used together with the Second Toolbar, as well as background drain after closing the keyboard or minimizing the settings screen. Tilt reflections and visual effects now pause immediately when the keyboard is hidden.
+* **AMOLED Black on Android 15:** Fixed a crash that could occur on some Android 15 devices (including TECNO) when using AMOLED Black mode.
+* **Liquid Glass Bottom Bar:** Fixed the navigation bar strip turning semi-transparent on devices that don't support system blur (such as some Infinix models).
+
+### 🔧 Improvements
+
+* **Highlights:** Important maintenance update focused on battery life, smoother Liquid Glass performance, and stability fixes for Android 15 and devices without system blur.
+
+## [4.27.1](https://github.com/vortexnode/GboardSamsung/compare/v4.27.0...v4.27.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Battery & Performance Optimization:** Polished Liquid Glass mode and fixed excessive battery drain, including when Liquid Glass is used together with the Second Toolbar, as well as background drain after closing the keyboard or minimizing the settings screen. Tilt reflections and visual effects now pause immediately when the keyboard is hidden.
+* **AMOLED Black on Android 15:** Fixed a crash that could occur on some Android 15 devices (including TECNO) when using AMOLED Black mode.
+* **Liquid Glass Bottom Bar:** Fixed the navigation bar strip turning semi-transparent on devices that don't support system blur (such as some Infinix models).
+
+### 🔧 Improvements
+
+* **Highlights:** Important maintenance update focused on battery life, smoother Liquid Glass performance, and stability fixes for Android 15 and devices without system blur.
+
 ## [4.27.0](https://github.com/vortexnode/GboardSamsung/compare/v4.26.0...v4.27.0) (2026-12-23)
 
 ### ✨ New Features

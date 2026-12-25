@@ -118,9 +118,10 @@ val vocalSeparationPatch = bytecodePatch(
             ),
         ),
     )
-    dependsOn(singStrings, singRuntimeResources)
+    dependsOn(singStrings, singRuntimeResources, thirdPartyLicensesPatch)
 
     execute {
+        enableSettingsEntry("sing")
         mutableClassDefBy(SING_PROCESSOR).bindSingProcessor()
 
         val createProcessors = PlaybackProcessors.method
@@ -205,19 +206,9 @@ val vocalSeparationPatch = bytecodePatch(
 
         val lyrics = mutableClassDefBy(LYRICS)
         val parent = checkNotNull(lyrics.superclass)
-        val parentClass = mutableClassDefBy(parent)
-        val setControlsVisibility = parentClass.methods.single {
-            it.parameterTypes == listOf("I", "[I") && it.returnType == "V"
-        }
-        val cancelFadeTimer = parentClass.methods.single {
-            it.parameterTypes.isEmpty() && it.returnType == "V" &&
-                it.callsMethod("Landroid/os/Handler;", "removeMessages")
-        }
-        val scheduleFadeTimer = parentClass.methods.single {
-            it.parameterTypes.isEmpty() && it.returnType == "V" &&
-                it.callsMethod("Landroid/os/Handler;", "obtainMessage")
-        }
-        lyrics.bindSingControlsFade(setControlsVisibility, cancelFadeTimer, scheduleFadeTimer)
+        val controls = LyricsControlsMethods(mutableClassDefBy(parent))
+        val setControlsVisibility = controls.fade
+        lyrics.bindSingControlsFade(setControlsVisibility, controls.cancel, controls.schedule)
 
         val timerPrefix = parent.removeSuffix(";") + "\$"
         val timerTypes = mutableListOf<String>()
@@ -270,12 +261,6 @@ val vocalSeparationPatch = bytecodePatch(
         )
     }
 }
-
-private fun MutableMethod.callsMethod(definingClass: String, name: String): Boolean =
-    implementation != null && instructions.any { instruction ->
-        val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        ref?.definingClass == definingClass && ref.name == name
-    }
 
 private fun MutableClass.bindSingControlsFade(
     setControlsVisibility: MutableMethod,

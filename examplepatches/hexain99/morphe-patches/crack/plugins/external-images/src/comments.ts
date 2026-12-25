@@ -1,16 +1,16 @@
 // A story author's pinned comment, or their most liked one when they pinned none, and the replies
 // they left under it, where authors list their image addresses. Read with Crack's own API
 // client, as its comment screens do:
-//   - GET /stories/<storyId>/comments/pinned answers the pinned comment (module 3697).
+//   - GET /stories/<storyId>/comments/pinned answers the pinned comment (module 3738).
 //   - GET /stories/<storyId>/comments with { sort: 'likeCount.desc', limit } answers
 //     { comments, nextCursor }, the first page of the story's comments, most liked first, as its
-//     "좋아요 많은 순" order asks (modules 3700 and 7766).
+//     "좋아요 많은 순" order asks (modules 3741 and 7762).
 //   - The same with { parentId, sort: 'createdAt.asc', cursor, limit } answers a page of the
-//     comment's replies, oldest first (modules 3700 and 7779).
+//     comment's replies, oldest first (modules 3741 and 7775).
 //   - A comment has _id, content, writer.nickname, isBlind, and isMaker, which is true for the
-//     story's author (modules 3704 and 4800).
+//     story's author (modules 3745 and 5132).
 import { cursorTrail, isRecord } from '../../lib/util.ts';
-import { importSiranLink, isSiranLink } from './template.ts';
+import { importSiranLink, isCrackAddress, isSiranLink } from './template.ts';
 import type { Setup } from './template.ts';
 
 /** Crack's API client: a GET that resolves to the response's body. */
@@ -21,7 +21,7 @@ export interface AuthorNotes {
   comment: { nickname: string; content: string; pinned: boolean };
   /** The texts of the author's replies to it, oldest first. */
   replies: Array<string>;
-  /** The image addresses in the comment and those replies, each once, in order. */
+  /** The external image addresses in the comment and those replies, each once, in order. */
   urls: Array<string>;
   /** The setups that preview links in the comment and those replies stand for. */
   linked: Array<Setup>;
@@ -165,7 +165,7 @@ export async function readAuthorNotes(get: CrackGet, storyId: string): Promise<A
       pinned: found.pinned,
     },
     replies,
-    urls: urlsIn(text).filter((url) => !isSiranLink(url)),
+    urls: urlsIn(text).filter((url) => !isSiranLink(url) && !isCrackAddress(url)),
     linked: linkedSetups(text),
     truncated,
   };

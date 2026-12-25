@@ -1137,7 +1137,7 @@ Home, Reels and the other tabs run down behind the pill, so the glass has real c
 Show content behind the tab bar	Mostrar contenido detrás de la barra de pestañas
 # context: Layout: Glass tab bar's switch that runs the Reels video behind the pill and lifts its caption, buttons and seek bar above it (#372)
 Run Reels behind the tab bar	Reproducir Reels detrás de la barra de pestañas
-The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.	El video de Reels llena la pantalla detrás de la píldora. La descripción, los botones y la barra de progreso quedan justo encima.
+The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. With Glass tab bar off, it works with Instagram's own floating bar.	El video de Reels llena la pantalla detrás de la píldora. La descripción, los botones y la barra de progreso quedan justo encima. Con Barra de pestañas de cristal desactivado, funciona con la barra flotante propia de Instagram.
 Tab bar	Barra de pestañas
 Saved	Guardado
 Saved tab on your profile	Pestaña Guardado en tu perfil
@@ -3449,7 +3449,7 @@ A reel blurs softly along its top and bottom without being zoomed or cut, and th
 Frosted edges on stories	Bordes esmerilados en las historias
 The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	La parte inferior de una historia se desenfoca suavemente, y sus botones de Me gusta y Compartir quedan sobre discos de cristal. El desenfoque necesita Android 12 o más reciente.
 Glass share and comments sheets	Paneles de compartir y comentarios de cristal
-The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Los paneles de compartir y comentarios se vuelven translúcidos, con la pantalla de detrás desenfocada, incluido un reel en reproducción. Sobre un video de tu feed el panel es translúcido sin desenfoque. El desenfoque necesita Android 12 o más reciente.
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Needs Android 12 or newer for the blur.	Los paneles de compartir y comentarios se vuelven translúcidos, con la pantalla de detrás desenfocada, incluido un reel en reproducción. El desenfoque necesita Android 12 o más reciente.
 Soft fade under glass top bars	Desvanecido suave bajo las barras superiores de cristal
 Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	La barra superior translúcida de Inicio y la barra superior de cristal de un chat se desvanecen suavemente a lo largo de más espacio, sin línea donde terminan.
 Home header buttons	Botones del encabezado de Inicio

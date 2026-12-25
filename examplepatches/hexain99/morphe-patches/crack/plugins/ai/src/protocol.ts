@@ -168,7 +168,12 @@ const GEMINI_ENDED: Partial<Record<string, Ended>> = {
   PROHIBITED_CONTENT: 'content-filter',
   SPII: 'content-filter',
   IMAGE_SAFETY: 'content-filter',
+  LANGUAGE: 'content-filter',
+  MODEL_ARMOR: 'content-filter',
+  ESCALATION: 'content-filter',
+  PUP_LIMITED_DISABLED: 'content-filter',
   MALFORMED_FUNCTION_CALL: 'error',
+  MALFORMED_RESPONSE: 'error',
 };
 
 const GeminiAnswer = v.object({
@@ -201,6 +206,7 @@ const GeminiAnswer = v.object({
       }),
     ),
   ),
+  promptFeedback: v.nullish(v.object({ blockReason: optionalText })),
   usageMetadata: v.nullish(
     v.object({
       promptTokenCount: optionalCount,
@@ -246,7 +252,7 @@ const gemini: Protocol = {
     };
   },
   read(body) {
-    const { candidates, usageMetadata } = checked(GeminiAnswer, body);
+    const { candidates, promptFeedback, usageMetadata } = checked(GeminiAnswer, body);
     const candidate = candidates?.[0];
     const said: Array<Said> = [];
     const parts: Array<Record<string, unknown>> = [];
@@ -272,19 +278,21 @@ const gemini: Protocol = {
         parts.push(part);
       }
     }
-    const finishReason = candidate?.finishReason ?? '';
+    const blocked = promptFeedback?.blockReason;
+    const finishReason = blocked || (candidate?.finishReason ?? '');
     const usage = usageMetadata;
     return {
       said,
       refusal: '',
       finishReason,
-      ended:
-        GEMINI_ENDED[finishReason] ??
-        (finishReason !== 'STOP'
-          ? 'other'
-          : said.some((each) => each.type === 'call')
-            ? 'tool-calls'
-            : 'stop'),
+      ended: blocked
+        ? 'content-filter'
+        : (GEMINI_ENDED[finishReason] ??
+          (finishReason !== 'STOP'
+            ? 'other'
+            : said.some((each) => each.type === 'call')
+              ? 'tool-calls'
+              : 'stop')),
       usage:
         usage?.promptTokenCount == null && usage?.candidatesTokenCount == null
           ? counted(undefined, undefined)
@@ -442,6 +450,10 @@ const CHAT_ENDED: Partial<Record<string, Ended>> = {
   content_filter: 'content-filter',
   function_call: 'tool-calls',
   tool_calls: 'tool-calls',
+  // OpenRouter's, then DeepSeek's.
+  error: 'error',
+  insufficient_system_resource: 'error',
+  aborted: 'error',
 };
 
 const ChatAnswer = v.object({
@@ -749,11 +761,13 @@ const responses: Protocol = {
           ? 'length'
           : incomplete === 'content_filter'
             ? 'content-filter'
-            : called
-              ? 'tool-calls'
-              : incomplete
-                ? 'other'
-                : 'stop',
+            : answer.status === 'failed' || answer.status === 'cancelled'
+              ? 'error'
+              : called
+                ? 'tool-calls'
+                : incomplete
+                  ? 'other'
+                  : 'stop',
       usage: counted(usage?.input_tokens, usage?.output_tokens, {
         cacheHitTok: count(usage?.input_tokens_details?.cached_tokens),
       }),

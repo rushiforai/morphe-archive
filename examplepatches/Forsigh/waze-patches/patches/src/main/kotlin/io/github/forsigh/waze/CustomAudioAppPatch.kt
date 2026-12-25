@@ -99,7 +99,7 @@ private val audioAppVisibilityPatch = resourcePatch {
                 setAttribute("android:exported", "false")
                 setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
             })
-            println("customAudioAppPatch: media browser <queries> and the picker activity declared")
+            patchLog("customAudioAppPatch: media browser <queries> and the picker activity declared")
         }
     }
 }
@@ -362,7 +362,7 @@ val customAudioAppPatch = bytecodePatch(
                 invoke-static { v$freeRegister }, $AUDIO_APPS->addTo(Ljava/util/Map;)V
             """.trimIndent(),
         )
-        println("customAudioAppPatch: picked apps join the partner map after every roster refresh")
+        patchLog("customAudioAppPatch: picked apps join the partner map after every roster refresh")
 
         // The list the screen renders. Filling the map here as well means the entries show even when
         // the roster rebuild has not run yet in this process.
@@ -406,7 +406,7 @@ val customAudioAppPatch = bytecodePatch(
                 invoke-static { v$listFree }, $AUDIO_APPS->addTo(Ljava/util/Map;)V
             """.trimIndent(),
         )
-        println("customAudioAppPatch: picked apps join the audio partner list itself")
+        patchLog("customAudioAppPatch: picked apps join the audio partner list itself")
 
 
         // endregion
@@ -445,7 +445,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: picked apps report as installed")
+        patchLog("customAudioAppPatch: picked apps report as installed")
 
         // endregion
 
@@ -472,7 +472,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: picked apps survive the audio partner list filter")
+        patchLog("customAudioAppPatch: picked apps survive the audio partner list filter")
 
         // endregion
 
@@ -542,7 +542,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: picked apps register without the Waze SDK callback")
+        patchLog("customAudioAppPatch: picked apps register without the Waze SDK callback")
 
         // endregion
 
@@ -565,7 +565,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: the Add app tile opens the picker")
+        patchLog("customAudioAppPatch: the Add app tile opens the picker")
 
         // endregion
 
@@ -589,7 +589,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: picked apps use their own icon")
+        patchLog("customAudioAppPatch: picked apps use their own icon")
 
         // endregion
 
@@ -614,7 +614,7 @@ val customAudioAppPatch = bytecodePatch(
             partnersCall + 2,
             "invoke-static { v$settingsList }, $AUDIO_APPS->hideTile(Ljava/util/List;)V",
         )
-        println("customAudioAppPatch: the Add app tile is hidden from the settings page")
+        patchLog("customAudioAppPatch: the Add app tile is hidden from the settings page")
 
         // endregion
 
@@ -638,7 +638,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: the Add app tile is ordered last in the hub list")
+        patchLog("customAudioAppPatch: the Add app tile is ordered last in the hub list")
 
         // The panel itself sorts with its own comparator (this + two Object parameters above the locals).
         val tileOrderFrame = AudioPanelTileComparatorFingerprint.originalMethod.implementation?.registerCount
@@ -664,7 +664,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: the Add app tile is ordered last in the panel")
+        patchLog("customAudioAppPatch: the Add app tile is ordered last in the panel")
 
         // endregion
 
@@ -764,7 +764,7 @@ val customAudioAppPatch = bytecodePatch(
                 ExternalLabel("original", getInstruction(0)),
             )
         }
-        println("customAudioAppPatch: a picked app reconnects after its process dies")
+        patchLog("customAudioAppPatch: a picked app reconnects after its process dies")
 
         // endregion
 
@@ -888,7 +888,7 @@ val customAudioAppPatch = bytecodePatch(
                 invoke-static { v$connectedConnection, v$connectedFree }, $AUDIO_APPS->onTransportReady(Ljava/lang/Object;Ljava/lang/String;)V
             """.trimIndent(),
         )
-        println(
+        patchLog(
             "customAudioAppPatch: the player buttons wake a picked app whose process died " +
                 "(${buttons.joinToString { "${it.first}->${it.second}" }})",
         )
@@ -1033,7 +1033,7 @@ val customAudioAppPatch = bytecodePatch(
             ).joinToString("\n"),
             ExternalLabel("original", rowMethod.getInstruction(0)),
         )
-        println("customAudioAppPatch: the folders of a picked app open in Waze's list")
+        patchLog("customAudioAppPatch: the folders of a picked app open in Waze's list")
 
         // endregion
     }

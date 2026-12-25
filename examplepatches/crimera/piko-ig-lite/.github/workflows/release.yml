@@ -28,7 +28,7 @@ jobs:
       # The shared libraries and the Morphe plugin come from GitHub Packages, which needs a token
       # even for public packages, so no Gradle step may go without it.
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GITHUB_ACTOR: crimera
+      GITHUB_ACTOR: ${{ github.actor }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -64,5 +64,5 @@ jobs:
         if: steps.release.outputs.new_release_published == 'true' && github.event.repository.private == false
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'Piko IG Lite ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-name: 'Piko IG Minimal ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp

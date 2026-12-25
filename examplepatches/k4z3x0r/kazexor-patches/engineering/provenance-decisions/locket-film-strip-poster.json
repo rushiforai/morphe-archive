@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Film Strip Poster",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 3,
+      "note": "Adapted legacy film-strip concept from LocketCollagePosterStudio.java at 9a12e064d953d89925ad48fe7911b6f4aeb39026. New geometry, original Java implementation and bounded sequential decoding through the existing Studio picker."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "New code built on the existing local Studio.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

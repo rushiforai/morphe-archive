@@ -62,8 +62,11 @@ jobs:
       - name: Run static, localization, compatibility and privacy gates
         run: |
           python3 .github/scripts/generate_patches_readme.py --check
+          python3 scripts/generate_patch_credits.py --check
+          python3 scripts/check_locket_credits.py --docs-only
           python3 scripts/check_docs.py
           python3 scripts/test_catalog.py
+          python3 engineering/zalo-901-preview/catalog.py --check
           python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
           python3 scripts/localization_quality_gate.py --root . --strict
           python3 scripts/translation_review_gate.py --root .

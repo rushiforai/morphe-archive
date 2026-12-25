@@ -97,7 +97,7 @@ public class ExpandedControlsTest {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             EditText search = screen.get().getWindow().getDecorView().findViewWithTag("find_control");
             assertNull(search.getContentDescription());
-            assertEquals("Find a control", search.getHint().toString());
+            assertEquals("Search settings", search.getHint().toString());
             search.setText("x".repeat(5000));
             assertEquals(100, search.length());
         }

@@ -17,7 +17,7 @@ Version selection still follows commit messages since the previous release. If t
 
 The pipeline generates `CHANGELOG.md`, `patches-bundle.json`, `patches-list.json` and the bundle version. Catalog URLs derive from the GitHub repository running the workflow. Do not edit these generated files by hand. Only the `.mpp` bundle is attached to the release; app archives and signing keys stay local.
 
-The default bundle and generated catalog include StepsApp, Flame, SAFE Intercom, eduVULCAN and Fruit Ninja Classic support. New patches are included through the same release workflow. Keep original archives, recovered app material and signed APKs out of release assets.
+The default bundle and generated catalog include StepsApp, Flame, eduVULCAN, Fruit Ninja Classic and Niagara Launcher support. New patches are included through the same release workflow. Keep original archives, recovered app material and signed APKs out of release assets.
 
 The pipeline and catalog generator are adapted from the [official Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 

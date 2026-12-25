@@ -88,11 +88,13 @@ public class SettingsTranslationTest {
         List<String> problems = new ArrayList<>();
         for (String id : english.keySet()) if (!table.containsKey(id)) problems.add("missing " + id);
         for (Map.Entry<String, String> entry : table.entrySet()) {
-            String source = english.get(entry.getKey());
+            // A language with a third plural form (2 to 4 in Polish) gives it as the _many id's _few twin.
+            String id = SettingsText.pluralSource(entry.getKey());
+            String source = english.get(id);
             if (source == null) problems.add("unknown " + entry.getKey());
             else if (entry.getValue().trim().isEmpty()) problems.add("empty " + entry.getKey());
             // Control rows are shown as is; only text ids go through get(), which runs String.format on them.
-            else if (!SettingsText.ENGLISH.containsKey(entry.getKey())) continue;
+            else if (!SettingsText.ENGLISH.containsKey(id)) continue;
             else if (!placeholders(source).equals(placeholders(entry.getValue()))) problems.add("placeholders differ in " + entry.getKey());
             else {
                 // A stray % that isn't %% passes the placeholder list but crashes the screen.
@@ -111,6 +113,11 @@ public class SettingsTranslationTest {
         List<String[]> pairs = new ArrayList<>();
         for (Map.Entry<String, String> entry : english.entrySet()) pairs.add(new String[] {entry.getKey(), "ES " + entry.getValue()});
         return pairs.toArray(new String[0][]);
+    }
+
+    /** Search's hint, the first words on the main page. */
+    private static String searchHint(View root) {
+        return ((EditText) root.findViewWithTag("find_control")).getHint().toString();
     }
 
     private static boolean showsText(View view, String text) {
@@ -198,7 +205,6 @@ public class SettingsTranslationTest {
         RuntimeEnvironment.setQualifiers("es-rES-w400dp-h800dp-mdpi");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             assertTrue(showsText(root, "ES Use a light background in settings, 100% of the time."));
             // A line that won't format shows in English instead.
             assertTrue(showsText(root, new SettingsText(Locale.US).get("check_updates_help")));
@@ -208,11 +214,13 @@ public class SettingsTranslationTest {
     @Test public void aLocaleTableTranslatesTheScreenAndKeepsPreferenceKeysAndEnglishSearch() {
         SettingsTranslations.add("es", marked(englishIds()));
         assertEquals(List.of(), problems(SettingsTranslations.LOCALES.get("es")));
-        // A regional locale uses its language's table.
+        // A regional locale uses its language's table. Descriptions under the names, so the translated one shows.
         RuntimeEnvironment.setQualifiers("es-rMX-w400dp-h800dp-mdpi");
+        RuntimeEnvironment.getApplication().getSharedPreferences(SettingsActivity.SECTIONS_STORE, 0).edit()
+            .putBoolean(SettingsActivity.DESCRIPTIONS, true).commit();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals("ES Controls", ((TextView) root.findViewWithTag("tab_controls")).getText().toString());
+            assertEquals("ES Search settings", searchHint(root));
             assertTrue(showsText(root, "ES Hide People You May Know"));
             assertTrue(showsText(root, "ES Hides suggested people in chats, search and stories, and on the People and Notifications tabs. Good if you only want people you know."));
             assertFalse(showsText(root, "Hide People You May Know"));
@@ -228,6 +236,33 @@ public class SettingsTranslationTest {
         assertEquals("ES 3 of 20 installed controls", new SettingsText(Locale.forLanguageTag("es-MX")).get("results_many", 3, 20));
         // "zxx" is the tag for no linguistic content, so no table will ever be added for it.
         assertEquals("3 of 20 installed controls", new SettingsText(Locale.forLanguageTag("zxx")).get("results_many", 3, 20));
+    }
+
+    /** A table is read from its class only when its language's text is asked for, once, and Traditional Chinese's two tags share one. */
+    @Test public void aTableLoadsOnlyWhenItsLanguageIsRead() {
+        int[] reads = {0};
+        SettingsTranslations.later("zz", () -> {
+            reads[0]++;
+            return new String[][] {{"controls", "Zz"}};
+        });
+        try {
+            assertEquals("Controls", new SettingsText(Locale.US).get("controls"));
+            SettingsText zz = new SettingsText(Locale.forLanguageTag("zz"));
+            assertEquals("Picking the language reads nothing yet", 0, reads[0]);
+            assertEquals("Zz", zz.get("controls"));
+            assertEquals("Zz", new SettingsText(Locale.forLanguageTag("zz-ZZ")).get("controls"));
+            assertEquals(1, reads[0]);
+            assertTrue(((SettingsTranslations.Later) SettingsTranslations.LOCALES.get("zz")).isLoaded());
+        } finally {
+            SettingsTranslations.LOCALES.remove("zz");
+        }
+        assertSame(SettingsTranslations.LOCALES.get("zh-TW"), SettingsTranslations.LOCALES.get("zh-Hant"));
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> {
+            SettingsTranslations.later("zy", () -> new String[][] {{"controls", "A"}, {"controls", "B"}});
+            SettingsTranslations.LOCALES.get("zy").get("controls");
+        });
+        SettingsTranslations.LOCALES.remove("zy");
+        assertEquals("zy translates controls twice", refused.getMessage());
     }
 
     @Test public void aTableThatGivesAnIdTwiceIsRefused() {
@@ -248,12 +283,12 @@ public class SettingsTranslationTest {
     /** #281: a language picked under Appearance wins over Messenger's, stays out of backups, and Same as Messenger undoes it. */
     @Test public void aPickedSettingsLanguageWinsOverMessengersAndStaysOutOfBackups() {
         String spanishControls = SettingsTranslations.LOCALES.get("es").get("controls");
+        String spanishSearch = SettingsTranslations.LOCALES.get("es").get("search_settings");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             assertTrue(((android.widget.RadioButton) root.findViewWithTag(SettingsLanguageRow.FOLLOW)).isChecked());
             // Every shipped table is offered, named in its own language.
-            for (String tag : new String[] {"bg", "es", "it", "ru", "th", "tr", "vi", "zh-TW"}) {
+            for (String tag : new String[] {"bg", "es", "it", "pl", "ru", "th", "tr", "vi", "zh-TW"}) {
                 assertTrue(tag, SettingsTranslations.LOCALES.containsKey(tag));
                 assertNotNull(tag, root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_" + tag));
             }
@@ -261,19 +296,18 @@ public class SettingsTranslationTest {
             root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_es").performClick();
             // The pick reopens the settings, already in Spanish.
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            assertEquals(spanishControls, ((TextView) screen.get().getWindow().getDecorView().findViewWithTag("tab_controls")).getText().toString());
+            assertEquals(spanishSearch, searchHint(screen.get().getWindow().getDecorView()));
         }
         assertEquals("es", Settings.preferences.getString(SettingsText.PICKED_LANGUAGE, null));
         assertEquals(spanishControls, new SettingsText(RuntimeEnvironment.getApplication()).get("controls"));
         assertFalse(ChoiceCodec.encode(Settings.preferences, Settings.installed).contains(SettingsText.PICKED_LANGUAGE));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals(spanishControls, ((TextView) root.findViewWithTag("tab_controls")).getText().toString());
-            root.findViewWithTag("tab_app").performClick();
+            assertEquals(spanishSearch, searchHint(root));
             assertTrue(((android.widget.RadioButton) root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_es")).isChecked());
             root.findViewWithTag(SettingsLanguageRow.FOLLOW).performClick();
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            assertEquals("Controls", ((TextView) screen.get().getWindow().getDecorView().findViewWithTag("tab_controls")).getText().toString());
+            assertEquals("Search settings", searchHint(screen.get().getWindow().getDecorView()));
         }
         assertNull(Settings.preferences.getString(SettingsText.PICKED_LANGUAGE, null));
         assertEquals("Controls", new SettingsText(RuntimeEnvironment.getApplication()).get("controls"));
@@ -312,6 +346,27 @@ public class SettingsTranslationTest {
         assertEquals("Controls", new SettingsText(Locale.forLanguageTag("en-IT")).get("controls"));
     }
 
+    @Test public void polishReachesEveryPolishTag() {
+        for (String tag : new String[] {"pl", "pl-PL", "pl-US", "pl-PL-u-nu-latn"})
+            assertEquals(tag, "Połączenia", new SettingsText(Locale.forLanguageTag(tag)).get("calls"));
+        assertEquals("Calls", new SettingsText(Locale.forLanguageTag("en-PL")).get("calls"));
+    }
+
+    /** Polish counts 2 to 4 (and 22 to 24, never 12 to 14) in a third form; Russian and Bulgarian tables word around it. */
+    @Test public void aTableWithAFewFormUsesItForTheNumbersThatTakeIt() {
+        SettingsText polish = new SettingsText(Locale.forLanguageTag("pl"));
+        Map<String, String> table = SettingsTranslations.LOCALES.get("pl");
+        String one = table.get("enabled_one"), few = table.get("enabled_few"), many = table.get("enabled_many");
+        assertEquals(String.format(Locale.ROOT, one, 1), polish.count("enabled", 1));
+        for (int n : new int[] {2, 3, 4, 22, 34, 102}) assertEquals(n + "", String.format(Locale.ROOT, few, n), polish.count("enabled", n));
+        for (int n : new int[] {0, 5, 11, 12, 14, 21, 25, 111}) assertEquals(n + "", String.format(Locale.ROOT, many, n), polish.count("enabled", n));
+        assertEquals("enabled_few", polish.plural("enabled", 3));
+        // A table without a _few row keeps its _many one.
+        SettingsText russian = new SettingsText(Locale.forLanguageTag("ru"));
+        assertEquals(String.format(Locale.ROOT, SettingsTranslations.LOCALES.get("ru").get("enabled_many"), 3), russian.count("enabled", 3));
+        assertEquals("3 controls enabled", new SettingsText(Locale.US).count("enabled", 3));
+    }
+
     @Test public void russianReachesEveryRussianTag() {
         for (String tag : new String[] {"ru", "ru-RU", "ru-UA", "ru-Cyrl-RU", "ru-US"})
             assertEquals(tag, "Звонки", new SettingsText(Locale.forLanguageTag(tag)).get("calls"));
@@ -322,7 +377,7 @@ public class SettingsTranslationTest {
         RuntimeEnvironment.setQualifiers("zh-rTW-w400dp-h800dp-mdpi");
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals("功能控制", ((TextView) root.findViewWithTag("tab_controls")).getText().toString());
+            assertEquals("搜尋設定", searchHint(root));
             assertTrue(showsText(root, "隱藏你可能認識的人"));
             root.findViewWithTag("people").performClick();
             assertEquals(Map.of("people", true), Settings.preferences.getAll());
@@ -350,7 +405,6 @@ public class SettingsTranslationTest {
         Map<String, ?> before = Settings.preferences.getAll();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("copy_setup").performClick();
             String report = screen.get().getSystemService(android.content.ClipboardManager.class)
                 .getPrimaryClip().getItemAt(0).getText().toString();

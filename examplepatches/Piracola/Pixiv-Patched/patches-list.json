@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "patches": [
     {
       "name": "Pixiv AI Work Flagger",
@@ -414,7 +414,7 @@
     },
     {
       "name": "Pixiv Premium Features",
-      "description": "Emulates client-side Pixiv Premium membership status and removes the mute list limits.",
+      "description": "Emulates Premium in the app. New tag and artist mutes are saved per account on this device and do not sync to other devices.",
       "default": true,
       "category": null,
       "compatiblePackages": [

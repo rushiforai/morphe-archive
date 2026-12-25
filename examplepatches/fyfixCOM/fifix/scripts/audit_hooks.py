@@ -10,7 +10,6 @@ line. This walks the runtime source, resolves each hook to a module and an expor
     python3 scripts/audit_hooks.py --style    # also check module keys the runtime reads directly (exports.default)
 """
 import json
-import os
 import pickle
 import re
 import sys
@@ -34,7 +33,7 @@ def _module_index():
     `work/` is not in the repo, so on CI this used to be a missing file rather than a failed check. verify_runtime_ids
     owns the loading (and rewrites the pickle when it has to), so every audit asks it instead of reading the file.
     """
-    import gzip, sys
+    import sys
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     cache = root / "work" / "bundle_exports.pkl"

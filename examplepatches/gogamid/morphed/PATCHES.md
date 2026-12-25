@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.1** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.1** (`main`) · **5 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -23,5 +23,15 @@
 | Patch | Details |
 |---|---|
 | **Auto claim coupons** | Activates eligible coupons as they load, including in the Coupons tab, and notifies you when Rossmann confirms activation. |
+
+---
+
+## Speexx (com.speexx.speexxapp)
+
+**Supported versions:** `45.12.0`
+
+| Patch | Details |
+|---|---|
+| **Auth cookie** | Signs the embedded Speexx portal in automatically by setting the AUTHENTICATION_TOKEN cookie before the WebView loads.<br><sub>Options: Authentication token, Cookie expiry</sub> |
 
 ---

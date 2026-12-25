@@ -1,25 +1,22 @@
 package app.hushmessenger.extension;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
 import org.robolectric.RuntimeEnvironment;
 
-/** Settings sections start closed; a test that reads rows inside them opens them first, the way a person taps the headers. */
+/**
+ * Settings open on the main page's rows of categories. A test that reads rows inside the categories turns on the long
+ * list first, the way a person taps "Show all settings as a list", so every category's rows sit on the main page.
+ */
 final class OpenSections {
-    static final String[] APP = {"quick_access", "quick_setups", "appearance", "about", "choices", "usage"};
-
     private OpenSections() { }
 
-    /** Every Controls and App section, opened before the screen is built. */
-    static void all() {
-        Set<String> ids = new LinkedHashSet<>();
-        for (String[] spec : SettingsActivity.CONTROLS) ids.add(spec[3]);
-        ids.addAll(java.util.List.of(APP));
-        only(ids.toArray(new String[0]));
-    }
+    /** Every category's rows on the main page, set before the screen is built. */
+    static void all() { list(true); }
 
-    static void only(String... ids) {
+    /** The long list when any category is named, or the main page's rows of categories when none is. */
+    static void only(String... ids) { list(ids.length > 0); }
+
+    static void list(boolean on) {
         RuntimeEnvironment.getApplication().getSharedPreferences(SettingsActivity.SECTIONS_STORE, 0).edit()
-            .putString(SettingsActivity.OPEN_SECTIONS, String.join(",", ids)).commit();
+            .putBoolean(SettingsActivity.LIST_VIEW, on).commit();
     }
 }

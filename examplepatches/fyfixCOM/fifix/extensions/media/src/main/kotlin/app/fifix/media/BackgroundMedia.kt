@@ -84,6 +84,12 @@ object BackgroundMedia {
     private var audioKey = ""
     private var audioUrl = ""
     private var audioPlaying = false
+    // What the system player was last told, and where the recording was a second ago (followPosition).
+    private var shownPosition = 0L
+    private var shownAt = 0L
+    private var shownSpeed = 1f
+    private var seenPosition = 0L
+    private var seenAt = 0L
     private var foreground = false
     private var notification: Notification? = null
     private var art: Bitmap? = null
@@ -556,6 +562,7 @@ object BackgroundMedia {
         if (session != null && audioPlayer === player && key == audioKey) { promote(); return }
         audioPlayer = player
         audioKey = key
+        seenAt = 0L
         audioUrl = info.optString("url", "")
         audioPlaying = true
         if (Build.VERSION.SDK_INT >= 26) {
@@ -654,6 +661,8 @@ object BackgroundMedia {
         val artist = meta?.optString("artist", "") ?: ""
         val where = meta?.optString("where", "") ?: ""
         val length = duration(player)
+        // Before anything is built: the next recording, or one whose sender isn't known yet, must not show the last one's picture.
+        if (metadataToo) loadArt(meta?.optString("art", "") ?: "")
         if (metadataToo) {
             val metadata = MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -663,13 +672,14 @@ object BackgroundMedia {
             val picture = art
             if (picture != null) metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, picture)
             media.setMetadata(metadata.build())
-            loadArt(meta?.optString("art", "") ?: "")
         }
         val skip = (skipMs() / 1000).toString()
+        shownPosition = position(player)
+        shownAt = SystemClock.elapsedRealtime()
         val state = PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
                 PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD)
-            .setState(if (audioPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, position(player), if (audioPlaying) 1f else 0f)
+            .setState(if (audioPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, shownPosition, if (audioPlaying) shownSpeed else 0f)
             .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_BACK, skipLabel("back", "Skip back"), android.R.drawable.ic_media_rew).build())
             .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_FORWARD, skipLabel("forward", "Skip forward"), android.R.drawable.ic_media_ff).build())
             .build()
@@ -726,9 +736,10 @@ object BackgroundMedia {
 
     /** The sender's picture, downloaded once off the main thread. */
     private fun loadArt(url: String) {
-        if (url.length == 0 || eq(url, artUrl)) return
+        if (eq(url, artUrl)) return
         artUrl = url
         art = null
+        if (url.length == 0) return
         val wanted = url
         Thread(Runnable {
             var bitmap: Bitmap? = null
@@ -739,9 +750,11 @@ object BackgroundMedia {
                 val stream = connection.inputStream
                 try { bitmap = BitmapFactory.decodeStream(stream) } finally { stream.close(); connection.disconnect() }
             } catch (_: Throwable) { }
-            val loaded = bitmap ?: return@Runnable
+            val loaded = bitmap
             main.post(Runnable {
-                if (!eq(artUrl, wanted) || session == null) return@Runnable
+                if (!eq(artUrl, wanted)) return@Runnable
+                // Not loaded (no connection), or too late for this session: forget the address, so the next refresh asks again.
+                if (loaded == null || session == null) { artUrl = ""; return@Runnable }
                 art = loaded
                 refreshAudio(true)
                 if (foreground) MediaService.instance?.promote() else post()
@@ -806,6 +819,24 @@ object BackgroundMedia {
         main.postDelayed(Runnable { sync() }, 120)
     }
 
+    /**
+     * The system moves its own seek bar from the last position and speed it was told, so a voice message at 1.5x, or one
+     * moved from inside Discord, left that bar behind. Once a second: when the two are apart, tell it again, with the speed
+     * the recording really moved at. A jump is not a speed, so then the last one is kept.
+     */
+    private fun followPosition(player: Any) {
+        val at = SystemClock.elapsedRealtime()
+        val position = position(player)
+        val since = at - seenAt
+        val moved = position - seenPosition
+        seenAt = at
+        seenPosition = position
+        if (Math.abs(position - (shownPosition + ((at - shownAt) * shownSpeed).toLong())) < 400L) return
+        val speed = if (since >= 500L && since <= 3000L) Math.round(moved * 20f / since) / 20f else 0f
+        if (speed >= 0.5f && speed <= 3f) shownSpeed = speed
+        refreshAudio(false)
+    }
+
     /** Follows the players: play/pause from anywhere (the message's own button too), and the end of the recording. */
     private fun sync() {
         if (pipPlayer != null) {
@@ -820,7 +851,7 @@ object BackgroundMedia {
                 audioPlaying = playing
                 refreshAudio(false)
                 if (playing) promote() else demote()
-            }
+            } else if (playing) followPosition(player)
         }
     }
 

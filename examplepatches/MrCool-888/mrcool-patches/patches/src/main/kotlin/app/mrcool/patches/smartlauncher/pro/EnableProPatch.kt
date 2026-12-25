@@ -1,10 +1,10 @@
 package app.mrcool.patches.smartlauncher.pro
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.mrcool.patches.smartlauncher.smartLauncher032UiPatch
+import app.mrcool.patches.smartlauncher.smartLauncherUiPatch
 
 @Suppress("unused")
-val enableProPatch = smartLauncher032UiPatch(
+val enableProPatch = smartLauncherUiPatch(
     name = "Enable Pro",
     description = "Enables app features locked behind the subscription paywall."
 ) {

@@ -13,13 +13,18 @@ object Constants {
         packageName = "pdb.app",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x6C5CE7,
+        // Signer of the analyzed 2.144.0 base APK (CN=pdb, OU=16songs).
+        signatures = setOf("1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"),
         targets = listOf(
             AppTarget(version = "2.135.1", versionCode = 2709),
             // 2.143.0 (versionCode 2785) — re-anchored: the app-scoped base
             // activity moved Lez0; → Ljd1;, and the profile ⋮ menu row model,
             // menu host, click dispatcher and chat icon id were all re-resolved
             // (see patches/pdb/soul/ProfileChatAnchors.kt and PdbReanchorTest).
-            AppTarget(version = "2.143.0", versionCode = 2785)
+            AppTarget(version = "2.143.0", versionCode = 2785),
+            // 2.144.0 (versionCode 2793), minSdk 29; new signer
+            // (CN=pdb, OU=16songs).
+            AppTarget(version = "2.144.0", versionCode = 2793, minSdk = 29)
         )
     )
 
@@ -90,7 +95,9 @@ object Constants {
             // I4/H4/G4/F4/E4) and swapped react-native-ssl-pinning for
             // react-native-ssl-public-key-pinning. Re-audited 2026-12-18.
             AppTarget(version = "5.0.0", versionCode = 400520001, minSdk = 24),
-            AppTarget(version = "4.4.1", versionCode = 400426001, minSdk = 24)
+            AppTarget(version = "4.4.1", versionCode = 400426001, minSdk = 24),
+            // 5.1.0 (versionCode 400540001), minSdk 24; signer unchanged.
+            AppTarget(version = "5.1.0", versionCode = 400540001, minSdk = 24)
         )
     )
 
@@ -116,6 +123,16 @@ object Constants {
                 versionCodes = mapOf(
                     SupportedAbi.ARM64_V8A to 205,
                     SupportedAbi.ARMEABI_V7A to 205,
+                ),
+                minSdk = 32,
+            ),
+            // 20.9 (versionCode 209), minSdk 32; XAPK ships config.arm64_v8a +
+            // config.armeabi_v7a like 20.5; signer unchanged.
+            AppTarget(
+                version = "20.9",
+                versionCodes = mapOf(
+                    SupportedAbi.ARM64_V8A to 209,
+                    SupportedAbi.ARMEABI_V7A to 209,
                 ),
                 minSdk = 32,
             )
@@ -210,6 +227,13 @@ object Constants {
                 version = "34.7.441217022",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 441217022),
                 minSdk = 30,
+            ),
+            // 34.7.441218006 (versionCode 441218006), minSdk 30; signer
+            // unchanged (CN=Microsoft Bing for Android).
+            AppTarget(
+                version = "34.7.441218006",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 441218006),
+                minSdk = 30,
             )
         )
     )
@@ -254,6 +278,12 @@ object Constants {
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 310),
                 minSdk = 29,
             ),
+            // 2.11.1 (versionCode 314), minSdk 29; signer unchanged.
+            AppTarget(
+                version = "2.11.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 314),
+                minSdk = 29,
+            ),
         )
     )
 
@@ -273,6 +303,12 @@ object Constants {
             AppTarget(
                 version = "3.2.3",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 395),
+                minSdk = 26,
+            ),
+            // 3.2.5 (versionCode 397), minSdk 26; signer unchanged (CN=moonshot).
+            AppTarget(
+                version = "3.2.5",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 397),
                 minSdk = 26,
             )
         )
@@ -299,6 +335,13 @@ object Constants {
                 version = "1.2.60-release.01",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 11260201),
                 minSdk = 32,
+            ),
+            // 1.2.67-release.01 (versionCode 11267201), minSdk 29; signer
+            // unchanged (CN=Android, OU=Android, O=Google Inc.).
+            AppTarget(
+                version = "1.2.67-release.01",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 11267201),
+                minSdk = 29,
             )
         )
     )

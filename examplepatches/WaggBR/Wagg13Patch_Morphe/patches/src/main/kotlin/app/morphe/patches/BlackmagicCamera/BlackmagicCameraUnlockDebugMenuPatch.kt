@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 
 // ============================================================================
-// VERSÃO SUPORTADA: 3.5.2.0029 (versionCode 26111003), NÃO TESTADO em aparelho.
+// VERSÃO SUPORTADA: 3.6.1.0001 (versionCode 26121004), NÃO TESTADO em aparelho.
 //
 // A tela de configurações monta a lista de categorias a partir de um enum de categorias de
 // settings. Cada categoria tem uma `Availability` (AllBuilds / InternalBuilds / DebugBuilds /
@@ -22,14 +22,16 @@ import app.morphe.patcher.patch.bytecodePatch
 // O painel DEBUG é o que dá valor ao patch (Unlimited Mode, Force Camera DB Reload, Media
 // Recorder, Software Encoders, OpenGL Preview and Record, campo de bitrate manual, ...).
 //
-// Âncora: Lebb;->f(Lie0;)Z. Lie0 é o enum de categorias renomeado pelo R8; o filtro extra
-// (Enum.ordinal(), usado no switch-map gerado) garante que não é outro método (Lie0;)Z qualquer.
+// Âncora: Lbf0;->f(Ln9e;)Z na 3.6.1 (Lebb;->f(Lie0;)Z na 3.5.2). Ln9e é a classe utilitária
+// renomeada pelo R8 que o método recebe; o filtro extra (Enum.ordinal(), usado no switch-map
+// gerado sobre o campo `available`) garante que não é outro método (Ln9e;)Z qualquer —
+// conferido no dex da 3.6.1: é o único `(Ln9e;)Z` que chama Enum.ordinal().
 // .registers 3, ins 2 (1 local: v0).
 // ============================================================================
 
-private object CategoryVisible352Fingerprint : Fingerprint(
+private object CategoryVisible361Fingerprint : Fingerprint(
     returnType = "Z",
-    parameters = listOf("Lie0;"),
+    parameters = listOf("Ln9e;"),
     filters = listOf(
         methodCall(definingClass = "Ljava/lang/Enum;", name = "ordinal"),
     ),
@@ -46,7 +48,7 @@ val blackmagicCameraUnlockDebugMenuPatch = bytecodePatch(
     dependsOn(blackmagicCameraDisableLicenseCheckPatch)
 
     execute {
-        val method = CategoryVisible352Fingerprint.methodOrNull
+        val method = CategoryVisible361Fingerprint.methodOrNull
             ?: throw PatchException("Blackmagic Camera: settings-category visibility check not found")
 
         method.addInstructions(

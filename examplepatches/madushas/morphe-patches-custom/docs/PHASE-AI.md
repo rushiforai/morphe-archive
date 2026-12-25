@@ -55,9 +55,12 @@ settings screen in the same host-style layout.
   process-start crash counter follow the selected-patches-only UI and pause-after-crash model.
 * **DeepSeek local knobs, trackers and Google Sign-In** remain the existing phase-line
   patches; all are now gated by their status and included in the unified schema/backup.
+* **DeepSeek 2.11.1:** `DEEPSEEK_COMPATIBILITY` targets 2.11.1 (versionCode 314,
+  minSdk 29) alongside 2.10.4 (versionCode 310, minSdk 29) and 2.10.0 (versionCode 302,
+  minSdk 24); Credential Manager, settings-page navigation and shape-matched sign-in
+  response/exception hooks are refreshed for the 2.11.1 layout.
 * **DeepSeek 2.10.4:** `DEEPSEEK_COMPATIBILITY` targets both official builds of
-  `com.deepseek.chat`: 2.10.0 (versionCode 302, minSdk 24) and 2.10.4 (versionCode 310,
-  minSdk 29). The supplied 2.10.4 APKS is signed with the same two DeepSeek certificates
+  `com.deepseek.chat`: 2.10.0 and 2.10.4. The supplied 2.10.4 APKS is signed with the same two DeepSeek certificates
   (`CN=DeepSeek` v3.1 and legacy `CN=Android` v3.0) and has package label `DeepSeek`;
   settings/navigation and Credential Manager fingerprints support both the 2.10.0 and
   2.10.4 class layouts, and the extension resolves both old and new obfuscated
@@ -66,14 +69,22 @@ settings screen in the same host-style layout.
 
 ## Bing / Copilot 34.7 re-anchor (2026-12-20)
 
-`BING_COMPATIBILITY` now targets Bing / Copilot 34.7.441217022 (versionCode 441217022,
-minSdk 30). `Remove ads` re-anchors to the 34.7 `Lay` ad composables (AdsCardContent,
+`BING_COMPATIBILITY` targets Bing / Copilot 34.7.441217022 (versionCode 441217022,
+minSdk 30) and 34.7.441218006 (versionCode 441218006, minSdk 30). `Remove ads` re-anchors to the 34.7 `Lay` ad composables (AdsCardContent,
 CompactAdsCardView, LegacyAdsCardView and the top-level AdsCardView, plus source-trace
 anchors for HorizontalAdListView, MultimediaAdView and AdsSummaryView). `Show paid-tier
 features` re-anchors the user-settings mapper to `Lq4x` on `ad_personalization` +
 `google_dma` (removing the moved `has_preferred_name` filter). `Disable trackers` also
 disables `com.adjust.sdk.SystemLifecycleContentProvider`. WebView/miniapp ads and
 server-side entitlements remain outside these UI patches.
+
+## Latest APK refresh (2026-12-25)
+
+Targets added without dropping previous builds: Bing / Copilot 34.7.441218006, Kimi 3.2.5
+(397), DeepSeek 2.11.1 (314), Grok 1.2.67-release.01 (11267201), Hutch 5.1.0
+(400540001), Material Capsule 20.9 (209), Pdb 2.144.0 (2793) and Runna 9.1.0 (2099).
+Anchors were re-resolved against the new dex; all eight fixtures apply statically with the
+full default patch set.
 
 ## Pixel Studio GoogleAuth AANG fallback (2026-12-21)
 

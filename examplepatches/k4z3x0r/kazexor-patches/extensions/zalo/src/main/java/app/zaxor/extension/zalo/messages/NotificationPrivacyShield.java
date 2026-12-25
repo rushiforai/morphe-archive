@@ -108,7 +108,7 @@ public final class NotificationPrivacyShield {
         }
     }
 
-    /** Baked at patch time with {@code Lmyu}'s authoritative CID getter method name (e.g. {@code Q}). */
+    /** Getter of the field serialized as EXTRA_KEY_SUB_TYPE; meaningful as an ID only for chat types. */
     private static String bakedCidGetter() {
         return "";
     }
@@ -224,7 +224,7 @@ public final class NotificationPrivacyShield {
 
     private static boolean isLockedChatNotification(Context context, Notification notification, Object notifModel) {
         try {
-            String modelCid = extractCidFromModel(notifModel);
+            String modelCid = hasConversationSubtype(notification) ? extractCidFromModel(notifModel) : null;
             if (modelCid != null && !modelCid.isEmpty()
                     && app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, modelCid)) {
                 return true;
@@ -232,6 +232,12 @@ public final class NotificationPrivacyShield {
             return isLockedChatNotificationExtras(context, notification);
         } catch (Throwable ignored) { }
         return false;
+    }
+
+    public static boolean hasConversationSubtype(Notification notification) {
+        if (notification == null || notification.extras == null) return false;
+        String type = notification.extras.getString("EXTRA_KEY_TYPE");
+        return "chat_1_1".equals(type) || "chat_group".equals(type) || "hidden".equals(type);
     }
 
     private static boolean isOsLockScreenPrivateAllowed(Context context) {

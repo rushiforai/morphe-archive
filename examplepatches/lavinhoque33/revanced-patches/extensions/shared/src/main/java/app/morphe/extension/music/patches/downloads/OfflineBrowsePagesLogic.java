@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-08.
  */
@@ -174,7 +175,7 @@ final class OfflineBrowsePagesLogic {
         return message(PlaylistSyncPage.SHELF_ROW, row.toByteArray());
     }
 
-    private static byte[] text(String value) {
+    static byte[] text(String value) {
         return message(1, new ProtoWriter().string(1, value).toByteArray());
     }
 

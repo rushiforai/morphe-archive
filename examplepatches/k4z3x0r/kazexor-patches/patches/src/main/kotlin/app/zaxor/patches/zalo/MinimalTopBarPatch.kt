@@ -35,9 +35,9 @@ private object MainTabSwitchRefreshFingerprint : Fingerprint(
 )
 
 internal val minimalTopBarPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // Only the main tab view and its settings entry are modified.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -54,6 +54,7 @@ internal val minimalTopBarPatch = patch {
         // - Plus / Add-friend / New-post items (q2, k2, m2)
         val qrFields = LinkedHashSet<String>()
         val plusFields = LinkedHashSet<String>()
+        val sharedQrFields = LinkedHashSet<String>()
         for (i in menuInsns.indices) {
             val insn = menuInsns[i]
             if (insn.opcode != Opcode.SGET) continue
@@ -71,21 +72,22 @@ internal val minimalTopBarPatch = patch {
                 if (putField != null && !hasFollowingId) {
                     qrFields += putField.name
                 }
-            } else if (fieldName == "action_bar_plus_btn" || fieldName == "action_bar_new_post_btn") {
+            } else if (fieldName in setOf("action_bar_plus_btn", "action_bar_new_post_btn",
+                    "action_bar_add_friend_btn", "action_bar_qrcode")) {
                 val putField = menuInsns.subList(maxOf(0, i - 3), i)
                     .lastOrNull { it.opcode == Opcode.IPUT_OBJECT }
                     ?.let { ((it as ReferenceInstruction).reference as? FieldReference) }
                     ?.takeIf { it.definingClass == "Lcom/zing/zalo/ui/maintab/MainTabView;" }
-                if (putField != null) plusFields += putField.name
-            } else if (fieldName == "action_bar_add_friend_btn") {
-                val putField = menuInsns.subList(maxOf(0, i - 3), i)
-                    .lastOrNull { it.opcode == Opcode.IPUT_OBJECT }
-                    ?.let { ((it as ReferenceInstruction).reference as? FieldReference) }
-                    ?.takeIf { it.definingClass == "Lcom/zing/zalo/ui/maintab/MainTabView;" }
-                // Dedicated Contacts add-friend item (k2) vs shared o2; exclude o2 if reused by qrcode.
-                if (putField != null && i > 100) plusFields += putField.name
+                if (putField != null) {
+                    if (fieldName == "action_bar_qrcode") sharedQrFields += putField.name
+                    else plusFields += putField.name
+                }
             }
         }
+        check(sharedQrFields.isNotEmpty()) { "Shared QR menu field not found; cannot safely classify plus items" }
+        // A shared field can hold different actions as tabs change; use view IDs for those.
+        plusFields.removeAll(sharedQrFields)
+        qrFields.removeAll(sharedQrFields)
         check(qrFields.isNotEmpty()) { "Dedicated QR ActionBarMenuItem field not found in MainTabView" }
         check(plusFields.isNotEmpty()) { "Plus ActionBarMenuItem fields not found in MainTabView" }
 

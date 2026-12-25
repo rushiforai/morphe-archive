@@ -14,8 +14,8 @@ val anixartOtherSourcesPatch = bytecodePatch(
 
     execute {
         // p4 is isThirdPartyPlatformsDisabled in buildModels(long, List, boolean, long, Listener).
-        // In 11.1 a non-zero value adds the "Искать другие варианты" model.
-        StreamingResultsFingerprint.method.addInstructions(0, "const/16 p4, 0x1")
+        // The zero branch adds the normal source picker, even when the official list is empty.
+        StreamingResultsFingerprint.method.addInstructions(0, "const/16 p4, 0x0")
 
         // ReleaseWatchAccess maps a disabled third-party flag to a restricted watch access,
         // which blocks episode playback and downloads in EpisodesPresenter. Keep it unrestricted.

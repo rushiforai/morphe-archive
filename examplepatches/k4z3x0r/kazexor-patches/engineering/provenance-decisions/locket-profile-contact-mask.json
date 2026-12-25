@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Profile Contact Mask",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 93,
+      "note": "Historical Settings Contact & PII Masker requirement and the archived build 688 Settings row model and callers. No legacy runtime implementation was reused."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Restores the legacy contact privacy request using new DEX analysis on build 688. Patches only two Compose display call sites via a bridge with private argument copies. The editor and account data retain the original values.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

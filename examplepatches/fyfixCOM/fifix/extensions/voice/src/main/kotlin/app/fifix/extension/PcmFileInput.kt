@@ -59,7 +59,7 @@ class PcmFileInput private constructor(
             else if (law == LAW_A) alaw(source.get().toInt() and 255)
             else if (floating) {
                 val value = if (bits == 64) source.double else source.float.toDouble()
-                require(java.lang.Double.isFinite(value)) { "Non-finite PCM sample" }
+                // One damaged sample is silence (round(NaN) is 0) or full volume, not a reason to refuse the whole recording.
                 Math.max(-32768L, Math.min(32767L, Math.round(value * 32768.0))).toInt()
             } else when (bits) {
                 8 -> (if (unsigned8) (source.get().toInt() and 255) - 128 else source.get().toInt()) shl 8

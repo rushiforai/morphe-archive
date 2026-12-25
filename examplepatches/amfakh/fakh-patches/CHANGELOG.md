@@ -1,3 +1,10 @@
+## [2.35.1](https://github.com/amfakh/fakh-patches/compare/v2.35.0...v2.35.1) (2026-12-24)
+
+### Bug Fixes
+
+* **LinkedIn:** fix `Add to Google Wallet` on your business card ([dfe2846](https://github.com/amfakh/fakh-patches/commit/dfe2846))
+* **APKPure:** fix `Hide Games and Tools tabs` failing on some `3.20.8606` downloads ([b2737f1](https://github.com/amfakh/fakh-patches/commit/b2737f1))
+
 ## [2.35.0](https://github.com/amfakh/fakh-patches/compare/v2.34.0...v2.35.0) (2026-12-24)
 
 ### New Features

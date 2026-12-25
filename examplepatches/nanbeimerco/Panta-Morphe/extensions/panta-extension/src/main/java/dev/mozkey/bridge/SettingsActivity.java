@@ -79,6 +79,15 @@ public final class SettingsActivity extends Activity {
             ic.setSystemBarsAppearance(c.dark ? 0 : light, light);
         }
         prefs.registerOnSharedPreferenceChangeListener(onChange);
+        if (state == null) TutorialActivity.offer(this);
+    }
+
+    private TextView howSummary;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        howSummary.setText(TutorialActivity.summary(this));
     }
 
     @Override
@@ -160,6 +169,12 @@ public final class SettingsActivity extends Activity {
             bar.setBackgroundColor(blend(c.background, c.surfaceHigh, Math.min(1f, y / (float) dp(56))));
         });
 
+        View howRow = dataRow("使い方", true, true, v -> TutorialActivity.open(this, TutorialActivity.HUB));
+        howSummary = (TextView) howRow.getTag();
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.setMargins(dp(16), 0, dp(16), 0);
+        list.addView(howRow, hl);
+
         addDataSection();
 
         addSectionHeader("キー");
@@ -184,7 +199,8 @@ public final class SettingsActivity extends Activity {
                 && Settings.MELTYPE_AUTO_DETECT.equals(s.items.get(0).key);
             boolean isWord = !s.items.isEmpty()
                 && Settings.WORD_REGISTER.equals(s.items.get(0).key);
-            for (int i = 0; i < s.items.size(); i++) {
+            // The button that offered words by itself is off (WordOffer.AUTO), and its settings.
+            for (int i = 0; i < (isWord ? 0 : s.items.size()); i++) {
                 boolean isLast = !isMeltype && !isWord && i == s.items.size() - 1;
                 View row = row(s.items.get(i), i == 0, isLast);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -192,28 +208,17 @@ public final class SettingsActivity extends Activity {
                 list.addView(row, lp);
             }
             if (isWord) {
-                View wordRow = dataRow("登録した単語", false, false, v -> showWordsDialog());
+                View wordRow = dataRow("登録した単語", true, true, v -> showWordsDialog());
                 TextView sum = (TextView) wordRow.getTag();
                 Runnable count = () -> {
                     int n = WordStore.list(this).size();
-                    sum.setText(n == 0 ? "ボタンから登録した単語はまだありません" : n + " 語（タップして確認・削除）");
+                    sum.setText(n == 0 ? "登録した単語はまだありません。文節をタップして選び、右の本のボタンを押すと登録できます" : n + " 語（タップして確認・削除）");
                 };
                 count.run();
                 refreshers.add(count);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.setMargins(dp(16), dp(2), dp(16), 0);
+                lp.setMargins(dp(16), 0, dp(16), 0);
                 list.addView(wordRow, lp);
-                View hiddenRow = dataRow("ボタンを出さない単語", false, true, v -> showHiddenWordsDialog());
-                TextView hiddenSum = (TextView) hiddenRow.getTag();
-                Runnable hiddenCount = () -> {
-                    int n = WordStore.hidden(this).size();
-                    hiddenSum.setText(n == 0 ? "✕を2回押した単語はありません" : n + " 語（タップして元に戻す）");
-                };
-                hiddenCount.run();
-                refreshers.add(hiddenCount);
-                lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.setMargins(dp(16), dp(2), dp(16), 0);
-                list.addView(hiddenRow, lp);
             }
             if (isMeltype) {
                 View learnRow = dataRow("学習した日英の語を管理", false, true, v -> showMeltypeLearnedDialog());
@@ -249,7 +254,7 @@ public final class SettingsActivity extends Activity {
         Sheet d = new Sheet("登録した単語");
         if (words.isEmpty()) {
             TextView none = new TextView(this);
-            none.setText("変換にない語を組み立てると、キーボードの上段に登録ボタンが出ます。そこから登録した語がここに並びます。");
+            none.setText("キーボードの上段で文節をタップして選び、右の本のボタンを押すと、その読みで単語を登録できます。登録した語はここに並びます。");
             none.setTextColor(c.onSurfaceVariant);
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             none.setPadding(dp(24), 0, dp(24), dp(8));
@@ -268,29 +273,6 @@ public final class SettingsActivity extends Activity {
                     ask.dismissAnimated();
                 });
                 ask.show();
-            });
-        }
-        d.button("閉じる", d::dismissAnimated);
-        d.show();
-    }
-
-    /** The words whose button was closed for good; a tap lets it come again. */
-    private void showHiddenWordsDialog() {
-        List<String> words = WordStore.hidden(this);
-        Sheet d = new Sheet("ボタンを出さない単語");
-        TextView note = new TextView(this);
-        note.setText(words.isEmpty()
-            ? "登録ボタンの✕を同じ単語で2回押すと、その単語ではボタンが出なくなり、ここに並びます。"
-            : "タップした単語は、またボタンが出るようになります。");
-        note.setTextColor(c.onSurfaceVariant);
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        note.setPadding(dp(24), 0, dp(24), dp(8));
-        d.options.addView(note);
-        for (String w : words) {
-            d.actionOption(w, () -> {
-                WordStore.offerAgain(this, w);
-                for (Runnable r : refreshers) r.run();
-                d.dismissAnimated();
             });
         }
         d.button("閉じる", d::dismissAnimated);
@@ -1013,7 +995,7 @@ public final class SettingsActivity extends Activity {
             pressed = (onSurface & 0x00FFFFFF) | 0x1F000000;
         }
 
-        private static int sys(Context ctx, String name, int fallback) {
+        static int sys(Context ctx, String name, int fallback) {
             try {
                 int id = ctx.getResources().getIdentifier(name, "color", "android");
                 return id != 0 ? ctx.getColor(id) : fallback;

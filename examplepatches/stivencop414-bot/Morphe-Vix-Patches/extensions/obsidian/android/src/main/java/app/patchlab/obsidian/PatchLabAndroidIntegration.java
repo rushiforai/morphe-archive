@@ -92,18 +92,20 @@ public final class PatchLabAndroidIntegration {
                 LinearLayout layout = new LinearLayout(activity);
                 layout.setOrientation(LinearLayout.VERTICAL);
                 int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
-                layout.setPadding(pad, pad, pad, pad);
+                layout.setPadding(pad, pad / 2, pad, pad / 2);
 
-                EditText titleInput = new EditText(activity);
-                titleInput.setHint(PatchLabPrefs.t("Note title (blank = timestamp)", "Título de la nota (vacío = fecha/hora)"));
-                EditText folderInput = new EditText(activity);
-                folderInput.setHint(PatchLabPrefs.t("Folder (e.g. Inbox)", "Carpeta (ej. Inbox)"));
+                int textColor = Color.parseColor("#F3F4F6");
+                int hintColor = Color.parseColor("#9CA3AF");
+                int fieldBg = Color.parseColor("#181822");
+                int fieldBorder = Color.parseColor("#2E2E42");
+
+                EditText titleInput = createQuickNoteInput(activity, PatchLabPrefs.t("Note title (blank = timestamp)", "Título de la nota (vacío = fecha/hora)"), textColor, hintColor, fieldBg, fieldBorder, pad);
+                EditText folderInput = createQuickNoteInput(activity, PatchLabPrefs.t("Folder (e.g. Inbox)", "Carpeta (ej. Inbox)"), textColor, hintColor, fieldBg, fieldBorder, pad);
                 folderInput.setText(PatchLabPrefs.getString("quick_note_default_folder", "Inbox"));
-                EditText tagsInput = new EditText(activity);
-                tagsInput.setHint(PatchLabPrefs.t("Tags (e.g. #quick #capture)", "Etiquetas (ej. #rapida #captura)"));
-                EditText bodyInput = new EditText(activity);
-                bodyInput.setHint(PatchLabPrefs.t("Write quick note...", "Escribe una nota rápida..."));
+                EditText tagsInput = createQuickNoteInput(activity, PatchLabPrefs.t("Tags (e.g. #quick #capture)", "Etiquetas (ej. #rapida #captura)"), textColor, hintColor, fieldBg, fieldBorder, pad);
+                EditText bodyInput = createQuickNoteInput(activity, PatchLabPrefs.t("Write quick note...", "Escribe una nota rápida..."), textColor, hintColor, fieldBg, fieldBorder, pad);
                 bodyInput.setMinLines(4);
+                bodyInput.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
                 if (presetText != null) bodyInput.setText(presetText);
 
                 layout.addView(titleInput);
@@ -142,6 +144,27 @@ public final class PatchLabAndroidIntegration {
                 Toast.makeText(activity, PatchLabPrefs.t("Quick Note error: ", "Error de nota rápida: ") + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private static EditText createQuickNoteInput(Activity activity, String hint, int textColor, int hintColor, int bgColor, int strokeColor, int pad) {
+        EditText et = new EditText(activity);
+        et.setHint(hint);
+        et.setTextColor(textColor);
+        et.setHintTextColor(hintColor);
+        et.setTextSize(15f);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(pad * 0.45f);
+        bg.setStroke(Math.max(1, pad / 16), strokeColor);
+        et.setBackground(bg);
+        int hPad = (int) (pad * 0.7f);
+        int vPad = (int) (pad * 0.55f);
+        et.setPadding(hPad, vPad, hPad, vPad);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = (int) (pad * 0.5f);
+        et.setLayoutParams(lp);
+        return et;
     }
 
     public static void handleIncomingIntent(Activity activity, WebView webView, Intent intent) {
@@ -211,9 +234,19 @@ public final class PatchLabAndroidIntegration {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
-                int limit = 6 * 1024 * 1024;
-                while ((n = is.read(buf)) > 0 && bos.size() < limit) bos.write(buf, 0, n);
+                int limit = 4 * 1024 * 1024;
+                boolean truncated = false;
+                while (bos.size() < limit) {
+                    int toRead = Math.min(buf.length, limit - bos.size());
+                    n = is.read(buf, 0, toRead);
+                    if (n <= 0) break;
+                    bos.write(buf, 0, n);
+                }
+                if (bos.size() >= limit && is.read() != -1) {
+                    truncated = true;
+                }
                 item.put("size", bos.size());
+                item.put("truncated", truncated);
                 item.put("dataBase64", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
             }
         } catch (Throwable ignored) {}
@@ -250,8 +283,13 @@ public final class PatchLabAndroidIntegration {
         int barColor = amoled ? Color.BLACK : Color.parseColor("#1E1E1E");
         activity.runOnUiThread(() -> {
             try {
-                activity.getWindow().setStatusBarColor(barColor);
-                activity.getWindow().setNavigationBarColor(barColor);
+                if (Build.VERSION.SDK_INT < 35) {
+                    activity.getWindow().setStatusBarColor(barColor);
+                    activity.getWindow().setNavigationBarColor(barColor);
+                }
+                if (activity.getWindow().getDecorView() != null) {
+                    activity.getWindow().getDecorView().setBackgroundColor(barColor);
+                }
             } catch (Throwable ignored) {}
         });
     }

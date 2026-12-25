@@ -46,7 +46,7 @@ private class LibrarySlot(type: String) : Fingerprint(
     returnType = OBJECT,
 )
 
-private val libraryPlaybackStrings = settingsStrings("libraryplayback", "strings")
+internal val libraryPlaybackStrings = settingsStrings("libraryplayback", "strings")
 
 private val libraryRowsPatch = bytecodePatch {
     dependsOn(appleMusicLibraryBindings)

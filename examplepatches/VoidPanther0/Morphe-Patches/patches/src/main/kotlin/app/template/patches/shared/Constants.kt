@@ -79,4 +79,118 @@ object Constants {
             AppTarget(version = "10.7.34", minSdk = 24),
         ),
     )
+
+    /*
+     * Aptoide (Aptoide, Portugal).
+     *
+     * packageName is the APK manifest package. Aptoide is distributed outside
+     * Google Play, so no verified Play listing ID exists; the manifest package
+     * (cm.aptoide.pt) is used for compatibility.
+     *
+     * The APK declares minSdkVersion 26 and targetSdkVersion 36 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     */
+    val COMPATIBILITY_APTOIDE = Compatibility(
+        name = "Aptoide",
+        packageName = "cm.aptoide.pt",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "10.0.6", minSdk = 26),
+        ),
+    )
+
+    /*
+     * MeroShare (CDSC / Mero Share, Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.meroshare.app.
+     *
+     * The APK declares minSdkVersion 21 and targetSdkVersion 35 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as an XAPK bundle (base + config splits).
+     */
+    val COMPATIBILITY_MEROSHARE = Compatibility(
+        name = "MeroShare",
+        packageName = "com.meroshare.app",
+        apkFileType = ApkFileType.XAPK,
+        targets = listOf(
+            AppTarget(version = "2.0.5", minSdk = 21),
+        ),
+    )
+
+    /*
+     * IME Pay digital wallet (IME Pay / Swift Technology, Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.swifttechnology.imepay.
+     *
+     * The APK declares minSdkVersion 21 and targetSdkVersion 34 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as a standalone multi-ABI APK.
+     */
+    val COMPATIBILITY_IME_PAY = Compatibility(
+        name = "IME Pay",
+        packageName = "com.swifttechnology.imepay",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "3.3.4", minSdk = 21),
+        ),
+    )
+
+    /*
+     * Hamro Nepali Keyboard (Hamro Patro Inc., Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.hamrokeyboard.
+     *
+     * The APK declares minSdkVersion 21 and targetSdkVersion 35 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as a standalone multi-ABI APK.
+     */
+    val COMPATIBILITY_HAMRO_NEPALI_KEYBOARD = Compatibility(
+        name = "Hamro Nepali Keyboard",
+        packageName = "com.hamrokeyboard",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "5.4.4", minSdk = 21),
+        ),
+    )
+
+    /*
+     * Ncell App (Ncell / mventus, Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.mventus.ncell.activity.
+     *
+     * The APK declares minSdkVersion 24 and targetSdkVersion 36 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as an XAPK split set (base + arm64-v8a + locales + hdpi).
+     */
+    val COMPATIBILITY_NCELL_APP = Compatibility(
+        name = "Ncell App",
+        packageName = "com.mventus.ncell.activity",
+        apkFileType = ApkFileType.XAPK,
+        targets = listOf(
+            AppTarget(version = "8.4.0.0", minSdk = 24),
+        ),
+    )
+
+    /*
+     * Nepal Telecom (Nepal Telecom / shirantech, Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: shirantech.android.nepaltelecom.
+     *
+     * The APK declares minSdkVersion 24 and targetSdkVersion 36 (recon.md).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as an XAPK split set (base + arm64-v8a + locales + hdpi).
+     */
+    val COMPATIBILITY_NEPAL_TELECOM = Compatibility(
+        name = "Nepal Telecom",
+        packageName = "shirantech.android.nepaltelecom",
+        apkFileType = ApkFileType.XAPK,
+        targets = listOf(
+            AppTarget(version = "4.0.50", minSdk = 24),
+        ),
+    )
 }

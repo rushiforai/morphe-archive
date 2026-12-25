@@ -327,7 +327,7 @@ public final class NavigationTabs {
      * fresh task. A plain Activity.recreate() would restore the pager's pages by their old positions.
      */
     public static void applyAfterChange(Context context) {
-        refreshTabConfiguration();
+        refreshTabConfiguration(context);
         Activity activity = ZaloEnv.activityOf(context);
         if (activity == null || activity.isFinishing() || activity.isChangingConfigurations()) return;
         try {
@@ -346,19 +346,22 @@ public final class NavigationTabs {
         }
     }
 
-    /** ykf.h().o() marks the tab configuration stale, q() rebuilds it (ykf.p, which calls applyTabConfig). */
-    private static void refreshTabConfiguration() {
+    // These bindings come from the matched tab builder and singleton accessor, not one APK's names.
+    private static String bakedConfigurationOwner() { return ""; }
+    private static String bakedConfigurationProvider() { return ""; }
+    private static String bakedConfigurationRebuild() { return ""; }
+
+    private static void refreshTabConfiguration(Context context) {
+        if (context == null || bakedConfigurationOwner().isEmpty()) return;
         try {
-            Class<?> cfgCls = ZaloReflectCache.findClass("ykf");
-            Method getCfg = ZaloReflectCache.findPublicMethod(cfgCls, "h");
+            Class<?> cfgCls = ZaloReflectCache.findClass(context.getClassLoader(), bakedConfigurationOwner());
+            Method getCfg = ZaloReflectCache.findPublicMethod(cfgCls, bakedConfigurationProvider());
             Object configuration = getCfg == null ? null : getCfg.invoke(null);
             if (configuration == null) return;
-            Method markStale = ZaloReflectCache.findPublicMethod(configuration.getClass(), "o");
-            Method rebuild = ZaloReflectCache.findPublicMethod(configuration.getClass(), "q");
-            if (markStale != null) markStale.invoke(configuration);
+            Method rebuild = ZaloReflectCache.findPublicMethod(cfgCls, bakedConfigurationRebuild());
             if (rebuild != null) rebuild.invoke(configuration);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            ZaxorLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "tab configuration refresh unavailable (ykf)", failure);
+            ZaxorLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "tab configuration refresh unavailable", failure);
         }
     }
 }

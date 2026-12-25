@@ -22,6 +22,7 @@ fun main(args: Array<String>) {
     testMatcherRanking(loader)
     testPlaybackClockInterpolation(loader)
     testSkipMetadataAndCacheIsolation(loader)
+    testSyllableLyricsMotionAndLongWordProgress(loader)
 
     println("ALL SYLLABLE LYRICS UNIT TESTS PASSED.")
 }
@@ -564,5 +565,144 @@ private fun testSkipMetadataAndCacheIsolation(loader: ClassLoader) {
     check(getIsrc.invoke(null, "track_skip_A") == "USUG11904206")
     check(getIsrc.invoke(null, "track_skip_B") == null) {
         "New track without cached ISRC must never inherit previous track's ISRC"
+    }
+}
+
+private fun testSyllableLyricsMotionAndLongWordProgress(loader: ClassLoader) {
+    // 1. WordGroup.isLongSwell supports long sustained words (>10 chars) and excludes bg/short words.
+    val wordCls = loader.loadClass("dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsModels\$WordGroup")
+    val wordCtor = wordCls.getConstructor(
+        String::class.java,
+        Boolean::class.javaPrimitiveType,
+        List::class.java,
+        Long::class.javaPrimitiveType,
+        Long::class.javaPrimitiveType,
+        Boolean::class.javaPrimitiveType,
+    )
+    val longLead = wordCtor.newInstance("Unforgettable", true, emptyList<Any>(), 1000L, 2200L, false)
+    val shortLead = wordCtor.newInstance("Unforgettable", true, emptyList<Any>(), 1000L, 1700L, false)
+    val longBg = wordCtor.newInstance("Unforgettable", true, emptyList<Any>(), 1000L, 2200L, true)
+    check(wordCls.getField("isLongSwell").getBoolean(longLead)) {
+        "Long sustained lead word (13 chars, 1200ms) must have isLongSwell=true"
+    }
+    check(!wordCls.getField("isLongSwell").getBoolean(shortLead)) {
+        "Lead word shorter than 850ms must have isLongSwell=false"
+    }
+    check(!wordCls.getField("isLongSwell").getBoolean(longBg)) {
+        "Background vocal word must have isLongSwell=false"
+    }
+
+    val motionCls = loader.loadClass("dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsMotion")
+
+    // 2. normalizeSliceTimings fixes overlapping AI-aligned slices monotonically.
+    val normalizeTimings = motionCls.getMethod("normalizeSliceTimings", LongArray::class.java, LongArray::class.java)
+    val starts = longArrayOf(1000L, 1250L, 1400L)
+    val ends = longArrayOf(1350L, 1600L, 1600L)
+    normalizeTimings.invoke(null, starts, ends)
+    for (i in starts.indices) {
+        check(ends[i] >= starts[i] + 1L) { "Slice $i must have >= 1ms duration: ${starts[i]}..${ends[i]}" }
+        if (i > 0) {
+            check(starts[i] >= ends[i - 1]) {
+                "Slices must be strictly monotonic: prevEnd=${ends[i - 1]} curStart=${starts[i]}"
+            }
+        }
+    }
+    check(ends[0] == 1300L && starts[1] == 1300L) {
+        "Overlap 1250..1350 should split at midpoint 1300, got ${ends[0]} / ${starts[1]}"
+    }
+
+    // 3. computeSliceProgress bounds, monotonicity, and gentle smoothing on sustained slices.
+    val sliceProg = motionCls.getMethod(
+        "computeSliceProgress",
+        Long::class.javaPrimitiveType,
+        Long::class.javaPrimitiveType,
+        Long::class.javaPrimitiveType,
+    )
+    check(sliceProg.invoke(null, 900L, 1000L, 1600L) as Float == 0f)
+    check(sliceProg.invoke(null, 1000L, 1000L, 1600L) as Float == 0f)
+    check(sliceProg.invoke(null, 1600L, 1000L, 1600L) as Float == 1f)
+    check(sliceProg.invoke(null, 1900L, 1000L, 1600L) as Float == 1f)
+    val pEarly = sliceProg.invoke(null, 1150L, 1000L, 1600L) as Float
+    val pMid = sliceProg.invoke(null, 1300L, 1000L, 1600L) as Float
+    val pLate = sliceProg.invoke(null, 1450L, 1000L, 1600L) as Float
+    check(pEarly in 0.01f..0.249f && pMid in 0.49f..0.51f && pLate in 0.751f..0.99f) {
+        "Sustained slice progress should ease gently and remain monotonic: early=$pEarly mid=$pMid late=$pLate"
+    }
+
+    // 3b. Visual sweep smoothing is stable, monotonic and snaps only when requested.
+    val smoothSweep = motionCls.getMethod(
+        "smoothSweepPosition",
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Boolean::class.javaPrimitiveType,
+    )
+    check(smoothSweep.invoke(null, 10f, 110f, 0.016f, true) as Float == 110f)
+    check(smoothSweep.invoke(null, 10f, 110f, 0f, false) as Float == 110f)
+    val sweep1 = smoothSweep.invoke(null, 10f, 110f, 0.016f, false) as Float
+    val sweep2 = smoothSweep.invoke(null, sweep1, 110f, 0.016f, false) as Float
+    check(sweep1 > 10f && sweep1 < 110f && sweep2 > sweep1 && sweep2 <= 110f) {
+        "Sweep smoothing must ease without overshoot: $sweep1 -> $sweep2"
+    }
+
+    // 4. Script safety & per-glyph wave selection.
+    val supportsWave = motionCls.getMethod("supportsPerGlyphWave", String::class.java)
+    val shouldWave = motionCls.getMethod(
+        "shouldUsePerGlyphWave",
+        String::class.java,
+        Long::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+    )
+    check(shouldWave.invoke(null, "Unvorstellbarkeit", 400L, 1) as Boolean)
+    check(shouldWave.invoke(null, "Wunderschön", 300L, 1) as Boolean)
+    check(shouldWave.invoke(null, "Forever", 900L, 1) as Boolean)
+    check(shouldWave.invoke(null, "etwas", 350L, 2) as Boolean)
+    check(!(shouldWave.invoke(null, "du", 200L, 1) as Boolean)) { "Short 2-char word must not use per-glyph wave" }
+    check(!(supportsWave.invoke(null, "مرحبا") as Boolean)) { "Arabic script must disable per-glyph wave" }
+    check(!(supportsWave.invoke(null, "नमस्ते") as Boolean)) { "Devanagari script must disable per-glyph wave" }
+    check(!(supportsWave.invoke(null, "e\u0301tude") as Boolean)) { "Combining marks must disable per-glyph wave" }
+    check(!(supportsWave.invoke(null, "hello🎵") as Boolean)) { "Surrogate/emoji must disable per-glyph wave" }
+
+    // 5. Traveling wave lift & sung fraction isolate crest at sweepPx and keep ahead chars calm.
+    val glyphSungFrac = motionCls.getMethod(
+        "computeGlyphSungFraction",
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+    )
+    val glyphWaveLift = motionCls.getMethod(
+        "computeGlyphWaveLift",
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+        Boolean::class.javaPrimitiveType,
+        Float::class.javaPrimitiveType,
+    )
+    check(glyphSungFrac.invoke(null, 120f, 20f, 100f) as Float == 0f)
+    check(glyphSungFrac.invoke(null, 90f, 20f, 100f) as Float == 0.5f)
+    check(glyphSungFrac.invoke(null, 60f, 20f, 100f) as Float == 1f)
+
+    val liftBehind = glyphWaveLift.invoke(null, 20f, 100f, 200f, 1.0f, true, 30f) as Float
+    val liftCrest = glyphWaveLift.invoke(null, 100f, 100f, 200f, 1.0f, true, 30f) as Float
+    val liftAhead = glyphWaveLift.invoke(null, 190f, 100f, 200f, 1.0f, true, 30f) as Float
+    check(liftCrest > liftBehind && liftBehind > 0.5f && liftAhead < 0.05f) {
+        "Expected crest > behind > 0 and calm ahead: behind=$liftBehind crest=$liftCrest ahead=$liftAhead"
+    }
+
+    // 6. estimateLineReadProgress caps short lines before long gaps and stays monotonic in [0..1].
+    val estLine = motionCls.getMethod(
+        "estimateLineReadProgress",
+        Long::class.javaPrimitiveType,
+        Long::class.javaPrimitiveType,
+        Long::class.javaPrimitiveType,
+        Int::class.javaPrimitiveType,
+    )
+    check(estLine.invoke(null, 1000L, 1000L, 11_000L, 6) as Float == 0f)
+    val lp1 = estLine.invoke(null, 1450L, 1000L, 11_000L, 6) as Float
+    val lp2 = estLine.invoke(null, 1900L, 1000L, 11_000L, 6) as Float
+    val lpDone = estLine.invoke(null, 3500L, 1000L, 11_000L, 6) as Float
+    check(lp1 in 0.01f..0.99f && lp2 >= lp1 && lpDone == 1f) {
+        "Short line before 10s gap should finish naturally well before gap end: lp1=$lp1 lp2=$lp2 lpDone=$lpDone"
     }
 }

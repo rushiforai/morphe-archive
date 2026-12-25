@@ -11,8 +11,8 @@ Where marked **proxy**, inspect traffic and inject or delay responses as directe
 
 ### Hide Gfycat link previews · Sync · proxy
 
-- Load a listing and open three Gfycat posts (lowercase without Reddit preview, mixed case, with Reddit preview).
-  Start without the patch. Repeat after updating to the patched build, then again after clearing guest app data.
+- On a fresh install, load a listing with three Gfycat posts (lowercase without Reddit preview, mixed case, with
+  Reddit preview) and open them. (Sync deletes posts saved without the patch two days after their listing last loaded.)
 - Patched posts show plain links or Reddit's preview. Inject Gfycat links, its homepage and `notgfycat.com` into
   a comment and self post. None get previews. Other links keep theirs.
 - No requests to `thumbs.gfycat.com`, the post's Gfycat URL or Sync's image server (visible only in logcat).
@@ -43,29 +43,18 @@ Logs show the player page loading with the app's origin. No error 0 toast.
   and turn on new post notifications. Turn off **Ads & pro features**. Update with **Enable golden platinum**,
   then test a fresh install.
 - No Synccit, new post notifications or Upgrade to Pro rows, menus, drawer badges or search results.
-  Other settings remain searchable.
+  Other settings remain searchable. Settings → History, Notifications and About open,
+  also after a rotation.
 - With **Show ads** off, try Cards, native albums, tablet layout, moderator tools and themes.
   Toggle **Show ads**. Only feed, banner and album ads change. Apply **Disable ads** too. Ads stay hidden either way.
 - No requests to `api.synccit.com`, `rifnotifier.talklittle.com` or `redditthemes.com`.
-  Run [rif Settings Search](#rif-settings-search).
-
-### rif Settings Search
-
-After search or hidden-row changes, patch rif 5.6.22 with each bundle in turn. Install SDK Platform 36 and
-Build Tools 36.0.0 under `ANDROID_HOME`. Set `ANDROID_SERIAL` and run from the root for each APK.
-
-```sh
-bash ecosystems/reseam/tests/android-framework/run.sh "<patched rif APK>"
-```
-
-Expect `PASSED` with rif's own search excluding hidden rows.
 
 ### Enable Sync Ultra · proxy
 
 Test a fresh install. Also update from a build without the patch after saving a tag and a paint.
 
-- Open every settings screen. Ultra's summary reads “Translation & more”. No **Get Sync Ultra** in the drawer,
-  account picker or Ultra. Ultra describes local tags and paints without cloud shortcut, terms or renewal text.
+- Open every settings screen. Ultra's summary reads “Website previews, translation & more”. No **Get Sync Ultra** in
+  the drawer, account picker or Ultra. Ultra describes local tags and paints without cloud shortcut, terms or renewal text.
   Backup has no cloud row.
 - Settings Search omits cloud backup, Restore comment and purchase rows. **Backup now** and **Website previews** open.
 - Save a local backup, change a harmless setting, restore and cold-start. Expect the saved value.
@@ -74,14 +63,18 @@ Test a fresh install. Also update from a build without the patch after saving a 
 - No **Restore comment** on any comment. Open AMP and Rickroll links and check both dialogs.
 - No Firebase Functions or `*.syncforreddit.com` requests except Developer options' `ap.syncforreddit.com/stats.json`.
 
-### Website previews · Sync · `OpenGraph` or `PublicAddress` · proxy
+### Website previews · Sync · `OpenGraph` · proxy
 
-- Start fresh with a transparent proxy and no proxy set in Android. Inject comment links to pages with public
-  `og:image` or only `twitter:image`. Expect previews inline and in Link options. Retry after an image failure.
-- Toggle **Website previews** off and on in Sync Ultra. Open it from Settings Search. Test DNS over HTTPS both ways.
-- Inject private, loopback and `.local` links. No requests to those targets or `ap.syncforreddit.com/image`.
-  Tenor previews, Imgur album thumbnails and YouTube previews still appear.
-- Now set a proxy in Android. Website previews stay blank and link actions work.
+- Fresh install, transparent proxy. Inject comment links to pages with public `og:image` or only `twitter:image`.
+  Add one as `https://tenor.com/amp/s/<page>`.
+  With **Website previews** untouched, no linked page is asked and none shows a preview. Tenor GIFs, Imgur album
+  covers and YouTube thumbnails still appear.
+- Turn **Website previews** on in Sync Ultra, opened from Settings Search. Expect previews inline and in Link options.
+  Retry after an image failure. Restart: still on. Turn it off: no page is asked. Test DNS over HTTPS both ways.
+- Turn it on for one account and switch to another that has it off, without a restart: no page is asked.
+- Inject links to pages whose image redirects to `http://`, or is on `ap.syncforreddit.com`. Neither is asked, and
+  scrolling back doesn't ask the page again.
+- Previews also load with a proxy set in Android. No requests to `*.syncforreddit.com`.
 
 ### Translate · Sync · `MlKitMessages` · proxy
 
@@ -108,7 +101,6 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
-- `redgifs/api` (`RedgifsClient`): the Redgifs check.
 - `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
 - `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
@@ -119,7 +111,6 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
-- `rifisfun/settingssearch` (`HiddenRows`): the Settings Search step of **Enable golden platinum**.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
@@ -139,6 +130,10 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 ### `Http` or `Redirects` · both apps
 
 Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
+
+### `RedditHost` · both apps
+
+Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks.
 
 ### `AppToken` · rif
 
@@ -171,9 +166,9 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
 Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
-reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
-one saved by an earlier Reseam bundle. **Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling
-back into view within 5 minutes sends no request. With the connection cut instead, it is asked for again.
+reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover.
+**Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling back into view within 5 minutes sends
+no request. With the connection cut instead, it is asked for again.
 
 **Logged in**, **proxy** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then
 delete the image from Imgur with the `deletehash` the proxy saw in the upload response.

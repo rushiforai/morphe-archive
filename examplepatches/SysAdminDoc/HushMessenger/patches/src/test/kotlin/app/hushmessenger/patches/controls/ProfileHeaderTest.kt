@@ -94,7 +94,7 @@ class ProfileHeaderTest {
 
     @Test fun theRowsActionListGoesThroughTheExtensionRightAfterTheRead() {
         val method = headerRow()
-        val found = mirroredControls(profileHeaderFixture())
+        val found = findControls(profileHeaderFixture())
         assertEquals(listOf(SYNTHETIC_PROFILE_HEADER), found.getValue(FACEBOOK_PROFILE_HEADER).map { it.hookId() })
         validateControls(found, setOf(FACEBOOK_PROFILE_HEADER))
         val before = method.code()
@@ -126,13 +126,13 @@ class ProfileHeaderTest {
             "two rows" to profileHeaderFixture() +
                 fixtureClass("LX/AXI;", listOf(headerRow(read = READ.replace("LX/AXJ;->", "LX/AXI;->"), id = SYNTHETIC_PROFILE_HEADER.replace("LX/AXJ;", "LX/AXI;")))),
         )
-        for ((case, classes) in others) assertTrue(mirroredControls(classes).getValue(FACEBOOK_PROFILE_HEADER).isEmpty(), case)
+        for ((case, classes) in others) assertTrue(findControls(classes).getValue(FACEBOOK_PROFILE_HEADER).isEmpty(), case)
     }
 
     @Test fun aJumpPastTheReadStopsBeforeAnyEdit() {
         // A path landing right past the read would reach the row with the stock list.
         val jumped = headerRow(jump = "if-eqz v3, :after_read")
-        val found = mirroredControls(listOf(fixtureClass("LX/AXJ;", listOf(jumped)), headerEnum()))
+        val found = findControls(listOf(fixtureClass("LX/AXJ;", listOf(jumped)), headerEnum()))
         assertEquals(listOf(SYNTHETIC_PROFILE_HEADER), found.getValue(FACEBOOK_PROFILE_HEADER).map { it.hookId() })
         val before = jumped.code()
         val failure = assertFailsWith<PatchException> { injectControl(FACEBOOK_PROFILE_HEADER, mapOf(FACEBOOK_PROFILE_HEADER to listOf(jumped))) }

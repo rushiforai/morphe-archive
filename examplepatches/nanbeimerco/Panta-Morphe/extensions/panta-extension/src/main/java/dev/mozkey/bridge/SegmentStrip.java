@@ -63,7 +63,7 @@ public final class SegmentStrip {
     private static int maxLines = 1;
     private static int dragLines = 3;  // lines the lifted panel may grow to while dragging
     private static int lines = 1;
-    private static TextView kanaButton;
+    private static CheckButton kanaButton;
     private static LinearLayout rightColumn;  // the check button, and under it the "+" (several lines)
     private static PlusView plusView;
     private static boolean tempAscii;
@@ -126,7 +126,7 @@ public final class SegmentStrip {
         InputMethodService ims = service;
         if (ims != null) {
             android.view.inputmethod.EditorInfo ei = ims.getCurrentInputEditorInfo();
-            if (ei != null && ims.getPackageName().equals(ei.packageName)) return true;
+            if (ei != null && !Tutorial.isField(ei) && ims.getPackageName().equals(ei.packageName)) return true;
         }
         return false;
     }
@@ -144,7 +144,7 @@ public final class SegmentStrip {
         InputMethodService ims = service;
         if (ims != null) {
             android.view.inputmethod.EditorInfo ei = ims.getCurrentInputEditorInfo();
-            if (ei != null && ims.getPackageName().equals(ei.packageName)) active = true;
+            if (ei != null && !Tutorial.isField(ei) && ims.getPackageName().equals(ei.packageName)) active = true;
         }
         if (!active && gboardView != null && gboardView.isAttachedToWindow()
                 && gboardView.getVisibility() == View.VISIBLE) {
@@ -210,6 +210,7 @@ public final class SegmentStrip {
     public static void fixInsets(InputMethodService ims, InputMethodService.Insets insets) {
         try {
             if (strip == null || wrapper == null || !wrapper.isAttachedToWindow()) return;
+            Tutorial.covered(0);
             if (updateInlineEditorOnMain()) {
                 strip.setVisibility(View.INVISIBLE);
                 if (band != null) band.setVisibility(View.GONE);
@@ -261,6 +262,7 @@ public final class SegmentStrip {
             insets.contentTopInsets = header == 0 || idle ? keyboardTop : Math.min(low, keyboardTop);
             insets.visibleTopInsets = Math.min(insets.visibleTopInsets, insets.contentTopInsets);
             boolean needTouch = strip.getVisibility() == View.VISIBLE && top < keyboardTop;
+            Tutorial.covered(idle ? 0 : Math.max(0, insets.contentTopInsets - top));
             if (needTouch) {
                 Rect area = new Rect(loc[0], top, loc[0] + wrapper.getWidth(), keyboardTop);
                 if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION) {
@@ -657,7 +659,7 @@ public final class SegmentStrip {
         float stripTop = lowTop + (highTop - lowTop) * raise;
         strip.setTranslationY(stripTop);
         // Show the strip only while there is active content (no blank idle band).
-        boolean hasContent = tempAscii || !segments.isEmpty() || glidePreview != null || offering();
+        boolean hasContent = tempAscii || !segments.isEmpty() || glidePreview != null || offering() || noticing();
         boolean show = !inlineEditorActive && hasContent;
         int vis = show ? View.VISIBLE : View.INVISIBLE;
         if (strip.getVisibility() != vis) {
@@ -745,7 +747,19 @@ public final class SegmentStrip {
             chosen.clear();
             tempAscii = false;
             render();
+            Tutorial.closed();
         });
+    }
+
+    /** The tutorial's sentence is set to the segments its lesson begins with. */
+    static void setSentence(String spec) {
+        onSegmentsChosen(spec, 0, "tutorial sets its sentence");
+    }
+
+    /** The tutorial shows something else to touch. */
+    static void guideChanged() {
+        if (segBand != null) segBand.invalidate();
+        if (kanaButton != null) kanaButton.invalidate();
     }
 
     // ------------------------------------------------------------------ word register
@@ -769,6 +783,44 @@ public final class SegmentStrip {
         if (wrapper != null) wrapper.requestLayout();
     }
 
+    /** The open sentence is put aside while a word is registered from it: not in the strip. */
+    static void putAside() {
+        generation++;
+        segments.clear();
+        completion = null;
+        for (Object t : new Object[] {COMPLETE_TOKEN, TYPO_TOKEN, CALLBACK_TOKEN, THREE_ZENZ_TOKEN, ANALYZE_TOKEN}) {
+            main.removeCallbacksAndMessages(t);
+        }
+        callbackDue = 0;
+        analyzedReadings = null;
+        chosen.clear();
+    }
+
+    private static int selectAgain = -1;
+
+    /** Segment [index] is selected again once the sentence is back. */
+    static void selectAgain(int index) {
+        selectAgain = index;
+    }
+
+    private static TutorialNotice noticeView;
+
+    /** Nothing in the strip. */
+    static boolean idle() {
+        return strip != null && !tempAscii && segments.isEmpty() && glidePreview == null && !WordOffer.showing();
+    }
+
+    private static boolean noticing() {
+        return TutorialNotice.showing() && idle();
+    }
+
+    /** (x, y) of the wrapper lies on the strip as it shows. */
+    static boolean onStrip(float x, float y) {
+        if (strip == null || strip.getVisibility() != View.VISIBLE) return false;
+        float left = strip.getX(), top = strip.getY();
+        return x >= left && x < left + strip.getWidth() && y >= top && y < top + strip.getHeight();
+    }
+
     private static boolean offering() {
         return WordOffer.showing() && segments.isEmpty() && glidePreview == null;
     }
@@ -776,6 +828,14 @@ public final class SegmentStrip {
     // ------------------------------------------------------------------ logic
 
     private static void refresh() {
+        if (WordOffer.capturing()) return;  // what is composed is a field's, not a sentence
+        if (selectAgain >= 0) {
+            final int again = selectAgain;
+            selectAgain = -1;
+            main.post(() -> {
+                if (again < segments.size() && !"1".equals(segments.get(again)[2])) onSegmentTapped(again);
+            });
+        }
         int gen = ++generation;
         List<String[]> now = parseSegments(MozkeyBridge.segments());
         tempAscii = MozkeyBridge.temporaryAscii();
@@ -791,6 +851,7 @@ public final class SegmentStrip {
         if (currentReading().length() > longest.length()) longest = currentReading();
         if (completion != null && !completion[4].equals(currentReading())) completion = null;
         render();
+        Tutorial.strip(segments);
         scheduleComplete(gen);
         scheduleTypo();
         scheduleCallback();
@@ -870,7 +931,7 @@ public final class SegmentStrip {
      */
     private static void scheduleTypo() {
         main.removeCallbacksAndMessages(TYPO_TOKEN);
-        if (service == null || segments.isEmpty() || tempAscii || !StockEngine.on(service)) return;
+        if (service == null || segments.isEmpty() || tempAscii || Tutorial.active() || !StockEngine.on(service)) return;
         for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
         final String reading = currentReading();
         if (reading.equals(typoChecked) || reading.equals(typoAsked)) return;
@@ -907,7 +968,7 @@ public final class SegmentStrip {
     /** After a short pause in typing: the completion for the sentence's end (worker thread). */
     private static void scheduleComplete(int gen) {
         main.removeCallbacksAndMessages(COMPLETE_TOKEN);
-        if (!completionOn || segments.isEmpty() || tempAscii) return;
+        if (!completionOn || segments.isEmpty() || tempAscii || Tutorial.active()) return;
         for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
         final String reading = currentReading();
         if (completion != null && completion[4].equals(reading)) return;
@@ -1202,6 +1263,18 @@ public final class SegmentStrip {
         MozkeyBridge.trace("strip tap commit");
         MozkeyBridge.requestSubmit(true);
         if (!SoftCommit.pokeCursor(service, 0)) MozkeyBridge.requestSubmit(false);
+    }
+
+    /** The button tapped with a segment selected: a word is registered from it. */
+    private static boolean registerSelected() {
+        if (service == null || !WordOffer.canRegister()) return false;
+        for (int i = 0; i < segments.size(); i++) {
+            if ("1".equals(segments.get(i)[2])) {
+                WordOffer.registerFrom(i, segments.get(i));
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1637,11 +1710,11 @@ public final class SegmentStrip {
             }
         });
         strip.addView(flowScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        kanaButton = new TextView(ctx);
+        kanaButton = new CheckButton(ctx);
         kanaButton.setOnClickListener(x -> {
             keyHaptic(x);
             if (tempAscii) onKanaTapped();
-            else onCommitTapped();
+            else if (!registerSelected()) onCommitTapped();
         });
         rightColumn = new LinearLayout(ctx);
         rightColumn.setOrientation(LinearLayout.VERTICAL);
@@ -1660,6 +1733,9 @@ public final class SegmentStrip {
         offerView = WordOffer.view(ctx);
         offerView.setVisibility(View.GONE);
         strip.addView(offerView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        noticeView = new TutorialNotice(ctx);
+        noticeView.setVisibility(View.GONE);
+        strip.addView(noticeView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         render();
     }
 
@@ -1792,7 +1868,8 @@ public final class SegmentStrip {
         if (strip == null) return;
         Context ctx = strip.getContext();
         boolean offer = offering();
-        if (keyboardColors == null && (!segments.isEmpty() || offer)) scheduleSample(0);
+        boolean notice = noticing();
+        if (keyboardColors == null && (!segments.isEmpty() || offer || notice)) scheduleSample(0);
         int[] pal = palette(ctx);
         int bg = pal[0], chip = pal[1], text = pal[2], lowBg = pal[3], lowText = pal[4], accent = pal[5];
         int onAccent = pal.length > 6 ? pal[6] : bg;
@@ -1814,7 +1891,18 @@ public final class SegmentStrip {
         segBand.setColors(pal, dark(ctx));
         offerView.setVisibility(offer ? View.VISIBLE : View.GONE);
         WordOffer.fill(offerView, pal, dark(ctx));
-        rightColumn.setVisibility(offer ? View.GONE : View.VISIBLE);
+        noticeView.setVisibility(notice ? View.VISIBLE : View.GONE);
+        if (notice) noticeView.show(pal);
+        else noticeView.show(TutorialNotice.NONE, pal);
+        rightColumn.setVisibility(offer || notice ? View.GONE : View.VISIBLE);
+        if (notice) {
+            segScroll.setVisibility(View.GONE);
+            flowScroll.setVisibility(View.GONE);
+            segBand.setData(segments, new boolean[0], chipH, false);
+            fitLines(ctx, false, -1);
+            applyRaise();
+            return;
+        }
         if (offer) {
             segScroll.setVisibility(View.GONE);
             flowScroll.setVisibility(View.GONE);
@@ -1874,13 +1962,13 @@ public final class SegmentStrip {
             kanaButton.setIncludeFontPadding(false);
             if (tempAscii) {
                 kanaButton.setBackground(k.getBackground());
-            } else {  // Lucide "check", 20dp, centred in the 48x36dp button
+            } else {
                 kanaButton.setText("");
-                kanaButton.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
-                    k.getBackground(),
-                    new android.graphics.drawable.InsetDrawable(new LucideIcon(LucideIcon.CHECK, onAccent),
-                        dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8))}));
+                kanaButton.setBackground(k.getBackground());
             }
+            // With a segment selected: a word that is not among its candidates is added.
+            boolean adds = !tempAscii && focusedNow >= 0 && WordOffer.canRegister();
+            kanaButton.icon(tempAscii ? -1 : adds ? LucideIcon.BOOK_PLUS : LucideIcon.CHECK, onAccent);
             // A round pill (Material 3 Expressive): 48x36dp, fully rounded.
             kanaButton.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 36)));
             kanaButton.setVisibility(tempAscii || !segments.isEmpty() ? View.VISIBLE : View.GONE);

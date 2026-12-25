@@ -42,6 +42,7 @@ PKG_TO_SLUG = {
     "com.instagram.android": "instagram",
     "com.locket.Locket": "locket",
     "com.facebook.orca": "messenger",
+    "com.lemon.lvoverseas": "capcut",
     "com.netflix.mediaclient": "netflix",
     "com.reddit.frontpage": "reddit",
     "com.soundcloud.android": "soundcloud",
@@ -152,6 +153,30 @@ def extract_balanced_block(src: str, open_brace_idx: int) -> str:
     return src[open_brace_idx:]
 
 
+def has_local_bytecode_mutation(src: str, execute: str) -> bool:
+    """Recognize a direct call to a same-file helper that edits its method body."""
+    non_code = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|/\*[\s\S]*?\*/|//[^\n]*')
+
+    def without_non_code(text: str) -> str:
+        return non_code.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), text)
+
+    source = without_non_code(src)
+    execution = without_non_code(execute)
+    helper = re.compile(
+        r"^(?:(?:private|internal) +)?fun +(\w+)\s*\(\s*(\w+)\s*:\s*"
+        r"MutableMethodImplementation\s*\)\s*(?::\s*Unit\s*)?\{",
+        re.MULTILINE,
+    )
+    for match in helper.finditer(source):
+        name, parameter = match.groups()
+        if not re.search(rf"(?<![\w.]){name}\s*\(", execution):
+            continue
+        body = extract_balanced_block(source, match.end() - 1)
+        if re.search(rf"\b{parameter}\s*\.\s*(?:add|remove|replace)Instruction\s*\(", body):
+            return True
+    return False
+
+
 def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
     """Return (by_patch_name, by_var_name) with full metadata & body analysis."""
     decl_re = re.compile(
@@ -210,6 +235,8 @@ def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[st
             exec_body = body[exec_idx:] if exec_idx >= 0 else ""
             stripped_exec = re.sub(r'mark[A-Za-z0-9_]*Applied\s*\([^)]*\)', '', exec_body)
             has_direct_mutation = any(mk in stripped_exec for mk in DIRECT_MUTATION_MARKERS)
+            if not has_direct_mutation and stripped_exec:
+                has_direct_mutation = has_local_bytecode_mutation(src, stripped_exec)
             has_ensure_hook = bool(ensure_calls)
 
             rec = {

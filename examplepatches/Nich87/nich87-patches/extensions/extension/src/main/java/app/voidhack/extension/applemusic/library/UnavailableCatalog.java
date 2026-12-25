@@ -533,12 +533,16 @@ public final class UnavailableCatalog {
     }
 
     public static String normalizeArtworkUrl(String rawUrl, int sizePx) {
+        return normalizeArtworkUrl(rawUrl, sizePx, 600);
+    }
+
+    static String normalizeArtworkUrl(String rawUrl, int sizePx, int maxSize) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) return "";
         String url = rawUrl.trim();
         if (url.startsWith("http://")) {
             url = "https://" + url.substring("http://".length());
         }
-        String size = Integer.toString(Math.max(40, Math.min(sizePx, 600)));
+        String size = Integer.toString(Math.max(40, Math.min(sizePx, maxSize)));
         url = url.replace("{w}", size)
                 .replace("{h}", size)
                 .replace("{f}", "jpg")

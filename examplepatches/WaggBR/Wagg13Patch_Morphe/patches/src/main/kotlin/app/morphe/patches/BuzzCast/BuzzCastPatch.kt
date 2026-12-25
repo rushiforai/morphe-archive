@@ -653,7 +653,10 @@ private val buzzCastDarkThemeResourcesPatch = resourcePatch(
     compatibleWith(BUZZCAST_COMPATIBILITY)
 
     execute {
-        val resDir = get("res", false)
+        // Morphe 2.9.0: decodificar antes de listar res/ (diretório só contém
+        // arquivos decodificados até aqui).
+        decode("res/**")
+        val resDir = get("res")
         val files = resDir.walkTopDown()
             .filter { it.isFile && it.extension.equals("xml", ignoreCase = true) }
             .filter { f ->

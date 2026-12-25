@@ -31,7 +31,7 @@ class DefaultSelectionPolicyTest {
         "Custom chat sounds" to "It replaces Messenger's send, sent and in-app message sounds when you patch, with no " +
             "switch, and it needs files picked in its options, which Manager only shows in Expert mode.",
         "Custom launcher icon" to "It redraws Messenger's home screen icon when you patch, with no switch, so " +
-            "only people who want the new look should get it. Its style option shows in Expert mode.",
+            "only people who want the new look should get it. Its style and picture options show in Expert mode.",
         "GmsCore support" to "It points Messenger's Google Play services calls at microG-RE, so on a phone without " +
             "microG-RE push notifications stop, with no switch to send them back to Google.",
     )
@@ -106,8 +106,11 @@ class DefaultSelectionPolicyTest {
             .takeIf { it.isDirectory } ?: File("extensions/messenger/src/main/java/app/hushmessenger/extension")
         assertTrue(extension.isDirectory, "could not find the extension sources from ${File(".").absolutePath}")
         val quoted = """"((?:[^"\\]|\\.)*)""""
+        // Only CONTROLS' own rows: HOME_GROUPS also holds rows of four strings.
+        val source = extension.resolve("SettingsActivity.java").readText()
+        val controls = source.substringAfter("String[][] CONTROLS = {").substringBefore("\n    };")
         val rows = Regex("""^\s*\{$quoted, $quoted, $quoted, $quoted\},""", RegexOption.MULTILINE)
-            .findAll(extension.resolve("SettingsActivity.java").readText()).map { it.groupValues }.toList()
+            .findAll(controls).map { it.groupValues }.toList()
         val headings = Regex("""ENGLISH\.put\("([a-z_]+)", "([^"]+)"\)""")
             .findAll(extension.resolve("SettingsText.java").readText()).associate { it.groupValues[1] to it.groupValues[2] }
         val groups = namedPatches().associate { it.name() to it.getValue("category").jsonPrimitive.content }

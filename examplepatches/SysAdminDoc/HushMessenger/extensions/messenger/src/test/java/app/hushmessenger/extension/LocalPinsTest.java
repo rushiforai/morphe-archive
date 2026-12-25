@@ -2,6 +2,8 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
 import java.io.File;
 import java.io.IOException;
 import java.time.Duration;
@@ -14,6 +16,7 @@ import java.util.Set;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -41,9 +44,23 @@ public class LocalPinsTest {
         public Key key;
         public boolean flag;
         public boolean other;
+        /** The last activity the chat list shows, in Messenger's milliseconds. */
+        public long time;
 
         public Summary(String id) {
             key = new Key(id);
+        }
+
+        static Summary at(String id, long time) {
+            Summary row = new Summary(id);
+            row.time = time;
+            return row;
+        }
+
+        static Summary pinnedAt(String id, long time) {
+            Summary row = at(id, time);
+            row.flag = true;
+            return row;
         }
 
         @Override public boolean equals(Object o) {
@@ -74,6 +91,8 @@ public class LocalPinsTest {
     public static final class Supplier {
         public Rows list;
         public int count;
+        /** A long that isn't the chat's, for a route that names the wrong one. */
+        public long seen;
         int subscribed;
 
         Supplier(Object... rows) {
@@ -90,6 +109,8 @@ public class LocalPinsTest {
     private static final String SUPPLIER = "Lapp/hushmessenger/extension/LocalPinsTest$Supplier;";
     private static final String ROUTE = SUMMARY + "->key:Lapp/hushmessenger/extension/LocalPinsTest$Key;|" + SUMMARY + "->flag:Z|" + SUMMARY + "->other:Z|"
         + SUPPLIER + "->list:Lapp/hushmessenger/extension/LocalPinsTest$Rows;|" + SUPPLIER + "->subscribe(" + SUPPLIER + "Z)V|" + SUPPLIER + "->count:I";
+    /** The route a patch that proved the chat list's time writes (#422). */
+    private static final String TIMED = ROUTE + "|" + SUMMARY + "->time:J";
 
     private Context context;
 
@@ -420,6 +441,156 @@ public class LocalPinsTest {
         assertFalse(LocalPins.unpinRow(false, chat));
         LocalPins.arrange(supplier);
         assertEquals(Arrays.asList("plain", "chat"), order(supplier));
+    }
+
+    private void sortOn() throws Exception {
+        Settings.preferences.edit().putBoolean(LocalPins.SORT, true).commit();
+        LocalPins.route = LocalPins.Route.of(TIMED, LocalPinsTest.class.getClassLoader());
+    }
+
+    /** #422: Messenger's own pins go newest first, in the places they hold, and every other row stays where it was. */
+    @Test public void theSortPutsMessengersOwnPinsNewestFirstAndLeavesTheRestWhereTheyAre() throws Exception {
+        sortOn();
+        Summary old = Summary.pinnedAt("old", 100);
+        Summary newest = Summary.at("newest", 300);
+        newest.other = true;
+        Summary middle = Summary.pinnedAt("middle", 200);
+        Header header = new Header();
+        Supplier supplier = new Supplier(old, newest, middle, header, Summary.at("busy", 999), Summary.at("quiet", 50));
+
+        LocalPins.arrange(supplier);
+        assertEquals(Arrays.asList("newest", "middle", "old", header.toString(), "busy", "quiet"), order(supplier));
+        assertFalse("Only read, never marked", newest.flag);
+        assertTrue(Settings.lastActive(LocalPins.KEY) > 0);
+
+        Rows sorted = supplier.list;
+        LocalPins.arrange(supplier);
+        assertSame("A sorted list is left alone", sorted, supplier.list);
+        assertEquals("Not before it had a chance to load", 0, supplier.subscribed);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals("The first list has no flags on Messenger's pins yet, so it reloads once", 1, supplier.subscribed);
+        LocalPins.arrange(supplier);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(1, supplier.subscribed);
+    }
+
+    @Test public void theSortTakesThePinsKeptOnThisPhoneByTheirTimeNotTheOrderTheyWerePinned() throws Exception {
+        sortOn();
+        Summary first = Summary.at("first", 10);
+        Summary second = Summary.at("second", 30);
+        Summary third = Summary.at("third", 20);
+        assertTrue(LocalPins.pinFull(first.key));
+        assertTrue(LocalPins.pinFull(second.key));
+        assertTrue(LocalPins.pinFull(third.key));
+        Supplier supplier = new Supplier(Summary.at("plain", 99), first, second, third);
+
+        LocalPins.arrange(supplier);
+        assertEquals(Arrays.asList("second", "third", "first", "plain"), order(supplier));
+        assertTrue(first.flag && second.flag && third.flag);
+
+        Settings.preferences.edit().putBoolean(LocalPins.SORT, false).commit();
+        Supplier unsorted = new Supplier(Summary.at("plain", 99), Summary.at("first", 10), Summary.at("second", 30), Summary.at("third", 20));
+        LocalPins.arrange(unsorted);
+        assertEquals("The saved order is still there", Arrays.asList("first", "second", "third", "plain"), order(unsorted));
+    }
+
+    @Test public void theSortMixesMessengersPinsAndTheOnesKeptHere() throws Exception {
+        sortOn();
+        Summary local = Summary.at("local", 50);
+        assertTrue(LocalPins.pinFull(local.key));
+        Summary server = Summary.pinnedAt("server", 10);
+        Summary other = Summary.at("other", 30);
+        other.other = true;
+        Supplier supplier = new Supplier(server, other, Summary.at("plain", 70), local);
+
+        LocalPins.arrange(supplier);
+        assertEquals(Arrays.asList("local", "other", "server", "plain"), order(supplier));
+    }
+
+    @Test public void aSavedPinThatIsntOnThisListDoesntStopMessengersPinsSorting() throws Exception {
+        sortOn();
+        assertTrue(LocalPins.pinFull(new Key("elsewhere")));
+        Supplier supplier = new Supplier(Summary.pinnedAt("old", 1), Summary.pinnedAt("new", 2), Summary.at("plain", 3));
+        LocalPins.arrange(supplier);
+        assertEquals(Arrays.asList("new", "old", "plain"), order(supplier));
+    }
+
+    @Test public void equalTimesKeepTheirOrderAndPinsWithNoTimeGoAfterTheOnesWithOne() throws Exception {
+        sortOn();
+        Supplier supplier = new Supplier(Summary.pinnedAt("none", 0), Summary.pinnedAt("tieA", 5), Summary.pinnedAt("tieB", 5),
+            Summary.pinnedAt("below", -1), Summary.pinnedAt("latest", 7), Summary.at("plain", 9));
+        LocalPins.arrange(supplier);
+        assertEquals(Arrays.asList("latest", "tieA", "tieB", "none", "below", "plain"), order(supplier));
+
+        Supplier reversed = new Supplier(Summary.pinnedAt("tieB", 5), Summary.pinnedAt("tieA", 5));
+        LocalPins.arrange(reversed);
+        assertEquals("A tie keeps the order Messenger gave it", Arrays.asList("tieB", "tieA"), order(reversed));
+    }
+
+    /** With the sort off, Pin more chats off, paused, in safe mode, missing, or on a route with no time, the order is today's. */
+    @Test public void withTheSortOffOrPausedThePinsKeepTodaysOrder() throws Exception {
+        for (String state : new String[] {"sort off", "no time", "off", "paused", "safe", "missing"}) {
+            reset();
+            sortOn();
+            Set<String> installed = Settings.installed;
+            assertTrue(state, LocalPins.pinFull(new Key("local")));
+            if (state.equals("sort off")) Settings.preferences.edit().putBoolean(LocalPins.SORT, false).commit();
+            if (state.equals("no time")) LocalPins.route = LocalPins.Route.of(ROUTE, LocalPinsTest.class.getClassLoader());
+            Settings.preferences.edit().putBoolean(LocalPins.KEY, !state.equals("off"))
+                .putBoolean("paused", state.equals("paused")).putBoolean("safe_mode", state.equals("safe")).commit();
+            CrashGuard.resetForTests();
+            CrashGuard.onProcessStart(context);
+            if (state.equals("missing")) Settings.installed = Collections.emptySet();
+
+            Supplier supplier = new Supplier(Summary.pinnedAt("server", 1), Summary.pinnedAt("server2", 9), Summary.at("plain", 50),
+                Summary.at("local", 99));
+            LocalPins.arrange(supplier);
+            boolean on = state.equals("sort off") || state.equals("no time");
+            assertEquals(state, on ? Arrays.asList("server", "server2", "local", "plain") : Arrays.asList("server", "server2", "plain", "local"),
+                order(supplier));
+            Settings.installed = installed;
+        }
+        Settings.preferences.edit().putBoolean("paused", false).putBoolean("safe_mode", false).commit();
+        CrashGuard.resetForTests();
+        CrashGuard.onProcessStart(context);
+    }
+
+    /** A route from before the time was proved still pins; a time that isn't the chat's own long is refused, so nothing runs. */
+    @Test public void anOldRouteStillWorksAndABadTimeIsRefused() throws Exception {
+        ClassLoader loader = LocalPinsTest.class.getClassLoader();
+        assertNull(LocalPins.Route.of(ROUTE, loader).time);
+        assertEquals(long.class, LocalPins.Route.of(TIMED, loader).time.getType());
+        for (String bad : new String[] {ROUTE + "|" + SUMMARY + "->flag:Z", ROUTE + "|" + SUPPLIER + "->seen:J", TIMED + "|" + SUMMARY + "->time:J",
+                ROUTE + "|" + SUMMARY + "->gone:J", ROUTE + "|time"}) {
+            try {
+                LocalPins.Route.of(bad, loader);
+                fail(bad);
+            } catch (IllegalStateException | ReflectiveOperationException expected) {
+                // Refused: the patch can only have written a proved route.
+            }
+        }
+    }
+
+    @Test public void theSortSitsUnderPinMoreChats() {
+        assertEquals(LocalPins.KEY, Settings.SUB_SWITCHES.get(LocalPins.SORT));
+        assertTrue(Settings.installed.contains(LocalPins.KEY));
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = page.get().getWindow().getDecorView();
+            View title = root.findViewWithTag("title_line_" + LocalPins.SORT);
+            assertNotNull("Its row is in settings", title);
+            View owner = root.findViewWithTag("title_line_" + LocalPins.KEY);
+            assertNotNull(owner);
+            ViewGroup meet = (ViewGroup) owner.getParent();
+            while (!isAncestor(meet, title)) meet = (ViewGroup) meet.getParent();
+            assertEquals("in the block Pin more chats heads", 2, meet.getChildCount());
+        }
+    }
+
+    private static boolean isAncestor(ViewGroup group, View view) {
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at == group) return true;
+        }
+        return false;
     }
 
     @Test public void aRowThatIsntAChatKeepsMessengersAnswer() {

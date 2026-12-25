@@ -95,6 +95,7 @@ public final class LiquidGlassDialog {
     private final Context context;
     private final boolean dark;
     private final Strings s;
+    private final String language;
     private final Runnable onApplied;
     private final GlassConfig draft;
     private final int accent;
@@ -127,6 +128,7 @@ public final class LiquidGlassDialog {
         this.context = context;
         this.dark = darkMode;
         this.s = new Strings(vietnamese);
+        this.language = app.zaxor.aurora.AuroraI18n.resolveForAurora(context, vietnamese);
         this.onApplied = onApplied;
         this.draft = GlassConfig.fromPrefs(context);
         accent = ZaloUi.accentColor(darkMode);
@@ -304,6 +306,18 @@ public final class LiquidGlassDialog {
         list.addView(segment, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        TextView transfer = chip(local("Import or export glass style", "Nhập hoặc xuất kiểu kính"));
+        transfer.setMinHeight(dp(48));
+        transfer.setOnClickListener(v -> transfer());
+        list.addView(transfer);
+        TextView reduce = chip(local("Reduce motion and blur", "Giảm chuyển động và độ mờ"));
+        reduce.setMinHeight(dp(48));
+        reduce.setOnClickListener(v -> {
+            draft.drop = draft.press = draft.drag = false;
+            draft.blurDp = draft.refractDp = draft.dispersion = 0;
+            refresh(true);
+        });
+        list.addView(reduce);
         section(list, s.look);
         boolean lens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
         boolean blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
@@ -338,6 +352,32 @@ public final class LiquidGlassDialog {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteParams.topMargin = dp(10);
         list.addView(note, noteParams);
+    }
+
+    private String local(String en, String vi) {
+        return app.zaxor.aurora.AuroraI18n.selectEnViOrTr(language, en, vi);
+    }
+
+    private void transfer() {
+        android.widget.EditText code = new android.widget.EditText(context);
+        code.setSingleLine(true);
+        code.setText(GlassPresetCode.encode(draft));
+        code.setSelectAllOnFocus(true);
+        android.app.AlertDialog prompt = new android.app.AlertDialog.Builder(context)
+            .setTitle(local("Glass style code", "Mã kiểu kính"))
+            .setMessage(local("Copy this code or paste another to preview it. Apply saves the preview.",
+                "Sao chép mã này hoặc dán mã khác để xem trước. Bấm Áp dụng để lưu."))
+            .setView(code).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(local("Preview", "Xem trước"), null).show();
+        prompt.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!dialog.isShowing()) { prompt.dismiss(); return; }
+            if (!GlassPresetCode.readInto(code.getText().toString(), draft)) {
+                code.setError(local("Invalid glass style code", "Mã kiểu kính không hợp lệ"));
+                return;
+            }
+            refresh(true);
+            prompt.dismiss();
+        });
     }
 
     private View buildActions() {

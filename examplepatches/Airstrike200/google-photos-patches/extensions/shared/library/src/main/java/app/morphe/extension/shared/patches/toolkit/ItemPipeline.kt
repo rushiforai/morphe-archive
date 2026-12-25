@@ -150,7 +150,10 @@ internal class ItemPipeline(
         // The bytes decide the type: the library's mime type is the cloud copy's, so a HEIC original
         // (a local copy of a storage-saver backup) arrived named .heic with image/jpeg and was
         // saved as `.heic.jpg`, which Photos never took up as a copy.
-        val sniffed = ExportSafety.sniffImageMime(readHead(stageFile))
+        val sniffed =
+            ExportSafety.sniffImageMime(readHead(stageFile))?.let {
+                ExportSafety.mimeForName(entry.sanitizedFilename, it)
+            }
         val mime = sniffed ?: entry.resolvedMime
         val name =
             sniffed?.let { ExportSafety.nameForMime(entry.sanitizedFilename, it) }
@@ -173,7 +176,8 @@ internal class ItemPipeline(
             !ItemPipelinePolicy.needsDedupTag(entry.item.quotaBytes) ||
                 tagForReupload(entry, stageFile)
         if (safeOffload && staged == StagedCopy.ORIGINAL) {
-            runCatching { ExportStamp.stampFile(stageFile, "$STAMP_PREFIX${entry.item.dedupKey}") }
+            val stamp = "${ExportStamp.SOURCE_PREFIX}${entry.item.dedupKey}"
+            runCatching { ExportStamp.stampFile(stageFile, stamp) }
                 .onFailure { Logger.printException({ "Could not stamp export $stageFile" }, it) }
         }
         val committedBytes = stageFile.length()
@@ -364,10 +368,9 @@ internal class ItemPipeline(
             .also { bitmap.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_QUALITY, it) }
             .toByteArray()
 
-    companion object {
-        const val STAMP_PREFIX = "morphe-safe-offload source="
-        private const val COPY_BUFFER_BYTES = 256 * 1024
-        private const val HEAD_BYTES = 16
-        private const val THUMBNAIL_QUALITY = 95
+    private companion object {
+        const val COPY_BUFFER_BYTES = 256 * 1024
+        const val HEAD_BYTES = 16
+        const val THUMBNAIL_QUALITY = 95
     }
 }

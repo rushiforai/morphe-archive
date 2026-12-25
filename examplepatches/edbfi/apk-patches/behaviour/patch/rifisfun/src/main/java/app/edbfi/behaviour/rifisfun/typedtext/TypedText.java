@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Android's ScrollView ignores its own padding when it scrolls the cursor into view: once a reply is taller than the
@@ -30,13 +29,9 @@ public final class TypedText {
     /** What follows {@link #MARGIN} in every margin attribute a view's layout params read. */
     private static final List<String> MARGINS = Arrays.asList("", "Top", "Bottom", "Left", "Right", "Start", "End", "Horizontal", "Vertical");
 
-    /** Checks every layout, given by its name and root, and returns the edit that changes them. */
-    public static Runnable edit(Map<String, XmlNode> layouts) {
-        List<XmlNode> scrollViews = new ArrayList<>();
-        for (Map.Entry<String, XmlNode> layout : layouts.entrySet()) scrollViews.add(scrollView(layout.getKey(), layout.getValue()));
-        return () -> {
-            for (XmlNode scrollView : scrollViews) scrollView.rename(PADDING, MARGIN);
-        };
+    /** Changes one of the {@link #LAYOUTS}, given by its name and root. */
+    public static void edit(String layout, XmlNode root) {
+        scrollView(layout, root).rename(PADDING, MARGIN);
     }
 
     private static XmlNode scrollView(String layout, XmlNode root) {

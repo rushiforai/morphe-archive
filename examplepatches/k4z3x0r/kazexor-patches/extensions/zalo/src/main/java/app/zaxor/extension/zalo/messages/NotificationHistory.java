@@ -144,21 +144,15 @@ public final class NotificationHistory {
         return classifyCategory(type, channelId);
     }
 
-    /** Baked at patch time with {@code Lmyu}'s authoritative CID getter method name (e.g. {@code Q}). */
-    private static String bakedCidGetter() {
-        return "";
+    static Entry redactForChatLock(Entry entry, boolean chatProtectionOn, boolean vietnamese) {
+        if (!chatProtectionOn) return entry;
+        String text = vietnamese ? "Thông báo đã ẩn (khóa hội thoại)" : "Notification hidden (chat lock)";
+        return new Entry(entry.id, entry.timestampMs, entry.notificationId,
+            "Zalo", text, "", "", "", "", entry.category);
     }
 
-    private static String extractCidFromModel(Object model) {
-        return NotificationPrivacyShield.extractCidViaGetter(model, bakedCidGetter());
-    }
-
-    /** Hooked at entry of Zalo's central notification poster before {@code NotificationManager.notify}. */
+    /** Hooked after the central notification poster accepts the notification's account. */
     public static void record(int notificationId, Notification notification) {
-        record(notificationId, notification, null);
-    }
-
-    public static void record(int notificationId, Notification notification, Object notifModel) {
         try {
             if (notification == null) return;
             // Skip ongoing foreground service / progress notifications so the vault stays clean.
@@ -179,24 +173,18 @@ public final class NotificationHistory {
 
             String type = extras == null ? "" : safeTrim(extras.getString("EXTRA_KEY_TYPE"));
             String subType = extras == null ? "" : safeTrim(extras.getString("EXTRA_KEY_SUB_TYPE"));
-            String modelCid = safeTrim(extractCidFromModel(notifModel));
-            boolean lockedChat = (!modelCid.isEmpty()
-                    && app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, modelCid))
-                || NotificationPrivacyShield.isLockedChatNotificationExtras(context, notification);
-            if (lockedChat) {
-                boolean vi = ZaloEnv.isVietnamese(Patch.NOTIFICATION_HISTORY, context);
-                title = "Zalo";
-                text = vi ? "Tin nhắn mới (hội thoại đã khóa)" : "New message (locked chat)";
-                subText = "";
-                subType = "";
-            }
+            // The poster's most frequent String getter is a notification type, not an
+            // authoritative conversation ID. Never persist an unverified preview under chat lock.
+            boolean chatProtectionOn = app.zaxor.extension.zalo.passcode.BiometricLock.locksChats(context);
             String channelId = Build.VERSION.SDK_INT >= 26 ? safeTrim(notification.getChannelId()) : "";
             long now = System.currentTimeMillis();
             String category = classifyCategory(type, channelId);
             String account = ZaloEnv.currentAccount(Patch.NOTIFICATION_HISTORY);
             if (account == null || account.isEmpty()) account = "default";
 
-            Entry entry = new Entry(now, now, notificationId, title, text, subText, type, subType, channelId, category);
+            Entry entry = redactForChatLock(
+                new Entry(now, now, notificationId, title, text, subText, type, subType, channelId, category),
+                chatProtectionOn, chatProtectionOn && ZaloEnv.isVietnamese(Patch.NOTIFICATION_HISTORY, context));
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             String acct = account;
             long generation = CLEAR_GENERATION.get();
@@ -329,15 +317,21 @@ public final class NotificationHistory {
         if (context == null) return Collections.emptyList();
         String account = ZaloEnv.currentAccount(Patch.NOTIFICATION_HISTORY);
         if (account == null || account.isEmpty()) account = "default";
+        List<Entry> entries;
         synchronized (LOCK) {
-            if (account.equals(cachedAccount) && cachedEntries != null) {
-                return new ArrayList<>(cachedEntries);
+            if (!account.equals(cachedAccount) || cachedEntries == null) {
+                cachedEntries = loadLocked(storeFile(context, account));
+                cachedAccount = account;
             }
-            List<Entry> loaded = loadLocked(storeFile(context, account));
-            cachedAccount = account;
-            cachedEntries = new ArrayList<>(loaded);
-            return loaded;
+            entries = new ArrayList<>(cachedEntries);
         }
+        if (app.zaxor.extension.zalo.passcode.BiometricLock.locksChats(context)) {
+            boolean vi = ZaloEnv.isVietnamese(Patch.NOTIFICATION_HISTORY, context);
+            for (int index = 0; index < entries.size(); index++) {
+                entries.set(index, redactForChatLock(entries.get(index), true, vi));
+            }
+        }
+        return entries;
     }
 
     public static int count(Context context) {

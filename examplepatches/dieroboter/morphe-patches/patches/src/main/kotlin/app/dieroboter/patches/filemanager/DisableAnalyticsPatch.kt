@@ -44,8 +44,8 @@ private const val BUNDLE = "Landroid/os/Bundle;"
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics and telemetry",
-    description = "Stops the app's event reporting: its own analytics forwarder and Firebase " +
-        "Analytics' event and user-property methods are no-oped, and the developer crash " +
+    description = "Stops the app's event reporting: its own analytics forwarder is no-oped, " +
+        "Firebase Analytics' user-ID setter is no-oped, and the developer crash " +
         "reporter is never started. Firebase Analytics collection was already disabled by " +
         "the developer; this removes the remaining plumbing. Remote Config is left running - " +
         "it is the app's configuration channel, not an event pipeline.",

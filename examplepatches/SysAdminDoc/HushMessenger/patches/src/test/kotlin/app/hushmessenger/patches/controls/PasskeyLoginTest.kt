@@ -91,11 +91,11 @@ class PasskeyLoginTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(PASSKEY_LOGIN).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(PASSKEY_LOGIN).map { it.hookId() }.toSet()
 
     @Test fun everyProviderOfTheCredentialLibraryIsFound() {
         assertEquals(setOf(SYNTHETIC_PASSKEY_FRAMEWORK, SYNTHETIC_PASSKEY_PLAY_SERVICES), found(passkeyLoginFixture()))
-        validateControls(mirroredControls(passkeyLoginFixture()), setOf(PASSKEY_LOGIN))
+        validateControls(findControls(passkeyLoginFixture()), setOf(PASSKEY_LOGIN))
     }
 
     @Test fun everyProfileHooksPlayServicesProviderAndTheFrameworksOwn() {
@@ -106,7 +106,7 @@ class PasskeyLoginTest {
             val own = hooks.single { it != SYNTHETIC_PASSKEY_PLAY_SERVICES }
             assertTrue(own.endsWith("->$PASSKEY_AVAILABILITY()Z"), own)
             activeProfile = profile
-            validateControls(mirroredControls(passkeyLoginFixture(listOf(framework(id = own), playServices()))), setOf(PASSKEY_LOGIN))
+            validateControls(findControls(passkeyLoginFixture(listOf(framework(id = own), playServices()))), setOf(PASSKEY_LOGIN))
         }
     }
 
@@ -131,7 +131,7 @@ class PasskeyLoginTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PASSKEY_LOGIN)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PASSKEY_LOGIN)) }
         }
     }
 

@@ -11,6 +11,7 @@ internal object AppCompatibilities {
     const val VIX_COLOR = 0xFF6B00
     const val VIX_SIGNER_SHA256 = "eb6f3b76c6110bb945f88530ff5742634e48223c382931c319daceb431fe666d"
     const val VIX_4530_VERSION_CODE = 8116
+    const val VIX_4540_VERSION_CODE = 8282
 
     fun vix(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -20,6 +21,7 @@ internal object AppCompatibilities {
             appIconColor = VIX_COLOR,
             signatures = setOf(VIX_SIGNER_SHA256),
             targets = listOf(
+                AppTarget(version = "4.54.0_mobile", versionCode = VIX_4540_VERSION_CODE),
                 AppTarget(version = "4.53.0_mobile", versionCode = VIX_4530_VERSION_CODE),
             ),
         ),
@@ -92,6 +94,7 @@ internal object AppCompatibilities {
     // Google Play App Signing (XAPK) & Official GitHub Releases (Dynalist Inc. universal APK)
     const val OBSIDIAN_SIGNER_SHA256 = "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
     const val OBSIDIAN_GITHUB_SIGNER_SHA256 = "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
+    const val OBSIDIAN_1_16_2_VERSION_CODE = 438
     const val OBSIDIAN_1_15_1_VERSION_CODE = 404
 
     fun obsidian(): Array<Compatibility> = arrayOf(
@@ -102,6 +105,11 @@ internal object AppCompatibilities {
             appIconColor = OBSIDIAN_COLOR,
             signatures = setOf(OBSIDIAN_SIGNER_SHA256, OBSIDIAN_GITHUB_SIGNER_SHA256),
             targets = listOf(
+                AppTarget(
+                    version = "1.16.2",
+                    versionCode = OBSIDIAN_1_16_2_VERSION_CODE,
+                    minSdk = 23,
+                ),
                 AppTarget(
                     version = "1.15.1",
                     versionCode = OBSIDIAN_1_15_1_VERSION_CODE,

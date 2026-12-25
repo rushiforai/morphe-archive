@@ -1,3 +1,15 @@
+## [1.46.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-24)
+
+### ✨ New Features
+
+* **mifitness:** add patches for Mi Fitness 3.60.0i ([8d3e5e5](https://github.com/callMeBeyonder/morphe-patches/commit/8d3e5e565a2afeee5ad797b39c926ddb84a27587))
+
+## [1.45.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.44.0...v1.45.0) (2026-12-24)
+
+### ✨ New Features
+
+* **yoboshu:** add premium unlock for 5.7.4 ([ebe0286](https://github.com/callMeBeyonder/morphe-patches/commit/ebe0286b647d955533b202c8a6b7079b0d2a45f5))
+
 ## [1.44.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.43.0...v1.44.0) (2026-12-23)
 
 ### ✨ New Features

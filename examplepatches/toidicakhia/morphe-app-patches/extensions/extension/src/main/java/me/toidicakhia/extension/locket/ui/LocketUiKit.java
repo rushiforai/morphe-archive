@@ -53,6 +53,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -178,6 +179,14 @@ public final class LocketUiKit {
 
     public static int dp(float density, float value) {
         return Math.round(value * (density > 0f ? density : 1f));
+    }
+
+    /** Shows a short toast, ignoring failures from a dead or background context. */
+    public static void toast(Context ctx, String msg) {
+        try {
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
+        } catch (RuntimeException ignored) {
+        }
     }
 
     public static int computeModalWidthPx(int screenWidthPx, float density) {

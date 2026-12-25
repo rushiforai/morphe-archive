@@ -83,6 +83,8 @@ public final class ChatExporter {
     public static String bakedStoreGetterClass() { return "png"; }
     public static String bakedStoreGetterMethod() { return "a"; }
     public static String bakedListMessagesMethod() { return "s"; }
+    public static String bakedCalendarIdField() { return ""; }
+    public static String bakedCalendarRoute() { return ""; }
     public static String bakedMessageTextField() { return "f"; }
 
     public static final class Record {
@@ -532,6 +534,17 @@ public final class ChatExporter {
 
     @SuppressWarnings("unchecked")
     private static List<Record> loadRecordsFromZaloStore(Context context, String convId, int limit, boolean vi) throws Exception {
+        return loadRecordsFromZaloStore(context, convId, limit, vi, null);
+    }
+
+    /** Keep opaque native targets only for the requesting calendar, never in exported records. */
+    public static List<Record> loadForTools(Context context, String convId, boolean vi,
+            java.util.function.BiConsumer<Record, Object> targets) throws Exception {
+        return loadRecordsFromZaloStore(context, convId, 500, vi, targets);
+    }
+
+    private static List<Record> loadRecordsFromZaloStore(Context context, String convId, int limit, boolean vi,
+            java.util.function.BiConsumer<Record, Object> targets) throws Exception {
         Class<?> getterCls = Class.forName(bakedStoreGetterClass());
         Method getter = getterCls.getDeclaredMethod(bakedStoreGetterMethod());
         getter.setAccessible(true);
@@ -569,7 +582,11 @@ public final class ChatExporter {
                 : describeNonTextType(msgType, vi);
             String localPhoto = (msgType == 3 || msgType == 4 || msgType == 6 || msgType == 19 || msgType == 22)
                 ? MessageMenuRegistry.extractLocalMediaPath(m) : null;
-            out.add(new Record(sender, outgoing, ts, body, localPhoto));
+            Record record = new Record(sender, outgoing, ts, body, localPhoto);
+            out.add(record);
+            if (targets != null && !bakedCalendarIdField().isEmpty()) {
+                targets.accept(record, ZaloReflectCache.readField(m, bakedCalendarIdField()));
+            }
         }
         Collections.sort(out, (a, b) -> Long.compare(a.timestamp, b.timestamp));
         return out;

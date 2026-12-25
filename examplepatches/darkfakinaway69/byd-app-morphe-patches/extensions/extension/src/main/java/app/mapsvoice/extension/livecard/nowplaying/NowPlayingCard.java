@@ -915,6 +915,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         coverLayout = NowPlayingSettings.Layouts.COVER.equals(currentLayout());
         layoutV = coverLayout ? 1f : 0f;
         closed = preferences.getBoolean("closed", false);
+        if (!closed && multiWindow(context)) closed = forcedClosed = true;   // Maps opened in split screen
         splitChosen = preferences.getBoolean(SPLIT_KEY, false);
         carOnTop = preferences.getBoolean(SPLIT_CAR_TOP_KEY, false);
         syncCarOnTopFromOrder();
@@ -2465,6 +2466,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Closed with its X, or opened with a tap on the round button. */
     private void setClosed(boolean close) {
         if (closed == close) return;
+        if (!close && inSplitScreen()) return;   // split screen: the card stays closed
         morph(() -> {
             closed = close;
             forcedClosed = false;
@@ -2937,8 +2939,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private boolean forcedThird;
 
     /**
-     * Closed for now (it was open): not even the small card fits where it is (Maps' navigation cards grew, or a search's
-     * results cover that side). Open again when there is room. Never saved: the card's own closed state is.
+     * Closed for now (it was open): Maps is in split screen, or not even the small card fits where it is (Maps'
+     * navigation cards grew, or a search's results cover that side). Open again when there is room. Never saved: the
+     * card's own closed state is.
      */
     private boolean forcedClosed;
 
@@ -3299,14 +3302,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             // A short pull toward the map opens the card at once (the bar only comes a little way with the finger);
             // toward the edge it barely gives.
             float in = edgeRight ? b[0] - x : x - b[0];
-            if (in >= dp(PULL_OPEN_DP)) {
+            boolean stays = inSplitScreen();
+            if (in >= dp(PULL_OPEN_DP) && !stays) {
                 pullDone = true;
                 dragging = false;
                 lift.animateTo(0f);
                 setClosed(false);
                 return;
             }
-            float shown = in > 0 ? in * 0.5f : Math.max(-dp(8), in / 4f);
+            float shown = in <= 0 ? Math.max(-dp(8), in / 4f) : stays ? Math.min(dp(8), in / 4f) : in * 0.5f;
             setTranslationX(b[0] + (edgeRight ? -shown : shown));
             setTranslationY(stretchY(y, b));
             return;
@@ -3410,7 +3414,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             float[] b = bounds();
             if (b != null) {
                 float in = edgeRight ? b[0] - getTranslationX() : getTranslationX() - b[0];
-                if (in >= dp(PULL_OPEN_DP)) {   // pulled out far enough: the card opens from the bar
+                if (in >= dp(PULL_OPEN_DP) && !inSplitScreen()) {   // pulled out far enough: the card opens from the bar
                     setClosed(false);
                     return;
                 }
@@ -3673,7 +3677,54 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return Math.max(0, free[1] - free[0]);
     }
 
+    // Split screen (owner, 2026-12-24): beside another app Maps is too narrow for an open card (it pushed Maps' search
+    // box and navigation card off the screen), so the card stays closed there and opens again in full screen.
+
+    /** Under this part of the screen's width or height, Maps' window is taken as split screen. */
+    private static final float SPLIT_SCREEN_PART = 0.75f;
+    /** Asking Android is a call to the system on Android 10: at once when the window's size changes, else this rarely. */
+    private static final long SPLIT_SCREEN_ASK_MS = 1000;
+    private boolean splitScreen;
+    private int splitScreenW = -1, splitScreenH = -1;
+    private long splitScreenAt;
+
+    /** Maps shares the screen with another app. */
+    private boolean inSplitScreen() {
+        View root = getRootView();
+        int w = root.getWidth(), h = root.getHeight();
+        long time = SystemClock.uptimeMillis();
+        if (w != splitScreenW || h != splitScreenH || time - splitScreenAt >= SPLIT_SCREEN_ASK_MS) {
+            splitScreenW = w;
+            splitScreenH = h;
+            splitScreenAt = time;
+            splitScreen = multiWindow(getContext()) || partOfScreen(w, h);
+        }
+        return splitScreen;
+    }
+
+    private static boolean multiWindow(Context context) {
+        try {
+            return context instanceof android.app.Activity && ((android.app.Activity) context).isInMultiWindowMode();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** By size, for a car whose own split screen isn't Android's. Larger than the screen: it is turning, not split. */
+    private boolean partOfScreen(int w, int h) {
+        android.view.Display display = getDisplay();
+        if (display == null || w <= 0 || h <= 0) return false;
+        android.graphics.Point screen = new android.graphics.Point();
+        display.getRealSize(screen);
+        return w <= screen.x && h <= screen.y
+                && (w < screen.x * SPLIT_SCREEN_PART || h < screen.y * SPLIT_SCREEN_PART);
+    }
+
+    /** The split screen state the card was last fitted for. */
+    private boolean fittedSplitScreen;
+
     private int wantedFit(View parent) {
+        if (inSplitScreen()) return FIT_CLOSED;
         boolean both = splitWanted();
         boolean expanded = both || style != NowPlayingSettings.Styles.THIRD && expandedFits();
         float room = room(parent, near());
@@ -3694,7 +3745,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return false;
         }
         MapCentre.panels(this);
-        if (!now && pendingFit < 0 && fittedFor == MapCentre.lookedUpAt()) return false;
+        boolean split = inSplitScreen();
+        if (!now && pendingFit < 0 && fittedFor == MapCentre.lookedUpAt() && split == fittedSplitScreen) return false;
+        fittedSplitScreen = split;
         fittedFor = MapCentre.lookedUpAt();
         if (insist && room(parent, nearSide) >= thirdContentHeight()) insist = false;
         int want = wantedFit(parent);
@@ -3715,7 +3768,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return false;
         }
         pendingFit = -1;
-        Log.i("MapsNowPlaying", want == FIT_CLOSED ? "card: closed for now (no room for it there)"
+        Log.i("MapsNowPlaying", want == FIT_CLOSED ? split ? "card: closed for now (split screen)"
+                : "card: closed for now (no room for it there)"
                 : want == FIT_THIRD ? "card: small for now (no room for the large one there)" : "card: as chosen again");
         morph(() -> {
             forcedClosed = want == FIT_CLOSED;

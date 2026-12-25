@@ -29,14 +29,20 @@ module.exports = [
       let d = __drawn("feed"); switchSection("feed"); await d; out.held = __waiting(); { const at = $("scroller"), t = new Touch({ identifier: 1, target: at, clientX: 200, clientY: 700 }); for (const type of ["touchstart", "touchend"]) at.dispatchEvent(new TouchEvent(type, { touches: type === "touchstart" ? [t] : [], changedTouches: [t], bubbles: true, cancelable: true })); }
       // (since Dec 23 the touch itself does not draw the rest in its own frame, that stuck the first scroll; a finger that comes near the end of what is drawn still finds all of it)
       { const sc = $("scroller"); sc.scrollTop = sc.scrollHeight; sc.dispatchEvent(new Event("scroll")); } out.touched = __waiting();
+      const last = [...document.querySelectorAll("#list [data-row]")].filter(e => e.offsetHeight && !e.closest(".kids, .dis")).at(-1).dataset.row;
       quickSection("player"); await __rt.wait(600);
-      const keys = [...MEMBERS.feed.live, ...MEMBERS.feed.misc], k = keys.filter(x => PREF[x] && parentsOk(x) && PREF[x].type === "boolean").pop();
-      d = __drawn("feed"); goToSetting(k); await d; out.trip = __waiting(); await __rt.wait(2500);
-      const row = document.querySelector(`#list [data-row="${k}"]`).getBoundingClientRect(), sc = $("scroller").getBoundingClientRect(); out.seen = row.top >= sc.top - 1 && row.bottom <= sc.bottom + 1; out.sel = selected === k;
+      // (since Dec 25 a trip draws the tab as far as its card and a screen more, the rest once it is there: a card near the top, and the last)
+      const keys = [...MEMBERS.feed.live, ...MEMBERS.feed.misc].filter(x => PREF[x] && parentsOk(x) && PREF[x].type === "boolean");
+      out.trips = [];
+      for (const k of [keys.at(-1), last]) {
+        d = __drawn("feed"); goToSetting(k); await d; const row = () => document.querySelector(`#list [data-row="${k}"]`), there = !!row()?.offsetHeight; await __rt.wait(2500);
+        const r = row().getBoundingClientRect(), sc = $("scroller").getBoundingClientRect(); out.trips.push({ k, there, left: __waiting(), seen: r.top >= sc.top - 1 && r.bottom <= sc.bottom + 1, sel: selected === k });
+        quickSection("player"); await __rt.wait(600);
+      }
       quickSection("player"); await __rt.wait(300); switchSection("feed"); await __rt.wait(140); switchSection("player"); await __rt.wait(60); switchSection("feed"); await __rt.wait(2500); out.quick = __waiting(); out.at = $("list").dataset.view;
       return out; });
     ok(r.held > 0 && r.touched === 0, `a finger near the end of what is drawn finds the rest there: ${JSON.stringify(r)}`);
-    ok(r.trip === 0 && r.seen && r.sel, `a trip to a card draws the whole tab and lands on it: ${JSON.stringify(r)}`);
+    ok(r.trips.every(t => t.there && !t.left && t.seen && t.sel), `a trip to a card has it in place at once, lands on it and draws the rest: ${JSON.stringify(r.trips)}`);
     ok(r.quick === 0 && r.at === "feed", `quick switches leave nothing undrawn: ${JSON.stringify(r)}`);
   }, { init: PLACES }),
   on("one-tap-draws-the-preview-once", "Feed card layout drew the preview twice per tap.", async p => {

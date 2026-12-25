@@ -22,7 +22,10 @@ internal object MainActivityInterceptRequestFingerprint : Fingerprint(
     parameters = listOf("Landroid/webkit/WebView;", "Landroid/webkit/WebResourceRequest;"),
     strings = listOf("Content-Security-Policy", "sandbox"),
     custom = { _, classDef ->
-        classDef.type.startsWith("Lmd/obsidian/MainActivity") &&
+        // Matches both Obsidian 1.15.1 (Lmd/obsidian/MainActivity$a;, where "/_capacitor_file_" lives in a helper method)
+        // and R8-repackaged 1.16.2+ (e.g. Lwe/b; extending Lcom/getcapacitor/p;, where it is inlined into shouldInterceptRequest).
+        (classDef.superclass?.startsWith("Lcom/getcapacitor/") == true ||
+            classDef.type.startsWith("Lmd/obsidian/MainActivity")) &&
             classDef.methods.any { m ->
                 m.implementation?.instructions?.any { insn ->
                     insn.opcode == Opcode.CONST_STRING &&

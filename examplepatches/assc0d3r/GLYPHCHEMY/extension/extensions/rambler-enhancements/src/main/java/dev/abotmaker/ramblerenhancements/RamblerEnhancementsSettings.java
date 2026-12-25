@@ -1,10 +1,8 @@
 package dev.abotmaker.ramblerenhancements;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.util.Log;
 
 import org.json.JSONArray;
 
@@ -39,6 +37,14 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_cursor_editing_enabled";
     public static final String PREF_KEY_RESELECT_AFTER_EDIT =
             "pref_rambler_reselect_after_edit";
+    public static final String PREF_KEY_SMART_CURSOR_AFTER_EDIT =
+            "pref_rambler_smart_cursor_after_edit";
+    public static final String PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO =
+            "pref_rambler_preserve_transcript_on_undo";
+    public static final String PREF_KEY_STRICT_BIASING_GUARD =
+            "pref_rambler_strict_biasing_guard";
+    public static final String PREF_KEY_DUAL_STREAM_ARBITRATION =
+            "pref_rambler_dual_stream_arbitration";
     public static final String PREF_KEY_APP_CONTEXT_ENABLED =
             "pref_rambler_app_context_enabled";
     public static final String PREF_KEY_AUTO_PARALLEL_RETRY =
@@ -73,30 +79,54 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_spacebar_long_press_rambler";
     public static final String PREF_KEY_SPACEBAR_LONG_PRESS_MODE =
             "pref_rambler_spacebar_long_press_mode";
+    public static final String PREF_KEY_SPACEBAR_GESTURES_ENABLED =
+            "pref_rambler_spacebar_gestures_enabled";
+    public static final String PREF_KEY_PAUSE_RESUME_ENABLED =
+            "pref_rambler_pause_resume_enabled";
+    public static final String PREF_KEY_VOICE_TRANSLATE_ENABLED =
+            "pref_rambler_voice_translate_enabled";
+    public static final String PREF_KEY_VOICE_TRANSLATE_DEFAULT_LANG =
+            "pref_rambler_voice_translate_default_lang";
+    public static final String PREF_KEY_BYOK_APPLY_APP_RULES =
+            "pref_rambler_byok_apply_app_rules";
+    public static final String PREF_KEY_DYNAMIC_TEMPLATES_ENABLED =
+            "pref_rambler_dynamic_templates_enabled";
+    public static final String PREF_KEY_CUSTOM_POST_PROMPTS_ENABLED =
+            "pref_rambler_custom_post_prompts_enabled";
+    public static final String PREF_KEY_POST_ACTION_CHIPS_ENABLED =
+            "pref_rambler_post_action_chips_enabled";
+    public static final String PREF_KEY_POST_ACTION_CHIPS_MODE =
+            "pref_rambler_post_action_chips_mode";
+    public static final String PREF_KEY_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC =
+            "pref_rambler_post_action_chips_auto_timeout_sec";
     public static final String PREF_KEY_DICTATION_HAPTICS_ENABLED =
             "pref_rambler_dictation_haptics_enabled";
     public static final String PREF_KEY_DICTATION_SOUNDS_ENABLED =
             "pref_rambler_dictation_sounds_enabled";
-    public static final String PREF_KEY_SEEDED_CONTACTS =
-            "pref_rambler_contacts_seeded_names";
-    public static final String PREF_KEY_AMOLED_DARK_KEYBOARD =
-            "pref_rambler_amoled_dark_keyboard";
-    public static final String PREF_KEY_CLIPBOARD_DRAG_REORDER =
-            "pref_rambler_clipboard_drag_reorder";
-    public static final String PREF_KEY_HIDE_LAUNCHER_ICON =
-            "pref_rambler_hide_launcher_icon";
-    public static final String PREF_KEY_AUTO_CHECK_UPDATES =
-            "pref_rambler_auto_check_updates";
-    public static final String PREF_KEY_LAST_UPDATE_CHECK_MS =
-            "pref_rambler_last_update_check_ms";
-    public static final String PREF_KEY_LATEST_SEEN_TAG =
-            "pref_rambler_latest_seen_tag";
+    public static final String PREF_KEY_DICTATION_SOUNDS_STYLE =
+            "pref_rambler_dictation_sounds_style";
+    public static final String PREF_KEY_DICTATION_SOUNDS_VOLUME =
+            "pref_rambler_dictation_sounds_volume";
+    public static final String PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY =
+            "pref_rambler_dictation_sounds_headphones_only";
+    public static final String PREF_KEY_MINIMIZE_KEYBOARD_BUTTON =
+            "pref_rambler_minimize_keyboard_button";
+    public static final String PREF_KEY_AUTO_LEARN_FIXES =
+            "pref_rambler_auto_learn_fixes";
+    public static final String PREF_KEY_AUTO_LEARN_TOAST =
+            "pref_rambler_auto_learn_toast";
     public static final String PREF_KEY_WRITING_TOOLS_PROMPT_FIX =
             "pref_rambler_writing_tools_prompt_fix";
     public static final String PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR =
             "pref_rambler_writing_tools_saved_prompts_bar";
-    public static final String LAUNCHER_ACTIVITY_CLASS =
-            "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
+    public static final String PREF_KEY_AUTO_SYNC_CONTACTS =
+            "pref_rambler_auto_sync_contacts";
+    public static final String PREF_KEY_UI_LANGUAGE = "pref_rambler_ui_language";
+    public static final String UI_LANGUAGE_SYSTEM = "system";
+    public static final String PREF_KEY_SEEDED_CONTACTS =
+            "pref_rambler_contacts_seeded_names";
+    public static final String PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE =
+            "pref_rambler_last_native_biasing_override";
 
     private static final String[] LIVE_TOGGLE_KEYS = {
             PREF_KEY_USE_DICTIONARY_WORDS,
@@ -111,6 +141,10 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_APPEND_ONLY = false;
     public static final boolean DEFAULT_CURSOR_EDITING_ENABLED = true;
     public static final boolean DEFAULT_RESELECT_AFTER_EDIT = false;
+    public static final boolean DEFAULT_SMART_CURSOR_AFTER_EDIT = true;
+    public static final boolean DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO = true;
+    public static final boolean DEFAULT_STRICT_BIASING_GUARD = false;
+    public static final boolean DEFAULT_DUAL_STREAM_ARBITRATION = false;
     public static final boolean DEFAULT_APP_CONTEXT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_PARALLEL_RETRY = false;
     public static final int DEFAULT_MAX_SESSION_SECONDS = 0; // 0 = Gboard stock default
@@ -134,14 +168,40 @@ public final class RamblerEnhancementsSettings {
     public static final String SPACEBAR_MODE_HOLD = "hold";
     public static final String SPACEBAR_MODE_TOGGLE = "toggle";
     public static final String DEFAULT_SPACEBAR_LONG_PRESS_MODE = SPACEBAR_MODE_HYBRID;
+    public static final boolean DEFAULT_SPACEBAR_GESTURES_ENABLED = true;
+    public static final boolean DEFAULT_PAUSE_RESUME_ENABLED = true;
+    public static final boolean DEFAULT_VOICE_TRANSLATE_ENABLED = false;
+    public static final String DEFAULT_VOICE_TRANSLATE_DEFAULT_LANG = "";
+    public static final boolean DEFAULT_BYOK_APPLY_APP_RULES = true;
+    public static final boolean DEFAULT_DYNAMIC_TEMPLATES_ENABLED = false;
+    public static final boolean DEFAULT_CUSTOM_POST_PROMPTS_ENABLED = false;
+    public static final boolean DEFAULT_POST_ACTION_CHIPS_ENABLED = false;
+    public static final String POST_ACTION_CHIPS_MODE_TOOLBAR = "toolbar";
+    public static final String POST_ACTION_CHIPS_MODE_AUTO = "auto";
+    public static final String DEFAULT_POST_ACTION_CHIPS_MODE = POST_ACTION_CHIPS_MODE_TOOLBAR;
+    public static final int DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC = 7;
+    public static final int MIN_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC = 3;
+    public static final int MAX_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC = 60;
     public static final boolean DEFAULT_DICTATION_HAPTICS_ENABLED = false;
     public static final boolean DEFAULT_DICTATION_SOUNDS_ENABLED = false;
-    public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false;
-    public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
-    public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
-    public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
+    public static final String SOUND_STYLE_SOFT = "soft";
+    public static final String SOUND_STYLE_CLICK = "click";
+    public static final String SOUND_STYLE_WOOD = "wood";
+    public static final String SOUND_STYLE_THOCK = "thock";
+    public static final String SOUND_STYLE_CLASSIC = "classic";
+    public static final String DEFAULT_DICTATION_SOUNDS_STYLE = SOUND_STYLE_SOFT;
+    public static final String SOUND_VOLUME_SUBTLE = "subtle";
+    public static final String SOUND_VOLUME_MEDIUM = "medium";
+    public static final String SOUND_VOLUME_LOUD = "loud";
+    public static final String DEFAULT_DICTATION_SOUNDS_VOLUME = SOUND_VOLUME_SUBTLE;
+    public static final boolean DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY = false;
+    public static final boolean DEFAULT_MINIMIZE_KEYBOARD_BUTTON = true;
+    public static final boolean DEFAULT_SURVIVE_SCREEN_ROTATION = true;
+    public static final boolean DEFAULT_AUTO_LEARN_FIXES = false;
+    public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
     public static final boolean DEFAULT_WRITING_TOOLS_PROMPT_FIX = true;
     public static final boolean DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR = true;
+    public static final boolean DEFAULT_AUTO_SYNC_CONTACTS = false;
 
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<Boolean>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
@@ -325,6 +385,28 @@ public final class RamblerEnhancementsSettings {
                 context, PREF_KEY_RESELECT_AFTER_EDIT, DEFAULT_RESELECT_AFTER_EDIT);
     }
 
+    public static boolean readSmartCursorAfterEditEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, DEFAULT_SMART_CURSOR_AFTER_EDIT);
+    }
+
+    public static boolean readPreserveTranscriptOnUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO,
+                DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO);
+    }
+
+    public static boolean readStrictBiasingGuardEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_STRICT_BIASING_GUARD, DEFAULT_STRICT_BIASING_GUARD);
+    }
+
+    public static boolean readDualStreamArbitrationEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DUAL_STREAM_ARBITRATION, DEFAULT_DUAL_STREAM_ARBITRATION);
+    }
+
     public static boolean readAppContextEnabled(Context context) {
         return readLiveBoolean(
                 context, PREF_KEY_APP_CONTEXT_ENABLED, DEFAULT_APP_CONTEXT_ENABLED);
@@ -466,9 +548,199 @@ public final class RamblerEnhancementsSettings {
                 DEFAULT_SPACEBAR_LONG_PRESS_MODE));
     }
 
+    public static boolean readSpacebarGesturesEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_SPACEBAR_GESTURES_ENABLED,
+                DEFAULT_SPACEBAR_GESTURES_ENABLED);
+    }
+
+    public static boolean readPauseResumeEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_PAUSE_RESUME_ENABLED,
+                DEFAULT_PAUSE_RESUME_ENABLED);
+    }
+
+    public static boolean readVoiceTranslateEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_VOICE_TRANSLATE_ENABLED,
+                DEFAULT_VOICE_TRANSLATE_ENABLED);
+    }
+
+    public static String readVoiceTranslateDefaultLang(Context context) {
+        String raw = readDedicatedString(
+                context,
+                PREF_KEY_VOICE_TRANSLATE_DEFAULT_LANG,
+                DEFAULT_VOICE_TRANSLATE_DEFAULT_LANG);
+        return raw == null ? "" : raw.trim();
+    }
+
+    public static boolean readByokApplyAppRulesEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_BYOK_APPLY_APP_RULES,
+                DEFAULT_BYOK_APPLY_APP_RULES);
+    }
+
+    public static boolean readDynamicTemplatesEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_DYNAMIC_TEMPLATES_ENABLED,
+                DEFAULT_DYNAMIC_TEMPLATES_ENABLED);
+    }
+
+    public static boolean readCustomPostPromptsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_CUSTOM_POST_PROMPTS_ENABLED,
+                DEFAULT_CUSTOM_POST_PROMPTS_ENABLED);
+    }
+
+    public static boolean readPostActionChipsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_POST_ACTION_CHIPS_ENABLED,
+                DEFAULT_POST_ACTION_CHIPS_ENABLED);
+    }
+
+    public static String normalizePostActionChipsMode(String mode) {
+        if (POST_ACTION_CHIPS_MODE_AUTO.equals(mode)) {
+            return POST_ACTION_CHIPS_MODE_AUTO;
+        }
+        return POST_ACTION_CHIPS_MODE_TOOLBAR;
+    }
+
+    public static String readPostActionChipsMode(Context context) {
+        return normalizePostActionChipsMode(readDedicatedString(
+                context,
+                PREF_KEY_POST_ACTION_CHIPS_MODE,
+                DEFAULT_POST_ACTION_CHIPS_MODE));
+    }
+
+    public static boolean isPostActionChipsAutoAfterDictation(Context context) {
+        return readPostActionChipsEnabled(context)
+                && POST_ACTION_CHIPS_MODE_AUTO.equals(readPostActionChipsMode(context));
+    }
+
+    public static int normalizePostActionChipsAutoTimeoutSeconds(int seconds) {
+        if (seconds <= 0) {
+            return DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC;
+        }
+        return Math.max(
+                MIN_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC,
+                Math.min(MAX_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC, seconds));
+    }
+
+    public static int readPostActionChipsAutoTimeoutSeconds(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null || !prefs.contains(PREF_KEY_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC)) {
+            return DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC;
+        }
+        try {
+            return normalizePostActionChipsAutoTimeoutSeconds(
+                    prefs.getInt(
+                            PREF_KEY_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC,
+                            DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC));
+        } catch (Throwable ignored) {
+            return DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC;
+        }
+    }
+
+    public static long readPostActionChipsAutoTimeoutMs(Context context) {
+        return readPostActionChipsAutoTimeoutSeconds(context) * 1000L;
+    }
+
     public static boolean readDictationHapticsEnabled(Context context) {
         return readDedicatedBoolean(
                 context, PREF_KEY_DICTATION_HAPTICS_ENABLED, DEFAULT_DICTATION_HAPTICS_ENABLED);
+    }
+
+    public static boolean readDictationSoundsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DICTATION_SOUNDS_ENABLED, DEFAULT_DICTATION_SOUNDS_ENABLED);
+    }
+
+    public static String normalizeDictationSoundsStyle(String style) {
+        if (SOUND_STYLE_CLICK.equals(style)) {
+            return SOUND_STYLE_CLICK;
+        }
+        if (SOUND_STYLE_WOOD.equals(style)) {
+            return SOUND_STYLE_WOOD;
+        }
+        if (SOUND_STYLE_THOCK.equals(style)) {
+            return SOUND_STYLE_THOCK;
+        }
+        if (SOUND_STYLE_CLASSIC.equals(style)) {
+            return SOUND_STYLE_CLASSIC;
+        }
+        return SOUND_STYLE_SOFT;
+    }
+
+    public static String readDictationSoundsStyle(Context context) {
+        return normalizeDictationSoundsStyle(readDedicatedString(
+                context, PREF_KEY_DICTATION_SOUNDS_STYLE, DEFAULT_DICTATION_SOUNDS_STYLE));
+    }
+
+    public static String normalizeDictationSoundsVolume(String volume) {
+        if (SOUND_VOLUME_MEDIUM.equals(volume)) {
+            return SOUND_VOLUME_MEDIUM;
+        }
+        if (SOUND_VOLUME_LOUD.equals(volume)) {
+            return SOUND_VOLUME_LOUD;
+        }
+        return SOUND_VOLUME_SUBTLE;
+    }
+
+    public static String readDictationSoundsVolume(Context context) {
+        return normalizeDictationSoundsVolume(readDedicatedString(
+                context, PREF_KEY_DICTATION_SOUNDS_VOLUME, DEFAULT_DICTATION_SOUNDS_VOLUME));
+    }
+
+    public static boolean readDictationSoundsHeadphonesOnly(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY,
+                DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY);
+    }
+
+    public static boolean readMinimizeKeyboardButtonEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_MINIMIZE_KEYBOARD_BUTTON,
+                DEFAULT_MINIMIZE_KEYBOARD_BUTTON);
+    }
+
+    public static boolean readSurviveScreenRotation(Context context) {
+        return readDedicatedBoolean(
+                context, "pref_rambler_survive_screen_rotation", DEFAULT_SURVIVE_SCREEN_ROTATION);
+    }
+
+    public static boolean readRescueDetachedTranscript(Context context) {
+        return readDedicatedBoolean(context, "pref_rambler_rescue_detached_transcript", false);
+    }
+
+    public static boolean readAutoLearnFixesEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_LEARN_FIXES, DEFAULT_AUTO_LEARN_FIXES);
+    }
+
+    public static boolean readAutoLearnToastEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_LEARN_TOAST, DEFAULT_AUTO_LEARN_TOAST);
+    }
+
+    public static boolean readWritingToolsPromptFixEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_WRITING_TOOLS_PROMPT_FIX, DEFAULT_WRITING_TOOLS_PROMPT_FIX);
+    }
+
+    public static boolean readWritingToolsSavedPromptsBarEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR,
+                DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR);
     }
 
     public static int readTypingBaselineWpm(Context context) {
@@ -493,9 +765,40 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeUseDictionaryWords(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
-        boolean ok = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
+        final boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
+                () -> ok[0] = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
+        boolean hadNativeOverride = !readLastNativeBiasingOverride(context).isEmpty();
+        if (hadNativeOverride) {
+            writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        }
+        boolean syncedNative = RamblerFlagRuntime.syncSendWordsNativeOverride(context, enabled);
+        if (syncedNative && !hadNativeOverride) {
+            writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        }
+        RamblerPreferenceLauncher.syncLiveBiasingSwitchUi(enabled);
         RamblerFlagRuntime.refreshLiveFlags();
-        return ok;
+        return ok[0];
+    }
+
+    static boolean syncUseDictionaryWordsFromNativeOverride(Context context, boolean enabled) {
+        // Persist the marker before writing live prefs and suppress listener re-entry so tapping
+        // Gboard's native switch performs a single flag recompute instead of re-entering flag.x().
+        writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        final boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
+                () -> ok[0] = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
+        return ok[0];
+    }
+
+    static String readLastNativeBiasingOverride(Context context) {
+        String value = readDedicatedString(context, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, "");
+        return value == null ? "" : value.trim();
+    }
+
+    static boolean writeLastNativeBiasingOverride(Context context, String value) {
+        return writeDedicatedString(
+                context, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, value == null ? "" : value.trim());
     }
 
     public static boolean writeAppendOnly(Context context, boolean enabled) {
@@ -515,6 +818,35 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeReselectAfterEditEnabled(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
         boolean ok = writeLiveBoolean(context, PREF_KEY_RESELECT_AFTER_EDIT, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeSmartCursorAfterEditEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writePreserveTranscriptOnUndoEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(
+                context, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeStrictBiasingGuardEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_STRICT_BIASING_GUARD, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeDualStreamArbitrationEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_DUAL_STREAM_ARBITRATION, enabled);
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
     }
@@ -548,6 +880,29 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeStripTrailingPeriod(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_STRIP_TRAILING_PERIOD, enabled);
+    }
+
+    public static String readUiLanguage(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return UI_LANGUAGE_SYSTEM;
+        }
+        String raw = prefs.getString(PREF_KEY_UI_LANGUAGE, UI_LANGUAGE_SYSTEM);
+        if (raw == null || raw.trim().isEmpty()) {
+            return UI_LANGUAGE_SYSTEM;
+        }
+        return raw.trim();
+    }
+
+    public static boolean writeUiLanguage(Context context, String languageTag) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        String normalized = (languageTag == null || languageTag.trim().isEmpty())
+                ? UI_LANGUAGE_SYSTEM
+                : languageTag.trim();
+        return prefs.edit().putString(PREF_KEY_UI_LANGUAGE, normalized).commit();
     }
 
     public static boolean writeVoiceSendEnabled(Context context, boolean enabled) {
@@ -615,102 +970,118 @@ public final class RamblerEnhancementsSettings {
                 normalizeSpacebarLongPressMode(mode));
     }
 
+    public static boolean writeSpacebarGesturesEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_SPACEBAR_GESTURES_ENABLED, enabled);
+    }
+
+    public static boolean writePauseResumeEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PAUSE_RESUME_ENABLED, enabled);
+    }
+
+    public static boolean writeVoiceTranslateEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_VOICE_TRANSLATE_ENABLED, enabled);
+    }
+
+    public static boolean writeVoiceTranslateDefaultLang(Context context, String language) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_VOICE_TRANSLATE_DEFAULT_LANG,
+                language == null ? "" : language.trim());
+    }
+
+    public static boolean writeByokApplyAppRulesEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_BYOK_APPLY_APP_RULES, enabled);
+    }
+
+    public static boolean writeDynamicTemplatesEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_DYNAMIC_TEMPLATES_ENABLED, enabled);
+    }
+
+    public static boolean writeCustomPostPromptsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_CUSTOM_POST_PROMPTS_ENABLED, enabled);
+    }
+
+    public static boolean writePostActionChipsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_POST_ACTION_CHIPS_ENABLED, enabled);
+    }
+
+    public static boolean writePostActionChipsMode(Context context, String mode) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_POST_ACTION_CHIPS_MODE,
+                normalizePostActionChipsMode(mode));
+    }
+
+    public static boolean writePostActionChipsAutoTimeoutSeconds(Context context, int seconds) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null
+                    && prefs.edit()
+                    .putInt(
+                            PREF_KEY_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC,
+                            normalizePostActionChipsAutoTimeoutSeconds(seconds))
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist post-action chips timeout", err);
+            return false;
+        }
+    }
+
     public static boolean writeDictationHapticsEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_DICTATION_HAPTICS_ENABLED, enabled);
     }
 
-    public static boolean readDictationSoundsEnabled(Context context) {
-        return readDedicatedBoolean(
-                context, PREF_KEY_DICTATION_SOUNDS_ENABLED, DEFAULT_DICTATION_SOUNDS_ENABLED);
-    }
-
     public static boolean writeDictationSoundsEnabled(Context context, boolean enabled) {
+        if (!enabled) {
+            RamblerDictationSounds.release();
+        }
         return writeDedicatedBoolean(context, PREF_KEY_DICTATION_SOUNDS_ENABLED, enabled);
     }
 
-    public static boolean isAmoledDarkKeyboardEnabled() {
-        return readAmoledDarkKeyboardEnabled(RamblerFlagRuntime.resolveContext());
-    }
-
-    public static boolean readAmoledDarkKeyboardEnabled(Context context) {
-        return readDedicatedBoolean(
-                context, PREF_KEY_AMOLED_DARK_KEYBOARD, DEFAULT_AMOLED_DARK_KEYBOARD);
-    }
-
-    public static boolean writeAmoledDarkKeyboardEnabled(Context context, boolean enabled) {
-        return writeDedicatedBoolean(context, PREF_KEY_AMOLED_DARK_KEYBOARD, enabled);
-    }
-
-    public static boolean readClipboardDragReorderEnabled(Context context) {
-        return readDedicatedBoolean(
-                context, PREF_KEY_CLIPBOARD_DRAG_REORDER, DEFAULT_CLIPBOARD_DRAG_REORDER);
-    }
-
-    public static boolean writeClipboardDragReorderEnabled(Context context, boolean enabled) {
-        return writeDedicatedBoolean(context, PREF_KEY_CLIPBOARD_DRAG_REORDER, enabled);
-    }
-
-    public static boolean readHideLauncherIcon(Context context) {
-        if (context != null) {
-            try {
-                PackageManager pm = context.getPackageManager();
-                if (pm != null) {
-                    ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
-                    int state = pm.getComponentEnabledSetting(cn);
-                    if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
-                        return true;
-                    }
-                    if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-                        return false;
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return readDedicatedBoolean(
-                context, PREF_KEY_HIDE_LAUNCHER_ICON, DEFAULT_HIDE_LAUNCHER_ICON);
-    }
-
-    public static boolean setLauncherIconHidden(Context context, boolean hide) {
-        boolean saved = writeDedicatedBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
-        if (context == null) {
-            return saved;
-        }
-        try {
-            PackageManager pm = context.getPackageManager();
-            if (pm != null) {
-                ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
-                int newState = hide
-                        ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                        : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-                pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
-                return true;
-            }
-        } catch (Throwable err) {
-            logWarningSafely("Failed to update launcher icon visibility", err);
-            return false;
-        }
-        return saved;
-    }
-
-    public static boolean readAutoCheckUpdates(Context context) {
-        return readDedicatedBoolean(context, PREF_KEY_AUTO_CHECK_UPDATES, DEFAULT_AUTO_CHECK_UPDATES);
-    }
-
-    public static boolean writeAutoCheckUpdates(Context context, boolean enabled) {
-        return writeDedicatedBoolean(context, PREF_KEY_AUTO_CHECK_UPDATES, enabled);
-    }
-
-    public static boolean readWritingToolsPromptFixEnabled(Context context) {
-        return readDedicatedBoolean(
-                context, PREF_KEY_WRITING_TOOLS_PROMPT_FIX, DEFAULT_WRITING_TOOLS_PROMPT_FIX);
-    }
-
-    public static boolean readWritingToolsSavedPromptsBarEnabled(Context context) {
-        return readDedicatedBoolean(
+    public static boolean writeDictationSoundsStyle(Context context, String style) {
+        return writeDedicatedString(
                 context,
-                PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR,
-                DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR);
+                PREF_KEY_DICTATION_SOUNDS_STYLE,
+                normalizeDictationSoundsStyle(style));
+    }
+
+    public static boolean writeDictationSoundsVolume(Context context, String volume) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_DICTATION_SOUNDS_VOLUME,
+                normalizeDictationSoundsVolume(volume));
+    }
+
+    public static boolean writeDictationSoundsHeadphonesOnly(Context context, boolean enabled) {
+        return writeDedicatedBoolean(
+                context, PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY, enabled);
+    }
+
+    public static boolean writeMinimizeKeyboardButtonEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(
+                context, PREF_KEY_MINIMIZE_KEYBOARD_BUTTON, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeSurviveScreenRotation(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, "pref_rambler_survive_screen_rotation", enabled);
+    }
+
+    public static boolean writeRescueDetachedTranscript(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, "pref_rambler_rescue_detached_transcript", enabled);
+    }
+
+    public static boolean writeAutoLearnFixesEnabled(Context context, boolean enabled) {
+        if (!enabled) {
+            RamblerLearnedFixesTracker.finishTracking();
+        }
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_LEARN_FIXES, enabled);
+    }
+
+    public static boolean writeAutoLearnToastEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_LEARN_TOAST, enabled);
     }
 
     public static boolean writeWritingToolsPromptFixEnabled(Context context, boolean enabled) {
@@ -724,35 +1095,6 @@ public final class RamblerEnhancementsSettings {
             Context context, boolean enabled) {
         return writeDedicatedBoolean(
                 context, PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR, enabled);
-    }
-
-    public static long readLastUpdateCheckMs(Context context) {
-        SharedPreferences prefs = preferencesOrNull(context);
-        if (prefs == null) {
-            return 0L;
-        }
-        try {
-            return prefs.getLong(PREF_KEY_LAST_UPDATE_CHECK_MS, 0L);
-        } catch (Throwable ignored) {
-            return 0L;
-        }
-    }
-
-    public static String readLatestSeenTag(Context context) {
-        return readDedicatedString(context, PREF_KEY_LATEST_SEEN_TAG, "");
-    }
-
-    public static boolean writeLastUpdateCheck(Context context, long timestampMs, String latestTag) {
-        try {
-            SharedPreferences prefs = preferencesOrNull(context);
-            return prefs != null && prefs.edit()
-                    .putLong(PREF_KEY_LAST_UPDATE_CHECK_MS, timestampMs)
-                    .putString(PREF_KEY_LATEST_SEEN_TAG, latestTag == null ? "" : latestTag)
-                    .commit();
-        } catch (Throwable err) {
-            logWarningSafely("Failed to save update check metadata", err);
-            return false;
-        }
     }
 
     public static boolean writeTypingBaselineWpm(Context context, int wpm) {
@@ -808,6 +1150,15 @@ public final class RamblerEnhancementsSettings {
             logWarningSafely("Failed to persist setting " + key, err);
             return false;
         }
+    }
+
+    public static boolean readAutoSyncContactsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_SYNC_CONTACTS, DEFAULT_AUTO_SYNC_CONTACTS);
+    }
+
+    public static boolean writeAutoSyncContactsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_SYNC_CONTACTS, enabled);
     }
 
     public static Set<String> readSeededContacts(Context context) {
@@ -891,6 +1242,21 @@ public final class RamblerEnhancementsSettings {
         }
     }
 
+    /** One of Gboard's own switches, or null while it was never set or can't be read. */
+    static Boolean readGboardBooleanOrNull(Context context, String key) {
+        return readBooleanOrNull(gboardBackingPreferencesOrNull(context), key);
+    }
+
+    /** Returns once the choice is on disk, because the keyboard is restarted right after. */
+    static boolean writeGboardVoiceChoice(Context context, boolean rambler) {
+        String key = RamblerBaseFeatures.GBOARD_VOICE_CHOICE_KEY;
+        if (!writeGboardBoolean(context, key, rambler)) {
+            return false;
+        }
+        SharedPreferences backing = gboardBackingPreferencesOrNull(context);
+        return backing != null && backing.edit().putBoolean(key, rambler).commit();
+    }
+
     private static boolean writeGboardBoolean(Context context, String key, boolean enabled) {
         if (context == null || Boolean.TRUE.equals(IN_GBOARD_PREFS_LOOKUP.get())) {
             return false;
@@ -972,7 +1338,7 @@ public final class RamblerEnhancementsSettings {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Never propagate settings logging errors into Gboard.
         }
@@ -1127,4 +1493,126 @@ public final class RamblerEnhancementsSettings {
             return null;
         }
     }
+
+    public static final String PREF_KEY_AMOLED_DARK_KEYBOARD =
+            "pref_rambler_amoled_dark_keyboard";
+    public static final String PREF_KEY_CLIPBOARD_DRAG_REORDER =
+            "pref_rambler_clipboard_drag_reorder";
+    public static final String PREF_KEY_HIDE_LAUNCHER_ICON =
+            "pref_rambler_hide_launcher_icon";
+    public static final String PREF_KEY_AUTO_CHECK_UPDATES =
+            "pref_rambler_auto_check_updates";
+    public static final String PREF_KEY_LAST_UPDATE_CHECK_MS =
+            "pref_rambler_last_update_check_ms";
+    public static final String PREF_KEY_LATEST_SEEN_TAG =
+            "pref_rambler_latest_seen_tag";
+    public static final String LAUNCHER_ACTIVITY_CLASS =
+            "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
+    public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false;
+    public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
+    public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
+    public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
+
+    public static boolean isAmoledDarkKeyboardEnabled() {
+        return readAmoledDarkKeyboardEnabled(RamblerFlagRuntime.resolveContext());
+    }
+
+    public static boolean readAmoledDarkKeyboardEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AMOLED_DARK_KEYBOARD, DEFAULT_AMOLED_DARK_KEYBOARD);
+    }
+
+    public static boolean writeAmoledDarkKeyboardEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AMOLED_DARK_KEYBOARD, enabled);
+    }
+
+    public static boolean readClipboardDragReorderEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_CLIPBOARD_DRAG_REORDER, DEFAULT_CLIPBOARD_DRAG_REORDER);
+    }
+
+    public static boolean writeClipboardDragReorderEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_CLIPBOARD_DRAG_REORDER, enabled);
+    }
+
+    public static boolean readHideLauncherIcon(Context context) {
+        if (context != null) {
+            try {
+                PackageManager pm = context.getPackageManager();
+                if (pm != null) {
+                    ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
+                    int state = pm.getComponentEnabledSetting(cn);
+                    if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                        return true;
+                    }
+                    if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                        return false;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return readDedicatedBoolean(
+                context, PREF_KEY_HIDE_LAUNCHER_ICON, DEFAULT_HIDE_LAUNCHER_ICON);
+    }
+
+    public static boolean setLauncherIconHidden(Context context, boolean hide) {
+        boolean saved = writeDedicatedBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
+        if (context == null) {
+            return saved;
+        }
+        try {
+            PackageManager pm = context.getPackageManager();
+            if (pm != null) {
+                ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
+                int newState = hide
+                        ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
+                return true;
+            }
+        } catch (Throwable err) {
+            logWarningSafely("Failed to update launcher icon visibility", err);
+            return false;
+        }
+        return saved;
+    }
+
+    public static boolean readAutoCheckUpdates(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_AUTO_CHECK_UPDATES, DEFAULT_AUTO_CHECK_UPDATES);
+    }
+
+    public static boolean writeAutoCheckUpdates(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_CHECK_UPDATES, enabled);
+    }
+
+    public static long readLastUpdateCheckMs(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return 0L;
+        }
+        try {
+            return prefs.getLong(PREF_KEY_LAST_UPDATE_CHECK_MS, 0L);
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
+
+    public static String readLatestSeenTag(Context context) {
+        return readDedicatedString(context, PREF_KEY_LATEST_SEEN_TAG, "");
+    }
+
+    public static boolean writeLastUpdateCheck(Context context, long timestampMs, String latestTag) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null && prefs.edit()
+                    .putLong(PREF_KEY_LAST_UPDATE_CHECK_MS, timestampMs)
+                    .putString(PREF_KEY_LATEST_SEEN_TAG, latestTag == null ? "" : latestTag)
+                    .commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to save update check metadata", err);
+            return false;
+        }
+    }
+
 }

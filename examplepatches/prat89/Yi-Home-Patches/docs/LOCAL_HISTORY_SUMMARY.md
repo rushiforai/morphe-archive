@@ -1,5 +1,5 @@
 # Local development summary
 
-The publication candidate is based on private development version 0.1.49. It contains 14 patches across four categories. Earlier iterations introduced side-by-side cloning, ad and promotion cleanup, dark mode and native player improvements. The final local iterations refined dark-mode contrast, category grouping and invisible category ordering. The maintainer confirmed the resulting category alignment on-device. This is not evidence of exhaustive regression testing of all patches.
+v0.2.0 was the first public stable release (14 patches). v0.2.1 is based on the maintainer-confirmed dev.9 code (15 patches), after discarding earlier dark-theme redesign experiments. The complete stable delta is in [the v0.2.1 release notes](RELEASE_NOTES_0.2.1.md).
 
-The full local validation logs and historical README are retained privately in the original BuildReady archive; this summary does not publish them. Public changelogs will be generated from release commits by the upstream workflow.
+The source-only release candidate has the exact Kotlin files of dev.9. A signed MPP build, stable remote update and the full device matrix remain separate release checks.

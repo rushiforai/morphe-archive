@@ -10,10 +10,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 
 /**
- * Adds Hyperthymesia, a memory plugin a story chat can use in place of the lore injector.
+ * Adds Hyperthymesia, a memory plugin a story chat can use next to the lore injector or without it.
  *
  * The feature is the Palace plugin `hyperthymesia` in `crack/plugins`. A chat opts in from its own
- * settings screen, and the lore injector then leaves that chat alone. Without the lore injector in
+ * settings screen, which changes nothing for the lore injector. Without the lore injector in
  * the build, every story chat uses it and there is no opt-in. The plugin keeps the chat's
  * choice and the rules the player writes for it, in its own database, and previews above the chat's
  * input which of them a draft calls for. A chat can also allow reminders in its messages, and allow

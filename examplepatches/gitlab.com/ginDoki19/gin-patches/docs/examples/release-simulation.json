@@ -1,0 +1,13 @@
+{
+  "version": "0.1.2",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "main_head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "bundle_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "package_url": "https://gitlab.com/api/v4/projects/1/packages/generic/gin-patches/0.1.2/patches-0.1.2.mpp",
+  "pipeline_succeeded": true,
+  "release_trigger_approved": true,
+  "package": {"status": "absent"},
+  "tag": {"status": "absent"},
+  "release": {"status": "absent"},
+  "metadata": {"status": "present", "version": "0.1.1"}
+}

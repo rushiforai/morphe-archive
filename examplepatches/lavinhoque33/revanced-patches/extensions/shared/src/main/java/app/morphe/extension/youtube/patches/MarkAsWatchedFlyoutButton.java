@@ -7,6 +7,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -37,6 +38,7 @@ import app.morphe.extension.youtube.patches.MarkAsWatchedMenuTracker.Click;
 import app.morphe.extension.youtube.patches.components.PlayerFlyoutMenuFilter;
 import app.morphe.extension.youtube.patches.general.DownloadActionsPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
 import app.morphe.extension.youtube.patches.utils.requests.MarkWatchedRequest;
 import app.morphe.extension.youtube.settings.Settings;
@@ -109,8 +111,14 @@ public final class MarkAsWatchedFlyoutButton {
      * Not every such button opens a menu, such as the comment button of posts.
      */
     public static void onFeedClick(@Nullable View sender) {
-        if (isEnabled() && sender != null) {
-            tracker.onClick(sender, DownloadActionsPatch.getFlyoutVideoId(), SystemClock.uptimeMillis());
+        if (!isEnabled()) return;
+        String id = DownloadActionsPatch.getFlyoutVideoId();
+        View nativeRoot = NativeFeedCard.consumeMenu(id);
+        if (nativeRoot != null) {
+            tracker.onPayloadBuffer();
+            tracker.onClick(nativeRoot, id, SystemClock.uptimeMillis());
+        } else if (sender != null && !(sender instanceof NativeFeedCard.Owner)) {
+            tracker.onClick(sender, id, SystemClock.uptimeMillis());
         }
     }
 
@@ -211,6 +219,7 @@ public final class MarkAsWatchedFlyoutButton {
             return false;
         }
 
+        if (view instanceof NativeFeedCard.Owner) return videoId.equals(NativeFeedCard.id(view));
         ComponentHost root = FeedVideoCardsPatch.findTappedRootHost(view);
         if (root == null || !FeedVideoCardsPatch.isVideoShaped(root)
                 || !FeedVideoActionsPatch.isMenuButton(root, view)) {

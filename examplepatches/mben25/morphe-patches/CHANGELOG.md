@@ -1,3 +1,9 @@
+## [1.29.0](https://github.com/mben25/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-24)
+
+### ✨ New Features
+
+* make `Disable License Check` universal to stop Play Store redirects in any pairip app ([8dbf9e5](https://github.com/mben25/morphe-patches/commit/8dbf9e509e4a2edf697f32a33246cc52215016a0))
+
 ## [1.28.0](https://github.com/mben25/morphe-patches/compare/v1.27.1...v1.28.0) (2026-12-23)
 
 ### ✨ New Features

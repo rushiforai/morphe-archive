@@ -102,6 +102,9 @@ code, patching stops with a "Saved Home and Work" message.
   they are). If the large card has no room for 0.3 seconds, it turns small; if the small one has none, it closes to
   its bar. It goes back after 0.7 seconds with room. This isn't saved: the chosen size and closed state
   stay. The Patch log says "card: closed for now", "card: small for now" or "card: as chosen again".
+- In split screen (Android's multi-window mode, or a Maps window under 75% of the screen's width or height) the cards
+  stay closed: a tap or a pull on the tab doesn't open them. Back in full screen they open again as they were (a card
+  closed by hand stays closed). The Patch log says "card: closed for now (split screen)".
 - The large card is 480 dp tall (less on a shorter screen), never shorter than all it shows plus two lines of lyrics.
   The lyrics are 20 sp where three lines fit, else 18 or 16 sp; the fade above and below them only takes the room past
   two lines, so two whole lines always show. The card is 400 dp wide at most (55% of a wide screen, not under 320 dp).

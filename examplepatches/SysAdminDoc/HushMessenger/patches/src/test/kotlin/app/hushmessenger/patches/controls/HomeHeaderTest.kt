@@ -80,11 +80,11 @@ class HomeHeaderTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(HOME_HEADER).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(HOME_HEADER).map { it.hookId() }
 
     @Test fun theWordmarkIsTheOneRenderThatMemosADrawableAndShowsItAtEitherEnd() {
         assertEquals(listOf(SYNTHETIC_HOME_HEADER), found(homeHeaderFixture()))
-        validateControls(mirroredControls(homeHeaderFixture()), setOf(HOME_HEADER))
+        validateControls(findControls(homeHeaderFixture()), setOf(HOME_HEADER))
         assertEquals(setOf(SYNTHETIC_HOME_HEADER), SYNTHETIC_PROFILE.hooks.getValue(HOME_HEADER))
         assertEquals(setOf("LX/2a2;->render(LX/2KW;)LX/1HM;"), BASE_PROFILE.hooks.getValue(HOME_HEADER))
     }
@@ -110,7 +110,7 @@ class HomeHeaderTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(HOME_HEADER)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(HOME_HEADER)) }
         }
     }
 

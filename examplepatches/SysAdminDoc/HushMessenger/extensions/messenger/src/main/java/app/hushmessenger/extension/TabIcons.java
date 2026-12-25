@@ -33,9 +33,10 @@ public final class TabIcons {
     static final String KEY = "tab_icons";
     /**
      * The tabs the settings page can offer a picture for. Messenger's People tab goes by People, Stories, Contacts or
-     * Active, and its Friends tab (Instants, "closefriends") draws its icon from a photo (#186).
+     * Active, and its Friends tab (Instants, "closefriends") draws its icon from a photo (#186). The pencil some
+     * accounts get in the middle of the bar, which opens the Instants camera, is "socialmessengercreation" (#383).
      */
-    static final String[] SHOWN = {"inbox", "montage", "people", "closefriends", "calls", "metaai", "jewel", "more", "mesetting"};
+    static final String[] SHOWN = {"inbox", "montage", "people", "closefriends", "socialmessengercreation", "calls", "metaai", "jewel", "more", "mesetting"};
     /** A tab's key, as the patch writes it: the name of the tab's own plugin class, lowercased. */
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9]{1,39}");
     /** The copy of a picked picture, in Messenger's files. */
@@ -68,7 +69,8 @@ public final class TabIcons {
         PLAIN.put("calls", SettingsIcons.PHONE);
         PLAIN.put("metaai", SettingsIcons.AI);
         PLAIN.put("muse", SettingsIcons.AI);
-        PLAIN.put("jewel", SettingsIcons.FEED);
+        // Messenger 591 calls its jewel tab Notifications, with a bell (#186).
+        PLAIN.put("jewel", SettingsIcons.NOTIFICATIONS);
         PLAIN.put("more", SettingsIcons.MENU);
         PLAIN.put("mesetting", SettingsIcons.SETTINGS);
         PLAIN.put("search", SettingsIcons.SEARCH);

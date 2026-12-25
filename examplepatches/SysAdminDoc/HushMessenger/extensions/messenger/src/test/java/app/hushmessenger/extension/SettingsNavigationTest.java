@@ -76,78 +76,99 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** #207: searching for a reset leads to Back to defaults on the App tab, and brings back a hidden Quick setups. */
-    @Test public void searchingResetLeadsToBackToDefaults() {
-        Settings.preferences.edit().putBoolean(SettingsActivity.HIDE_QUICK_SETUPS, true).commit();
-        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            View root = screen.get().getWindow().getDecorView();
-            View link = root.findViewWithTag("find_reset");
-            assertEquals(View.GONE, link.getVisibility());
-            EditText search = root.findViewWithTag("find_control");
-            for (String query : new String[] {"reset", "Reset settings", "back to defaults"}) {
-                search.setText(query);
-                assertEquals(query, View.VISIBLE, link.getVisibility());
-            }
-            search.setText("r");
-            assertEquals(View.GONE, link.getVisibility());
-            search.setText("reset");
-            link.performClick();
-            assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
-            assertFalse(Settings.preferences.getBoolean(SettingsActivity.HIDE_QUICK_SETUPS, true));
-            assertTrue(root.findViewWithTag("quick_defaults").isShown());
-            search.setText("stickers");
-            assertEquals(View.GONE, link.getVisibility());
-        }
-    }
-
-    /** HushFacebook's accordion: closed on a fresh install, one tap opens a section, and it stays open next time. */
-    @Test public void sectionsStartClosedOpenOnTapAndStayOpen() {
+    /**
+     * HushGram's main page: a row for each category, and a tap opens that category's page with its own header. Back
+     * goes to the main page, then out. Opening a page is a view choice, so nothing reaches the saved choices.
+     */
+    @Test public void aCategoryRowOpensItsPageAndBackReturnsToTheMainPage() {
         OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             assertFalse(root.findViewWithTag("people").isShown());
-            View header = root.findViewWithTag("section_inbox");
-            assertTrue(header.isShown());
-            android.view.accessibility.AccessibilityNodeInfo info = header.createAccessibilityNodeInfo();
-            assertTrue(info.isHeading());
+            View row = root.findViewWithTag("category_inbox");
+            assertTrue(row.isShown());
+            android.view.accessibility.AccessibilityNodeInfo info = row.createAccessibilityNodeInfo();
             assertEquals(android.widget.Button.class.getName(), info.getClassName().toString());
-            // Named by the header itself, so TalkBack says the section and its count before "Button".
-            // The table's own case, not the capitals the heading is drawn in.
-            CharSequence tally = ((android.view.ViewGroup) header).getChildAt(1).getContentDescription();
-            assertNotNull(tally);
-            assertEquals(new SettingsText(screen.get()).get("inbox") + ". " + tally, info.getContentDescription().toString());
-            assertTrue(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
-            assertFalse(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
-            // TalkBack speaks the state from these actions, so a state description of our own would say it twice.
-            assertNull(info.getStateDescription());
-            header.performClick();
-            assertTrue(root.findViewWithTag("people").isShown());
-            info = header.createAccessibilityNodeInfo();
-            assertTrue(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
-            assertFalse(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
-            assertNull(info.getStateDescription());
-            // Opening a section is a view choice, not a setting: nothing reaches the saved choices.
-            assertEquals(java.util.Map.of(), Settings.preferences.getAll());
-            // A screen reader's collapse action closes it again.
-            assertTrue(header.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE, null));
-            assertFalse(root.findViewWithTag("people").isShown());
-            header.performClick();
-        }
-        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            View root = screen.get().getWindow().getDecorView();
+            assertEquals("Inbox", CategoryRows.title((android.widget.LinearLayout) row).getText().toString());
+            assertEquals(View.GONE, root.findViewWithTag("page_hero").getVisibility());
+            row.performClick();
             assertTrue(root.findViewWithTag("people").isShown());
             assertFalse(root.findViewWithTag("typing").isShown());
-            root.findViewWithTag("tab_app").performClick();
             assertFalse(root.findViewWithTag("light").isShown());
-            root.findViewWithTag("section_appearance").performClick();
+            assertTrue(root.findViewWithTag("page_hero").isShown());
+            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
+            assertTrue(root.findViewWithTag("page_hero_title").createAccessibilityNodeInfo().isHeading());
+            // The page shows its header, not the name over its card.
+            assertFalse(root.findViewWithTag("section_inbox").isShown());
+            assertFalse(root.findViewWithTag("home_groups").isShown());
+            assertFalse(root.findViewWithTag("home_bottom").isShown());
+            assertEquals(java.util.Map.of(), Settings.preferences.getAll());
+            screen.get().onBackPressed();
+            assertFalse(screen.get().isFinishing());
+            assertFalse(root.findViewWithTag("people").isShown());
+            assertTrue(root.findViewWithTag("category_inbox").isShown());
+            assertEquals(View.GONE, root.findViewWithTag("page_hero").getVisibility());
+            // The App group's pages open the same way.
+            root.findViewWithTag("category_appearance").performClick();
             assertTrue(root.findViewWithTag("light").isShown());
-            // Restart stays outside the sections, one tap away.
-            assertTrue(root.findViewWithTag("restart_messenger").isShown());
+            assertFalse(root.findViewWithTag("people").isShown());
+            screen.get().onBackPressed();
+            screen.get().onBackPressed();
+            assertTrue(screen.get().isFinishing());
         }
     }
 
-    /** A search shows every match whatever is closed, and clearing it puts the closed sections back. */
-    @Test public void searchOpensMatchingSectionsAndClearFiltersRecovers() {
+    /** Back ends a search before it leaves the page the search was typed on. */
+    @Test public void backClearsASearchFirst() {
+        OpenSections.only();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            root.findViewWithTag("category_appearance").performClick();
+            EditText search = root.findViewWithTag("find_control");
+            search.setText("People You May");
+            assertTrue(root.findViewWithTag("people").isShown());
+            screen.get().onBackPressed();
+            assertEquals("", search.getText().toString());
+            assertTrue(root.findViewWithTag("light").isShown());
+            screen.get().onBackPressed();
+            assertTrue(root.findViewWithTag("category_inbox").isShown());
+            assertFalse(screen.get().isFinishing());
+        }
+    }
+
+    /** Android 13 and newer send Back to a callback, which only holds Back while there's a page or a search to leave. */
+    @Test public void thePredictiveBackCallbackHoldsBackOnlyInsideAPageOrASearch() {
+        OpenSections.only();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            assertNull(callback(screen.get()));
+            root.findViewWithTag("category_inbox").performClick();
+            android.window.OnBackInvokedCallback back = callback(screen.get());
+            assertNotNull(back);
+            back.onBackInvoked();
+            assertTrue(root.findViewWithTag("category_inbox").isShown());
+            assertNull(callback(screen.get()));
+            ((EditText) root.findViewWithTag("find_control")).setText("stickers");
+            assertNotNull(callback(screen.get()));
+            callback(screen.get()).onBackInvoked();
+            assertEquals("", ((EditText) root.findViewWithTag("find_control")).getText().toString());
+            assertNull(callback(screen.get()));
+        }
+    }
+
+    /** The callback SettingsActivity holds with the window's dispatcher, or null while it lets Back through. */
+    private static android.window.OnBackInvokedCallback callback(SettingsActivity activity) {
+        try {
+            java.lang.reflect.Field field = SettingsActivity.class.getDeclaredField("backCallback");
+            field.setAccessible(true);
+            return (android.window.OnBackInvokedCallback) field.get(activity);
+        } catch (ReflectiveOperationException missing) {
+            throw new AssertionError(missing);
+        }
+    }
+
+    /** A search shows every category's matches under their names, wherever it was typed, and clearing it goes back. */
+    @Test public void searchShowsMatchesFromEveryCategoryAndClearFiltersRecovers() {
         OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
@@ -155,24 +176,22 @@ public class SettingsNavigationTest {
             EditText search = root.findViewWithTag("find_control");
             search.setText("People You May");
             assertTrue(root.findViewWithTag("people").isShown());
+            assertTrue(root.findViewWithTag("section_inbox").isShown());
+            assertFalse(root.findViewWithTag("home_groups").isShown());
+            assertFalse(root.findViewWithTag("section_conversations").isShown());
             assertEquals(ExpectedTotals.shown(1), count.getText().toString());
-            // A section closed during the search stays closed until the search changes.
-            root.findViewWithTag("section_inbox").performClick();
-            assertFalse(root.findViewWithTag("people").isShown());
-            search.setText("People You May Know");
-            assertTrue(root.findViewWithTag("people").isShown());
             search.setText("no matching control");
             assertEquals(View.VISIBLE, root.findViewWithTag("empty_state").getVisibility());
             root.findViewWithTag("clear_filters").performClick();
-            assertEquals(ExpectedTotals.shown(ExpectedTotals.CONTROLS), count.getText().toString());
             assertEquals(View.GONE, root.findViewWithTag("empty_state").getVisibility());
             assertFalse(root.findViewWithTag("people").isShown());
-            assertTrue(root.findViewWithTag("section_inbox").isShown());
+            assertTrue(root.findViewWithTag("category_inbox").isShown());
+            assertFalse(root.findViewWithTag("section_inbox").isShown());
         }
     }
 
-    /** A link or a release walk can ask for a section, so a row inside it is one tap away. */
-    @Test public void theOpenExtraOpensItsSection() {
+    /** A link or a release walk can ask for a category, so a row inside it is one tap away. */
+    @Test public void theOpenExtraOpensItsCategorysPage() {
         OpenSections.only();
         android.content.Intent intent = new android.content.Intent(RuntimeEnvironment.getApplication(), SettingsActivity.class)
             .putExtra(SettingsActivity.OPEN_EXTRA, "inbox");
@@ -180,7 +199,71 @@ public class SettingsNavigationTest {
             View root = screen.get().getWindow().getDecorView();
             assertTrue(root.findViewWithTag("people").isShown());
             assertFalse(root.findViewWithTag("typing").isShown());
+            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
         }
+        // One this build doesn't have opens the main page.
+        intent.putExtra(SettingsActivity.OPEN_EXTRA, "no_such_category");
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class, intent).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            assertTrue(root.findViewWithTag("category_inbox").isShown());
+            assertEquals(View.GONE, root.findViewWithTag("page_hero").getVisibility());
+        }
+    }
+
+    /** HushGram's groups, in its order, each category in the group it belongs to and the App group's own rows last. */
+    @Test public void theMainPageGroupsItsCategoriesInHushGramsOrder() {
+        OpenSections.only();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            android.view.ViewGroup groups = root.findViewWithTag("home_groups");
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            for (int i = 0; i < groups.getChildCount(); i++) if (groups.getChildAt(i) instanceof TextView label) labels.add(label.getText().toString());
+            assertEquals(java.util.List.of("PRIVACY", "CONTENT", "MEDIA AND STORAGE", "LOOK", "APP"), labels);
+            assertTrue(root.findViewWithTag("home_group_privacy").createAccessibilityNodeInfo().isHeading());
+            java.util.List<String> app = rowTags(root.findViewWithTag("home_card_app"));
+            java.util.List<String> expected = new java.util.ArrayList<>(java.util.List.of("category_pause", "category_quick_access"));
+            // The Menu tab's page comes only with the Menu row patch.
+            if (root.findViewWithTag("menu_tab") != null) expected.add("category_menu_tab");
+            expected.addAll(java.util.List.of("category_appearance", "category_about", "category_choices", "category_usage", "app_lock",
+                SettingsLockRow.ROW, "log_out", "source_licenses", "open_messenger", "restart_messenger"));
+            assertEquals(expected, app);
+            assertEquals(java.util.List.of("category_privacy", "category_tracking"), rowTags(root.findViewWithTag("home_card_privacy")));
+            assertEquals(java.util.List.of("category_photos_videos", "category_voice_messages"), rowTags(root.findViewWithTag("home_card_group_media")));
+            assertEquals(java.util.List.of("category_theme", "category_fonts_screen", "category_tab_bar"), rowTags(root.findViewWithTag("home_card_group_look")));
+            // Every Controls category has a row somewhere.
+            java.util.Set<String> categories = new java.util.LinkedHashSet<>();
+            for (String[] spec : SettingsActivity.CONTROLS) categories.add(spec[3]);
+            for (String category : categories) assertNotNull(category, root.findViewWithTag("category_" + category));
+            // Pause's page is named for its switch.
+            assertEquals("Pause all changes", CategoryRows.title(root.findViewWithTag("category_pause")).getText().toString());
+        }
+    }
+
+    /** The rows under the groups, in HushGram's order: Report a problem, the three view switches, Copy and Paste, suspended, Support. */
+    @Test public void theBottomRowsComeInHushGramsOrder() {
+        OpenSections.only();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            android.view.ViewGroup bottom = root.findViewWithTag("home_bottom");
+            java.util.List<String> rows = new java.util.ArrayList<>();
+            for (int i = 0; i < bottom.getChildCount(); i++) if (bottom.getChildAt(i) instanceof android.widget.LinearLayout)
+                rows.addAll(rowTags((android.view.ViewGroup) bottom.getChildAt(i)));
+            assertEquals(java.util.List.of("report_problem", "view_toggle", "view_grid", "descriptions_toggle", "home_export", "home_import",
+                RiskNotice.SUSPENDED, "support"), rows);
+            // Credits and the independence line close the page.
+            assertEquals(new SettingsText(screen.get()).get("independent"),
+                ((TextView) bottom.getChildAt(bottom.getChildCount() - 1)).getText().toString());
+        }
+    }
+
+    /** The tags of [card]'s rows, in order, leaving out what isn't a row (the suspended steps). */
+    private static java.util.List<String> rowTags(android.view.ViewGroup card) {
+        java.util.List<String> tags = new java.util.ArrayList<>();
+        for (int i = 0; i < card.getChildCount(); i++) {
+            Object tag = card.getChildAt(i).getTag();
+            if (tag instanceof String && !RiskNotice.SUSPENDED_STEPS.equals(tag)) tags.add((String) tag);
+        }
+        return tags;
     }
 
     @Test public void photoAndVideoControlsHaveTheirOwnSection() {
@@ -189,11 +272,16 @@ public class SettingsNavigationTest {
             android.widget.LinearLayout group = root.findViewWithTag("photos_videos");
             android.widget.LinearLayout heading = (android.widget.LinearLayout) group.getChildAt(0);
             assertEquals("PHOTOS AND VIDEOS", ((TextView) heading.getChildAt(0)).getText().toString());
-            for (String key : new String[] {"original_photo", "original_video", "xhe_audio", "media_caption", "recent_media", "save_voice", "save_voice_menu", "share_story", "system_camera", "external_gallery", "gallery_to_chat", "paste_photo", "instant_gallery", "view_once_anywhere", "save_stories"})
+            for (String key : new String[] {"original_photo", "strip_photo_details", "original_video", "xhe_audio", "media_caption", "recent_media", "share_story", "system_camera", "external_gallery", "gallery_to_chat", "paste_photo", "instant_gallery", "view_once_anywhere", "save_stories"})
                 assertTrue(key + " should sit in Photos and videos", inside(root.findViewWithTag(key), group));
             assertFalse(inside(root.findViewWithTag("typing"), group));
             assertEquals(View.VISIBLE, group.getVisibility());
-            assertEquals("0/15",((TextView) heading.getChildAt(1)).getText().toString());
+            assertEquals("0/14",((TextView) heading.getChildAt(1)).getText().toString());
+            // The voice message switches have a section of their own right after it.
+            android.widget.LinearLayout voice = root.findViewWithTag("voice_messages");
+            assertEquals("VOICE MESSAGES", ((TextView) ((android.widget.LinearLayout) voice.getChildAt(0)).getChildAt(0)).getText().toString());
+            for (String key : new String[] {"save_voice", "save_voice_menu", "voice_autoplay", "voice_keep_playing", "copy_transcript"})
+                assertTrue(key + " should sit in Voice messages", inside(root.findViewWithTag(key), voice));
         }
     }
 
@@ -228,18 +316,16 @@ public class SettingsNavigationTest {
         return false;
     }
 
-    @Test public void selectedTabIsMessengerBlueInBothThemesAndTheWordmarkStaysOnOneLine() {
+    @Test public void theAccentIsMessengerBlueInBothThemesAndTheWordmarkStaysOnOneLine() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
                 SettingsUi ui = new SettingsUi(screen.get(), light);
-                // Messenger's own button blue, with white text, in both themes.
+                // Messenger's own button blue in both themes.
                 assertEquals(0xff0866ff, ui.accentFill);
                 assertEquals(ui.accentFill, ui.selected);
-                assertEquals(0xffffffff, ((TextView) root.findViewWithTag("tab_controls")).getCurrentTextColor());
-                assertEquals(ui.muted, ((TextView) root.findViewWithTag("tab_app")).getCurrentTextColor());
-                // The banner and its "Make Messenger yours" line are gone: the toolbar is the name and the tabs.
+                // The banner and its "Make Messenger yours" line are gone: the header is the name.
                 assertFalse(SettingsText.ENGLISH.containsKey("tagline"));
                 TextView wordmark = root.findViewWithTag("wordmark");
                 assertEquals(1, wordmark.getMaxLines());
@@ -277,29 +363,33 @@ public class SettingsNavigationTest {
     }
 
     @Test public void pageAndFilterSurviveThemeRecreationWithoutChangingControls() {
+        OpenSections.only();
         Bundle state = new Bundle();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             ((Switch) root.findViewWithTag("people")).performClick();
-            // Each word on its own: "People You" alone also finds Hide growth prompts ("people", "your").
-            ((EditText) root.findViewWithTag("find_control")).setText("People You May");
-            root.findViewWithTag("tab_app").performClick();
-            assertEquals(View.GONE, root.findViewWithTag("controls_page").getVisibility());
-            assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
+            root.findViewWithTag("category_appearance").performClick();
             ((Switch) root.findViewWithTag("light")).performClick();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue(Settings.preferences.getBoolean("light", false));
-            assertEquals(View.VISIBLE, screen.get().getWindow().getDecorView().findViewWithTag("app_page").getVisibility());
+            View recreated = screen.get().getWindow().getDecorView();
+            assertTrue(recreated.findViewWithTag("light").isShown());
+            assertFalse(recreated.findViewWithTag("category_inbox").isShown());
+            // Each word on its own: "People You" alone also finds Hide growth prompts ("people", "your").
+            ((EditText) recreated.findViewWithTag("find_control")).setText("People You May");
             screen.get().onSaveInstanceState(state);
         }
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).create(state).start().resume().visible()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
-            root.findViewWithTag("tab_controls").performClick();
-            assertEquals("People You May", ((EditText) root.findViewWithTag("find_control")).getText().toString());
+            EditText search = root.findViewWithTag("find_control");
+            assertEquals("People You May", search.getText().toString());
             assertEquals(ExpectedTotals.shown(1), ((TextView) root.findViewWithTag("search_status")).getText().toString());
             assertTrue(((Switch) root.findViewWithTag("people")).isChecked());
             assertTrue(Settings.enabled("people"));
+            // The search ends on the page it was typed on.
+            search.setText("");
+            assertTrue(root.findViewWithTag("light").isShown());
+            assertEquals("Appearance", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
         }
     }
 
@@ -366,17 +456,15 @@ public class SettingsNavigationTest {
                 assertTrue(control.getHeight() >= 48);
             }
             assertTrue(root.findViewWithTag("open_messenger").getWidth() > 0);
-            root.findViewWithTag("tab_app").performClick();
-            assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
         }
     }
 
-    /** #207: Page up and Page down end the tabs' strip and move the page showing, and Restart is there with nothing waiting. */
-    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void pageUpPageDownAndRestartEndTheTabsStrip() {
+    /** #207: Page up and Page down end the bar and move the page showing, and Restart is there with nothing waiting. */
+    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void pageUpPageDownAndRestartEndTheBar() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             SettingsText text = new SettingsText(screen.get());
-            View tabs = (View) root.findViewWithTag("tab_controls").getParent();
+            View bar = (View) root.findViewWithTag("back").getParent();
             ImageButton up = root.findViewWithTag("page_up");
             ImageButton down = root.findViewWithTag("page_down");
             ImageButton restart = root.findViewWithTag("restart_icon");
@@ -384,7 +472,8 @@ public class SettingsNavigationTest {
             assertEquals(text.get("page_down"), down.getContentDescription().toString());
             assertEquals(text.get("restart"), restart.getContentDescription().toString());
             for (ImageButton icon : new ImageButton[] {up, down, restart}) {
-                assertSame("On the tabs' strip", tabs, icon.getParent().getParent());
+                assertSame("Beside the bar, in its row", bar.getParent(), icon.getParent().getParent());
+                assertTrue("after Back and the name", ((View) icon.getParent()).getLeft() >= bar.getRight());
                 assertFalse("Up stays up in right-to-left languages", icon.getDrawable().isAutoMirrored());
                 assertEquals(icon.getContentDescription(), icon.getTooltipText());
             }
@@ -416,22 +505,26 @@ public class SettingsNavigationTest {
             }
             assertEquals("Not past the bottom", end, controls.getScrollY());
 
-            root.findViewWithTag("tab_app").performClick();
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ScrollView app = scrollOf(root, "app_page");
+            // A category's page opens at its top, and the buttons move it the same way, as far as it goes.
+            root.findViewWithTag("category_privacy").performClick();
+            settle(controls);
+            assertEquals(0, controls.getScrollY());
+            // The chips over a category's page leave the list a little less of the window, and a step is nine tenths of that.
+            int pageViewport = controls.getHeight() - controls.getPaddingTop() - controls.getPaddingBottom();
+            assertTrue(pageViewport < viewport);
+            int pageEnd = Math.max(0, controls.getChildAt(0).getHeight() - pageViewport);
             down.performClick();
-            settle(app);
-            assertTrue("The App page moves", app.getScrollY() > 0);
-            assertEquals("and Controls stays where it was", end, controls.getScrollY());
+            settle(controls);
+            assertEquals(Math.min(pageViewport * 9 / 10, pageEnd), controls.getScrollY());
 
             restart.performClick();
             Intent next = Shadows.shadowOf(screen.get()).getNextStartedActivity();
             assertEquals(RestartActivity.class.getName(), next.getComponent().getClassName());
-            assertEquals("Back on the page it was tapped on", "app", next.getStringExtra(SettingsReopen.EXTRA));
+            assertEquals("Back on the page it was tapped on", "privacy", next.getStringExtra(SettingsReopen.EXTRA));
         }
     }
 
-    /** #207 under large text (or under 360 dp): the tabs keep the whole width, and the icons get a strip under them, at its end. */
+    /** #207 under large text (or under 360 dp): the bar keeps the whole width, and the icons go under it, at its end. */
     @Test public void largeTextGivesThePageToolsTheirOwnStrip() {
         RuntimeEnvironment.setQualifiers("w320dp-h800dp-mdpi");
         RuntimeEnvironment.setFontScale(2f);
@@ -440,15 +533,15 @@ public class SettingsNavigationTest {
             root.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, 320, 800);
-            View tabs = (View) root.findViewWithTag("tab_controls").getParent();
+            View bar = (View) root.findViewWithTag("back").getParent();
             View tools = root.findViewWithTag("page_tools");
-            assertEquals(2, ((ViewGroup) tabs).getChildCount());
-            assertSame(tabs.getParent(), tools.getParent());
-            int[] tabsSpot = new int[2], toolsSpot = new int[2];
-            tabs.getLocationInWindow(tabsSpot);
+            assertEquals("Back and the name only", 2, ((ViewGroup) bar).getChildCount());
+            assertSame(bar.getParent(), tools.getParent());
+            int[] barSpot = new int[2], toolsSpot = new int[2];
+            bar.getLocationInWindow(barSpot);
             tools.getLocationInWindow(toolsSpot);
-            assertTrue("Under the tabs", toolsSpot[1] >= tabsSpot[1] + tabs.getHeight());
-            assertEquals("At the strip's end", tabsSpot[0] + tabs.getWidth(), toolsSpot[0] + tools.getWidth());
+            assertTrue("Under the bar", toolsSpot[1] >= barSpot[1] + bar.getHeight());
+            assertEquals("At the bar's end", barSpot[0] + bar.getWidth(), toolsSpot[0] + tools.getWidth());
             for (String tag : new String[] {"page_up", "page_down", "restart_icon"}) {
                 assertEquals(tag, 48, root.findViewWithTag(tag).getWidth());
                 assertEquals(tag, 48, root.findViewWithTag(tag).getHeight());
@@ -469,21 +562,23 @@ public class SettingsNavigationTest {
         scroll.computeScroll();
     }
 
-    // #228: Bulgarian's word for Open is twice as long, and the button's fixed width broke it over two lines.
+    // #228 broke Bulgarian's Open over two lines. Open Messenger is a row of the App group now, and every language's
+    // words for it show whole, wrapping under large text rather than being cut.
     @Test @Config(sdk = 36) @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void openStaysOnOneLineInEveryLanguage() {
-        for (String language : new String[] {"en", "bg", "es", "it", "ru", "th", "tr", "vi", "zh-rTW"}) {
+    public void openMessengerShowsWholeInEveryLanguage() {
+        for (String language : new String[] {"en", "bg", "es", "it", "pl", "ru", "th", "tr", "vi", "zh-rTW"}) {
             RuntimeEnvironment.setQualifiers(language + "-w411dp-h891dp-xxhdpi");
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
                 root.measure(View.MeasureSpec.makeMeasureSpec(411 * 3, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(891 * 3, View.MeasureSpec.EXACTLY));
                 root.layout(0, 0, 411 * 3, 891 * 3);
-                TextView open = root.findViewWithTag("open_messenger");
+                TextView open = CategoryRows.title(root.findViewWithTag("open_messenger"));
                 java.util.Locale locale = java.util.Locale.forLanguageTag(language.replace("-r", "-"));
-                assertEquals(language, new SettingsText(locale).get("open"), open.getText().toString());
-                assertEquals(language + " wraps " + open.getText(), 1, open.getLineCount());
-                assertTrue(language + " leaves the title no room", open.getWidth() < 411 * 3 / 3);
+                assertEquals(language, new SettingsText(locale).get("open_messenger"), open.getText().toString());
+                for (int line = 0; line < open.getLineCount(); line++)
+                    assertEquals(language + " cuts " + open.getText(), 0, open.getLayout().getEllipsisCount(line));
+                assertTrue(language, open.getWidth() > 0 && open.getRight() <= ((View) open.getParent()).getWidth());
             }
         }
     }

@@ -51,6 +51,6 @@ val speedCamerasEverywherePatch = bytecodePatch(
             "CONFIG_VALUE_DANGER_ZONE_ENABLED",
             "CONFIG_VALUE_DANGER_ZONE_ALERTS_ENABLED",
         )
-        println("speedCamerasEverywherePatch: 2 unowned danger-zone keys recorded (starts off in Forsigh Patches)")
+        patchLog("speedCamerasEverywherePatch: 2 unowned danger-zone keys recorded (starts off in Forsigh Patches)")
     }
 }

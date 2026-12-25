@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.34.0** (`main`) · **135 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.36.0** (`main`) · **137 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## Obsidian (md.obsidian)
 
-**Supported versions:** `1.15.1`
+**Supported versions:** `1.16.2` `1.15.1`
 
 | Patch | Details |
 |---|---|
@@ -99,17 +99,19 @@
 
 ## ViX (com.univision.prendetv)
 
-**Supported versions:** `4.53.0_mobile`
+**Supported versions:** `4.54.0_mobile` `4.53.0_mobile`
 
 | Patch | Details |
 |---|---|
 | **Allow screenshots and screen recording** | Removes Window FLAG_SECURE and prevents LuraPlayer SurfaceView from forcing secure mode. Note: hardware-backed Widevine L1 DRM video surfaces may still be blanked by Android. |
 | **Auto-skip server-side ads** | Automatically calls LuraPlayer.skipAd() when an ad starts on non-live VOD streams. |
-| **Block player ads** | Disables Lura client-side prerolls, pause ads, GAM pod-serve DAI configurations, clip ad tags, and Google IMA ad tag resolution in ViX players. |
+| **Block player ads** | Disables Lura client-side prerolls, pause ads, non-linear overlays, SGAI flags, GAM pod-serve DAI configurations, Amazon APS bidding, clip ad tags, and Google IMA ad tag resolution in ViX players. |
 | **Bypass OneTrust consent delay** | Skips OneTrust CMP SDK initialization at startup and invokes the startup continuation immediately. |
 | **Bypass forced app update** | Prevents SplashScreenFragment and MainScreenFragment from displaying the blocking AppUpdateDialog. |
-| **Disable telemetry and tracking** | Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, Conviva/PAL player telemetry, advertising ID collection, and strips advertising permissions. |
+| **Disable telemetry and tracking** | Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, Conviva/PAL/Comscore/Nielsen/Moat/Adobe/OM player telemetry, Firebase/GA/Measurement manifest components, advertising ID collection, and strips advertising permissions. |
+| **Force restricted data processing** | Forces ViX's restrictDataProcessing flag on across video ad tag builders (rdp/npa/us_privacy privacy signals). |
 | **Hide Cast button** | Hides the Chromecast button and its toolbar container across navigation bars and video player controls. |
+| **Hide Up-Next upsell** | Hides the ViX Premium promotional Up-Next overlay card shown at the end of playback. Does not unlock subscription-gated content. |
 | **Hide player upgrade button** | Hides the Watch with ViX Premium promotional button inside video player controls. |
 | **Hide promotional popups** | Suppresses Braze in-app promotional dialogs, upgrade banners, and Play Store in-app review prompts. |
 | **Skip startup splash video** | Skips the animated splash intro video at app launch so ViX opens directly into the main UI. |

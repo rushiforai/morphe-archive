@@ -113,6 +113,10 @@ final class PatchBlurbs {
                 return "Export as Markdown in every chat's ⋮ menu saves the chat as a .md file in Downloads.";
             case "Open links in your browser (ChatGPT)":
                 return "Links open in your own browser app instead of ChatGPT's built-in tab.";
+            case "Remove screenshot detection (ChatGPT)":
+                return "Screenshots no longer open the Share screenshot popup.";
+            case "Disable Play Store updates (ChatGPT)":
+                return "The Play Store does not offer to update the patched app.";
             case "Hide follow-up suggestions (ChatGPT)":
                 return "Hides the suggested next questions under answers.";
             case "Hide ads (ChatGPT)":

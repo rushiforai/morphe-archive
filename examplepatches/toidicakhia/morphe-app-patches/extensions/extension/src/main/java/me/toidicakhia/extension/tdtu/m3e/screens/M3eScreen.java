@@ -13,6 +13,8 @@ public interface M3eScreen {
     interface HostActions {
         void navigateToTab(int tabIndex);
 
+        boolean handleBack();
+
         void openStudentIdPass();
 
         void openTuition();

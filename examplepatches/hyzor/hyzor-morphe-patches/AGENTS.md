@@ -82,6 +82,7 @@ README.md                             user docs; the bundle index is generated
 PATCHES.md                            generated patch catalog — do not edit
 docs/apps/                            per-app handbooks: architecture, decisions, issues,
                                       verification, port notes
+docs/upstream-changes.md              what we changed on top of the Morphe template, and why
 docs/architecture.md                  patch lifecycle, fingerprints, extensions, signing effects
 docs/device-checks.md                 per-app on-device verification checklist
 docs/BUGS.md                          deferred minor/trivial findings and their checkbox backlog
@@ -181,7 +182,7 @@ migrate it before adding new work:
 
 | Software | Needed for | Notes |
 |---|---|---|
-| JDK 27 | everything | CI uses Temurin 27. Verified locally with OpenJDK 27.0.1.1 and Morphe Gradle plugin 2.3.1 (AGP 9.5.3): its `JdkImageTransform` accepts the Android SDK's `core-for-system-modules.jar`. The earlier JDK 27/jlink failure was seen on plugin 2.1.2/AGP 9.1.0 and no longer reproduces. Build with `JAVA_HOME=/usr/lib/jvm/java-27-openjdk` (this machine's `/usr/lib/jvm/default`). Gradle comes from the wrapper (9.9.4). |
+| JDK 27 | everything | CI uses Azul Zulu 27. Verified locally with OpenJDK 27.0.1.1 and Morphe Gradle plugin 2.3.1 (AGP 9.5.3): its `JdkImageTransform` accepts the Android SDK's `core-for-system-modules.jar`. The earlier JDK 27/jlink failure was seen on plugin 2.1.2/AGP 9.1.0 and no longer reproduces. Build with `JAVA_HOME=/usr/lib/jvm/java-27-openjdk` (this machine's `/usr/lib/jvm/default`). Gradle comes from the wrapper (9.9.4). |
 | GitHub token | ~~building~~ | **Not needed.** The `software.morphe.patches` plugin resolves from the Gradle Plugin Portal and Patcher from Maven Central, unauthenticated; a fresh `GRADLE_USER_HOME` with no token builds clean. Pre-2.3.0 GitHub Packages history is in [docs/archive/release-incidents.md](docs/archive/release-incidents.md). |
 | Android SDK | the `extensions/*` modules | The Android Gradle plugin needs a platform and build-tools. Point Gradle at it with `ANDROID_HOME` or `local.properties` (`sdk.dir=…`, gitignored). GitHub-hosted runners already have it. |
 | `apksigner` | verifying a patched APK's signer | Part of the Android SDK build-tools and not always on `PATH`. This machine has it at `/opt/android-sdk/build-tools/36.0.0/apksigner`; otherwise use `$ANDROID_HOME/build-tools/<version>/apksigner` (or put that directory on `PATH`). |
@@ -758,8 +759,14 @@ emulator. Leave the app installed with its data so the operator can continue tes
   `fix` → patch, `feat` → minor, `perf` → patch, `bump` → “Updated App Support”,
   `build` with scope `Needs bump` → patch, `chore`/`docs`/`ci` → no release. A breaking change
   (`feat!:`, `fix!:` or a `BREAKING CHANGE:` footer) bumps the major version.
-- Scopes used here: `atvtools`, `calm`, `chesscom`, `duolingo`, `foldersync`, `imdb`, `nova`, `notesnook`, `nytgames`, `nzb360`,
-  `oneweather`, `projectivy`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `symfonium`, `trakt`.
+- Scopes used here: `1weather`, `atvtools`, `calm`, `chesscom`, `duolingo`, `foldersync`, `imdb`, `notesnook`, `nova-launcher`,
+  `nytgames`, `nzb360`, `projectivy-launcher`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `symfonium`, `trakt`.
+- **The scope decides who gets the update.** Morphe Manager offers an update for an app only when a changelog entry since it
+  was patched names that app, by its scope or in its text. A `fix`, `feat`, `perf` or `bump` that changes patched apps
+  therefore needs their scopes. For shared patch code (`shared/`, `util/`), use the scope `shared`: the release adds a
+  line naming every app that uses the changed files (`.github/scripts/shared_change_notes.py`). Use `chore` when a shared
+  change doesn't alter the patched apps, or they are all offered an update.
+  `tools/tests/test_repo_consistency.py` checks that each scope above matches its app in Manager.
 - Pushing a release-triggering commit (`fix`, `feat`, `bump`, `perf`, or `build` with scope
   `Needs bump`) to `dev` publishes a pre-release (`vX.Y.Z-dev.N`); the same on `main` publishes
   a stable release. `chore`, `docs` and `ci` commits never publish. Use a merge commit for
@@ -775,7 +782,7 @@ emulator. Leave the app installed with its data so the operator can continue tes
   publishes nothing and fails; the next push (or a manual dispatch) retries it. The read-only
   `verify` compile job remains for manual dispatches on other refs. Push runs on the
   same ref serialize via `concurrency`; manual dispatches get their own group.
-  `setup-java` keeps the Gradle cache. The release job runs
+  `setup-gradle` keeps the Gradle cache. The release job runs
   `gradle-semantic-release-plugin`, regenerates `patches-list.json`, the README bundle
   index and `PATCHES.md`, commits them with `[skip ci]`, publishes and attests the bundle,
   commits `patches-bundle.json` once the asset exists, and backmerges `main` into `dev`.
@@ -971,7 +978,8 @@ paths follow. `<branch>` below is `dev` for a pre-release and `main` for a stabl
 - [Morphe Patcher docs](https://github.com/MorpheApp/morphe-patcher/tree/main/docs) — patcher
   API, patch anatomy, fingerprinting and advanced APIs.
 - [Morphe patcher template](https://github.com/MorpheApp/morphe-patches-template) — the
-  project this repository was generated from; local release-workflow deltas are mapped in
+  project this repository was generated from. Our changes on top of it are listed in
+  [docs/upstream-changes.md](docs/upstream-changes.md), and the release-workflow deltas in
   [docs/release-workflow.md](docs/release-workflow.md).
 - [docs/apps/](docs/apps/) — per-app handbooks: mechanics, hook maps, known issues, port
   notes and verification records.

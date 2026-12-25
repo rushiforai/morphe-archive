@@ -1,0 +1,35 @@
+[
+  {
+    "name": "aapt2",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/9.5.3-16666295/aapt2-9.5.3-16666295-linux.jar",
+    "bytes": 2451278,
+    "sha256": "fa1014cb1431622d292ef55ba870e75882ea19987bec541698b912f446a2d08f",
+    "entry": "aapt2",
+    "output": "aapt2",
+    "extracted": {
+      "bytes": 6489808,
+      "sha256": "d0c30c343c61bfdc837abd02e195741dba7407bcb61ca34e037bcc1dc26ea06c"
+    },
+    "publisher_sha1": "85f5b91e2900e470aeb0c4d19786bd82146c2f0a"
+  },
+  {
+    "name": "android-platform",
+    "url": "https://dl.google.com/android/repository/platform-36-ext19_r01.zip",
+    "bytes": 66057671,
+    "sha256": "55bd3620999428ff13097c982c9f0d40de566d846f0bed153bf8d4e1491b90ff",
+    "publisher_sha1": "52e240c229cf2ad561ee262ebdfff266e180c585",
+    "entry": "android-36-ext19/android.jar",
+    "output": "android36.jar",
+    "extracted": {
+      "bytes": 27783499,
+      "sha256": "2642c84655ceb87e009f04b279b4c60edcc1a869de80c707322f6c3da3b687fd"
+    }
+  },
+  {
+    "name": "morphe-desktop",
+    "output": "desktop.jar",
+    "bytes": 51848403,
+    "sha256": "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar"
+  }
+]

@@ -460,4 +460,23 @@ public class TabListTest {
         assertEquals("tab_bar", SettingsActivity.CONTROLS[menu][3]);
         assertFalse(Settings.preferences.getBoolean(Settings.SHOW_MENU_TAB, false));
     }
+
+    // #383: some accounts get the Instants tab in the middle of the bar from Messenger itself, a pencil that opens the
+    // Instants camera. Hide Instants tab takes it off for the run, and Show Instants tab doesn't put it back.
+    @Test public void hideInstantsTabTakesTheCreationTabAndWinsOverShowInstantsTab() {
+        List<CreationBar> stock = new ArrayList<>(Arrays.asList(CreationBar.values()));
+        assertSame("Off leaves the tab where Messenger put it", stock, Settings.visibleTabs(stock));
+
+        restart();
+        Settings.preferences.edit().putBoolean("tab_instants", true).commit();
+        assertEquals(List.of(CreationBar.INBOX, CreationBar.PEOPLE, CreationBar.JEWEL, CreationBar.MORE, CreationBar.ME_SETTING),
+            Settings.visibleTabs(new ArrayList<>(Arrays.asList(CreationBar.values()))));
+        assertTrue(Settings.lastActive("tab_instants") > 0);
+        Settings.preferences.edit().putBoolean("tab_instants", false).commit();
+        assertEquals("The tab stays gone until a restart", Boolean.TRUE, Settings.heldUntilRestart("tab_instants"));
+
+        restart();
+        Settings.preferences.edit().putBoolean("tab_instants", true).putBoolean("tab_instants_show", true).commit();
+        assertFalse("Hide wins over Show", Settings.visibleTabs(withoutInstants()).contains(CreationBar.CREATION));
+    }
 }

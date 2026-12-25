@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
-import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 
 import org.json.JSONArray;
@@ -134,10 +133,16 @@ public final class RamblerTextPipeline {
     public static final class ProcessedCommit {
         public final String text;
         public final int imeActionToTrigger; // 0 = none, IME_ACTION_SEND (4), IME_ACTION_SEARCH (3)
+        public final String textBeforeLearnedFixes;
 
         public ProcessedCommit(String text, int imeActionToTrigger) {
+            this(text, imeActionToTrigger, text);
+        }
+
+        public ProcessedCommit(String text, int imeActionToTrigger, String textBeforeLearnedFixes) {
             this.text = text == null ? "" : text;
             this.imeActionToTrigger = imeActionToTrigger;
+            this.textBeforeLearnedFixes = textBeforeLearnedFixes == null ? this.text : textBeforeLearnedFixes;
         }
     }
 
@@ -171,6 +176,10 @@ public final class RamblerTextPipeline {
         actionDispatcherOverrideForTesting = dispatcher;
     }
 
+    static EditorInfo getActiveEditorInfo() {
+        return activeEditorInfo;
+    }
+
     /**
      * Hook called at entry of {@code AgenticDictationExtension.onActivateInternal(EditorInfo)}
      * (via {@code invoke-static/range {p0 .. p1}}). Tracks the active {@link EditorInfo} and
@@ -178,6 +187,9 @@ public final class RamblerTextPipeline {
      */
     public static void onExtensionActivate(Object agenticExtension, EditorInfo editorInfo) {
         try {
+            if (RamblerPostDictationByok.isCustomPromptInputActive()) {
+                return;
+            }
             activeEditorInfo = editorInfo;
             Context ctx = extractContext(agenticExtension);
             if (ctx == null) {
@@ -185,6 +197,9 @@ public final class RamblerTextPipeline {
             }
             String pkg = editorInfo == null ? null : editorInfo.packageName;
             RamblerFlagRuntime.onActivePackageChanged(ctx, pkg);
+            RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
+            RamblerPostDictationByok.onFieldChanged(editorInfo);
+            RamblerPauseResumeRuntime.onFieldChanged(editorInfo);
         } catch (Throwable throwable) {
             logWarningSafely("onExtensionActivate hook failed", throwable);
         }
@@ -196,19 +211,39 @@ public final class RamblerTextPipeline {
      * Always returns a non-null {@link String} (or the original string if unchanged/disabled).
      */
     public static String processCommitText(Object pcn, String rawText) {
-        boolean productivityOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
-        if (rawText == null || !productivityOn) {
+        if (rawText == null || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return rawText;
         }
         try {
             Context ctx = RamblerFlagRuntime.resolveContext();
+            if (ctx == null) {
+                return rawText;
+            }
+            if (RamblerPauseResumeRuntime.hasPendingJoinSegments()) {
+                RamblerLearnedFixesTracker.SurroundingText joinAnchors =
+                        RamblerLearnedFixesTracker.readAnchorsBeforeCommit(pcn);
+                String beforeCursor = joinAnchors == null ? null : joinAnchors.before;
+                rawText = RamblerPauseResumeRuntime.consumeAndJoinWithFinal(rawText, beforeCursor);
+            }
+            if (RamblerPostDictationByok.isCustomPromptInputActive()) {
+                return rawText;
+            }
             EditorInfo editorInfo = resolveEditorInfo(pcn);
-            String text = rawText;
             String packageName = editorInfo != null
                     ? editorInfo.packageName
                     : RamblerFlagRuntime.getActivePackageName();
 
-            ProcessedCommit result = transformText(ctx, text, editorInfo, packageName);
+            RamblerLearnedFixesTracker.SurroundingText preAnchors = null;
+            if (RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx)
+                    && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
+                preAnchors = RamblerLearnedFixesTracker.readAnchorsBeforeCommit(pcn);
+            }
+
+            ProcessedCommit result = transformText(ctx, rawText, editorInfo, packageName);
+
+            RamblerLog.i("Dictation", "commit: in=" + rawText.length()
+                    + " out=" + result.text.length() + " pkg=" + packageName
+                    + " imeAction=" + result.imeActionToTrigger);
 
             RamblerDictationStats.onDictationCommitted(ctx, result.text);
 
@@ -221,14 +256,30 @@ public final class RamblerTextPipeline {
                 RamblerAtMentionStore.recordTokensFromText(ctx, result.text);
             }
 
-            if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
+            if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)
+                    && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
                 String trimmed = result.text.trim();
                 if (!trimmed.isEmpty()) {
                     recordHistory(ctx, packageName, trimmed, System.currentTimeMillis());
                 }
             }
 
-            if (result.imeActionToTrigger != 0 && pcn != null) {
+            RamblerLearnedFixesTracker.onDictationCommitted(
+                    ctx,
+                    editorInfo,
+                    result.textBeforeLearnedFixes,
+                    result.text,
+                    preAnchors,
+                    result.imeActionToTrigger != 0);
+
+            boolean deferredByByok = RamblerPostDictationByok.maybeRunAsync(
+                    ctx,
+                    pcn,
+                    editorInfo,
+                    packageName,
+                    result.text,
+                    result.imeActionToTrigger);
+            if (!deferredByByok && result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
             }
             return result.text;
@@ -296,8 +347,32 @@ public final class RamblerTextPipeline {
         }
 
         // 3. Post-dictation Find & Replace (plain or regex, global or per-app).
+        List<ReplaceRule> replaceRules = readReplaceRules(context);
         if (!text.isEmpty()) {
-            text = applyReplaceRules(text, packageName, readReplaceRules(context));
+            text = applyReplaceRules(text, packageName, replaceRules);
+        }
+
+        // 3.5. Auto-learned fixes (run after explicit Find & Replace so manual rules always win).
+        String textBeforeLearnedFixes = text;
+        if (!text.isEmpty() && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
+            List<RamblerLearnedFixes.FixRecord> activeFixes =
+                    RamblerLearnedFixes.readActiveFixes(context);
+            if (!activeFixes.isEmpty()) {
+                LinkedHashSet<String> manualFindKeys = new LinkedHashSet<String>();
+                for (ReplaceRule rule : replaceRules) {
+                    if (rule != null
+                            && rule.enabled
+                            && !rule.regex
+                            && !rule.find.isEmpty()
+                            && rule.appliesToPackage(packageName)) {
+                        String key = RamblerLearnedFixes.phraseKey(rule.find);
+                        if (!key.isEmpty()) {
+                            manualFindKeys.add(key);
+                        }
+                    }
+                }
+                text = RamblerLearnedFixes.apply(activeFixes, text, manualFindKeys);
+            }
         }
 
         // 4. Optional Strip Trailing Period (per-app override > global toggle > search-bar auto-strip).
@@ -317,7 +392,7 @@ public final class RamblerTextPipeline {
             }
         }
 
-        return new ProcessedCommit(text, matchedAction);
+        return new ProcessedCommit(text, matchedAction, textBeforeLearnedFixes);
     }
 
     public static boolean shouldStripTrailingPeriod(Context context, String packageName) {
@@ -551,9 +626,12 @@ public final class RamblerTextPipeline {
     }
 
     /**
-     * Strips a single trailing sentence-ending ASCII period (".") while preserving ellipses
-     * ("..."), abbreviations ("e.g.", "U.S.", "Dr.", "etc."), and any trailing whitespace outside
-     * the sentence.
+     * Strips a single trailing sentence-ending period ({@code .}, CJK {@code 。} / {@code ．} /
+     * {@code ｡}, Devanagari danda {@code ।}, or Urdu full stop {@code ۔}) while preserving
+     * ellipses ({@code "..."} / {@code "…"} / {@code "……"}), repeated or standalone period marks
+     * ({@code ".."}, {@code "。。"}, {@code "."}, {@code "。"}), ASCII dotted abbreviations
+     * ({@code "e.g."}, {@code "U.S."}, {@code "Dr."}, {@code "etc."}), and any trailing whitespace
+     * outside the sentence.
      */
     public static String stripTrailingPeriod(String text) {
         if (text == null || text.isEmpty()) {
@@ -563,18 +641,31 @@ public final class RamblerTextPipeline {
         while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
             end--;
         }
-        if (end <= 0 || text.charAt(end - 1) != '.') {
+        if (end <= 0) {
             return text;
         }
-        // Preserve ellipses (".." or "...") and standalone "."
-        if (end == 1 || text.charAt(end - 2) == '.') {
+        char last = text.charAt(end - 1);
+        if (!isTrailingPeriodChar(last)) {
+            return text;
+        }
+        // Preserve ellipses ("..", "...", "。。") and standalone "." / "。"
+        if (end == 1 || isTrailingPeriodChar(text.charAt(end - 2))) {
             return text;
         }
         String core = text.substring(0, end);
-        if (DOTTED_ABBREVIATION.matcher(core).find()) {
+        if (last == '.' && DOTTED_ABBREVIATION.matcher(core).find()) {
             return text;
         }
         return core.substring(0, end - 1) + text.substring(end);
+    }
+
+    private static boolean isTrailingPeriodChar(char ch) {
+        return ch == '.'
+                || ch == '\u3002' // Ideographic full stop (Chinese / Japanese: 。)
+                || ch == '\uFF0E' // Fullwidth full stop (．)
+                || ch == '\uFF61' // Halfwidth ideographic full stop (｡)
+                || ch == '\u0964' // Devanagari danda (Hindi / Marathi / Bengali: ।)
+                || ch == '\u06D4'; // Arabic/Urdu full stop (۔)
     }
 
     // ---- Snippets persistence ----
@@ -871,6 +962,34 @@ public final class RamblerTextPipeline {
         }
     }
 
+    public static boolean restoreHistoryEntry(
+            Context context, HistoryEntry entry, int preferredIndex) {
+        if (context == null || entry == null || entry.text == null || entry.text.trim().isEmpty()) {
+            return false;
+        }
+        synchronized (HISTORY_LOCK) {
+            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            if (prefs == null) {
+                return false;
+            }
+            List<HistoryEntry> list = new ArrayList<HistoryEntry>(
+                    parseHistoryJson(prefs.getString(PREF_KEY_HISTORY_JSON, null)));
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (entry.id.equals(list.get(i).id)) {
+                    list.remove(i);
+                }
+            }
+            int insertAt = Math.max(0, Math.min(preferredIndex, list.size()));
+            list.add(insertAt, entry);
+            while (list.size() > MAX_HISTORY_ENTRIES) {
+                list.remove(list.size() - 1);
+            }
+            return prefs.edit()
+                    .putString(PREF_KEY_HISTORY_JSON, serializeHistoryJson(list))
+                    .commit();
+        }
+    }
+
     public static boolean clearHistory(Context context) {
         if (context == null) {
             return false;
@@ -966,6 +1085,16 @@ public final class RamblerTextPipeline {
         }
     }
 
+    static EditorInfo activeEditorInfoOrNull() {
+        return activeEditorInfo;
+    }
+
+    static void rememberActiveEditorInfo(EditorInfo editorInfo) {
+        if (editorInfo != null) {
+            activeEditorInfo = editorInfo;
+        }
+    }
+
     private static EditorInfo resolveEditorInfo(Object pcn) {
         if (pcn != null) {
             try {
@@ -974,7 +1103,9 @@ public final class RamblerTextPipeline {
                 if (getter != null) {
                     Object res = getter.invoke(pcn);
                     if (res instanceof EditorInfo) {
-                        activeEditorInfo = (EditorInfo) res;
+                        if (!RamblerPostDictationByok.isCustomPromptInputActive()) {
+                            activeEditorInfo = (EditorInfo) res;
+                        }
                         return (EditorInfo) res;
                     }
                 }
@@ -1089,29 +1220,37 @@ public final class RamblerTextPipeline {
     }
 
     public static String formatDurationLabel(int seconds) {
+        return formatDurationLabel(null, seconds);
+    }
+
+    public static String formatDurationLabel(Context context, int seconds) {
         if (seconds <= 0) {
-            return "Gboard default";
+            return RamblerText.get(context, R.string.rambler_duration_gboard_default);
         }
         if (seconds % 60 == 0) {
             int mins = seconds / 60;
-            return mins + (mins == 1 ? " minute" : " minutes");
+            return RamblerText.quantity(context, R.plurals.rambler_duration_minutes, mins, mins);
         }
-        return seconds + " seconds";
+        return RamblerText.quantity(context, R.plurals.rambler_duration_seconds, seconds, seconds);
     }
 
     public static String formatDurationBadge(int seconds) {
+        return formatDurationBadge(null, seconds);
+    }
+
+    public static String formatDurationBadge(Context context, int seconds) {
         if (seconds <= 0) {
-            return "Default";
+            return RamblerText.get(context, R.string.rambler_duration_default);
         }
         if (seconds % 60 == 0) {
-            return (seconds / 60) + " min";
+            return RamblerText.format(context, R.string.rambler_duration_badge_min, seconds / 60);
         }
-        return seconds + "s";
+        return RamblerText.format(context, R.string.rambler_duration_badge_sec, seconds);
     }
 
     private static void logInfoSafely(String message) {
         try {
-            Log.i(TAG, message);
+            RamblerLog.i(TAG, message);
         } catch (Throwable ignored) {
             // Never propagate logging errors.
         }
@@ -1119,7 +1258,7 @@ public final class RamblerTextPipeline {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Never propagate logging errors.
         }

@@ -23,6 +23,7 @@ import app.hushmessenger.patches.StockFixtureCache
 private const val GETTER = "LX/1L4;->A00()Landroid/graphics/Typeface;"
 private const val HOLDER = "LX/2pq;"
 private const val HOLDER_INIT = "$HOLDER-><init>(Landroid/graphics/Typeface;Ljava/io/File;)V"
+private const val REMOTE_EMOJI_SITE = "LX/A6R;->A00(Landroid/content/Context;Lcom/facebook/ui/emoji/model/Emoji;LX/A6S;)LX/2a5;"
 
 /** 346213494's getter cut down: the cached test font, Messenger's downloaded font, or nothing. */
 private val GETTER_BODY = """
@@ -195,6 +196,44 @@ class EmojiFontTest {
                 SNIPPET to snippet(), other to snippet(type = other)),
         )) assertNull(likeSnippetInit(classes::get), classes.keys.toString())
         assertFailsWith<PatchException> { snippetInit(17).injectLikeSnippet() }
+    }
+
+    private fun remoteEmojiFixture(checked: Int = 4) = fixtureMethod(REMOTE_EMOJI_SITE, """
+        iget-object v1, p1, Lcom/facebook/ui/emoji/model/BasicEmoji;->A00:Ljava/lang/String;
+        const/4 v0, 0x7
+        invoke-static {p2, v1, v0}, LX/A6T;->A00(LX/A6S;Ljava/lang/String;I)Ljava/lang/String;
+        move-result-object v4
+        const/4 v2, 0x0
+        if-eqz v$checked, :none
+        new-instance v2, LX/2a5;
+        const-string v1, "remote_emoji_"
+        :none
+        return-object v2
+    """.trimIndent(), 9, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+
+    @Test fun aBigEmojiKeepsYourFontInsteadOfMetasPicture() {
+        val method = remoteEmojiFixture()
+        val stock = method.implementation!!.instructions.toList()
+        val (id, at) = assertNotNull(findRemoteEmoji(listOf(fixtureClass("LX/A6R;", listOf(method)))))
+        assertEquals(REMOTE_EMOJI_SITE, id)
+        method.injectRemoteEmoji(at)
+        val code = method.implementation!!.instructions.toList()
+        assertEquals(REMOTE_EMOJI_CALL, reference(code[at + 1]))
+        assertEquals(4, (code[at + 1] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 2].opcode)
+        assertEquals(4, (code[at + 2] as OneRegisterInstruction).registerA)
+        assertStockKept(stock, code.take(at + 1) + code.drop(at + 3), "remote emoji")
+        // An address something else decides on isn't the site.
+        assertNull(findRemoteEmoji(listOf(fixtureClass("LX/A6R;", listOf(remoteEmojiFixture(checked = 2))))))
+    }
+
+    @Tag("native") @Test fun everyStockBuildAsksForMetasEmojiPictureInOnePlace() {
+        for (apk in stockApksByProfile()) {
+            val (id, at) = assertNotNull(findRemoteEmoji(StockFixtureCache.classes(apk)), apk.fileName.toString())
+            val method = MutableMethod(StockFixtureCache.classesByType(apk).getValue(id.substringBefore("->")).methods.single { it.hookId() == id })
+            method.injectRemoteEmoji(at)
+            assertEquals(REMOTE_EMOJI_CALL, reference(method.implementation!!.instructions.elementAt(at + 1)), apk.fileName.toString())
+        }
     }
 
     @Tag("native") @Test fun everyStockBuildBuildsItsChatListSnippetTheSameWay() {

@@ -147,7 +147,6 @@ public class MenuRowsTest {
         assertEquals(Arrays.asList("Settings", "HushMessenger", "Communities"), menu(settings, communities));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             assertNotNull(root.findViewWithTag("menu_log_out_unavailable"));
             assertNull(root.findViewWithTag(MenuRows.LOG_OUT));
         }
@@ -156,7 +155,6 @@ public class MenuRowsTest {
     @Test public void settingsListsTheRowsSeenAndTheButtonHidesAndShowsEach() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             assertNotNull(root.findViewWithTag("menu_rows_empty"));
             assertNull(root.findViewWithTag("menu_rows_row_CommunityDrawerFolderKey"));
 

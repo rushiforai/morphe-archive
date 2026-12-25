@@ -688,7 +688,10 @@ public final class GboardFrostedGlassRuntime {
      * strip keeps its color but has no local blur. A stable frame performs no Window writes.
      */
     private static void reconcileWindowStrip(Window window, View root, int customOpacity, State state) {
-        int alpha = state.navigationEnabled ? windowStripAlpha(root, customOpacity, state) : -1;
+        boolean liquidWithoutBlur = GboardFrostedGlassSettingsRuntime.isLiquidGlassActive()
+                && !canUseBackgroundBlur(window.getContext());
+        int alpha = (state.navigationEnabled && !liquidWithoutBlur)
+                ? windowStripAlpha(root, customOpacity, state) : -1;
         if (alpha < 0) {
             releaseWindowNavigation(window, state);
             return;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  *
  * DisableDownloadHandlerPatch.kt; GPL-3.0, repositório removido do GitHub). Estrutura do
- * AndroidManifest conferida no 2.7.9 (decodificado do base.apk).
+ * AndroidManifest conferida no 2.8.0 (decodificado do base.apk).
  */
 package app.morphe.patches.videodownloader
 
@@ -34,7 +34,7 @@ private fun Element.removeHttpData() {
     }
 }
 
-// No 2.7.9 o launcher é MainActivity (a splash: mostra "XDownloader", espera o config remoto
+// No 2.8.0 o launcher é MainActivity (a splash: mostra "XDownloader", espera o config remoto
 // e o anúncio de abertura e depois abre MainTabsActivity). O FTL renomeava o launcher para
 // MainTabsActivity, o que deixa DOIS <activity> com o mesmo nome (o Android descarta o
 // segundo e MainTabsActivity perderia tema, launchMode e filtros de VIEW). Aqui o filtro
@@ -86,7 +86,7 @@ val videoDownloaderRemoveBrowserRegistrationPatch = resourcePatch(
                 .firstOrNull { it.getAttribute("android:name") == MAIN_TABS_ACTIVITY }
                 ?: return@use
 
-            // 2.7.9: o primeiro filtro sem mimeType e com http/https é o VIEW com
+            // 2.8.0: o primeiro filtro sem mimeType e com http/https é o VIEW com
             // http/https/about/javascript.
             val filter = activity.childElements("intent-filter").firstOrNull { f ->
                 val data = f.childElements("data")
@@ -114,7 +114,7 @@ val videoDownloaderDisableDownloadHandlerPatch = resourcePatch(
                 .firstOrNull { it.getAttribute("android:name") == BROWSER_DOWNLOADER_ACTIVITY }
                 ?: return@use
 
-            // 2.7.9: o primeiro filtro (http/https/ftp/sftp + image/video/audio/application/text).
+            // 2.8.0: o primeiro filtro (http/https/ftp/sftp + image/video/audio/application/text).
             val filter = activity.childElements("intent-filter").firstOrNull { f ->
                 val data = f.childElements("data")
                 data.any { it.getAttribute("android:mimeType").isNotEmpty() } &&

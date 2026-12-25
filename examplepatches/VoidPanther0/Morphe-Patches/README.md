@@ -1,43 +1,52 @@
-# 👋🧩 Morphe Patches template
-
-Template repository for Morphe Patches.
-
-## ❓ About
+# Morphe Patches
 
 Patches for apps I like.
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
-
-### How to use these patches
-
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/VoidPanther0/Morphe-Patches
+## Header & Quick Add to Morphe Manager
 
 <a href="https://morphe.software/add-source?github=VoidPanther0/Morphe-Patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-## 🩹 Patches list
+Manual repo URL: https://github.com/VoidPanther0/Morphe-Patches
 
-<!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/VoidPanther0/Morphe-Patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+Last Updated: December 25, 2026
 
-| # | App | Patches | Version | Package |
-|---|---|---|---|---|
-| 1 | [**eSewa**](PATCHES.md#esewa-comf1softesewa) | 14 | `4.9.1.5` | [`com.f1soft.esewa`](https://play.google.com/store/apps/details?id=com.f1soft.esewa) |
-| 2 | [**Hamro Patro**](PATCHES.md#hamro-patro-comhamropatro) | 12 | `10.7.34` | [`com.hamropatro`](https://play.google.com/store/apps/details?id=com.hamropatro) |
-| 3 | [**Khalti**](PATCHES.md#khalti-comkhalti) | 7 | `3.48.01` | [`com.khalti`](https://play.google.com/store/apps/details?id=com.khalti) |
-| 4 | [**Nagarik App**](PATCHES.md#nagarik-app-comyajtechnagarikapp) | 10 | `2.0.112` | [`com.yajtech.nagarikapp`](https://play.google.com/store/apps/details?id=com.yajtech.nagarikapp) |
-<!-- PATCHES_END -->
+## Currently Available Patches
 
-### 🛠️ Building locally
+| # | App | Play Store Package Name | Supported Version | Patches | Patch Version |
+|---|---|---|---|---|---|
+| 1 | eSewa | `com.f1soft.esewa` | `4.9.1.5` | 14 | `1.0.0` |
+| 2 | Hamro Patro | `com.hamropatro` | `10.7.34` | 12 | `1.0.0` |
+| 3 | Khalti | `com.khalti` | `3.48.01` | 7 | `1.0.0` |
+| 4 | Nagarik App | `com.yajtech.nagarikapp` | `2.0.112` | 10 | `1.0.0` |
+| 5 | MeroShare | `com.meroshare.app` | `2.0.5` | 4 | `1.2.0` |
+| 6 | IME Pay | `com.swifttechnology.imepay` | `3.3.4` | 3 | `1.2.0` |
+| 7 | Hamro Nepali Keyboard | `com.hamrokeyboard` | `5.4.4` | 4 | `1.2.0` |
+| 8 | Ncell App | `com.mventus.ncell.activity` | `8.4.0.0` | 4 | `1.2.0` |
+| 9 | Nepal Telecom | `shirantech.android.nepaltelecom` | `4.0.50` | 2 | `1.2.0` |
+
+Total: 60 patches across 9 apps.
+
+## Upcoming Patches & Supported Apps
+
+Our goal is to build Morphe patches for top Android apps worldwide (starting with 9 tracked apps, scalable to 10,000+). See [UPCOMING_PATCHES.md](./UPCOMING_PATCHES.md).
+
+Live progress: 9 / 9 Patched.
+
+## Building locally
 
 - Run `./gradlew buildAndroid`
 - The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
 - Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
-  like any other patch bundle.
+- See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation)
 
-See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
+## App Removal / Takedown
 
-## 📜 License
+**Developer / App Removal Notice:** If you are the owner or developer of any application listed in this repository or in [`UPCOMING_PATCHES.md`](./UPCOMING_PATCHES.md) and would like your app removed from our patch list or roadmap, please email **sachinsap20@gmail.com** with your app's package name and proof of ownership, and it will be removed promptly.
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+## License
+
+voidpanther Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+
+Last Updated: December 25, 2026

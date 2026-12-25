@@ -1,6 +1,10 @@
 /*
+ * Portions derived from https://github.com/MrZen287/zensetting-patches (GPL-3.0).
+ * Modified by https://github.com/k4z3x0r/kazexor-patches on 2026-12-10 and later.
+ * Upstream comparison: 59664c4cf172b0c0a1c2979282a7f3743f675703.
+ * Astronomical algorithm credited to Ho Ngoc Duc and Jean Meeus.
  * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-only
  */
 package app.zaxor.extension.zalo.ui;
 

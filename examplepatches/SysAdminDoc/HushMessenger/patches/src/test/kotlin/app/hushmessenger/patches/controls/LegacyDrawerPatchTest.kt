@@ -1,5 +1,6 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.tools.legacyDrawerProblems
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -143,12 +144,12 @@ class LegacyDrawerPatchTest {
         }
     }
 
-    /** CompatReport's drawer preflight accepts what the patch accepts and refuses what it refuses, minus extension checks. */
-    @Test fun compatReportRefusesTheDrawerContractsThePatchRefuses() {
+    /** CompatTool's drawer check, the patch's preflight with stand-ins for the extension, takes and refuses what the patch does. */
+    @Test fun compatToolRefusesTheDrawerContractsThePatchRefuses() {
         fun problems(fixture: LegacyDrawerFixture, profile: ControlProfile): List<String> {
             val ids = profile.hooks.getValue("menu_settings")
-            val menu = listOf(fixture.method(ids.single { it.endsWith("()V") }), fixture.method(ids.single { it.endsWith("Ljava/util/ArrayList;") }))
-            return app.hushmessenger.patches.CompatMirror.legacyDrawerProblems(fixture.classes, menu)
+            return legacyDrawerProblems(fixture.method(ids.single { it.endsWith("()V") }),
+                fixture.method(ids.single { it.endsWith("Ljava/util/ArrayList;") }), fixture::resolve)
         }
         val common = listOf("refresh-result", "refresh-owner", "refresh-duplicate", "refresh-incoming", "refresh-registers",
             "provider", "fragment", "row-field", "row-store", "glyph",
@@ -166,7 +167,7 @@ class LegacyDrawerPatchTest {
                 // The patch's refusal for the same fixture, so a variant only it refuses for an extension reason can't slip in.
                 assertFailsWith<PatchException>(broken) { plan(legacyDrawerFixture(profile, broken), profile) }
                 val found = problems(legacyDrawerFixture(profile, broken), profile)
-                assertTrue(found.isNotEmpty() && found.all { it.startsWith("legacy drawer ") }, "$broken: $found")
+                assertTrue(found.isNotEmpty() && found.all { it.startsWith("Messenger controls: ") }, "$broken: $found")
             }
         }
     }
@@ -217,11 +218,11 @@ class LegacyDrawerPatchTest {
     @Test fun legacyRefreshIsMandatoryAndLookalikesCannotReplaceItsRecordedId() {
         val fixture = legacyDrawerFixture(SYNTHETIC_PROFILE)
         activeProfile = SYNTHETIC_PROFILE
-        validateControls(mirroredControls(fixture.classes), setOf("menu_settings"))
+        validateControls(findControls(fixture.classes), setOf("menu_settings"))
         val owner = fixture.resolve("LX/9rv;")!!
         owner.methods.remove(fixture.method("LX/9rv;->A1i()V"))
         owner.methods.add(fixtureMethod("LX/9rv;->lookalike()V", "const-string v0, \"$DRAWER_REFRESH\"\nreturn-void"))
-        val found = mirroredControls(fixture.classes)
+        val found = findControls(fixture.classes)
         assertTrue(found.getValue("menu_settings").any { it.name == "lookalike" })
         assertFailsWith<PatchException> { validateControls(found, setOf("menu_settings")) }
     }

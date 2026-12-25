@@ -43,6 +43,11 @@ KazeXor Patches — k4z3x0r
     LocketMonthlyRewind247Patch)
   - No-Crop gallery photo blur fit (LocketNoCropPhoto, LocketNoCropPhotoPatch)
   - Community Locket patch research
+  - Received through RyuuseiAkira/locket-patches, whose NOTICE credits them to
+    k4z3x0r: reCAPTCHA gate bypasses, auto-save sent moments, notification
+    privacy shield, Recents privacy shield, high refresh rate, keep screen
+    awake, camera brightness boost, camera orientation rotation,
+    high-quality JPEG thumbnail uploads, and History friend-suggestion hiding
 - Additional GPL-3.0 §7(b)/(c) terms: Upstream copyright, author attribution,
   and repository notices are preserved in derived files and in-app About
   credits. The names "KazeXor", "KazeXor Patches", and "Aurora X0R" are not
@@ -80,10 +85,42 @@ Nity Mods — Nityanantan
   combined patch bundle as such).
 - Notice: Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
   Modified 2026 by toidicakhia/morphe-app-patches.
-- Derived components: Shopee VN in-app Farm runner, Egret Farm script
-  (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), Vietnam daily
+- Derived components: Shopee VN/PH in-app Farm runner, Egret Farm script
+  (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), region daily
   schedule policy (ShopeeFarmDailyPolicy), verification policy
   (ShopeeFarmPolicy), Daily check-in, Farm rainwater (HeavyRain), Farm visible
   friends (Ask4WaterScene), and Morphe patches (patches/shopee/).
 - Non-endorsement note: "Nity Mods" is not used as branding for this project
   and implies no affiliation or endorsement.
+
+Roveridev Patches — GabrielCR99
+-------------------------------
+- Source: https://github.com/GabrielCR99/roveridev-morphe-patches
+- License: GNU General Public License v3.0 only (GPL-3.0-only)
+- Notice: Copyright (C) 2026 roveridev
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components:
+  - Shopee signature spoof patch and extension
+    (patches/shopee/ShopeeSpoofSignaturePatch.kt,
+    patches/shared/signature/SignatureSpoof.kt,
+    extensions/extension/.../shared/signature/SignatureSpoof.java)
+
+Calendula by Jean-Luc Makiola
+-----------------------------
+- Source: https://codeberg.org/jlmakiola/calendula
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later) with
+  additional terms under GPL-3.0 §7
+- Notice: Copyright (C) 2026 Jean-Luc Makiola
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components: TDTU Student home screen widgets
+  (extensions/extension/.../tdtu/widget/, patches/tdtu/ui/TdtuHomeWidgetsPatch):
+  the widget set, per-widget options, and row and countdown rules,
+  reimplemented in Java for TDTU.
+- Additional GPL-3.0 §7(b)/(c)/(e) terms: The attribution "Calendula by
+  Jean-Luc Makiola" and copyright notices are preserved in source and in-app
+  About credits, modified versions must be marked as different from the
+  original, and no trademark rights to the names "Calendula", "Agendula" or
+  "floret", or their logos, are granted. Full terms: NOTICE in Calendula's
+  repository (https://codeberg.org/jlmakiola/calendula/src/branch/main/NOTICE).
+- Non-endorsement note: "Calendula" is not used as branding for this project
+  and implies no affiliation with or endorsement by Jean-Luc Makiola.

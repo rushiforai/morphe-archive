@@ -1,0 +1,9 @@
+# Zalo 26.12.01, reaction picker ownership and #252
+
+The reporter describes a banner instead of a picker in bubbles and a heavy background in ordinary chat on Android 17 HyperOS. The existing implementation already applied a light veil, opaque sheet and a service overlay when permitted. The earlier comments do not establish a passing test on the reported device. A separate source issue remained. The controller remembered the last constructed picker across all windows, including detached views, and did not verify that its listener belonged to the tapped surface.
+
+Keep weak references, match a unique visible attached picker by listener identity, and recheck the token, listener, source, pause and preference before dispatch. A dialog originating from a non-Activity view can attach to its window using the application window token. Keep existing unanchored and ordinary Activity behavior. Dismiss on detach. Do not request overlay permission. No new entitlement or account logic.
+
+82 focused Java tests and 36 combined tests PASS. API 35 Robolectric covers two simultaneous owners, listener reuse, hidden and detached views, non-Activity ownership with overlay permission off, dismissal and existing sheet and backdrop behavior. On a phone check the native and custom button, Activity, Android bubble and Zalo chat head, orientation and closing the original window. Do not send reactions for a visual smoke test. No device result, no claim of resolving all #252 symptoms. T3 BLOCKED without a clean APK. T4 and T5 NOT_RUN.
+
+Rollback to dev.15. Source 9cdb4d4c, tag b68a6841, feed c2191de2. CI 51324675673, CodeQL 51324675641 and Release 51324675706 PASS. Download SHA-256 39f0671d144c1459795e9b089fac4a053850812b386bf1c578f56d5c82799813 matches GitHub digest and attestation. Viewer and Personal DEX markers, 79/72 catalog and nine issue test rows verified. T0 PASS after feed sync.

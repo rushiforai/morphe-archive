@@ -18,7 +18,7 @@ Game Lua/assets are byte-identical to the Play Store 1.8.
 
 ## Patch
 
-`misc/an1/RemoveAn1Patch.kt`, "Remove AN1 additions":
+`misc/an1/RemoveAn1Patch.kt`, "Clear all AN1 Repack additions":
 
 - raw resource patch reads the string table from `libaaaaaaaa.so`, then deletes the library;
 - every void method of the update-check class and the toast method return at once;
@@ -27,7 +27,9 @@ Game Lua/assets are byte-identical to the Play Store 1.8.
 Tested 2026-12-19 on the BeloteTest emulator: main menu reached, no AN1 prefs created, no
 `d4` call left, `libaaaaaaaa.so` gone from the APK.
 
-## Play offline without Google sign-in
+## Offline sandbox
+
+### Local saves without Google sign-in
 
 `misc/offline/PlayOfflinePatch.kt`:
 
@@ -46,28 +48,9 @@ as in the unpatched build.
 Tested 2026-12-19 on the emulator in airplane mode and online: no warning, no sign-in call,
 saves written to `files/`, run resumed after force-stop.
 
-## Skip intro animation
+### Network and permissions
 
-`layout/SpeedPatches.kt`: `Game:splash_screen` (assets/game.lua) already goes straight to the main
-menu when `G.SETTINGS.skip_splash == 'Yes'`, a setting with no option in the UI. The check becomes
-`if true`. (The `splashVideo` path in main.lua only runs on Apple Arcade builds.)
-
-## Fast-forward scoring
-
-`layout/SpeedPatches.kt` + `resources/balatro/fast_forward.lua`, appended to assets/main.lua.
-While `G.STATE == HAND_PLAYED` in a run, `love.draw` draws a blue ▶▶ button at the right edge
-(screen space, after `G:draw()`). The controller is locked during scoring (`interrupt.focus`), so
-`love.mousepressed` hit-tests the button itself and swallows that press and its release. Once
-tapped, `love.update` calls the game update with dt 1/30 up to 400 times per frame (50 ms budget),
-setting `G.ACC = 16` and adding 0.3 s to `G.TIMERS.TOTAL` before each call, with `G.F_MUTE` on,
-until the state leaves HAND_PLAYED (DRAW_TO_HAND or NEW_ROUND). The events themselves run, so
-score, money and joker effects are those of the normal sequence.
-
-Tested: pair of 9s → 56, high card K → 15, scoring done within ~1 s of the tap, button gone after.
-
-## Sandbox (no network, no permissions)
-
-`misc/sandbox/SandboxPatch.kt` (depends on the offline patch):
+`misc/sandbox/SandboxPatch.kt` (includes the local saves changes above):
 
 - manifest: all `uses-permission` removed except VIBRATE and the app's own
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; `<queries>` removed;
@@ -80,3 +63,47 @@ socket is refused by the kernel), no SecurityException or crash after a minute o
 The sandbox patch also makes the two exported Play Games components (shortcut activity,
 revocation service) private. Security audit of the patched APK:
 [balatro-security-audit.md](balatro-security-audit.md).
+
+## Skip intro animation
+
+`layout/SpeedPatches.kt`: `Game:splash_screen` (assets/game.lua) already goes straight to the main
+menu when `G.SETTINGS.skip_splash == 'Yes'`, a setting with no option in the UI. The check becomes
+`if true`. (The `splashVideo` path in main.lua only runs on Apple Arcade builds.)
+
+## In-game mods
+
+Open Settings → Mods. Tap a blue (off) or green (on) entry for its description and controls.
+The game saves each choice independently. Installing the catalog leaves all mods off by default.
+
+| Mod | Behavior |
+|---|---|
+| LastHand | Mark first and last hands and optionally the first discard. |
+| Fast-forward scoring | Tap the blue arrows during scoring. |
+| Faster Cash Out | Run round evaluation at four times the selected speed. |
+| Faster Planet Cards | Apply the hand upgrade without the long animation. |
+| Always Show Seed | Show the seed and Copy button in the run options. |
+| System Clock | Show local time during play. |
+| Choose First Shop Joker | Select an unlocked Joker before starting a run. Tutorial and banned-card rules take precedence. |
+| Lock the Deal | Tap a main-row price. Green prices stay through rerolls and subsequent shops until purchased or released. |
+| Uncap Hermit | Double positive cash without the usual cap. |
+| Easier Wheel of Fortune | Choose base odds from 1 in 4 to guaranteed. |
+| Handy | Double-tap to buy, use, select from packs or highlight matching ranks. Double-tap Joker sales require a separate opt-in. |
+| Easy Mode | Adjust starting money, hands, discards and slots before deck, stake and challenge modifiers. |
+
+Settings for new runs do not rewrite existing runs. Disabling a mod does not undo purchases,
+awarded money or other completed actions. Disabling Lock the Deal releases its holds.
+
+Run the standalone checks from `patches/` with `lua src/test/lua/balatro/catalog.lua`.
+
+### Fast-forward scoring
+
+`layout/ModsPatch.kt` appends `resources/balatro/fast_forward.lua` to `assets/main.lua`.
+While `G.STATE == HAND_PLAYED` in a run, `love.draw` draws a blue ▶▶ button at the right edge
+(screen space, after `G:draw()`). The controller is locked during scoring (`interrupt.focus`), so
+`love.mousepressed` hit-tests the button itself and swallows that press and its release. Once
+tapped, `love.update` calls the game update with dt 1/30 up to 400 times per frame (50 ms budget),
+setting `G.ACC = 16` and adding 0.3 s to `G.TIMERS.TOTAL` before each call, with `G.F_MUTE` on,
+until the state leaves HAND_PLAYED (DRAW_TO_HAND or NEW_ROUND). The events themselves run, so
+score, money and joker effects are those of the normal sequence.
+
+Tested: pair of 9s → 56, high card K → 15, scoring done within ~1 s of the tap, button gone after.

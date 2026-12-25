@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.patch
 private const val HOTSTAR_APP_TYPE = "Lcom/hotstar/App;"
 private const val LOGIN_CONTAINER_FRAGMENT_TYPE =
     "Lcom/hotstar/feature/login/ui/login/LoginContainerFragment;"
-private const val HOTSTAR_SETTINGS_TYPE = "Lapp/aapam/extension/hotstar/HotstarSettings;"
+private const val AAPAM_SETTINGS_TYPE = "Lapp/aapam/extension/hotstar/AapamSettings;"
 private const val HOTSTAR_ACCOUNTS_TYPE = "Lapp/aapam/extension/hotstar/HotstarAccounts;"
 private const val HOTSTAR_SETTINGS_DIALOG_TYPE = "Lapp/aapam/extension/hotstar/HotstarSettingsDialog;"
 
@@ -36,7 +36,7 @@ val multiAccountPatch = patch(
         appOnCreate.addInstructions(
             0,
             """
-                invoke-static { p0 }, $HOTSTAR_SETTINGS_TYPE->init(Landroid/content/Context;)V
+                invoke-static { p0 }, $AAPAM_SETTINGS_TYPE->init(Landroid/content/Context;)V
                 invoke-static { p0 }, $HOTSTAR_ACCOUNTS_TYPE->applyPendingAction(Landroid/content/Context;)V
             """,
         )

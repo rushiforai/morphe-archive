@@ -40,7 +40,7 @@ public final class MediaLinks {
 
     /**
      * The image URL a media viewer link wraps, {@code https://v.redd.it/<media ID>} for a video it wraps or a video
-     * player link, or the link unchanged. Each edition calls it first in the app's link opener.
+     * player link, or the link unchanged. The patches call it first in the app's link opener.
      * Never throws.
      */
     public static String unwrap(String url) {
@@ -89,11 +89,8 @@ public final class MediaLinks {
     /** Whether the URI is http(s) on reddit.com or one of its subdomains. */
     private static boolean isReddit(URI uri) {
         String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null) return false;
-        if (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http")) return false;
-        host = host.toLowerCase(Locale.ROOT);
-        return host.equals("reddit.com") || host.endsWith(".reddit.com");
+        return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+                && RedditHost.matches(uri.getHost());
     }
 
     private static URI parse(String url) {

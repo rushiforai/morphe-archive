@@ -1,0 +1,182 @@
+[
+  {
+    "g": "com.google.android.datatransport",
+    "a": "transport-api",
+    "old": "3.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-api/maven-metadata.xml",
+    "latest": "5.0.0",
+    "metadata_sha256": "e11beabe0a7a3bb05041753b6d1c7fd03012095395dad053d1c0ea81c944fea6",
+    "candidate": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-api",
+      "version": "5.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-api/5.0.0/transport-api-5.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "a42703ad653154bbf365731b91bce5e9313d75ebdc626f1f33d5be0393cf4124",
+      "publisher_checksum": "sha256:a42703ad653154bbf365731b91bce5e9313d75ebdc626f1f33d5be0393cf4124",
+      "bytes": 13117
+    },
+    "embedded_baseline": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-api",
+      "version": "3.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-api/3.0.0/transport-api-3.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "4e6983c0703b357df6f1c6ceacb1b5dfc2c5006a789c799fec2298b2b5337466",
+      "publisher_checksum": "sha256:4e6983c0703b357df6f1c6ceacb1b5dfc2c5006a789c799fec2298b2b5337466",
+      "bytes": 4898
+    },
+    "marker_file": "transport-api.properties",
+    "old_marker_sha256": "e75f0a43308c145c5470418f30b7705738845c39c83bdb694ca5847b56a175bb"
+  },
+  {
+    "g": "com.google.android.datatransport",
+    "a": "transport-backend-cct",
+    "old": "3.1.3",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-backend-cct/maven-metadata.xml",
+    "latest": "5.0.1",
+    "metadata_sha256": "320c1bfcc348548f890d82a9d5b4e2dc8d672fb00fa48d230084cc88eb587b9f",
+    "embedded_baseline": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-backend-cct",
+      "version": "3.1.3",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-backend-cct/3.1.3/transport-backend-cct-3.1.3.aar",
+      "variant": "maven-pom",
+      "sha256": "6a9a0e791b18e470e62b55a9d59ea388e61f125cc41264b7abce9776e0b9d181",
+      "publisher_checksum": "sha256:6a9a0e791b18e470e62b55a9d59ea388e61f125cc41264b7abce9776e0b9d181",
+      "bytes": 35131
+    },
+    "candidate": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-backend-cct",
+      "version": "5.0.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-backend-cct/5.0.1/transport-backend-cct-5.0.1.aar",
+      "variant": "maven-pom",
+      "sha256": "540ef16c7e42e751972284b6e3b1e9514c951ddb7c8affeb441c5f87fc84c5a8",
+      "publisher_checksum": "sha256:540ef16c7e42e751972284b6e3b1e9514c951ddb7c8affeb441c5f87fc84c5a8",
+      "bytes": 74166
+    },
+    "marker_file": "transport-backend-cct.properties",
+    "old_marker_sha256": "257ca24ca72bff3726b351beed2dce77590852a869698f7e81a65eb8f72df088"
+  },
+  {
+    "g": "com.google.android.datatransport",
+    "a": "transport-runtime",
+    "old": "3.1.3",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-runtime/maven-metadata.xml",
+    "latest": "5.0.1",
+    "metadata_sha256": "ebb96a17aa510ec60db910dded3a67d7395735172a7ac669e30a6d4939526997",
+    "candidate": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-runtime",
+      "version": "5.0.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-runtime/5.0.1/transport-runtime-5.0.1.aar",
+      "variant": "maven-pom",
+      "sha256": "9ed8bb2fb515cfd59fc28ab0e09070b2acc8f4f4862e4ab1e1f2d3c8384517ba",
+      "publisher_checksum": "sha256:9ed8bb2fb515cfd59fc28ab0e09070b2acc8f4f4862e4ab1e1f2d3c8384517ba",
+      "bytes": 168112
+    },
+    "embedded_baseline": {
+      "group": "com.google.android.datatransport",
+      "module": "transport-runtime",
+      "version": "3.1.3",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/android/datatransport/transport-runtime/3.1.3/transport-runtime-3.1.3.aar",
+      "variant": "maven-pom",
+      "sha256": "c132d127d3cae30bad33ec58ae9a0639436b2f7fb237e442bffa0692b72d851f",
+      "publisher_checksum": "sha256:c132d127d3cae30bad33ec58ae9a0639436b2f7fb237e442bffa0692b72d851f",
+      "bytes": 110887
+    },
+    "marker_file": "transport-runtime.properties",
+    "old_marker_sha256": "c598f736e46824cc239d2cb7671487909adbaf0fabe98d328096e93affe7cdde"
+  },
+  {
+    "g": "com.google.firebase",
+    "a": "firebase-encoders-json",
+    "old": "18.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-json/maven-metadata.xml",
+    "latest": "19.0.0",
+    "metadata_sha256": "61a2e91ecac5c679fca2e3d2b9098a621ca0c2fa1a5e5e8db8cbecf74e25df07",
+    "candidate": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-json",
+      "version": "19.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-json/19.0.0/firebase-encoders-json-19.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "f72d65dfd4a6f3850ac93cacf720433adbe932179884455fa7c5dd5db5a475c4",
+      "publisher_checksum": "sha256:f72d65dfd4a6f3850ac93cacf720433adbe932179884455fa7c5dd5db5a475c4",
+      "bytes": 11526
+    },
+    "embedded_baseline": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-json",
+      "version": "18.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-json/18.0.0/firebase-encoders-json-18.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "80aece7e1ef58957ca2fc1957bc9208ec92a3a9528201331d3c63e3182570f97",
+      "publisher_checksum": "sha256:80aece7e1ef58957ca2fc1957bc9208ec92a3a9528201331d3c63e3182570f97",
+      "bytes": 9223
+    },
+    "marker_file": "firebase-encoders-json.properties",
+    "old_marker_sha256": "354e4def95204eb991b805e8f8e2319651e0ed590d1ad6ffe8a5cd4b9ec65db7"
+  },
+  {
+    "g": "com.google.firebase",
+    "a": "firebase-encoders-proto",
+    "old": "16.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/maven-metadata.xml",
+    "latest": "17.0.0",
+    "metadata_sha256": "524d293e02e0021d6fdbcaf4166c93df03e65144315ab25cf75a3c35864f0a99",
+    "candidate": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-proto",
+      "version": "17.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/17.0.0/firebase-encoders-proto-17.0.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "0ca5fbf8ecd57fca9bd31c652e0c308c708bfa7ed5abb5f13ea55f1a23ac426d",
+      "publisher_checksum": "sha256:0ca5fbf8ecd57fca9bd31c652e0c308c708bfa7ed5abb5f13ea55f1a23ac426d",
+      "bytes": 16343
+    },
+    "embedded_baseline": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders-proto",
+      "version": "16.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders-proto/16.0.0/firebase-encoders-proto-16.0.0.jar",
+      "variant": "maven-pom",
+      "sha256": "293db96a0d1d43f033167881b638d8fde844e4e5495f5101cf52295765295e0e",
+      "publisher_checksum": "sha256:293db96a0d1d43f033167881b638d8fde844e4e5495f5101cf52295765295e0e",
+      "bytes": 38980
+    },
+    "marker_file": "firebase-encoders-proto.properties",
+    "old_marker_sha256": "eba792be6ea03f3b6d68eccfd25f3f53a0767657ec12b1b90996b5d5b34a9688"
+  },
+  {
+    "g": "com.google.firebase",
+    "a": "firebase-encoders",
+    "old": "17.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/maven-metadata.xml",
+    "latest": "18.0.0",
+    "metadata_sha256": "aecdad261a6b45c65dbcb3ecb98d57e83959e6de162b36009c78857d99c3a9ea",
+    "candidate": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders",
+      "version": "18.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/18.0.0/firebase-encoders-18.0.0.jar",
+      "variant": "runtimeElements",
+      "sha256": "2f2badbf47d46a3812084f535ad6df378392c6320376bcb846b98a8351ec0f48",
+      "publisher_checksum": "sha256:2f2badbf47d46a3812084f535ad6df378392c6320376bcb846b98a8351ec0f48",
+      "bytes": 10235
+    },
+    "embedded_baseline": {
+      "group": "com.google.firebase",
+      "module": "firebase-encoders",
+      "version": "17.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-encoders/17.0.0/firebase-encoders-17.0.0.jar",
+      "variant": "maven-pom",
+      "sha256": "282a5a703f9b7eb56508dde97ea918e95d73318b157050f457f7a86dca750150",
+      "publisher_checksum": "sha256:282a5a703f9b7eb56508dde97ea918e95d73318b157050f457f7a86dca750150",
+      "bytes": 17847
+    },
+    "marker_file": "firebase-encoders.properties",
+    "old_marker_sha256": "527438e526e7befb6c04dc394f4e36824a11019c7d6d687c2772a435d22c0e9f"
+  }
+]

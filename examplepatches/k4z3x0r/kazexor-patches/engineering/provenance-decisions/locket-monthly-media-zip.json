@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Monthly Media ZIP",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 71,
+      "note": "Reviewed KazeXor LocketWave14ApexEngine.exportMonthlyArchiveZip. It used year and month in the filename without comparing source timestamps."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Restores the historical monthly archive concept. KazeXor added month matching, user-selected folders, a count preview, bounded ZIP writing and an isolated output document. No legacy export code reused.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

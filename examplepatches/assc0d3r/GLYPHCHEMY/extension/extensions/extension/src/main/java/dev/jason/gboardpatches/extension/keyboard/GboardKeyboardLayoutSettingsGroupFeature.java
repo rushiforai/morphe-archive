@@ -14,6 +14,7 @@ import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettings
 import dev.jason.gboardpatches.extension.expressive.GboardExpressiveKeyboardFeature;
 import dev.jason.gboardpatches.extension.emojikitchenbrowse.GboardEmojiKitchenBrowseSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
+import dev.jason.gboardpatches.extension.showallemoji.GboardShowAllEmojiSettingsFeature;
 import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature;
 import dev.jason.gboardpatches.extension.roundedkeyboard.GboardRoundedKeyboardSettingsFeature;
@@ -65,6 +66,7 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardExpressiveKeyboardFeature(context),
                         new GboardSecondToolbarSettingsFeature(context),
                         new GboardHideLongPressAccentsSettingsFeature(context),
+                        new GboardShowAllEmojiSettingsFeature(context),
                         new GboardKeyEffectsSettingsFeature(context),
                         new GboardCustomSoundsSettingsFeature(context)));
     }

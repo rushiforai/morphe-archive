@@ -21,15 +21,17 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **3 apps**
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **5 apps**
 
 ### All apps
 
 | # | App | Highlights | Patches | Version | Latest | Package |
 |---|---|---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` (Nov 20, 2026) | ⚠️ Newer release on Dec 17, 2026 | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
-| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 11 | `26.46.0` (Nov 17, 2026) | ⚠️ Newer release on Dec 11, 2026 | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
-| 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ⚠️ Newer release on Dec 21, 2026 | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
+| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 14 | `26.46.0` (Nov 17, 2026) | ⚠️ Newer release on Dec 11, 2026 | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
+| 3 | <img src="https://publicmetadata.co.uk/org.prowl.torquefree" width="24" height="24" align="absmiddle" alt=""> [**Torque Lite**](#torque-lite-orgprowltorquefree) | Modernization, fix theme browser, hide ads | 4 | `1.2.22` | — | [`org.prowl.torquefree`](https://play.google.com/store/apps/details?id=org.prowl.torquefree) |
+| 4 | <img src="https://publicmetadata.co.uk/org.prowl.torque" width="24" height="24" align="absmiddle" alt=""> [**Torque Pro**](#torque-pro-orgprowltorque) | Modernization (modern SDK, arm64, edge-to-edge etc) | 6 | `1.8.202` | — | [`org.prowl.torque`](https://play.google.com/store/apps/details?id=org.prowl.torque) |
+| 5 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ⚠️ Newer release on Dec 21, 2026 | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
 
 ### Patches by app
 
@@ -53,15 +55,46 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |---|---|
 | [**Classic dashboard**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/dashboard/ClassicDashboardPatch.kt) | Adds an option to show the dashboard from before April 2026, replacing the Today tab. |
 | [**Classic diary**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/diary/ClassicDiaryPatch.kt) | Adds an option to show the diary in the classic layout from before April 2026: "Goal - Food + Exercise = Remaining" etc. |
-| [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
+| [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 1.25 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
 | [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
 | [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
 | [**Fix Goals screen crash**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/FixGoalsScreenCrashPatch.kt) | Fixes a crash when opening Goals (Manage my goals) while today's goals are not yet saved on the phone, such as on a new account. |
+| [**Goal weight date**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/GoalWeightDatePatch.kt) | Adds an optional goal weight date row to the Goals screen, saved on the device. |
 | [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/mfp/ad/HideAdsPatch.kt) | Adds an option to hide ads. |
 | [**Hide premium promotions**](patches/src/main/kotlin/app/morphe/patches/mfp/premium/HidePremiumPromotionsPatch.kt) | Adds an option to hide premium pop-ups shown at launch and after registration, promo cards and nudges. |
 | [**Hide recipe suggestions**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/recipes/HideRecipeSuggestionsPatch.kt) | Adds an option to hide recipe suggestions, such as "Need more protein?". |
 | [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, so an item isn't logged twice by accident. |
 | [**Undo quick log**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | After a quick log with a + button, shows Undo for a few seconds to remove the item again. |
+| [**Weight change**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChangePatch.kt) | Shows the estimated weekly weight change for the selected time range above the weight chart, and the change since the previous entry on each weight entry: green toward the goal weight, red away from it. |
+| [**Weight chart**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChartPatch.kt) | Adds options for the number of labels and grid lines on the measurements screen's weight chart, and an optional goal weight date, drawn as a dashed goal line. |
+
+#### Torque Lite (org.prowl.torquefree)
+
+<img src="https://publicmetadata.co.uk/org.prowl.torquefree" width="48" height="48" alt="">
+
+**Supported versions:** `1.2.22`
+
+| Patch | Details |
+|---|---|
+| **Bump target SDK to 37 (Android 17)** | Edge to edge &amp; taller screen support, reworked permissions (makes Google Play Protect happy). Asks for permissions as required by newer SDK (full file access, nearby devices). |
+| [**Fix theme browsing**](patches/src/main/kotlin/app/morphe/patches/torquelite/misc/themes/ThemeBrowsingPatch.kt) | Switch to newer URL for themes that Torque Pro uses that was never backfilled to Torque Lite. |
+| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/torquelite/ad/HideAdsPatch.kt) | Hides the ad banner at the bottom of the screen, and stops loading ads. |
+| [**Support current Android versions**](patches/src/main/kotlin/app/morphe/patches/torquelite/misc/compatibility/ModernAndroidPatch.kt) | Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the status notification, GPS and sharing logs. |
+
+#### Torque Pro (org.prowl.torque)
+
+<img src="https://publicmetadata.co.uk/org.prowl.torque" width="48" height="48" alt="">
+
+**Supported versions:** `1.8.202`
+
+| Patch | Details |
+|---|---|
+| [**Arm64 support**](patches/src/main/kotlin/app/morphe/patches/torque/misc/arm64/Arm64SupportPatch.kt) | Adds 64-bit support, so phones without Arm32 emulation (such as Pixel 7 and later) can run it. Surface plot chart currently unsupported. |
+| **Bump target SDK to 37 (Android 17)** | Edge to edge &amp; taller screen support, reworked permissions (makes Google Play Protect happy). Keeps the connection to the adapter running in the background with a notification, and asks for permissions as required by newer SDK (full file access, nearby devices). |
+| [**Disable network**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableNetworkPatch.kt) | Blocks all network access except Wi-Fi OBD adapters and other devices on your local network. Map tiles, theme downloads, and web upload to a server outside your local network stop working. |
+| [**Disable telemetry**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableTelemetryPatch.kt) | Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom website if you enter one. Disables all other network access, including torque-bhp.com and ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track uploads (not working anyway), and anything else. Dashboard map now loads its tiles from OpenStreetMap instead of Torque's servers. |
+| [**Disable unsupported features**](patches/src/main/kotlin/app/morphe/patches/torque/logging/DisableUnsupportedFeaturesPatch.kt) | Greys out Twitter and Facebook logging in Data Logging &amp; Upload, which no longer work, and only turns on web upload once you enter a webserver URL. |
+| [**Support current Android versions**](patches/src/main/kotlin/app/morphe/patches/torque/misc/compatibility/ModernAndroidPatch.kt) | Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the notification of the floating display and sharing screenshots and logs. |
 
 #### Yahoo Fantasy Sports (com.yahoo.mobile.client.android.fantasyfootball)
 

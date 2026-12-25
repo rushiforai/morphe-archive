@@ -3,10 +3,12 @@ package app.hushmessenger.extension;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -24,7 +26,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 
-/** HushGram's restart bar under the list, the search field and Undo, all on the 18 dp line. */
+/** HushGram's green restart button under the list, the search field and Undo, all on the 18 dp line. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w411dp-h914dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,14 +49,15 @@ public class SettingsRestartBarTest {
             assertEquals("Off until a change waits on a restart", View.GONE, bar.getVisibility());
             ((Switch) root.findViewWithTag("meta_ai")).performClick();
             lay(root);
-            for (String page : new String[] {"controls", "app"}) {
-                root.findViewWithTag("tab_" + page).performClick();
+            // The main page, then a category's page.
+            for (String page : new String[] {"home", "navigation"}) {
+                if (!"home".equals(page)) root.findViewWithTag("category_" + page).performClick();
                 lay(root);
                 assertTrue(page, bar.isShown());
                 ViewGroup parent = (ViewGroup) bar.getParent();
-                assertSame(page + ": under the list, not a row in it", ((View) root.findViewWithTag(page + "_page")).getParent(), parent);
+                View list = root.findViewWithTag("controls_page");
+                assertSame(page + ": under the list, not a row in it", list.getParent(), parent);
                 assertEquals(page + ": last on the screen", parent.getChildCount() - 1, parent.indexOfChild(bar));
-                View list = root.findViewWithTag(page + "_page");
                 assertTrue(page + ": below the page", top(bar) >= top(list) + list.getHeight() + 8);
                 assertEquals(page, 18, left(bar));
                 assertEquals(page, WIDTH - 18, left(bar) + bar.getWidth());
@@ -64,41 +67,43 @@ public class SettingsRestartBarTest {
         }
     }
 
-    @Test public void theWholeBarIsOneButtonThatRestartsOntoThisPage() {
+    @Test public void theWholeBarIsOneGreenButtonThatRestartsOntoThisPage() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            SettingsUi ui = new SettingsUi(screen.get(), false);
             ((Switch) root.findViewWithTag("meta_ai")).performClick();
             View bar = root.findViewWithTag("restart_row");
             assertTrue(bar.isClickable());
             assertTrue(bar.isFocusable());
             assertEquals(56, bar.getMinimumHeight());
             assertEquals(android.widget.Button.class.getName(), bar.createAccessibilityNodeInfo().getClassName().toString());
-            TextView waiting = root.findViewWithTag("restart_waiting");
-            assertEquals(15f, waiting.getTextSize(), 0.01f);
-            assertEquals(ui.text, waiting.getCurrentTextColor());
-            Drawable icon = waiting.getCompoundDrawablesRelative()[0];
-            assertNotNull("The tools icon leads", icon);
-            assertEquals(24, icon.getBounds().width());
-            assertEquals(14, waiting.getCompoundDrawablePadding());
+            assertEquals("Said with how many changes wait", "Tap to apply changes. 1 change waits for a restart",
+                bar.getContentDescription().toString());
             TextView label = root.findViewWithTag("restart_now");
-            assertEquals("The repo's own restart label", "Restart Messenger", label.getText().toString());
-            assertEquals(ui.heading, label.getCurrentTextColor());
+            assertEquals("Tap to apply changes", label.getText().toString());
+            assertEquals(15f, label.getTextSize(), 0.01f);
+            assertEquals(Color.WHITE, label.getCurrentTextColor());
+            assertTrue("Bold", label.getTypeface().isBold());
+            assertEquals(Gravity.CENTER, label.getGravity() & Gravity.CENTER);
+            Drawable tile = label.getCompoundDrawablesRelative()[0], chevron = label.getCompoundDrawablesRelative()[2];
+            assertNotNull("The restart glyph's tile leads", tile);
+            assertNotNull("and a chevron ends it", chevron);
+            assertEquals(30, tile.getBounds().width());
+            assertEquals("As wide as the tile, so the words sit in the middle", tile.getBounds().width(), chevron.getBounds().width());
             assertFalse("The bar takes the tap, not its label", label.isClickable());
             assertFalse(label.isFocusable());
             bar.performClick();
             Intent restart = Shadows.shadowOf(screen.get()).getNextStartedActivity();
             assertEquals(RestartActivity.class.getName(), restart.getComponent().getClassName());
-            assertEquals("controls", restart.getStringExtra(SettingsReopen.EXTRA));
-            root.findViewWithTag("tab_app").performClick();
+            assertEquals("home", restart.getStringExtra(SettingsReopen.EXTRA));
+            root.findViewWithTag("category_navigation").performClick();
             bar.performClick();
-            assertEquals("app", Shadows.shadowOf(screen.get()).getNextStartedActivity().getStringExtra(SettingsReopen.EXTRA));
+            assertEquals("navigation", Shadows.shadowOf(screen.get()).getNextStartedActivity().getStringExtra(SettingsReopen.EXTRA));
         }
     }
 
-    /** Pixel reads run at 2 px per dp: a 1 dp line at 1 px is drawn as a faint hairline in software. */
+    /** HushGram's RESTART_GREEN in every look, 14 dp corners and raised 6 dp; white on it reads at 4.5:1 or better. */
     @Test @Config(qualifiers = "w411dp-h914dp-xhdpi")
-    public void theBarIsTheCardFillInAHeadingColorOutlineWithTwelveDpCorners() {
+    public void theBarIsMaterialGreenInEveryLook() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
@@ -106,17 +111,33 @@ public class SettingsRestartBarTest {
                 SettingsUi ui = new SettingsUi(screen.get(), light);
                 ((Switch) root.findViewWithTag("meta_ai")).performClick();
                 View bar = lay(root).findViewWithTag("restart_row");
-                Drawable states = ((RippleDrawable) bar.getBackground()).getDrawable(0);
-                GradientDrawable surface = (GradientDrawable) states.getCurrent();
-                assertEquals(ui.dp(12), surface.getCornerRadius(), 0f);
-                assertEquals(ui.card, surface.getColor().getDefaultColor());
+                GradientDrawable surface = (GradientDrawable) ((RippleDrawable) bar.getBackground()).getDrawable(0);
+                assertEquals(ui.dp(14), surface.getCornerRadius(), 0f);
+                assertEquals(0xff2e7d32, surface.getColor().getDefaultColor());
+                assertEquals(ui.dp(6), bar.getElevation(), 0f);
                 Bitmap pixels = draw(bar);
-                int middle = pixels.getHeight() / 2, end = pixels.getWidth() - 1;
                 String look = light ? "light" : "dark";
-                assertEquals(look, Integer.toHexString(ui.heading), Integer.toHexString(pixels.getPixel(0, middle)));
-                assertEquals(look, Integer.toHexString(ui.heading), Integer.toHexString(pixels.getPixel(end, middle)));
-                assertEquals(look + ": the card fill inside", Integer.toHexString(ui.card), Integer.toHexString(pixels.getPixel(ui.dp(6), middle)));
+                assertEquals(look, Integer.toHexString(0xff2e7d32), Integer.toHexString(pixels.getPixel(ui.dp(8), pixels.getHeight() / 2)));
+                assertTrue(look + ": white on the green", contrast(Color.WHITE, 0xff2e7d32) >= 4.5);
+                assertTrue(look + ": the green on the page", contrast(0xff2e7d32, ui.background) >= 3);
             }
+        }
+    }
+
+    /** The words sit in the middle of the bar: as much room on each side, whatever the language. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theWordsSitInTheMiddleOfTheBar() {
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            ((Switch) root.findViewWithTag("meta_ai")).performClick();
+            lay(root);
+            TextView label = root.findViewWithTag("restart_now");
+            View bar = root.findViewWithTag("restart_row");
+            // The words' line starts after the label's padding and the tile it leads with.
+            float width = label.getLayout().getLineWidth(0);
+            float start = label.getLeft() + label.getCompoundPaddingLeft() + label.getLayout().getLineLeft(0);
+            float middle = start + width / 2f;
+            assertEquals(bar.getWidth() / 2f, middle, 2f);
         }
     }
 
@@ -130,8 +151,7 @@ public class SettingsRestartBarTest {
             assertEquals(12f, ((GradientDrawable) states.getCurrent()).getCornerRadius(), 0f);
             View header = root.findViewWithTag(SettingsHeader.NAME);
             assertTrue("The search comes right under the header", top(search) > top(header));
-            View setup = (View) root.findViewWithTag("enabled_count").getParent();
-            assertTrue("and before the Pause card", top(setup) > top(search));
+            assertTrue("and before the groups of categories", top(root.findViewWithTag("home_groups")) > top(search));
         }
     }
 
@@ -188,6 +208,20 @@ public class SettingsRestartBarTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
         }
         return root;
+    }
+
+    private static double contrast(int a, int b) {
+        double one = luminance(a), two = luminance(b);
+        return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    }
+
+    private static double luminance(int color) {
+        double[] parts = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double channel = ((color >> (16 - 8 * i)) & 0xff) / 255.0;
+            parts[i] = channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
     }
 
     private static Bitmap draw(View view) {

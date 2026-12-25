@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.6",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "120 Hz rendering",
@@ -472,7 +472,7 @@
     },
     {
       "name": "Disable analytics and telemetry",
-      "description": "Stops the app's event reporting: its own analytics forwarder and Firebase Analytics' event and user-property methods are no-oped, and the developer crash reporter is never started. Firebase Analytics collection was already disabled by the developer; this removes the remaining plumbing. Remote Config is left running - it is the app's configuration channel, not an event pipeline.",
+      "description": "Stops the app's event reporting: its own analytics forwarder is no-oped, Firebase Analytics' user-ID setter is no-oped, and the developer crash reporter is never started. Firebase Analytics collection was already disabled by the developer; this removes the remaining plumbing. Remote Config is left running - it is the app's configuration channel, not an event pipeline.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1266,6 +1266,32 @@
           "targets": [
             {
               "version": "2.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "microG support",
+      "description": "Routes Google Play services calls to MicroG-RE so Google Drive sign-in works in the re-signed build. Only enable this if MicroG-RE is installed and signed in to your Google account; without it, Google sign-in will not work at all. If the consent screen repeats when adding another Drive account, force-quit MicroG-RE and try again.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alphainventor.filemanager",
+          "name": "File Manager",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.8.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

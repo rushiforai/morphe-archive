@@ -6345,11 +6345,6 @@
     "integrations": false,
     "disabled": false
   },
-  "eleventh-morphe-patches": {
-    "patches": "https://github.com/Office48/eleventh-morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "drikpanchang-patches": {
     "patches": "https://github.com/Ashishsri2018/drikpanchang-patches",
     "integrations": false,
@@ -6422,6 +6417,71 @@
   },
   "morphe-patches-72": {
     "patches": "https://github.com/VoidPanther0/Morphe-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "vector-morphe-patches": {
+    "patches": "https://github.com/rahmanjimmy504-code/Vector-Morphe-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-73": {
+    "patches": "https://codeberg.org/aaron-revanced/morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "k-nection-patches": {
+    "patches": "https://github.com/KNection/k-nection-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "dimen": {
+    "patches": "https://github.com/koonplo/dimen",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-jumpjump-patches": {
+    "patches": "https://github.com/NaxonM/morphe-jumpjump-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "vk-zen-10": {
+    "patches": "https://github.com/Sevoni/vk-zen-10",
+    "integrations": false,
+    "disabled": false
+  },
+  "braveink-patches": {
+    "patches": "https://github.com/Skyler-xiao/braveink-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "duyd3v-patches": {
+    "patches": "https://github.com/Duy-D3v/DuyD3v-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "fishyau-morphe-patches": {
+    "patches": "https://github.com/FISHYau/fishyau-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "samsung-music-custom-patches": {
+    "patches": "https://github.com/happymanv-1/samsung-music-custom-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-me-patches-2": {
+    "patches": "https://github.com/HTTPS1121/morphe-me-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "bitlife-morphe-patches": {
+    "patches": "https://github.com/rahmanjimmy504-code/BitLife-Morphe-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "pure-patches": {
+    "patches": "https://github.com/victorshx/pure-patches",
     "integrations": false,
     "disabled": false
   },

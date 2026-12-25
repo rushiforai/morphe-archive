@@ -52,6 +52,14 @@ private const val PIP_RESTORE_TASK = "Lapp/yihome/extension/PipLayoutRestore;"
 private const val CAPTURE = "yiPatchCapturePipLayout"
 private const val QUEUE_RESTORE = "yiPatchQueuePipRestore"
 private const val RESET = "yiPatchPipReset"
+private const val GUARD = "Lapp/yihome/extension/PipVisibilityGuard;"
+private const val OBSERVER = "yiPatchPipObserver"
+private const val LISTENER = "yiPatchPipListener"
+private const val GUARD_FRAME = "yiPatchPipGuardFrame"
+private const val ATTACH_GUARD = "yiPatchAttachPipGuard"
+private const val DETACH_GUARD = "yiPatchDetachPipGuard"
+private const val VTO = "Landroid/view/ViewTreeObserver;"
+private const val PRE_DRAW = "Landroid/view/ViewTreeObserver$" + "OnPreDrawListener;"
 
 val pictureInPicturePatch = patch(
     name = "Picture-in-Picture",
@@ -69,7 +77,7 @@ val pictureInPicturePatch = patch(
                 (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
             }.filter { it.tagName == "LinearLayout" }
             val group = groups.singleOrNull { element ->
-                element.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..10
+                element.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11
             } ?: throw PatchException("[YI PiP] Normal settings group missing")
             val rows = group.childNodes.let { nodes ->
                 (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
@@ -85,7 +93,8 @@ val pictureInPicturePatch = patch(
             val stream = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_stream_info" }
             val quality = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_video_quality" }
             val qualityDefault = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_default_quality" }
-            if (rows.indexOf(decode) != rows.indexOf(network) + 1 + listOfNotNull(dark, stream, quality, qualityDefault).size)
+            val autoplay = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_sd_autoplay" }
+            if (rows.indexOf(decode) != rows.indexOf(network) + 1 + listOfNotNull(dark, stream, quality, qualityDefault, autoplay).size)
                 throw PatchException("[YI PiP] Unexpected settings row order")
             val row = template.cloneNode(true) as Element
             row.removeAttributeNS(NS, "id")
@@ -95,7 +104,7 @@ val pictureInPicturePatch = patch(
             title.nodeValue = "Picture-in-Picture"
             row.setAttributeNS(NS, "android:tag", TAG)
             row.setAttributeNS(NS, "android:visibility", "gone")
-            group.insertBefore(row, stream ?: quality ?: decode)
+            group.insertBefore(row, stream ?: quality ?: autoplay ?: decode)
         }
 
         fun method(definingClass: String, name: String, params: List<String>, registers: Int, body: String): MutableMethod {
@@ -155,7 +164,7 @@ val pictureInPicturePatch = patch(
             instruction.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == SWITCH &&
                 ref.name == "setChecked" && ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "V"
         }
-        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..20 ||
+        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..21 ||
             checkedSites.size != 1 || switchOwner.methods.any { it.name == CLICK })
             throw PatchException("[YI PiP] Unexpected native switch structure")
         val click = method(SWITCH, CLICK, emptyList(), 5, """
@@ -197,7 +206,7 @@ val pictureInPicturePatch = patch(
             instruction.opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == SETTINGS &&
                 ref.name == "initView" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
         }
-        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..22 || sites.size != 1)
+        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..23 || sites.size != 1)
             throw PatchException("[YI PiP] Unexpected onCreate shape")
         create.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $SETTINGS->$INIT()V")
         // Enable the platform mode only on the two single-camera activities and their
@@ -293,6 +302,8 @@ val pictureInPicturePatch = patch(
             target.instanceFields.add(f)
         }
         field(BASE, SNAPSHOT, "Ljava/util/HashMap;", 2)
+        field(BASE, OBSERVER, VTO, 2)
+        field(BASE, LISTENER, GUARD, 2)
         field(BASE, ENTRY_ORIENTATION, "I", 2)
         field(BASE, ACTIVE, "Z", 1)
         field(FRAGMENT, DEFERRED, "Z", 2)
@@ -326,15 +337,15 @@ val pictureInPicturePatch = patch(
         """.trimIndent())
         baseOwner.methods.add(copy)
 
-        // Object[] = original visibility, typed layout copy (or null), original parent.
-        // Only the renderer/ancestor path needs layout restoration; siblings only visibility.
+        // Object[] = visibility, typed layout copy (or null), parent, sibling alpha (or null).
+        // Never set alpha on the renderer or its ancestor path.
         baseOwner.methods.add(method(BASE, SAVE, listOf("Landroid/view/View;", "Z"), 9, """
             iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
             if-eqz v0, :done
             invoke-virtual {v0, p1}, Ljava/util/HashMap;->containsKey(Ljava/lang/Object;)Z
             move-result v1
             if-nez v1, :done
-            const/4 v1, 0x3
+            const/4 v1, 0x4
             new-array v1, v1, [Ljava/lang/Object;
             invoke-virtual {p1}, Landroid/view/View;->getVisibility()I
             move-result v2
@@ -342,12 +353,20 @@ val pictureInPicturePatch = patch(
             move-result-object v2
             const/4 v3, 0x0
             aput-object v2, v1, v3
-            if-eqz p2, :parent
+            if-eqz p2, :alpha
             invoke-virtual {p1}, Landroid/view/View;->getLayoutParams()$PIP_PARAMS
             move-result-object v2
             invoke-static {v2}, $BASE->yiPatchCopyPipParams($PIP_PARAMS)$PIP_PARAMS
             move-result-object v2
             const/4 v3, 0x1
+            aput-object v2, v1, v3
+            goto :parent
+            :alpha
+            invoke-virtual {p1}, Landroid/view/View;->getAlpha()F
+            move-result v2
+            invoke-static {v2}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+            move-result-object v2
+            const/4 v3, 0x3
             aput-object v2, v1, v3
             :parent
             invoke-virtual {p1}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
@@ -419,6 +438,7 @@ val pictureInPicturePatch = patch(
         """))
 
         baseOwner.methods.add(method(BASE, RESTORE, emptyList(), 9, """
+            invoke-virtual {p0}, $BASE->$DETACH_GUARD()V
             iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
             if-eqz v0, :done
             const/4 v1, 0x0
@@ -454,6 +474,14 @@ val pictureInPicturePatch = patch(
             invoke-virtual {v4}, Ljava/lang/Integer;->intValue()I
             move-result v4
             invoke-virtual {v2, v4}, Landroid/view/View;->setVisibility(I)V
+            const/4 v3, 0x3
+            aget-object v4, v1, v3
+            if-eqz v4, :layout
+            check-cast v4, Ljava/lang/Float;
+            invoke-virtual {v4}, Ljava/lang/Float;->floatValue()F
+            move-result v4
+            invoke-virtual {v2, v4}, Landroid/view/View;->setAlpha(F)V
+            :layout
             const/4 v3, 0x1
             aget-object v3, v1, v3
             check-cast v3, $PIP_PARAMS
@@ -461,6 +489,106 @@ val pictureInPicturePatch = patch(
             invoke-virtual {v2, v3}, Landroid/view/View;->setLayoutParams($PIP_PARAMS)V
             invoke-virtual {v2}, Landroid/view/View;->requestLayout()V
             goto :next
+            :done
+            nop
+        """))
+
+        // Native frame callbacks can make previously hidden controls visible again.
+        // Keep only the saved non-renderer sibling layers transparent while Android
+        // actually owns the PiP window. Do not touch Android's separate PiP menu.
+        baseOwner.methods.add(method(BASE, GUARD_FRAME, emptyList(), 8, """
+            invoke-virtual {p0}, Landroid/app/Activity;->isInPictureInPictureMode()Z
+            move-result v0
+            if-eqz v0, :done
+            iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
+            if-eqz v0, :done
+            invoke-virtual {v0}, Ljava/util/HashMap;->entrySet()Ljava/util/Set;
+            move-result-object v0
+            invoke-interface {v0}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+            move-result-object v0
+            :next
+            invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+            move-result v1
+            if-eqz v1, :done
+            invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, Ljava/util/Map${'$'}Entry;
+            invoke-interface {v1}, Ljava/util/Map${'$'}Entry;->getKey()Ljava/lang/Object;
+            move-result-object v2
+            check-cast v2, Landroid/view/View;
+            invoke-interface {v1}, Ljava/util/Map${'$'}Entry;->getValue()Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, [Ljava/lang/Object;
+            const/4 v3, 0x3
+            aget-object v3, v1, v3
+            if-eqz v3, :next
+            invoke-virtual {v2}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+            move-result-object v3
+            if-eqz v3, :next
+            const/4 v4, 0x2
+            aget-object v4, v1, v4
+            if-ne v3, v4, :next
+            invoke-virtual {v2}, Landroid/view/View;->getAlpha()F
+            move-result v3
+            const/4 v4, 0x0
+            cmpl-float v5, v3, v4
+            if-eqz v5, :next
+            invoke-virtual {v2, v4}, Landroid/view/View;->setAlpha(F)V
+            goto :next
+            :done
+            nop
+        """))
+        baseOwner.methods.add(method(BASE, DETACH_GUARD, emptyList(), 5, """
+            iget-object v0, p0, $BASE->$LISTENER:$GUARD
+            if-eqz v0, :done
+            iget-object v1, p0, $BASE->$OBSERVER:$VTO
+            if-eqz v1, :current
+            invoke-virtual {v1}, $VTO->isAlive()Z
+            move-result v2
+            if-eqz v2, :current
+            invoke-virtual {v1, v0}, $VTO->removeOnPreDrawListener($PRE_DRAW)V
+            :current
+            invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+            move-result-object v2
+            invoke-virtual {v2}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+            move-result-object v2
+            invoke-virtual {v2}, Landroid/view/View;->getViewTreeObserver()$VTO
+            move-result-object v2
+            if-eq v1, v2, :clear
+            invoke-virtual {v2}, $VTO->isAlive()Z
+            move-result v3
+            if-eqz v3, :clear
+            invoke-virtual {v2, v0}, $VTO->removeOnPreDrawListener($PRE_DRAW)V
+            :clear
+            const/4 v0, 0x0
+            iput-object v0, p0, $BASE->$LISTENER:$GUARD
+            iput-object v0, p0, $BASE->$OBSERVER:$VTO
+            :done
+            nop
+        """))
+        baseOwner.methods.add(method(BASE, ATTACH_GUARD, emptyList(), 5, """
+            iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
+            if-eqz v0, :done
+            invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+            move-result-object v0
+            invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+            move-result-object v0
+            invoke-virtual {v0}, Landroid/view/View;->getViewTreeObserver()$VTO
+            move-result-object v0
+            invoke-virtual {v0}, $VTO->isAlive()Z
+            move-result v1
+            if-eqz v1, :done
+            iget-object v1, p0, $BASE->$OBSERVER:$VTO
+            if-ne v0, v1, :attach
+            iget-object v1, p0, $BASE->$LISTENER:$GUARD
+            if-nez v1, :done
+            :attach
+            invoke-virtual {p0}, $BASE->$DETACH_GUARD()V
+            new-instance v1, $GUARD
+            invoke-direct {v1, p0}, $GUARD-><init>($BASE)V
+            invoke-virtual {v0, v1}, $VTO->addOnPreDrawListener($PRE_DRAW)V
+            iput-object v0, p0, $BASE->$OBSERVER:$VTO
+            iput-object v1, p0, $BASE->$LISTENER:$GUARD
             :done
             nop
         """))
@@ -690,6 +818,8 @@ val pictureInPicturePatch = patch(
             if-eq v6, v7, :skip
             const/4 v6, 0x0
             invoke-virtual {p0, v5, v6}, $BASE->$SAVE(Landroid/view/View;Z)V
+            const/4 v6, 0x0
+            invoke-virtual {v5, v6}, Landroid/view/View;->setAlpha(F)V
             const/16 v6, 0x8
             invoke-virtual {v5, v6}, Landroid/view/View;->setVisibility(I)V
             :skip
@@ -1009,7 +1139,45 @@ val pictureInPicturePatch = patch(
             nop
         """))
 
-        baseOwner.methods.add(method(BASE, "yiPatchPipStopped", emptyList(), 2, """
+        // A screen lock can stop the activity while Android retains its PiP
+        // window. Preserve the full-size snapshot and enforce the compact mode
+        // again on resume; only actual PiP exit or finishing restores the layout.
+        baseOwner.methods.add(method(BASE, "yiPatchEnsureCompactPip", emptyList(), 3, """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x1a
+            if-lt v0, v1, :done
+            invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+            move-result v0
+            if-nez v0, :done
+            invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
+            move-result v0
+            if-nez v0, :done
+            invoke-virtual {p0}, Landroid/app/Activity;->isInPictureInPictureMode()Z
+            move-result v0
+            if-eqz v0, :done
+            const/4 v0, 0x1
+            iput-boolean v0, p0, $BASE->$ACTIVE:Z
+            iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
+            if-nez v0, :compact
+            invoke-virtual {p0}, $BASE->$CAPTURE()V
+            :compact
+            invoke-virtual {p0}, $BASE->$COMPACT()V
+            invoke-virtual {p0}, $BASE->$ATTACH_GUARD()V
+            :done
+            nop
+        """))
+        baseOwner.methods.add(method(BASE, "yiPatchPipStopped", emptyList(), 3, """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x1a
+            if-lt v0, v1, :restore
+            invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+            move-result v0
+            if-nez v0, :restore
+            invoke-virtual {p0}, Landroid/app/Activity;->isInPictureInPictureMode()Z
+            move-result v0
+            if-eqz v0, :restore
+            return-void
+            :restore
             const/4 v0, 0x0
             iput-boolean v0, p0, $BASE->$ACTIVE:Z
             invoke-virtual {p0}, $BASE->$RESTORE()V
@@ -1031,7 +1199,7 @@ val pictureInPicturePatch = patch(
                 invoke-super {p0, p1, p2}, $parent->onPictureInPictureModeChanged(ZLandroid/content/res/Configuration;)V
                 iput-boolean p1, p0, $BASE->$ACTIVE:Z
                 if-eqz p1, :restore
-                invoke-virtual {p0}, $BASE->$COMPACT()V
+                invoke-virtual {p0}, $BASE->yiPatchEnsureCompactPip()V
                 goto :done
                 :restore
                 invoke-virtual {p0}, $BASE->$QUEUE_RESTORE()V
@@ -1043,16 +1211,30 @@ val pictureInPicturePatch = patch(
             val config = target.methods.singleOrNull {
                 it.name == "onConfigurationChanged" && it.parameterTypes.joinToString("") == "Landroid/content/res/Configuration;" && it.returnType == "V"
             }
-            val reapply = """
-                iget-boolean v0, p0, $BASE->$ACTIVE:Z
-                if-eqz v0, :normal
-                invoke-virtual {p0}, Landroid/app/Activity;->isInPictureInPictureMode()Z
-                move-result v0
-                if-eqz v0, :normal
-                invoke-virtual {p0}, $BASE->$COMPACT()V
-                :normal
-                nop
-            """
+            val reapply = "invoke-virtual {p0}, $BASE->yiPatchEnsureCompactPip()V"
+            // Run after native resume/focus logic, not before it. This is
+            // independent of Dark Mode and never changes stock full-size UI.
+            val activityResume = target.methods.singleOrNull { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+                ?: throw PatchException("[YI PiP] Player resume missing: $cls")
+            val resumeReturns = activityResume.implementation!!.instructions.indices.filter {
+                activityResume.implementation!!.instructions[it].opcode == Opcode.RETURN_VOID
+            }
+            if (resumeReturns.isEmpty()) throw PatchException("[YI PiP] Player resume return missing: $cls")
+            for (index in resumeReturns.reversed()) activityResume.addInstructions(index, reapply)
+            val focus = target.methods.singleOrNull { it.name == "onWindowFocusChanged" &&
+                it.parameterTypes.joinToString("") == "Z" && it.returnType == "V" }
+            if (focus != null) {
+                val focusReturns = focus.implementation!!.instructions.indices.filter {
+                    focus.implementation!!.instructions[it].opcode == Opcode.RETURN_VOID
+                }
+                if (focusReturns.isEmpty()) throw PatchException("[YI PiP] Player focus return missing: $cls")
+                for (index in focusReturns.reversed()) focus.addInstructions(index, reapply)
+            } else {
+                target.methods.add(method(cls, "onWindowFocusChanged", listOf("Z"), 2, """
+                    invoke-super {p0, p1}, $parent->onWindowFocusChanged(Z)V
+                    $reapply
+                """))
+            }
             if (config != null) {
                 val ins = config.implementation!!.instructions
                 if (config.implementation!!.registerCount != 3 || ins.size != 8 || ins.count { it.opcode == Opcode.RETURN_VOID } != 2)
@@ -1264,6 +1446,18 @@ private fun pipLayoutRestoreExtension(): ByteArrayInputStream {
         null, emptySet(), fields, listOf(constructor, run))
     val pool = DexPool(Opcodes.forApi(28))
     pool.internClass(definition)
+    val guardConstructor = renderingMethod(GUARD, "<init>", listOf(BASE), "V", 2, 0x10001, """
+        invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+        iput-object p1, p0, $GUARD->activity:$BASE
+    """)
+    val preDraw = renderingMethod(GUARD, "onPreDraw", emptyList(), "Z", 2, 1, """
+        iget-object v0, p0, $GUARD->activity:$BASE
+        invoke-virtual {v0}, $BASE->$GUARD_FRAME()V
+        const/4 v0, 0x1
+    """)
+    pool.internClass(ImmutableClassDef(GUARD, 0x11, "Ljava/lang/Object;", listOf(PRE_DRAW),
+        null, emptySet(), listOf(renderingField(GUARD, "activity", BASE, 0x12)),
+        listOf(guardConstructor, preDraw)))
     val store = MemoryDataStore()
     try {
         pool.writeTo(store)

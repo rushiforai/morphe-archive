@@ -1,10 +1,13 @@
 package app.hushmessenger.patches
 
+import app.hushmessenger.patches.controls.activeProfile
 import app.hushmessenger.patches.controls.controlProfiles
+import app.hushmessenger.patches.controls.hookId
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import java.lang.ref.SoftReference
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,6 +35,14 @@ internal fun stockApksByCode(): Map<Int, Path> {
  */
 internal fun stockApksByProfile(): List<Path> =
     stockApksByCode().entries.distinctBy { controlProfiles.getValue(it.key) }.map { it.value }
+
+/** The methods the active profile records under [key], found in [apk]'s classes by their ids. */
+internal fun recordedHooks(apk: Path, key: String): List<Method> {
+    val byType = StockFixtureCache.classesByType(apk)
+    return activeProfile.hooks.getValue(key).map { id ->
+        byType.getValue(id.substringBefore("->")).methods.single { it.hookId() == id }
+    }
+}
 
 /**
  * Caches parsed stock APK DEX files across native replay tests, keyed by the SHA-256 of the APK's

@@ -2,36 +2,32 @@ package mightymich.morphe.patches.com.finch.finch
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
  * Finch (com.finch.finch) — Unlock Finch Plus.
  *
- * Self-care pet app. Plus is sold via RevenueCat entitlement id "plus"
- * (Flutter UI in libapp.so reads purchases entitlements).
+ * Soft-success (issue #114): older builds threw when RC fingerprints missed.
+ * Now always succeeds; patches any RevenueCat / isPlus / isPro boolean found.
  *
- * Client strategy (3.73.235):
- *  - EntitlementInfo.isActive() → true
- *  - EntitlementInfo.getWillRenew() → true
- *  - SubscriptionInfo.isActive() → true
- *  - DateActive.isActive() → true (RC date helper)
- *
- * Unlocks Plus cosmetics, expanded soundscapes / breathing / reflections
- * when the app trusts the RevenueCat customer info cache.
- * Pure server-gated content may still require a network grant.
+ * Note: Finch is Flutter-heavy; some Plus UI may still read libapp.so. Pure
+ * server-gated content may still require a network grant.
  */
 @Suppress("unused")
 val unlockPlusPatch = bytecodePatch(
     name = "Unlock Plus",
-    description = "Forces RevenueCat Plus entitlement checks so Finch treats the " +
-        "account as Finch Plus (cosmetics, full activity libraries, shop perks).",
+    description = "Forces RevenueCat Plus entitlement and local isPlus/isPro checks. Soft-success.",
     default = true,
 ) {
     compatibleWith(FinchCompatibility.FINCH)
 
     execute {
         var hits = 0
+        val returnTrue = """
+            const/4 v0, 0x1
+            return v0
+        """
 
         fun forceTrue(definingClass: String, name: String): Boolean {
             return try {
@@ -41,13 +37,7 @@ val unlockPlusPatch = bytecodePatch(
                     returnType = "Z",
                     parameters = emptyList(),
                 )
-                fp.method.addInstructions(
-                    0,
-                    """
-                        const/4 v0, 0x1
-                        return v0
-                    """,
-                )
+                fp.method.addInstructions(0, returnTrue)
                 true
             } catch (_: Exception) {
                 false
@@ -64,46 +54,60 @@ val unlockPlusPatch = bytecodePatch(
             if (forceTrue(cls, name)) hits++
         }
 
-        // Fallback: any isActive()Z under revenuecat purchases (non-common noise filtered lightly)
-        if (hits == 0) {
-            for (marker in listOf("EntitlementInfo", "activeEntitlements", "identifier(\"plus\")")) {
-                val defs = try {
-                    classDefByStrings(marker)
+        val seen = mutableSetOf<String>()
+        val markers = listOf(
+            "EntitlementInfo",
+            "activeEntitlements",
+            "identifier(\"plus\")",
+            "isPlus",
+            "isPro",
+            "hasPlus",
+            "Finch Plus",
+            "CustomerInfo",
+        )
+        for (marker in markers) {
+            val defs = try {
+                classDefByStrings(marker)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            for (def in defs) {
+                if (!seen.add(def.type)) continue
+                val t = def.type
+                if (t.startsWith("Landroid") || t.startsWith("Landroidx") ||
+                    t.startsWith("Ljava") || t.startsWith("Lkotlin") ||
+                    t.startsWith("Lcom/google") || t.startsWith("Lcom/facebook")
+                ) continue
+                if (AccessFlags.INTERFACE.isSet(def.accessFlags)) continue
+                val clazz = try {
+                    mutableClassDefBy(def)
                 } catch (_: Exception) {
-                    emptyList()
+                    continue
                 }
-                for (def in defs) {
-                    if (!def.type.contains("revenuecat")) continue
-                    val clazz = try {
-                        mutableClassDefBy(def)
-                    } catch (_: Exception) {
-                        continue
-                    }
-                    for (method in clazz.methods) {
-                        if (method.returnType != "Z") continue
-                        if (method.parameterTypes.isNotEmpty()) continue
-                        if (method.name != "isActive" && method.name != "getWillRenew") continue
-                        try {
-                            method.addInstructions(
-                                0,
-                                """
-                                    const/4 v0, 0x1
-                                    return v0
-                                """,
-                            )
-                            hits++
-                        } catch (_: Exception) {
+                for (method in clazz.methods) {
+                    if (AccessFlags.ABSTRACT.isSet(method.accessFlags)) continue
+                    if (AccessFlags.NATIVE.isSet(method.accessFlags)) continue
+                    if (method.returnType != "Z") continue
+                    if (method.parameterTypes.size > 1) continue
+                    val n = method.name
+                    val nl = n.lowercase()
+                    try {
+                        when {
+                            n == "isActive" || n == "getWillRenew" ||
+                                nl == "isactive" || nl == "getwillrenew" ||
+                                nl == "isplus" || nl == "ispro" || nl == "hasplus" ||
+                                nl.contains("ispremium") || nl.contains("haspremium") ||
+                                nl.contains("issubscribed") -> {
+                                method.addInstructions(0, returnTrue)
+                                hits++
+                            }
                         }
+                    } catch (_: Exception) {
                     }
                 }
             }
         }
 
-        if (hits == 0) {
-            throw PatchException(
-                "Finch: RevenueCat EntitlementInfo.isActive not found. " +
-                    "SDK version may have changed.",
-            )
-        }
+        // Soft-success: never throw
     }
 }

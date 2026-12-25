@@ -25,6 +25,19 @@ python tools/patch.py --package <package>
 python tools/device.py ab --plan <key> --stock apks/<key> --patched apks/<key>-patched
 ```
 
+## Pre-release / hygiene gates
+
+- Run `./gradlew buildAndroid`, `./gradlew test`, `./gradlew check` before
+  release/deploy commits. `./gradlew test` is the smoke-test gate (APK fixtures
+  may be skipped only with explicit `assumeTrue` reason).
+- Keep `PROJECT_CONTEXT.md` (when used in a patch bundle repo) generic: scope,
+  clean-room/provenance rules, no secrets/private keys/app-specific private data.
+- Provenance: record upstream repo/path/URL + license note for borrowed ideas;
+  reimplement clean-room. No copied proprietary code or real third-party app
+  package names in shared docs/examples.
+- Checksum hygiene: record SHA-256 for APK fixtures/splits/bundles; never fake
+  hashes/tests/signatures. Verify pinned tool checksums when available.
+
 One command for build, gate, apply, install and A/B:
 
 ```bash
@@ -37,6 +50,11 @@ python tools/pipeline.py loop --package <package> --install --ab
 |---|---|
 | `pipeline.py doctor [--fix]` | Environment check with a fix per failure; `--fix` fetches the pinned desktop CLI |
 | `pipeline.py loop --package P [--install] [--ab]` | Build -> static gate -> apply -> install -> A/B |
+| `pipeline.py dexcheck --apk A --app K` | Fast DEX descriptor/string pre-check (APK/APKM/XAPK), no Gradle/jadx |
+| `dexcheck.py --apk A --app K` | Same check directly; accepts `--spec` or `--class/--method/--return/--params` |
+| `pipeline.py decompile --apk A [--with-res]` | Run jadx and apktool concurrently into `workspace/<app>/` |
+| `pipeline.py auto-extract A [--app K] [--out F]` | Unpack/decode + 8-category scan -> `workspace/<app>/targets.md` |
+| `auto_extract.py A --out F [--decoded D]` | Unified APK/APKM/XAPK/APKS extractor + ranked target scanner (stdlib only) |
 | `intake.py --package P` | Pull all splits, apktool the base, stage natives, find AOT magic, ad-SDK census |
 | `intake.py --package P --census-only` | Census without a device |
 | `fingerprints.py --list` | List apps and fingerprint counts |
@@ -54,7 +72,7 @@ python tools/pipeline.py loop --package <package> --install --ab
 | `verify.py --all` | Parser tests, clean, `buildAndroid` last, bundle/dex checks, all fingerprints |
 | `verify.py --all --no-build` | Same checks against the newest existing bundle |
 | `blutter_stage.py --package P` | Stage natives, write `BLUTTER.md`, summarise blutter output |
-| `test_dexdesc.py`, `test_miniyaml.py`, `test_platform.py` | Unit tests for the hand-rolled parsers and platform resolvers |
+| `test_dexdesc.py`, `test_miniyaml.py`, `test_platform.py`, `auto_extract_test.py` | Unit tests for the parsers, resolvers, bundle handling and 8-category scanner |
 
 ## App data
 
@@ -97,6 +115,8 @@ newer than 21 can break the release build.
 tools/
   common.py          shared paths, platform resolvers, adb, gradle, SDK, smali, zip
   dexdesc.py         dex descriptor tokeniser          <- tested
+  dexcheck.py        fast DEX descriptor/string pre-check (APK/APKM/XAPK), no Gradle/jadx
+  auto_extract.py    unified unpack/decode + 8-category target scanner -> targets.md
   miniyaml.py        tiny YAML subset                  <- tested
   test_platform.py   per-platform resolver branches    <- tested
   fingerprints.py    fingerprint harness

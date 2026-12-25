@@ -1,3 +1,21 @@
+## [1.3.1](https://github.com/gogamid/morphed/compare/v1.3.0...v1.3.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **speexx:** pin compatibility to 45.12.0 ([b3b306b](https://github.com/gogamid/morphed/commit/b3b306b99b5a8df558a8d9936e47c471c695c83c))
+
+## [1.3.0](https://github.com/gogamid/morphed/compare/v1.2.1...v1.3.0) (2026-12-24)
+
+### ✨ New Features
+
+* **speexx:** add auth cookie patch ([1a16b6a](https://github.com/gogamid/morphed/commit/1a16b6a66985eaad32ebeab19f2f08dafaae3dc5))
+* **speexx:** support 44.4.0 React Native build ([2af7cf1](https://github.com/gogamid/morphed/commit/2af7cf121b4104e2966182e39e139a8b1da90e00))
+* **speexx:** support 45.12.0 ([3a3802d](https://github.com/gogamid/morphed/commit/3a3802d07ce584f5ff21f91041a70a6bf129f245))
+
+### 🐛 Bug Fixes
+
+* **speexx:** use mutableClassDefBy for patch injection ([9e6133f](https://github.com/gogamid/morphed/commit/9e6133f34157cb234080d3a88376ffd4d763cdd5))
+
 ## [1.2.1](https://github.com/gogamid/morphed/compare/v1.2.0...v1.2.1) (2026-11-28)
 
 ### 🐛 Bug Fixes

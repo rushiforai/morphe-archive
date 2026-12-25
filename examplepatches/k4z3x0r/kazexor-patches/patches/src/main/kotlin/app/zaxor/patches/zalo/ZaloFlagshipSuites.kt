@@ -88,10 +88,10 @@ val zaloRecentsBlurNotifShieldPatch = patch(
     description = "Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, and redacts lockscreen previews.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("01 · Security & Privacy")
     dependsOn(
-        nativeSignaturePatch,
+        // All three controls use local view, lifecycle and notification hooks.
         hideInRecentsPatch,
         messageShieldPatch,
         notificationPrivacyShieldPatch,
@@ -217,7 +217,7 @@ val zaloConfirmUnfriendLeaveGuardPatch = patch(
 @Suppress("unused")
 val zaloHiddenChatShieldSuitePatch = patch(
     name = "Stealth Hidden Chat Search & Biometric Shield",
-    description = "Hides protected conversation UIDs from local search suggestions and requires biometric unlock before revealing stealth threads.",
+    description = "Authenticate before opening bookmarks. Hide locked conversations in recent suggestions, contact results and compact message results.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -350,7 +350,7 @@ val zaloFileKeeperMediaPurgePatch = patch(
 @Suppress("unused")
 val zaloCallAutomationSuitePatch = patch(
     name = "Per-Contact Call Auto-Record & Auto-Mute",
-    description = "Adds per-contact UID whitelist rules for automatic call recording and opt-in auto-mute microphone on call join.",
+    description = "Confirm recording by contact. Optionally request mute after connection for listed foreground voice or video calls. Initial audio may be heard.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -365,7 +365,7 @@ val zaloCallAutomationSuitePatch = patch(
 @Suppress("unused")
 val zaloVoiceNoteDspSuitePatch = patch(
     name = "Voice Note Mic Gain & Noise Gate DSP",
-    description = "Adds pure-Java 16-bit PCM mic gain boost (1.0x-3.0x) with soft-knee limiter and configurable noise-gate threshold.",
+    description = "Trim downloaded voice notes, adjust gain, gate quiet samples and preview a 16 kHz AAC copy before saving. Does not process the live microphone.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -516,7 +516,7 @@ val zaloGroupNicknamesQuickRenamePatch = patch(
 @Suppress("unused")
 val zaloScheduledMessagesSuitePatch = patch(
     name = "Scheduled Message Queue & Birthday Auto-Sender",
-    description = "Adds a local scheduled message queue with once/daily/yearly repeat scheduling inside Aurora Studios.",
+    description = "Type /hen followed by text to schedule a local draft once, daily or yearly. Review with /hen in the same chat and send manually.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -690,13 +690,13 @@ val zaloWallpaperTypefaceScaleTimestampsPatch = patch(
 @Suppress("unused")
 val zaloOledNightDimmer120HzPatch = patch(
     name = "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
-    description = "Adds a zero-overlay OLED night comfort & warm amber dimmer plus 90/120/144Hz high refresh rate lock for silky scrolling.",
+    description = "Adds a touch-through OLED night and warm amber dimmer, plus a preferred refresh rate up to the display's supported maximum.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("04 · Appearance")
     dependsOn(
-        nativeSignaturePatch,
+        // Both hooks use Android activity lifecycles; no native patch is required.
         oledNightDimmerPatch,
         forceHighRefreshRatePatch,
     )
@@ -713,10 +713,10 @@ val zaloNavTabsMinimalTopBarPatch = patch(
     description = "Hides and reorders Zalo bottom navigation tabs and streamlines the top bar for a cleaner workspace.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("05 · Layout & Declutter")
     dependsOn(
-        nativeSignaturePatch,
+        // The tab builder and top bar integration are independent of native patches.
         customizeNavigationTabsPatch,
         minimalTopBarPatch,
     )
@@ -841,10 +841,10 @@ val zaloNotifCooldownHistoryPatch = patch(
     description = "Adds 500-entry offline notification history log and burst cooldown throttling.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("06 · Notifications")
     dependsOn(
-        nativeSignaturePatch,
+        // Shares only the account-validated notification poster and Settings hooks.
         notificationHistoryPatch,
         notificationCooldownPatch,
     )
@@ -993,7 +993,7 @@ val zaloMicroGMapsLocationBridgePatch = patch(
 @Suppress("unused")
 val zaloMediaAutoPurgeSuitePatch = patch(
     name = "Smart Media & Cache Auto-Purge",
-    description = "Reclaims stale Zalo cache & media files older than 7-90 days while strictly protecting .kxv encrypted vaults and databases.",
+    description = "Review old internal cache files and their size before confirming deletion. No unattended deletion.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)

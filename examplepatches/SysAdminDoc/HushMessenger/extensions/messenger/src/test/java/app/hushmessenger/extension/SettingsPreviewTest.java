@@ -31,7 +31,6 @@ public class SettingsPreviewTest {
             assertEquals("UI preview. These controls don't change Messenger.", notice.getText().toString());
             root.findViewWithTag("people").performClick();
             assertTrue(Settings.preferences.getBoolean("people", false));
-            root.findViewWithTag("tab_app").performClick();
             assertEquals(View.VISIBLE, notice.getVisibility());
             root.findViewWithTag("copy_setup").performClick();
             String summary = screen.get().getSystemService(ClipboardManager.class)

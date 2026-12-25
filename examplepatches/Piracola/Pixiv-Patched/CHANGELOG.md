@@ -1,3 +1,9 @@
+## [1.9.4](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.3...v1.9.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **mute:** persist multiple tag and artist mutes locally per account ([230320a](https://github.com/Piracola/Pixiv-Patched/commit/230320a8e8a5e8a67ca28206c2bd3beb7c04be38)), closes [#8](https://github.com/Piracola/Pixiv-Patched/issues/8)
+
 ## [1.9.3](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.2...v1.9.3) (2026-12-19)
 
 ### 🐛 Bug Fixes

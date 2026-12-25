@@ -5,6 +5,20 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.6.0 — Opera compatibility and offline filter profiles
+
+**Beta 105.1.5290.91889 warning.** A v1.5.0 phone test reported Morphe failures with live scores, first-use ad blocking, VPN Pro banners and local appearance, followed by a purple startup screen with those options off. This release does not establish a fix. All 16 base APK checks passed in Codespaces across both versions. Manager split handling and Android startup remain unverified.
+
+**The signing key changed.** Verify the Ed25519 public key before trusting this update in Morphe. The previous signing recovery file was unavailable.
+
+`IV/U4f0Wdpbg2Shpl5A66qSlklBAV01b5/Wqu729iv0=`
+
+- Audit standalone Opera APKs against pinned targets before patching.
+- Preview and build named offline OFA filter profiles with digest checks.
+- Restrict Ignore browser boot failures to the tested Stable 103 and Beta 104 versions. Add two limited Mini 99.9 targets. External downloads remain Stable-only.
+
+[Checks and Beta troubleshooting](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.0/docs/v1.6.0-testing.md) · [PR #13](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/13)
+
 ## v1.5.0 — 1DM routing and offline filter tools
 
 **Signing key changed since v1.4.1.** Before accepting the update, compare the new Ed25519 public key in Morphe with `jFPhZjkDjMHsuKoiLb1fJagLsAIXo5L+/Pqr8/zL6FE=`. The previous recovery file was unavailable.

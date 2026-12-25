@@ -15,15 +15,14 @@ import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 
 /**
- * The switch as Android lays it out and draws it, not as its drawables are sized: a thumb inset on its own drawable
- * made Switch shrink the track to 36 by 20 dp and hang the thumb 2 dp past its end, on the phone and here alike.
- * Pixel reads run at 2 px per dp, so each 2 dp band is 4 px and its middle is clear of the edges' blending.
+ * The switch as Android lays it out and draws it, not as its drawables are sized: HushGram's pill, a 24 dp round knob in
+ * a 52 by 32 dp track, 4 dp in from whichever end it rests at. Pixel reads run at 2 px per dp.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 36, qualifiers = "w411dp-h914dp-xhdpi")
 public class SettingsSwitchShapeTest {
-    @Test public void theSquareThumbSitsTwoDpInsideAFortyByTwentyFourTrackOffAndOn() {
+    @Test public void theRoundKnobSitsFourDpInsideAFiftyTwoByThirtyTwoPillOffAndOn() {
         for (boolean light : new boolean[] {false, true}) {
             SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), light);
             for (boolean on : new boolean[] {false, true}) {
@@ -31,35 +30,42 @@ public class SettingsSwitchShapeTest {
                 Switch toggle = ui.toggle("test", "Test", "", on);
                 Bitmap pixels = draw(toggle);
                 Rect track = toggle.getTrackDrawable().getBounds();
-                assertEquals(name + " track width", ui.dp(40), track.width());
-                assertEquals(name + " track height", ui.dp(24), track.height());
-                int rail = on ? ui.accentFill : ui.switchOff, knob = on ? ui.onAccent : ui.thumb;
-                int two = ui.dp(2), side = ui.dp(20), band = two / 2;
-                int left = track.left + (on ? ui.dp(18) : two), top = track.top + two, middle = track.centerY();
-                int across = left + side / 2;
-                // Across the middle: 2 dp of track, the 20 dp square, then track again to the end.
-                assertPixel(name + " track before the thumb", rail, pixels, left - band, middle);
-                assertPixel(name + " thumb's first column", knob, pixels, left + band, middle);
-                assertPixel(name + " thumb's last column", knob, pixels, left + side - 1 - band, middle);
-                assertPixel(name + " track after the thumb", rail, pixels, left + side + band, middle);
-                // Down the thumb's middle: 2 dp of track above and below it.
-                assertPixel(name + " track above the thumb", rail, pixels, across, top - band);
-                assertPixel(name + " thumb's top row", knob, pixels, across, top + band);
-                assertPixel(name + " thumb's bottom row", knob, pixels, across, top + side - 1 - band);
-                assertPixel(name + " track below the thumb", rail, pixels, across, top + side + band);
-                if (on) assertEquals(name + ": 2 dp of track at the far end too", track.right - two, left + side);
+                assertEquals(name + " track width", ui.dp(52), track.width());
+                assertEquals(name + " track height", ui.dp(32), track.height());
+                int rail = on ? ui.switchOn : ui.switchOff, knob = on ? 0xffffffff : ui.thumb;
+                int middle = track.centerY();
+                // The knob's run of pixels across the middle: 24 dp, give or take the edge's blending.
+                int first = -1, last = -1;
+                for (int x = track.left; x < track.right; x++) {
+                    if (pixels.getPixel(x, middle) != knob) continue;
+                    if (first < 0) first = x;
+                    last = x;
+                }
+                assertTrue(name + " knob drawn", first >= 0);
+                assertEquals(name + " knob width", ui.dp(24), last - first + 1, 2);
+                if (on) assertEquals(name + ": 4 dp of pill after the knob", track.right - ui.dp(4), last + 1, 2);
+                else assertEquals(name + ": 4 dp of pill before the knob", track.left + ui.dp(4), first, 2);
+                int across = (first + last) / 2;
+                assertPixel(name + " pill at the start", rail, pixels, track.left + ui.dp(2), middle);
+                assertPixel(name + " pill at the end", rail, pixels, track.right - 1 - ui.dp(2), middle);
+                assertPixel(name + " pill above the knob", rail, pixels, across, track.top + ui.dp(2));
+                assertPixel(name + " pill below the knob", rail, pixels, across, track.bottom - 1 - ui.dp(2));
+                assertPixel(name + " knob's middle", knob, pixels, across, middle);
             }
         }
     }
 
-    /** HushGram's off thumb: a white one on the light look's white card left only its track's gray end showing. */
-    @Test public void theOffThumbStandsOutFromTheCardAndItsTrackInBothLooks() {
+    /** HushGram's off knob: white on the light look's grey track, a light grey on the dark one. */
+    @Test public void theKnobStandsOutFromItsTrackAndTheTrackFromTheCardInBothLooks() {
         for (boolean light : new boolean[] {false, true}) {
             SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), light);
             String look = light ? "light" : "dark";
-            assertEquals(look, light ? ui.text : Color.WHITE, ui.thumb);
-            assertTrue(look + " off thumb on the card", contrast(ui.thumb, ui.card) >= 3);
-            assertTrue(look + " off thumb on its track", contrast(ui.thumb, ui.switchOff) >= 3);
+            assertEquals(look, light ? Color.WHITE : 0xffd9d9de, ui.thumb);
+            assertEquals(look + ": the green on track in every look", 0xff2e9e4c, ui.switchOn);
+            assertTrue(look + " off knob on its track", contrast(ui.thumb, ui.switchOff) >= 3);
+            assertTrue(look + " white knob on the green", contrast(Color.WHITE, ui.switchOn) >= 3);
+            for (int ground : new int[] {ui.card, ui.background, ui.dialog})
+                assertTrue(look + " off track on " + Integer.toHexString(ground), contrast(ui.switchOff, ground) >= 3);
         }
     }
 

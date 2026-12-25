@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Pocket Shutter Protection",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 7,
+      "note": "Historical option drew a badge but did not intercept shutter capture. The new resolver reuses the project’s own unpublished photo countdown site analysis."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "New proximity sensor lifecycle and still-photo touch guard for archived 688.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

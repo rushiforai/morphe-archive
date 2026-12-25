@@ -100,12 +100,43 @@ final class MuteQuery {
     static void sync(Context app) {
         boolean wanted = QuietChats.wanted();
         try {
-            Boolean edited = put(new File(app.getApplicationInfo().dataDir, LIB), app.getSharedPreferences(FILE, Context.MODE_PRIVATE), wanted);
-            if (edited == null && wanted) android.util.Log.w("HushMessenger", "message_log_quiet_chats: no mute check to change in this Messenger");
+            File lib = new File(app.getApplicationInfo().dataDir, LIB);
+            Boolean edited = put(lib, app.getSharedPreferences(FILE, Context.MODE_PRIVATE), wanted);
+            if (edited == null && wanted) unchanged(lib);
         } catch (IOException | RuntimeException error) {
             Settings.hookFailedPrivately(QuietChats.KEY,
                 error instanceof Refused ? error.getMessage() : "Can't change the encrypted chats' mute check", error);
         }
+    }
+
+    /**
+     * The switch is on and nothing was changed (#322). A copy without the statement, or one Messenger now unpacks into
+     * another folder, means the switch can't work in this Messenger, so that goes where the switch's row and Copy setup
+     * show it. A copy that isn't unpacked yet (the first start after an update) is only logged: the next start finds it.
+     */
+    private static void unchanged(File lib) {
+        if (lib.isFile()) {
+            Settings.hookFailedPrivately(QuietChats.KEY, "No mute check to change in this Messenger's startup library",
+                new Refused("No mute check in the startup library"));
+        } else if (elsewhere(lib) != null) {
+            Settings.hookFailedPrivately(QuietChats.KEY, "This Messenger unpacks its startup library into another folder",
+                new Refused("The startup library is in another folder"));
+        } else {
+            android.util.Log.w("HushMessenger", "message_log_quiet_chats: Messenger hasn't unpacked its startup library yet");
+        }
+    }
+
+    /** A copy of [lib] in another of Messenger's library folders beside its own, or null. */
+    static File elsewhere(File lib) {
+        File own = lib.getAbsoluteFile().getParentFile();
+        File[] folders = own.getParentFile() == null ? null : own.getParentFile().listFiles(file -> file.isDirectory()
+            && file.getName().startsWith("lib") && !file.equals(own));
+        if (folders == null) return null;
+        for (File folder : folders) {
+            File copy = new File(folder, lib.getName());
+            if (copy.isFile()) return copy;
+        }
+        return null;
     }
 
     /** A change that stopped at one of its own checks, with Messenger's copy left as it was. Its message says which. */

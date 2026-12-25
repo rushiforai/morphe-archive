@@ -183,8 +183,14 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
     }
 
     void setPanelMode(float panelRadius) {
+        if (this.panel && !this.popupPanel && !this.accessPointItem && !this.round
+                && Math.abs(this.panelRadius - panelRadius) < 0.25f) {
+            return;
+        }
         this.panel = true;
         this.popupPanel = false;
+        this.accessPointItem = false;
+        this.round = false;
         this.panelRadius = panelRadius;
         syncCapFromBounds(getBounds());
         paintsDirty = true;
@@ -192,8 +198,14 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
     }
 
     void setPopupPanelMode(float panelRadius) {
+        if (this.panel && this.popupPanel && !this.accessPointItem && !this.round
+                && Math.abs(this.panelRadius - panelRadius) < 0.25f) {
+            return;
+        }
         this.panel = true;
         this.popupPanel = true;
+        this.accessPointItem = false;
+        this.round = false;
         this.panelRadius = panelRadius;
         syncCapFromBounds(getBounds());
         paintsDirty = true;
@@ -212,8 +224,14 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
     }
 
     void setAccessPointItemMode(float itemRadius) {
+        if (this.accessPointItem && !this.panel && !this.popupPanel && !this.round
+                && Math.abs(this.panelRadius - itemRadius) < 0.25f) {
+            return;
+        }
         this.accessPointItem = true;
         this.panel = false;
+        this.popupPanel = false;
+        this.round = false;
         this.panelRadius = itemRadius;
         syncCapFromBounds(getBounds());
         paintsDirty = true;
@@ -221,7 +239,14 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
     }
 
     void setRoundAccentMode(int accentArgb) {
+        if (this.round && !this.panel && !this.popupPanel && !this.accessPointItem
+                && this.accentColor == accentArgb) {
+            return;
+        }
         this.round = true;
+        this.panel = false;
+        this.popupPanel = false;
+        this.accessPointItem = false;
         this.accentColor = accentArgb;
         syncCapFromBounds(getBounds());
         paintsDirty = true;
@@ -335,6 +360,13 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
         if (!keyColorActive) {
             return;
         }
+        if (softKeyView != null
+                && (!softKeyView.isAttachedToWindow()
+                        || !softKeyView.isShown()
+                        || softKeyView.getWindowVisibility() != View.VISIBLE)) {
+            keyColorActive = false;
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         float progress = (now - keyColorStartMs) / (float) KEY_COLOR_EFFECT_DURATION_MS;
         if (progress >= 1f) {
@@ -357,24 +389,28 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
                 keyColorAlphaScale,
                 keyColorSeed,
                 dp);
-        if (softKeyView != null && softKeyView.isAttachedToWindow()) {
+        if (softKeyView != null && softKeyView.isAttachedToWindow() && softKeyView.isShown()) {
             softKeyView.postInvalidateOnAnimation();
         } else {
-            invalidateSelf();
+            keyColorActive = false;
         }
     }
 
-    void detach() {
+    void stopAnimations() {
         if (animator != null) {
             animator.cancel();
             animator = null;
         }
         pressAmount = 0f;
         pressed = false;
+        keyColorActive = false;
+    }
+
+    void detach() {
+        stopAnimations();
         hidden = false;
         merged = false;
         mergeDirty = true;
-        keyColorActive = false;
         if (softKeyView != null) {
             GboardLiquidGlassGoo.restoreTransform(softKeyView);
             GboardLiquidGlassShader.clearPressLens(softKeyView);

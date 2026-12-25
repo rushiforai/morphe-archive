@@ -373,3 +373,19 @@ Android 17 の文字アイコンはキャッシュなしで再現し、写真取
 ## Gemini 444 の追加バリアント
 
 [ログイン済みエミュレーターでの追加検証](docs/testing/google-17.86.10.md#signed-in-tests)。同じ versionName と versionCode でも最小 API が異なる。今後は新しい Gemini を確認する際に Android 9・10・12L 向けの各 base.apk を確認する。v0.3.32 の公開ファイルはそのまま。v0.3.33 で 444 の対応情報を更新。
+
+## PR #17 の統合と回帰確認
+
+[検証環境と結果](docs/testing/assistant-improvements.md)。音声言語は全対応版で登録が必要。連携先の初期値は元のアプリ。
+
+## microG の位置情報サービス
+
+[接続の条件と確認結果](docs/testing/microg-location.md)。microG に位置情報の権限がある場合だけ接続する。ログイン後の Gemini での動作は未確認。
+
+## 音声入力の言語
+
+[Gemini が聞き取る言語](docs/testing/voice-languages.md)。対応中の Google 全版で登録。ログイン後の Gemini での動作は未確認。
+
+## パッチ済みアプリの連携
+
+[他のパッチ済みアプリを Gemini から使う](docs/testing/patched-apps.md)。Android の API 名だけを使うため版別の追加作業はない。ログイン済みの設定画面とテスト用アプリの起動を確認。サービスを介した音声操作は未確認。

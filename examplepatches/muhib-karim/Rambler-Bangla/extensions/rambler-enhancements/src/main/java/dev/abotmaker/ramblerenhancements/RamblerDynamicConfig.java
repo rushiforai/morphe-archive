@@ -116,13 +116,22 @@ public final class RamblerDynamicConfig {
             UNDO_STACK_GET_RANGE_METHOD = "b", UNDO_RANGE_OLDER_FIELD = "b",
             UNDO_RANGE_NEWER_FIELD = "c", UNDO_RANGE_CURRENT_ID_FIELD = "d";
 
-    // Standard Gboard LatinIme voice result bindings (Laaru / Laary) & Offline event fields
+    // Standard Gboard LatinIme voice result bindings (Laaru / Laary), session params & Offline event fields
     public static String LATIN_IME_RESULT_LIST_FIELD = "b",
             LATIN_IME_TOKEN_TEXT_FIELD = "c",
             LATIN_IME_TOKEN_FINAL_FIELD = "d",
             LATIN_IME_TOKEN_PARTIAL_FIELD = "e",
             OFFLINE_EVENT_KEYDATA_FIELD = "b",
-            OFFLINE_KEYDATA_CODE_FIELD = "c";
+            OFFLINE_KEYDATA_CODE_FIELD = "c",
+            SESSION_PARAMS_PRIMARY_LANG_FIELD = "b",
+            SESSION_PARAMS_SECONDARY_LANGS_FIELD = "c",
+            SESSION_PARAMS_JETSON_FIELD = "n",
+            SESSION_PARAMS_BUILDER_CLASS = "ktg",
+            SESSION_PARAMS_BUILDER_PRIMARY_FIELD = "a",
+            SESSION_PARAMS_BUILDER_SECONDARY_FIELD = "b",
+            SESSION_PARAMS_BUILDER_BUILD_METHOD = "a",
+            LANGUAGE_TAG_CLASS = "sfc",
+            LANGUAGE_TAG_FACTORY_METHOD = "f";
 
     // 3-Way VoiceSettingsFragment, SelectorWithWidgetPreference & VoiceIconAccessPointProviderModule bindings
     public static String PREF_FRAG_FIND_PREFERENCE_METHOD = "d",

@@ -16,8 +16,11 @@ import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
 
+import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverPlaybackBus;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.PaletteTransitionController;
@@ -49,6 +52,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
     private final Context context;
     private final float density;
 
+    private final int idTitle;
     private final int idIcon;
     private final int idText;
     private final int idRadialGradient;
@@ -88,6 +92,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
 
     private final PaletteTransitionController paletteCtrl = new PaletteTransitionController(this::syncAllColors);
     private final ExpressivePalette activePalette = paletteCtrl.active;
+    private WeakReference<ExpressiveDynamicPageController> pageControllerRef;
     private int lastScrollY;
 
     static void onHeaderBound(View itemView, ExpressiveDynamicPageController pageController) {
@@ -99,10 +104,11 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             controller = new ExpressiveAlbumHeaderController(itemView);
             CONTROLLERS.put(itemView, controller);
         }
-        controller.onBind();
         if (pageController != null) {
+            controller.pageControllerRef = new WeakReference<>(pageController);
             pageController.attachAlbumHeader(controller);
         }
+        controller.onBind();
         ExpressivePlaylistBridge.setActiveAccentProvider(controller);
     }
 
@@ -115,6 +121,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         this.context = itemView.getContext();
         this.density = context.getResources().getDisplayMetrics().density;
 
+        idTitle = ExpressiveMediaStyleKit.getId(context, "title");
         idIcon = ExpressiveMediaStyleKit.getId(context, "icon");
         idText = ExpressiveMediaStyleKit.getId(context, "text");
         idRadialGradient = ExpressiveMediaStyleKit.getId(context, "radialGradient");
@@ -191,19 +198,9 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         rootGroup.setClipChildren(false);
         rootGroup.setClipToPadding(false);
 
-        Configuration cfg = context.getResources().getConfiguration();
-        int screenW = context.getResources().getDisplayMetrics().widthPixels;
-        int screenH = context.getResources().getDisplayMetrics().heightPixels;
-        boolean isWide = cfg.smallestScreenWidthDp >= 600 || screenW > screenH;
         boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
-
-        if (heroFade) {
-            heroCoverHeightPx = isWide
-                    ? dp(290f)
-                    : Math.round(Math.min(screenW * 0.94f, dp(400f)));
-        } else {
-            heroCoverHeightPx = Math.round(statusBarInsetPx + dp(68f) + dp(220f) + dp(24f));
-        }
+        heroCoverHeightPx = ExpressiveMediaStyleKit.computeHeroCoverHeightPx(
+                context, density, statusBarInsetPx, heroFade);
 
         detachFromParent(artworkBackground);
         detachFromParent(animatedAlbumCover);
@@ -379,11 +376,11 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         primaryActionRow.setClipToPadding(false);
 
         if (firstPlaybackButton != null) {
-            ExpressiveMediaStyleKit.attachSpringPressEffect(firstPlaybackButton);
+            attachSourceHintOnTap(firstPlaybackButton);
             primaryActionRow.addView(firstPlaybackButton, new LinearLayout.LayoutParams(0, dp(52f), 1f));
         }
         if (secondPlaybackButton != null) {
-            ExpressiveMediaStyleKit.attachSpringPressEffect(secondPlaybackButton);
+            attachSourceHintOnTap(secondPlaybackButton);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52f), 1f);
             lp.setMarginStart(dp(10f));
             primaryActionRow.addView(secondPlaybackButton, lp);
@@ -410,7 +407,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             }
             btn.setMinimumWidth(0);
             btn.setPadding(dp(4f), dp(9f), dp(4f), dp(8f));
-            ExpressiveMediaStyleKit.attachSpringPressEffect(btn);
+            ExpressiveMediaStyleKit.attachConnectedExpressivePressEffect(secondaryActionRow, btn);
             secondaryActionRow.addView(btn, new LinearLayout.LayoutParams(0, dp(56f), 1f));
         }
 
@@ -418,8 +415,11 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        secLp.topMargin = dp(12f);
+        secLp.topMargin = dp(10f);
         foregroundColumn.addView(secondaryActionRow, secLp);
+        if (MaterialYouConfig.isHidePlaylistActionButtonsEnabled()) {
+            secondaryActionRow.setVisibility(View.GONE);
+        }
 
         container.addView(foregroundColumn, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -432,12 +432,107 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         ));
 
         if (fadeOverlay != null && coverImageView != null) {
+            if (primaryActionRow != null
+                    && MaterialYouConfig.getPlaylistAccentMode() != MaterialYouConfig.PLAYLIST_ACCENT_MONET) {
+                // Match Playlist: keep Play/Shuffle hidden until cover palette resolves to avoid Monet flash.
+                primaryActionRow.setAlpha(0f);
+                paletteCtrl.setOnFirstApplied(this::revealPrimaryActions);
+                primaryActionRow.postDelayed(this::revealPrimaryActions, 900L);
+            }
             fadeOverlay.attachArtworkObserver(coverImageView, paletteCtrl::extractFromDrawable);
         }
     }
 
+    private void revealPrimaryActions() {
+        if (destroyed || primaryActionRow == null || primaryActionRow.getAlpha() >= 1f) {
+            return;
+        }
+        primaryActionRow.animate().alpha(1f).setDuration(160L).start();
+    }
+
+    private void attachSourceHintOnTap(View button) {
+        if (button == null) {
+            return;
+        }
+        ExpressiveMediaStyleKit.attachSpringPressEffect(button, () -> {
+            if (titleView != null) {
+                CharSequence t = titleView.getText();
+                if (t != null && t.length() > 0) {
+                    ExpressiveCoverPlaybackBus.setActiveSourceHint(t.toString());
+                }
+            }
+        });
+    }
+
+    private void clearCoverInsetsAndForceLayout(boolean heroFade) {
+        itemView.setPadding(0, 0, 0, 0);
+        if (animatedAlbumCover == null) {
+            return;
+        }
+        // Lfr;.c calls Lx2k;.b(animatedAlbumCover) on every bind, re-attaching status-bar padding listener.
+        ViewCompat.setOnApplyWindowInsetsListener(animatedAlbumCover, null);
+        animatedAlbumCover.setOnApplyWindowInsetsListener(null);
+        animatedAlbumCover.setPadding(0, 0, 0, 0);
+        animatedAlbumCover.setElevation(0f);
+        animatedAlbumCover.setForeground(null);
+
+        try {
+            java.lang.reflect.Field f = animatedAlbumCover.getClass().getDeclaredField("a");
+            if (f.getType() == int.class) {
+                f.setAccessible(true);
+                f.setInt(animatedAlbumCover, -1);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        ViewGroup.LayoutParams rawLp = animatedAlbumCover.getLayoutParams();
+        if (rawLp instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+            if (heroFade) {
+                if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT
+                        || lp.height != heroCoverHeightPx
+                        || lp.topMargin != 0
+                        || lp.gravity != Gravity.TOP) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    lp.height = heroCoverHeightPx;
+                    lp.topMargin = 0;
+                    lp.gravity = Gravity.TOP;
+                    animatedAlbumCover.setLayoutParams(lp);
+                }
+            } else {
+                int size = dp(220f);
+                int topM = Math.round(statusBarInsetPx + dp(66f));
+                if (lp.width != size
+                        || lp.height != size
+                        || lp.topMargin != topM
+                        || lp.gravity != (Gravity.TOP | Gravity.CENTER_HORIZONTAL)) {
+                    lp.width = size;
+                    lp.height = size;
+                    lp.topMargin = topM;
+                    lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                    animatedAlbumCover.setLayoutParams(lp);
+                }
+            }
+        }
+        if (coverImageView != null) {
+            ViewGroup.LayoutParams clp = coverImageView.getLayoutParams();
+            if (clp != null && (clp.width != ViewGroup.LayoutParams.MATCH_PARENT
+                    || clp.height != ViewGroup.LayoutParams.MATCH_PARENT)) {
+                clp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                clp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                coverImageView.setLayoutParams(clp);
+            }
+            coverImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            coverImageView.setAdjustViewBounds(false);
+        }
+    }
+
     private void onBind() {
-        // Override fixed height set by Ltq;.c so rebuilt header wraps cleanly
+        boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
+        heroCoverHeightPx = ExpressiveMediaStyleKit.computeHeroCoverHeightPx(
+                context, density, statusBarInsetPx, heroFade);
+
+        // Override fixed height set by Lfr;.c so rebuilt header wraps cleanly
         itemView.setMinimumHeight(0);
         ViewGroup.LayoutParams rootLp = itemView.getLayoutParams();
         if (rootLp != null && (rootLp.width != ViewGroup.LayoutParams.MATCH_PARENT
@@ -445,6 +540,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             rootLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
             rootLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             itemView.setLayoutParams(rootLp);
+            itemView.requestLayout();
         }
 
         if (titleView != null) {
@@ -456,7 +552,24 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         if (artworkBackground != null) {
             artworkBackground.setVisibility(View.GONE);
         }
-        enforceCoverPresentation(MaterialYouConfig.isPlaylistHeroCoverFadeEnabled());
+
+        enforceCoverPresentation(heroFade);
+        if (fadeOverlay != null) {
+            fadeOverlay.setHeroFadeEnabled(heroFade);
+            fadeOverlay.setHeroCoverHeightPx(heroCoverHeightPx);
+            fadeOverlay.setStatusBarInsetPx(statusBarInsetPx);
+        }
+        updateForegroundColumnPadding(heroFade);
+
+        if (animatedAlbumCover != null) {
+            // Post 1-frame guard in case Lx2k;.b triggered an async inset dispatch during bind.
+            final boolean hf = heroFade;
+            animatedAlbumCover.post(() -> {
+                if (!destroyed) {
+                    clearCoverInsetsAndForceLayout(hf);
+                }
+            });
+        }
 
         if (metadataRow != null) {
             boolean hasYear = releaseYearView != null && releaseYearView.getVisibility() == View.VISIBLE
@@ -468,18 +581,26 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         }
 
         syncAllColors();
+        ExpressiveDynamicPageController pageCtrl = pageControllerRef != null ? pageControllerRef.get() : null;
+        if (pageCtrl != null) {
+            pageCtrl.syncHeaderAndToolbarState(activePalette, heroCoverHeightPx);
+        }
         if (fadeOverlay != null) {
             fadeOverlay.checkArtworkDrawableChanged();
         }
     }
 
     void onScrollUpdated(int totalScrollY) {
+        onScrollUpdated(totalScrollY, 0);
+    }
+
+    void onScrollUpdated(int totalScrollY, int toolbarHeightPx) {
         this.lastScrollY = Math.max(0, totalScrollY);
         if (destroyed) {
             return;
         }
-        int range = Math.max(1, heroCoverHeightPx - dp(84f));
-        float collapse = ExpressiveMediaStyleKit.clamp01(lastScrollY / (float) range);
+        float collapse = ExpressiveMediaStyleKit.computeHeaderCollapseFraction(
+                lastScrollY, heroCoverHeightPx, toolbarHeightPx, density);
         if (animatedAlbumCover != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
             animatedAlbumCover.setTranslationY(lastScrollY * 0.35f);
         }
@@ -500,6 +621,10 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
 
     int getHeroCoverHeightPx() {
         return heroCoverHeightPx;
+    }
+
+    ExpressivePalette getActivePalette() {
+        return activePalette;
     }
 
     @Override
@@ -525,6 +650,10 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         }
         syncPrimaryButtons();
         syncSecondaryButtons();
+        ExpressiveDynamicPageController pageCtrl = pageControllerRef != null ? pageControllerRef.get() : null;
+        if (pageCtrl != null) {
+            pageCtrl.onHeaderPaletteUpdated(activePalette);
+        }
     }
 
     private void syncPrimaryButtons() {
@@ -551,7 +680,11 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
     }
 
     private void syncSecondaryButtons() {
-        if (destroyed) {
+        if (destroyed || secondaryActionRow == null) {
+            return;
+        }
+        if (MaterialYouConfig.isHidePlaylistActionButtonsEnabled()) {
+            secondaryActionRow.setVisibility(View.GONE);
             return;
         }
         View[] all = new View[]{favoriteButton, downloadButton, infoButton, shareButton};
@@ -576,16 +709,16 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             return;
         }
         int hPad = dp(20f);
-        int topPad = heroFade
-                ? Math.max(Math.round(statusBarInsetPx + dp(112f)), heroCoverHeightPx - dp(96f))
-                : Math.round(statusBarInsetPx + dp(66f) + dp(220f) + dp(20f));
+        int topPad = ExpressiveMediaStyleKit.computeHeaderForegroundTopPadPx(
+                density, statusBarInsetPx, heroCoverHeightPx, heroFade);
         foregroundColumn.setPaddingRelative(hPad, topPad, hPad, dp(10f));
     }
 
     private void updateTopSpacingForInsets() {
         boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
         if (!heroFade) {
-            heroCoverHeightPx = Math.round(statusBarInsetPx + dp(68f) + dp(220f) + dp(24f));
+            heroCoverHeightPx = ExpressiveMediaStyleKit.computeHeroCoverHeightPx(
+                    context, density, statusBarInsetPx, false);
             if (animatedAlbumCover != null && animatedAlbumCover.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) animatedAlbumCover.getLayoutParams();
                 lp.topMargin = Math.round(statusBarInsetPx + dp(66f));
@@ -600,20 +733,18 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
     }
 
     private void enforceCoverPresentation(boolean heroFade) {
-        if (animatedAlbumCover != null) {
-            animatedAlbumCover.setPadding(0, 0, 0, 0);
-            animatedAlbumCover.setElevation(0f);
-            animatedAlbumCover.setForeground(null);
-        }
-        if (coverImageView != null) {
-            coverImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            coverImageView.setAdjustViewBounds(false);
-        }
+        clearCoverInsetsAndForceLayout(heroFade);
         if (albumArtworkCard != null) {
-            float radius = heroFade ? 0f : dpf(24f);
-            float elevation = heroFade ? 0f : dpf(10f);
-            ExpressiveMediaStyleKit.configureCardViewFlat(albumArtworkCard, radius, elevation);
-            albumArtworkCard.setElevation(elevation);
+            if (!heroFade && MaterialYouConfig.isExpressiveCoverShapesEnabled() && coverImageView != null) {
+                ExpressiveMediaStyleKit.configureCardViewFlat(albumArtworkCard, 0f, 0f);
+                albumArtworkCard.setElevation(0f);
+                ExpressiveCoverShapeViews.attachCollectionCover(coverImageView, itemView, idTitle, density);
+            } else {
+                float radius = heroFade ? 0f : dpf(24f);
+                float elevation = heroFade ? 0f : dpf(10f);
+                ExpressiveMediaStyleKit.configureCardViewFlat(albumArtworkCard, radius, elevation);
+                albumArtworkCard.setElevation(elevation);
+            }
         }
     }
 

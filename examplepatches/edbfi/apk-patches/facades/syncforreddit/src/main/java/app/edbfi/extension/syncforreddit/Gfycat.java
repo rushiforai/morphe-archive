@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
-import android.database.Cursor;
 import app.edbfi.runtime.syncforreddit.gfycat.GfycatPreviews;
 import app.reseam.runtime.Export;
 import org.json.JSONObject;
@@ -22,24 +21,6 @@ public final class Gfycat {
     @Export
     public static int parsedType(JSONObject post, int type) {
         return GfycatPreviews.parsedType(SYNC, post, type);
-    }
-
-    /** {@link GfycatPreviews#rowType}, in place of the post list's {@code row.getInt(column)}. */
-    @Export
-    public static int rowType(Cursor row, int column) {
-        return GfycatPreviews.rowType(SYNC, row, column);
-    }
-
-    /** {@link GfycatPreviews#type}, for the post model's type getter. */
-    @Export
-    public static int type(int type, String link, String preview) {
-        return GfycatPreviews.type(SYNC, type, link, preview);
-    }
-
-    /** {@link GfycatPreviews#preview}, for the post model's preview getter. */
-    @Export
-    public static String preview(int type, String link, String preview) {
-        return GfycatPreviews.preview(SYNC, type, link, preview);
     }
 
     /** Sync's own check: the patch makes it call Sync's. */

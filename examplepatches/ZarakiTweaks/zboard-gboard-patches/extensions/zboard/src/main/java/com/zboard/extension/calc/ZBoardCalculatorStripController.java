@@ -30,6 +30,7 @@ public final class ZBoardCalculatorStripController {
     private static String sLastTail = "";
     private static String sLastResult = "none";
     private static String sAnchorInfo = "NOT FOUND";
+    private static Runnable sResetCopyRunnable;
 
     private ZBoardCalculatorStripController() {}
 
@@ -60,6 +61,7 @@ public final class ZBoardCalculatorStripController {
             View existing = host != null ? host.findViewWithTag(CHIP_TAG) : strip.findViewWithTag(CHIP_TAG);
             if (existing != null) {
                 existing.animate().cancel();
+                cancelResetCopyRunnable(existing);
                 if (existing.getVisibility() != View.GONE) {
                     existing.setClickable(false);
                     existing.setVisibility(View.GONE);
@@ -97,7 +99,10 @@ public final class ZBoardCalculatorStripController {
             String tailStr = before == null ? "" : before.toString();
             String shortTail = tailStr.length() > 24 ? tailStr.substring(tailStr.length() - 24) : tailStr;
             if (shortTail.equals(sLastTail) && existing != null) {
-                // Fast exit when text didn't change — prevents requestLayout/redraw churn
+                // Fast exit when text didn't change — still re-hide overlapping strip items if Gboard re-bound
+                if (existing.getVisibility() == View.VISIBLE) {
+                    hideCenterStripSiblings(strip, existing);
+                }
                 return;
             }
             sLastTail = shortTail;
@@ -167,6 +172,7 @@ public final class ZBoardCalculatorStripController {
             hideCenterStripSiblings(strip, chip);
             positionOverCenter(chip, strip, host);
             if (changed || wasHidden) {
+                cancelResetCopyRunnable(chip);
                 bg.triggerShimmerOnce();
                 strip.post(() -> {
                     if (chip.getVisibility() == View.VISIBLE) {
@@ -178,6 +184,7 @@ public final class ZBoardCalculatorStripController {
             final String expr = result.sourceExpression;
             final String val = result.formattedValue;
             chip.setOnClickListener(v -> {
+                cancelResetCopyRunnable(chip);
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 ic.deleteSurroundingText(result.sourceLength, 0);
                 ic.commitText(val, 1);
@@ -193,13 +200,29 @@ public final class ZBoardCalculatorStripController {
                     cm.setPrimaryClip(ClipData.newPlainText("Z-Board Calculator", val));
                 }
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                cancelResetCopyRunnable(chip);
                 chip.setText("Copied " + val);
                 bg.triggerShimmerOnce();
-                chip.postDelayed(() -> chip.setText(display), 900L);
+                sResetCopyRunnable = () -> {
+                    sResetCopyRunnable = null;
+                    if (chip.getVisibility() == View.VISIBLE && val.equals(sLastResult)) {
+                        chip.setText(display);
+                    }
+                };
+                chip.postDelayed(sResetCopyRunnable, 900L);
                 return true;
             });
         } catch (Throwable t) {
             Log.e("ZBoardCalc", "Calculator strip update failed", t);
+        }
+    }
+
+    private static void cancelResetCopyRunnable(View chip) {
+        if (sResetCopyRunnable != null) {
+            if (chip != null) {
+                chip.removeCallbacks(sResetCopyRunnable);
+            }
+            sResetCopyRunnable = null;
         }
     }
 
@@ -208,8 +231,8 @@ public final class ZBoardCalculatorStripController {
         strip.getLocationInWindow(stripLoc);
         int stripW = strip.getWidth();
         if (stripW <= 0) return;
-        float leftBound = stripLoc[0] + stripW * 0.14f;
-        float rightBound = stripLoc[0] + stripW * 0.86f;
+        float leftBound = stripLoc[0] + stripW * 0.08f;
+        float rightBound = stripLoc[0] + stripW * 0.92f;
         hideCenterRecursive(strip, chip, leftBound, rightBound);
     }
 
@@ -231,6 +254,10 @@ public final class ZBoardCalculatorStripController {
                 child.setVisibility(View.INVISIBLE);
             } else if (child instanceof ViewGroup sub) {
                 hideCenterRecursive(sub, chip, leftBound, rightBound);
+            } else {
+                // Leaf view straddling the center zone (e.g. Stickers icon): hide it too
+                child.setTag(0x7A626301, Boolean.TRUE);
+                child.setVisibility(View.INVISIBLE);
             }
         }
     }

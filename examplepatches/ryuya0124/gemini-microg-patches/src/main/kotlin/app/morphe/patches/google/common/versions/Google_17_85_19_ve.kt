@@ -131,6 +131,7 @@ val google178519Ve = google178219Ve.copy(
             className = "Laovk;",
             methodDescriptor = "(Ljava/util/Locale;Lijga;)Ljava/lang/Object;",
         ),
+        HookId.GEMINI_VOICE_LANGUAGES to voiceLanguagesTarget("Laotx;"),
         HookId.GEMINI_TASK_SWITCH to google178219Ve.hooks.getValue(HookId.GEMINI_TASK_SWITCH).copy(
             className = "Lifxi;",
             methodName = "aQ",

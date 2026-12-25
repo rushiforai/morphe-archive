@@ -239,6 +239,7 @@ public final class RamblerTextPipeline {
         try {
             String locale = extractActiveGboardLocale(ext), layout = extractActiveGboardLayoutDescriptor(ext);
             if (locale != null || layout != null) GboardRamblerScriptFix.setActiveGboardKeyboard(locale, layout);
+            try { RamblerEnhancementsSettings.applyEffectiveVoiceBackend(RamblerFlagRuntime.resolveContext(), false); } catch (Throwable ignored) {}
             if (GboardRamblerScriptFix.currentLayout3() == 3) cancelPendingBanglaPreload(); else preloadBanglaEnginesAsync();
         } catch (Throwable ignored) {}
     }

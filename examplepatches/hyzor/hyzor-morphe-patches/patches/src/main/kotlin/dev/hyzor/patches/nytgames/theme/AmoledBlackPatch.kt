@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import dev.hyzor.patches.nytgames.shared.Constants.NYT_GAMES
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import java.io.File
 
 /** Pure black as an opaque ARGB literal. */
@@ -154,7 +155,7 @@ val amoledBlackPatch = patch(
 ) {
     compatibleWith(NYT_GAMES)
 
-    dependsOn(amoledBlackColorsPatch)
+    dependsOn(amoledBlackColorsPatch, spoofCertificateHeaderPatch)
 
     execute {
         val method = DarkPaletteFingerprint.method

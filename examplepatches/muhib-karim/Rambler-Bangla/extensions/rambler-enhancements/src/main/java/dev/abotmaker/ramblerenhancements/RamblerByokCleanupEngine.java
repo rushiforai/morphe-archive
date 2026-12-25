@@ -260,7 +260,7 @@ public final class RamblerByokCleanupEngine {
         if (ic == null || committedText == null || committedText.isEmpty() || refinedText == null || refinedText.isEmpty()) return false;
         String norm = Normalizer.normalize(refinedText, Normalizer.Form.NFC);
         if (committedText.equals(norm) || !isAcceptableRefinement(committedText, norm)) return false;
-        return applyAtomicTextSwapInternal(ic, committedText, norm);
+        return replaceEditorTail(ic, committedText, norm);
     }
 
     /** Atomically replaces {@code expectedBefore} with {@code replacement} without same-language length-ratio guards. */
@@ -268,15 +268,46 @@ public final class RamblerByokCleanupEngine {
         if (ic == null || expectedBefore == null || expectedBefore.isEmpty() || replacement == null || replacement.isEmpty()) return false;
         String norm = Normalizer.normalize(replacement, Normalizer.Form.NFC);
         if (expectedBefore.equals(norm)) return false;
-        return applyAtomicTextSwapInternal(ic, expectedBefore, norm);
+        return replaceEditorTail(ic, expectedBefore, norm);
     }
 
-    private static boolean applyAtomicTextSwapInternal(InputConnection ic, String expectedBefore, String norm) {
+    // Batch edits don't roll back a successful delete when the subsequent commit fails.
+    // Select and recheck the exact suffix so commitText is the only text mutation.
+    static boolean replaceEditorTail(InputConnection ic, String expectedBefore, String replacement) {
         CharSequence sel = ic.getSelectedText(0), before = ic.getTextBeforeCursor(expectedBefore.length(), 0);
         if ((sel != null && sel.length() > 0) || before == null || !expectedBefore.equals(before.toString())) return false;
+        int end = cursorOffset(ic);
+        if (end < expectedBefore.length()) return false;
         ic.beginBatchEdit();
-        try { return ic.deleteSurroundingText(expectedBefore.length(), 0) && ic.commitText(norm, 1); }
-        finally { ic.endBatchEdit(); }
+        boolean selected = false, committed = false;
+        try {
+            ic.finishComposingText();
+            selected = ic.setSelection(end - expectedBefore.length(), end);
+            if (!selected) return false;
+            CharSequence live = ic.getSelectedText(0);
+            if (live == null || !expectedBefore.contentEquals(live)) return false;
+            committed = ic.commitText(replacement, 1);
+            return committed;
+        } finally {
+            try { if (selected && !committed) ic.setSelection(end, end); }
+            finally { ic.endBatchEdit(); }
+        }
+    }
+
+    private static int cursorOffset(InputConnection ic) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            SurroundingText around = ic.getSurroundingText(0, 0, 0);
+            if (around != null && around.getOffset() >= 0) {
+                return around.getSelectionStart() == around.getSelectionEnd()
+                        ? around.getOffset() + around.getSelectionStart() : -1;
+            }
+        }
+        ExtractedTextRequest request = new ExtractedTextRequest();
+        request.hintMaxChars = 1;
+        ExtractedText extracted = ic.getExtractedText(request, 0);
+        if (extracted == null || extracted.startOffset < 0 || extracted.selectionStart < 0
+                || extracted.selectionStart != extracted.selectionEnd) return -1;
+        return extracted.startOffset + extracted.selectionStart;
     }
 
     public static boolean schedulePostCommitRefine(Context ctx, InputMethodService ims, EditorInfo info, String text, int mode, Config cfg) {

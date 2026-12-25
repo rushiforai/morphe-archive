@@ -59,7 +59,7 @@ final class HiddenWordsRow {
         Settings.preferences.edit().putString(HiddenWords.WORDS, now).apply();
     }
 
-    /** Shows the saved words again after something other than typing changed them, such as a Quick setup or its Undo. */
+    /** Shows the saved words again after something other than typing changed them, such as Paste choices. */
     void reload() {
         if (words != null) {
             String saved = Settings.preferences.getString(HiddenWords.WORDS, "");

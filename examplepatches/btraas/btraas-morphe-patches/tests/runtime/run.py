@@ -283,7 +283,9 @@ def check_morphe_settings(device, package):
     open_morphe_settings(device, package)
     for title in ("Customize Today tab", "Classic dashboard", "Classic diary", "Custom weekly goal",
                   "Show Diary tab"):
-        found = device.wait_for(text=title, timeout=3) is not None or scroll_to(device, title) is not None
+        # Short swipes, to not fling past a title.
+        found = (device.wait_for(text=title, timeout=3) is not None
+                 or scroll_to(device, title, tries=10, distance=600) is not None)
         expect(found, f"Setting missing: {title}")
 
 
@@ -544,14 +546,14 @@ def check_quick_log_undo(device, package):
     expect(eaten == before, f"Calories after Undo {eaten}, expected {before}")
 
 
-def scroll_to(device, *texts, tries=6):
+def scroll_to(device, *texts, tries=6, distance=1300):
     """Scrolls down until one of the texts is on screen. Returns its node, or None."""
     for _ in range(tries):
         for text in texts:
             node = device.find(contains=text)
             if node is not None:
                 return node
-        device.shell("input swipe 540 1900 540 600 300")
+        device.shell(f"input swipe 540 1900 540 {1900 - distance} 300")
         time.sleep(1)
     return None
 

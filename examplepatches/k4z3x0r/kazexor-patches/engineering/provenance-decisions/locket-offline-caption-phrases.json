@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Offline Caption Phrases",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 16,
+      "note": "Reviewed the historical KazeXor phrase list and requirement. Common phrase vocabulary was retained, the matching and UI were implemented anew."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Reimplements the historical limited offline phrase lookup, adding symmetric pairs, exact matching, reviewed copy and Studio preview use. No old lookup code or external translation service.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

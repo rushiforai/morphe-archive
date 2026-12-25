@@ -5,16 +5,16 @@ reseamStrings {
 }
 
 dependencies {
-    compileOnly(project(":shared:xml:patch"))
-    testImplementation(project(":shared:xml:patch"))
+    compileOnly(project(":shared:app:patch"))
+    testImplementation(project(":shared:app:patch"))
     testImplementation(libs.junit)
 }
 
 // Patch-time Java from behaviour/patch/, which Morphe's patches compile too, with its JUnit 4 tests.
-for (root in listOf("common", "rifisfun")) {
-    val source = rootDir.resolve("../../behaviour/patch/$root/src")
-    the<SourceSetContainer>().named("main") { java.srcDir(source.resolve("main/java")) }
-    the<SourceSetContainer>().named("test") { java.srcDir(source.resolve("test/java")) }
+val shared = rootDir.resolve("../../behaviour/patch")
+sourceSets.named("main") { java.srcDir(shared.resolve("rifisfun/src/main/java")) }
+sourceSets.named("test") {
+    java.srcDir(shared.resolve("rifisfun/src/test/java"))
+    // The XML the tests read.
+    for (set in listOf("main", "test")) java.srcDir(shared.resolve("xml/dom/src/$set/java"))
 }
-// The XML the tests read.
-the<SourceSetContainer>().named("test") { for (set in listOf("main", "test")) java.srcDir(rootDir.resolve("../../behaviour/patch/xml/dom/src/$set/java")) }

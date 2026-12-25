@@ -18,6 +18,36 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
     private static void assertNormGuards(String msg, String... valid) { for (String v : valid) assertEquals(msg + v, v, GboardRamblerBanglaNormalizer.normalize(v, true)); }
     private static void assertVoicePairs(String[][] pairs) { for (String[] p : pairs) assertEquals(p[0], p[1], GboardRamblerScriptFix.processVoice(p[0])); }
 
+    @Test public void reportedDifficultBanglaWordsAndCollocationsAreRepaired() {
+        assertNormPairs(new String[][]{
+                {"সারবভৌমত্তো রক্ষার জন্য শরিনখলা রক্ষাকারী বাহিনীকে লিকেন্স দিতে হবে।",
+                        "সার্বভৌমত্ব রক্ষার জন্য শৃঙ্খলা রক্ষাকারী বাহিনীকে লাইসেন্স দিতে হবে।"},
+                {"শান্তি শরিনখলা রক্ষার জন্য আইন শরিনখলা রক্ষাকারী",
+                        "শান্তি ও শৃঙ্খলা রক্ষার জন্য আইন-শৃঙ্খলা রক্ষাকারী"},
+                {"যা যা করা প্রয়োজন টা টা করার লাইসেন্স",
+                        "যা যা করা প্রয়োজন, তা করার লাইসেন্স"},
+                {"শৃঙ্খলার জন্য লাইসেন্স চাই।", "শৃঙ্খলার জন্য লাইসেন্স চাই।"}
+        });
+        try {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.singleton("লিকেন্স"));
+            assertEquals("লিকেন্স চাই", GboardRamblerBanglaNormalizer.normalize("লিকেন্স চাই", false));
+        } finally { GboardRamblerBanglaNormalizer.setUserDictionaryWords(null); }
+    }
+
+    @Test public void mixedModeConvertsLeftoverBanglishAndTheReportedName() {
+        loadAllAssets(1, 1);
+        setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+        String raw = "President Ziaur Rahman Bangladesher স্বাধীনতা, অখণ্ডতা ও সারবভৌমত্তো রক্ষার জন্য জীবন দিয়ে গেছেন। Bangladesher শান্তি শরিনখলা রক্ষার জন্য আইন শরিনখলা রক্ষাকারী বাহিনীকে যা যা করা প্রয়োজন টা টা করার লিকেন্স দিতে হবে।";
+        String out = GboardRamblerScriptFix.processVoice(raw);
+        assertTrue(out, out.contains("প্রেসিডেন্ট জিয়াউর রহমান"));
+        assertTrue(out, out.contains("বাংলাদেশের"));
+        assertFalse(out, out.contains("Bangladesher") || out.contains("bangladesher"));
+        assertTrue(out, out.contains("সার্বভৌমত্ব"));
+        assertTrue(out, out.contains("শৃঙ্খলা"));
+        assertTrue(out, out.contains("লাইসেন্স"));
+        assertFalse(out, out.contains("সারবভৌমত্তো") || out.contains("শরিনখলা") || out.contains("লিকেন্স"));
+    }
+
     @Test public void homeNearAMotionVerbIsRepairedButWaterIsLeftAlone() {
         assertNormPairs(new String[][]{{"বারি যাব", "বাড়ি যাব"}, {"বারি থেকে", "বাড়ি থেকে"}, {"বারি অনেক ঠান্ডা", "বারি অনেক ঠান্ডা"}});
     }

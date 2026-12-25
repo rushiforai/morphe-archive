@@ -1,7 +1,11 @@
 package app.dieroboter.patches.filemanager
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
 
 private const val SETTINGS_FRAGMENT = "Lax/c7/u1;"
@@ -21,7 +25,7 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
  * and again on every resume; it looks both preferences up by key and
  * updates their state and titles from the license verdicts.
  *
- * This patch prepends a short, branch-free block to y3() that sets
+ * This patch prepends a short block to y3() that sets
  * the payment row invisible (Preference.setVisible(false), R8-renamed
  * to G0(Z)V on the facade class; its backing field is the one the
  * preference-list flattening reads through isVisible()). Only the row
@@ -46,7 +50,12 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
  * register (p0, the fragment) is live. It uses v0/v1 as scratch; the
  * original prologue rewrites both before reading them (the screen
  * lookup into v0 at its index 0, a const-string into v1 at its
- * index 1).
+ * index 1). The screen field and the row lookup are null-guarded so a
+ * future shape change degrades to "row stays visible" instead of an
+ * NPE in Settings; the guards branch to the original first
+ * instruction through an ExternalLabel (tail inserted first), since
+ * in-text labels in inserted blocks have assembled to wrong targets
+ * with this patcher.
  */
 @Suppress("unused")
 val hidePremiumSettingsPatch = bytecodePatch(
@@ -60,16 +69,34 @@ val hidePremiumSettingsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_FILE_MANAGER)
 
     execute {
-        fileManagerMethod(SETTINGS_FRAGMENT, "y3", "", "V").addInstructions(
+        val refreshMethod = fileManagerMethod(SETTINGS_FRAGMENT, "y3", "", "V")
+        // p0 is the only parameter; v0/v1 must be true locals.
+        if ((refreshMethod.implementation?.registerCount ?: 0) - 1 < 2) {
+            throw PatchException(
+                "Hide premium anchor failed: y3 lacks 2 scratch registers."
+            )
+        }
+        val originalFirst = refreshMethod.getInstruction(0)
+        // Tail first, then the guarded head branching past it to the
+        // original body when either lookup comes back null.
+        refreshMethod.addInstructions(
             0,
             """
-            iget-object v0, p0, $SETTINGS_FRAGMENT->D1:$PREFERENCE_SCREEN
-            const-string v1, "payment_screen"
-            invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
-            move-result-object v0
             const/4 v1, 0x0
             invoke-virtual {v0, v1}, $PREFERENCE->G0(Z)V
             """
+        )
+        refreshMethod.addInstructionsWithLabels(
+            0,
+            """
+            iget-object v0, p0, $SETTINGS_FRAGMENT->D1:$PREFERENCE_SCREEN
+            if-eqz v0, :hide_premium_done
+            const-string v1, "payment_screen"
+            invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
+            move-result-object v0
+            if-eqz v0, :hide_premium_done
+            """,
+            ExternalLabel("hide_premium_done", originalFirst)
         )
     }
 }

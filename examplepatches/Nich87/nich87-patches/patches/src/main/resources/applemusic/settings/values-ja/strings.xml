@@ -18,6 +18,15 @@
     <string name="voidhack_settings_library">ライブラリ</string>
     <string name="voidhack_settings_backup">バックアップと復元</string>
     <string name="voidhack_settings_services">外部サービス</string>
+    <string name="voidhack_settings_about">情報</string>
+    <string name="voidhack_settings_licenses">サードパーティライセンス</string>
+    <string name="voidhack_settings_license_apache">Apache ライセンス 2.0</string>
+    <string name="voidhack_settings_license_mit">MIT ライセンス</string>
+    <string name="voidhack_settings_license_notice">著作権表示と利用条件</string>
+    <string name="voidhack_settings_license_contributors">開発者と貢献者</string>
+    <string name="voidhack_settings_license_third_party">サードパーティの著作権表示</string>
+    <string name="voidhack_settings_license_model">モデルのクレジット</string>
+    <string name="voidhack_settings_license_error">同梱の文書を開けませんでした。</string>
     <string name="voidhack_settings_repository">リポジトリ</string>
     <string name="voidhack_settings_profile">プロフィール</string>
     <string name="voidhack_settings_link_error">GitHub のリンクを開けませんでした。</string>

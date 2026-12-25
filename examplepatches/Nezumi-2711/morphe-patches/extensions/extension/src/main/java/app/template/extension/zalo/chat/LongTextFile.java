@@ -5,7 +5,6 @@ import android.content.Context;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -18,9 +17,10 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * "Send long text as file": a long text typed in the composer of a 1-1 chat is sent as a
+ * "Send long text as file": a long text typed in the composer of a 1-1 or group chat is sent as a
  * {@code message_<yyyyMMdd_HHmmss>.txt} file (UTF-8 with BOM) instead of being split into many
- * messages.
+ * messages. A custom text size or style is dropped. Replies keep Zalo's own send: Zalo does not show a quote
+ * on a file message ({@code h04.h4()}).
  *
  * <p>Two hooks (see SendLongTextAsFilePatch):
  * <ul>
@@ -36,6 +36,8 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * <p>Zalo 26.12.01 members used reflectively, all checked at patch time by SendLongTextAsFilePatch:
  * mkn (DI) -> cm6.C(bm6(uid, jca, 2), null) builds the file message h04 synchronously; nr4.t(dy3, h04,
  * ymn) shows and queues it (wln.d(uln(h04, uid, "chat_send"))); ljg.j() = number of @mentions; vpl.f(key, default) = remote config int;
+ * nr4.i = the current conversation (dy3), which nr4.r itself sends to.
+ * A disappearing-message timer is added by wln.d to files as well.
  * aak.q(uid) = conversation that rejects sending (Zalo shows a toast); nr4.h() = chat kind.
  */
 public final class LongTextFile {
@@ -51,6 +53,7 @@ public final class LongTextFile {
     private static final int MIN_CONFIGURED_MAX_BYTES = 100;
     private static final String CONFIG_MAX_BYTES = "features@messages@max_byte";
 
+    private static final String GROUP_PREFIX = "group_";
     private static final String SEND_DIR = "nezumi_long_text";
     /** Files older than this are removed on the next use; a failed send can still be resent before then. */
     private static final long STALE_FILE_MS = 7L * 24 * 60 * 60 * 1000;
@@ -72,11 +75,9 @@ public final class LongTextFile {
     private static final String CHAT_KIND = "h";            // nr4.h() : n84 (enum)
     private static final String CHAT_KIND_PAGE = "SINGLE_PAGE";
     private static final String CONVERSATION = "dy3";
-    private static final String CHAT_SCREEN_PRESENTER = "rd4";
-    private static final String PRESENTER_CONVERSATION = "U1"; // rd4.U1 : dy3
+    private static final String PRESENTER_CONVERSATION = "i"; // nr4.i : dy3 (declared as Object)
     private static final String MENTIONS = "ljg";
     private static final String MENTIONS_COUNT = "j";       // ljg.j() : int
-    private static final String MESSAGE_EXTRAS = "lng";
     private static final String TRACKING = "ymn";
     private static final String TRACKING_DEFAULT = "c";     // static ymn ymn.c
     private static final String CONFIG = "vpl";
@@ -107,16 +108,14 @@ public final class LongTextFile {
      * @param text       the text the composer is sending
      * @param convId     conversation id ("group_..." for groups, the user id for 1-1 chats)
      * @param mentions   ljg, the @mentions of the text
-     * @param chatPresenter rd4, the chat screen's presenter (its field U1 is the current conversation, dy3)
-     * @param extras     lng, extra send options (disappearing message, ...); null for a plain send
      * @param tracking   ymn, send tracking info
      */
     public static boolean handleSend(Object presenter, String text, String convId, Object mentions,
-            Object chatPresenter, Object extras, boolean unusedA, boolean unusedB, Object unusedC, Object tracking) {
+            Object unusedQuote, Object unusedExtras, boolean unusedA, boolean unusedB, Object unusedC, Object tracking) {
         Object conversation;
         try {
-            conversation = currentConversation(chatPresenter);
-            if (!shouldSendAsFile(presenter, text, convId, mentions, conversation, extras)) return false;
+            conversation = currentConversation(presenter);
+            if (!shouldSendAsFile(presenter, text, convId, mentions, conversation)) return false;
         } catch (Throwable failure) {
             NezumiLog.e(PATCH, TAG, "checking the message failed, sending as text", failure);
             return false;
@@ -140,22 +139,18 @@ public final class LongTextFile {
         }
     }
 
-    /** {@code rd4.U1}: the conversation shown by the chat screen; null when it is not set. */
-    private static Object currentConversation(Object chatPresenter) throws Exception {
-        if (chatPresenter == null) return null;
-        Field field = Class.forName(CHAT_SCREEN_PRESENTER).getDeclaredField(PRESENTER_CONVERSATION);
-        field.setAccessible(true);
-        Object conversation = field.get(chatPresenter);
+    /** {@code nr4.i}: the conversation shown by the chat screen; null when it is not set. */
+    private static Object currentConversation(Object presenter) throws Exception {
+        if (presenter == null) return null;
+        Object conversation = presenter.getClass().getField(PRESENTER_CONVERSATION).get(presenter);
         return conversation != null && conversation.getClass().getName().equals(CONVERSATION) ? conversation : null;
     }
 
     private static boolean shouldSendAsFile(Object presenter, String text, String convId, Object mentions,
-            Object conversation, Object extras) throws Exception {
+            Object conversation) throws Exception {
         if (!isEnabled()) return false;
         if (presenter == null || text == null || convId == null || conversation == null) return false;
-        // Disappearing messages, important messages and the like: keep Zalo's own send.
-        if (extras != null) return false;
-        if (!isDirectChat(convId)) return false;
+        if (!isUserOrGroup(convId)) return false;
         if (!exceedsMessageLimit(text)) return false;
         // Unknown mention count: keep Zalo's own send rather than lose the @mentions.
         if (mentionCount(mentions) != 0) return false;
@@ -164,13 +159,9 @@ public final class LongTextFile {
     }
 
     /** 1-1 chats are keyed by the numeric user id; groups are "group_<id>", rooms "room_<id>". */
-    static boolean isDirectChat(String convId) {
-        if (convId.isEmpty() || convId.length() > 19) return false;
-        for (int index = 0; index < convId.length(); index++) {
-            char c = convId.charAt(index);
-            if (c < '0' || c > '9') return false;
-        }
-        return !convId.matches("0+");
+    static boolean isUserOrGroup(String convId) {
+        String id = convId.startsWith(GROUP_PREFIX) ? convId.substring(GROUP_PREFIX.length()) : convId;
+        return id.matches("[0-9]{1,19}") && !id.matches("0+");
     }
 
     /** True exactly when Zalo would split the text: its UTF-8 size is over the current max_byte. */

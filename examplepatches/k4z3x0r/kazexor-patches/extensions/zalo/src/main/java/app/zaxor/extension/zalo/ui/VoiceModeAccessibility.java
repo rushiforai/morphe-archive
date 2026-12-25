@@ -24,6 +24,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -34,6 +35,7 @@ import java.util.WeakHashMap;
  */
 public final class VoiceModeAccessibility {
 
+    private static final String MODE_VIEW = "VoiceRecordSwitchModeView";
     private static final int MIN_TARGET_DP = 48;
     private static final int TAG_ENHANCED_KEY = 0x7E4E5A71;
     private static final String TAG_ENHANCED = "zaxor_voice_a11y_enhanced";
@@ -60,6 +62,7 @@ public final class VoiceModeAccessibility {
         String r = resEntryName == null ? "" : resEntryName.toLowerCase(Locale.ROOT);
         String c = classSimpleName == null ? "" : classSimpleName.toLowerCase(Locale.ROOT);
 
+        if (MODE_VIEW.equals(classSimpleName)) return VoiceControlRole.SWITCH_VOICE_OR_STT_MODE;
         if (r.contains("btn_show_voice") || r.contains("chat_input_btn_voice")) {
             return VoiceControlRole.OPEN_VOICE_PANEL;
         }
@@ -72,7 +75,7 @@ public final class VoiceModeAccessibility {
             return VoiceControlRole.VOICE_MESSAGE_MODE;
         }
         if (r.contains("voice_mode") || r.contains("switch_voice") || r.contains("toggle_voice")
-                || r.contains("mode_switch") || (insideVoiceBoard && (r.contains("switch") || r.contains("mode") || r.contains("tab")))) {
+                || (insideVoiceBoard && (r.contains("switch") || r.contains("mode") || r.contains("tab")))) {
             return VoiceControlRole.SWITCH_VOICE_OR_STT_MODE;
         }
         if (insideVoiceBoard) {
@@ -157,6 +160,7 @@ public final class VoiceModeAccessibility {
         try {
             synchronized (WATCHED_ROOTS) {
                 if (!WATCHED_ROOTS.containsKey(root)) {
+                    WeakReference<View> observed = new WeakReference<>(root);
                     ViewTreeObserver.OnGlobalLayoutListener listener = new ViewTreeObserver.OnGlobalLayoutListener() {
                         private long lastScanMs = 0L;
 
@@ -166,7 +170,7 @@ public final class VoiceModeAccessibility {
                             if (now - lastScanMs < 400L) return;
                             lastScanMs = now;
                             try {
-                                enhanceTree(root);
+                                enhanceTree(observed.get());
                             } catch (Throwable ignored) {
                             }
                         }
@@ -210,7 +214,7 @@ public final class VoiceModeAccessibility {
         }
 
         if (role != VoiceControlRole.NONE) {
-            if (applyAccessibilityToView(view, role, labelForRole(role, vi), vi, minPx)) {
+            if (applyAccessibilityToView(view, role, labelForRole(role, vi), minPx)) {
                 enhanced++;
             }
         }
@@ -228,7 +232,6 @@ public final class VoiceModeAccessibility {
             final View view,
             final VoiceControlRole role,
             final String label,
-            final boolean vi,
             final int minPx
     ) {
         if (view == null || label == null || label.isEmpty()) return false;
@@ -264,7 +267,13 @@ public final class VoiceModeAccessibility {
                 @Override
                 public boolean performAccessibilityAction(View host, int action, Bundle args) {
                     if (action == AccessibilityNodeInfo.ACTION_CLICK) {
-                        if (activateVoiceControl(host, role, vi)) {
+                        if (!host.isEnabled() || host.getVisibility() != View.VISIBLE) return false;
+                        if (MODE_VIEW.equals(host.getClass().getSimpleName())) return activateSegment(host);
+                        if (role == VoiceControlRole.RECORD_VOICE || role == VoiceControlRole.SEND_VOICE
+                                || role == VoiceControlRole.CANCEL_VOICE || role == VoiceControlRole.OPEN_VOICE_PANEL) {
+                            return super.performAccessibilityAction(host, action, args);
+                        }
+                        if (activateVoiceControl(host)) {
                             return true;
                         }
                     }
@@ -290,7 +299,7 @@ public final class VoiceModeAccessibility {
      * (fixes Issue #270 where TalkBack focused the control but {@code ACTION_CLICK} was a no-op
      * on custom {@code OnTouchListener} / {@code onTouchEvent} or parent-handled VoiceBoard buttons).
      */
-    static boolean activateVoiceControl(View host, VoiceControlRole role, boolean vi) {
+    static boolean activateVoiceControl(View host) {
         if (host == null) return false;
         boolean handled = false;
         try {
@@ -330,17 +339,32 @@ public final class VoiceModeAccessibility {
                 float cy = host.getTop() + Math.max(1f, host.getHeight() * 0.5f);
                 handled = dispatchSyntheticTapAt(parent, cx, cy);
             }
-            if (handled && (role == VoiceControlRole.SWITCH_VOICE_OR_STT_MODE
-                    || role == VoiceControlRole.VOICE_MESSAGE_MODE
-                    || role == VoiceControlRole.VOICE_TO_TEXT_MODE)) {
-                String msg = vi
-                        ? "Đã chuyển chế độ tin nhắn thoại và văn bản"
-                        : "Switched voice message and voice-to-text mode";
-                host.announceForAccessibility(msg);
-            }
         } catch (Throwable ignored) {
         }
         return handled;
+    }
+
+    // The native switch uses strict x < divider / x > divider tests on ACTION_UP.
+    // A tap at the midpoint is consumed without changing modes. Never forward to a parent.
+    static float oppositeSegment(int width, int divider, float sliderX) {
+        if (divider < 2 || divider >= width - 1 || !Float.isFinite(sliderX)) return -1f;
+        if (Math.abs(sliderX) < 0.5f) return divider + (width - divider) * 0.5f;
+        if (Math.abs(sliderX - divider) < 0.5f) return divider * 0.5f;
+        return -1f;
+    }
+
+    private static boolean activateSegment(View host) {
+        if (host.getHeight() <= 0) return false;
+        try {
+            Class<?> type = host.getClass();
+            if (Boolean.TRUE.equals(type.getMethod("getMIsDragging").invoke(host))) return false;
+            int divider = (Integer) type.getMethod("getMSliderWidth").invoke(host);
+            float position = (Float) type.getMethod("getMSliderX").invoke(host);
+            float x = oppositeSegment(host.getWidth(), divider, position);
+            return x > 0 && dispatchSyntheticTapAt(host, x, host.getHeight() * 0.5f);
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static View findFirstClickableListenerChild(ViewGroup group, int depth) {
@@ -372,7 +396,7 @@ public final class VoiceModeAccessibility {
         try {
             boolean downConsumed = target.dispatchTouchEvent(down);
             boolean upConsumed = target.dispatchTouchEvent(up);
-            return downConsumed || upConsumed;
+            return downConsumed && upConsumed;
         } finally {
             down.recycle();
             up.recycle();

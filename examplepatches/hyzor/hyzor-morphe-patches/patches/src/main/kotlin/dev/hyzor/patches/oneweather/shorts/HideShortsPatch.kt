@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.oneweather.shared.Constants.ONE_WEATHER
 import dev.hyzor.patches.oneweather.shared.Constants.TODAY_CARDS_ORDER
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 
 @Suppress("unused")
 val hideShortsPatch = patch(
@@ -21,6 +22,7 @@ val hideShortsPatch = patch(
     description = "Hides the 1Weather Shorts card from the Today screen.",
 ) {
     compatibleWith(ONE_WEATHER)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         // The remote-config map of card ids -> order; the getter is patched to return a

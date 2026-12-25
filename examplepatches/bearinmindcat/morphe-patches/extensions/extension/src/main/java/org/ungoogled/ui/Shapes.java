@@ -83,6 +83,8 @@ public final class Shapes {
     public static boolean powerSavingPatched() { return false; }
     public static boolean hideDirectoryPatched() { return false; }
     public static boolean hideAiPatched() { return false; }
+    public static boolean whatsAppButtonPatched() { return false; }
+    public static boolean hideReviewsPatched() { return false; }
     public static boolean screenshotSharePatched() { return false; }
     public static boolean highRefreshPatched() { return false; }
     public static boolean timelinePatched() { return false; }
@@ -134,9 +136,13 @@ public final class Shapes {
     public static volatile boolean HIDE_TABS = hideTabsPatched();
     public static volatile boolean HIDE_DIRECTORY = hideDirectoryPatched();
     public static volatile boolean HIDE_AI = hideAiPatched();
+    public static volatile boolean WHATSAPP_BUTTON = whatsAppButtonPatched();
+    public static volatile boolean HIDE_REVIEWS = hideReviewsPatched();
     public static volatile boolean HIDE_SCREENSHOT_SHARE = screenshotSharePatched();
     /** Off by default, unlike the others: it costs battery. */
     public static volatile boolean HIGH_REFRESH = false;
+    /** Issue #318: with 120 Hz on, no faster than 60 Hz while navigating. Off by default. */
+    public static volatile boolean HIGH_REFRESH_NAV = false;
     public static volatile boolean BETTER_OFFLINE = betterOfflinePatched();
     /** When the speeding chime sounds, one of SpeedAlerts' choices. */
     public static volatile int SPEEDING_CHIME = speedingChimePatched() ? SpeedAlerts.RED : SpeedAlerts.OFF;
@@ -284,6 +290,37 @@ public final class Shapes {
         HIDE_AI = on && hideAiPatched();
     }
 
+    // ---- WhatsApp button ---------------------------------------------------------
+    // A WhatsApp action next to Call on a business's place sheet (issue #300), shown only
+    // when WhatsApp or WhatsApp Business is installed. On by default. Read every time a
+    // place sheet is bound, so a change needs no restart.
+
+    public static final String KEY_WHATSAPP_BUTTON = "whatsapp_button";
+
+    public static boolean whatsAppButtonEnabled(Context c) {
+        return whatsAppButtonPatched() && prefs(c).getBoolean(KEY_WHATSAPP_BUTTON, true);
+    }
+
+    public static void setWhatsAppButtonEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_WHATSAPP_BUTTON, on).commit();
+        WHATSAPP_BUTTON = on && whatsAppButtonPatched();
+    }
+
+    // ---- Hide reviews ----------------------------------------------------------
+    // The Reviews tab and the "Related to your search" review quote on place sheets (issue
+    // #302). Off by default. Read every time a place sheet is bound, so a change needs no restart.
+
+    public static final String KEY_HIDE_REVIEWS = "hide_reviews";
+
+    public static boolean hideReviewsEnabled(Context c) {
+        return hideReviewsPatched() && prefs(c).getBoolean(KEY_HIDE_REVIEWS, false);
+    }
+
+    public static void setHideReviewsEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIDE_REVIEWS, on).commit();
+        HIDE_REVIEWS = on && hideReviewsPatched();
+    }
+
     // ---- Hide screenshot sharing -------------------------------------------------
     // Maps' share sheet that pops up as soon as a screenshot is taken (issue #229). Read
     // when a screen starts (ScreenCapture), so a change needs no restart.
@@ -343,6 +380,19 @@ public final class Shapes {
     public static void setHighRefreshEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIGH_REFRESH, on).commit();
         HIGH_REFRESH = on && highRefreshPatched();
+    }
+
+    // 60 Hz while navigating (issue #318): a middle ground between the full 120 Hz and Power
+    // Saving Options' own, far lower, navigation frame rate.
+    public static final String KEY_HIGH_REFRESH_NAV = "high_refresh_nav";
+
+    public static boolean highRefreshNavEnabled(Context c) {
+        return highRefreshPatched() && prefs(c).getBoolean(KEY_HIGH_REFRESH_NAV, false);
+    }
+
+    public static void setHighRefreshNavEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIGH_REFRESH_NAV, on).commit();
+        HIGH_REFRESH_NAV = on && highRefreshPatched();
     }
 
     // ---- Better offline maps -------------------------------------------------
@@ -480,17 +530,17 @@ public final class Shapes {
     }
 
     private static boolean locationService(String action) {
-        return GOOGLE_LOCATION_SERVICE.equals(action) || MicroG.RENAMED_LOCATION_ACTION.equals(action);
+        return MicroG.isLocationAction(action);
     }
 
     /** Called with the package and service action of every Play services connection Maps opens. */
     public static String locationPackage(String pkg, String action) {
-        // MicroG-RE answers the location service under its own name (MicroG.locationAction).
-        if (action == null || !(action.startsWith("com.google.android.location.")
-                || action.startsWith("app.revanced.android.location."))) return pkg;
+        // MicroG-RE answers the location service under its own name (MicroG.locationAction), whichever
+        // vendor it is (issue #324).
+        if (!MicroG.isLocationActionPrefix(action)) return pkg;
         if (!playLocation()) return "org.ungoogled.no.play.location";
         if (!locationService(action)) return pkg;
-        return SOURCE_MICROG.equals(sourceInUse()) ? MicroG.PACKAGE : PLAY_SERVICES;
+        return SOURCE_MICROG.equals(sourceInUse()) ? MicroG.packageName() : PLAY_SERVICES;
     }
 
     /** Called just before locationPackage: the location service's name, as the chosen source answers it. */
@@ -964,12 +1014,15 @@ public final class Shapes {
             HIDE_TABS = hideTabsEnabled(base);
             HIDE_DIRECTORY = hideDirectoryEnabled(base);
             HIDE_AI = hideAiEnabled(base);
+            WHATSAPP_BUTTON = whatsAppButtonEnabled(base);
+            HIDE_REVIEWS = hideReviewsEnabled(base);
             HIDE_SCREENSHOT_SHARE = hideScreenshotShareEnabled(base);
             NAV_VOICE_NO_DUCK = navVoiceNoDuckEnabled(base);
             SPEEDING_CHIME = speedingChime(base);
             if (speedCamerasPatched()) SpeedCameras.refresh(base);
             if (wazeAlertsPatched()) WazeAlerts.refresh(base);
             HIGH_REFRESH = highRefreshEnabled(base);
+            HIGH_REFRESH_NAV = highRefreshNavEnabled(base);
             PowerSaving.refresh(base);
             if (microgPatched()) MicroG.track(base);
             SavedPlaces.track(base);

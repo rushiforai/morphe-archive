@@ -7,7 +7,7 @@ A catalog lists an app's patches once. Each value holds for every ecosystem the 
 [app]                   name, package
 [app.compatibility]     per ecosystem: label ("Tested version" or "Compatible version"), versions, optional codes
 [[patch]]               id, area (AREAS), name, description, default, ecosystems, reseam_id (iff in reseam)
-[[patch.option]]        id, title, type (TYPES), required, optional default, keys (each ecosystem's option key)
+[[patch.option]]        id, title, description, type (TYPES), required, optional default, keys (each ecosystem's option key)
 [[patch.difference]]    ecosystem, field (PATCH_FIELDS), value; or with option = <id>, field (OPTION_FIELDS) and
                         value, or field = "default" and absent = true for an option without a default
 [patch.options_text]    "all" or an ecosystem: Markdown that names each of the patch's options in backticks
@@ -26,7 +26,7 @@ ECOSYSTEMS = ("morphe", "reseam")
 LABELS = {"morphe": "Morphe", "reseam": "Reseam"}
 AREAS = ("ads", "api", "media", "links", "layout", "features")
 PATCH_FIELDS = ("name", "description", "default")
-OPTION_FIELDS = ("title", "type", "default", "required")
+OPTION_FIELDS = ("title", "description", "type", "default", "required")
 TYPES = ("string", "boolean", "int")
 ID = re.compile(r"[a-z][a-z0-9]*")
 
@@ -47,6 +47,7 @@ class Option:
     id: str
     key: str
     title: str
+    description: str
     type: str
     default: object
     required: bool
@@ -119,6 +120,7 @@ def resolve(patch: dict, ecosystem: str) -> Patch:
                 id=option["id"],
                 key=option["keys"][ecosystem],
                 title=option["title"],
+                description=option["description"],
                 type=option["type"],
                 default=option.get("default"),
                 required=option["required"],
@@ -140,6 +142,11 @@ def typed(value, kind: str) -> bool:
 
 def single_line(value: object) -> bool:
     return isinstance(value, str) and "\n" not in value and "\r" not in value
+
+
+def one_line(value: str) -> bool:
+    """Whether value has no other whitespace than single spaces between words, and nothing XML can't hold."""
+    return value.isprintable() and value == " ".join(value.split())
 
 
 def heading_slug(value: str) -> str:
@@ -194,12 +201,14 @@ def check(app: App) -> None:
             reseam_ids.add(patch["reseam_id"])
         options = {}
         for option in patch.get("option", []):
-            require(set(option) <= {"id", "title", "type", "default", "required", "keys"} and
-                    ID.fullmatch(option.get("id", "")) is not None and option["id"] not in options,
+            require(set(option) <= {"id", "title", "description", "type", "default", "required", "keys"} and
+                    ID.fullmatch(option.get("id", "")) is not None and option["id"] not in options and
+                    option["id"] != "description",  # its generated name would be the patch's description's
                     f"{label}: bad option {option.get('id')!r}")
             options[option["id"]] = option
             require(option.get("type") in TYPES and type(option.get("required")) is bool and
-                    isinstance(option.get("title"), str), f"{label}: option {option['id']} needs title, type, required")
+                    all(isinstance(option.get(text), str) for text in ("title", "description")),
+                    f"{label}: option {option['id']} needs title, description, type, required")
             require("default" not in option or typed(option["default"], option["type"]),
                     f"{label}: option {option['id']} default must have type {option['type']}")
             require(set(option.get("keys", {})) == set(ecosystems), f"{label}: option {option['id']} needs a key per ecosystem")
@@ -232,7 +241,7 @@ def check(app: App) -> None:
                 expected = bool if field == "default" else str
                 shared = patch[field]
             else:
-                expected = {"title": str, "type": str, "required": bool}.get(field)
+                expected = {"title": str, "description": str, "type": str, "required": bool}.get(field)
                 shared = option.get(field)
             if option is None or field != "default":
                 require(type(value) is expected, f"{label}: difference {key} has a value of the wrong type")
@@ -252,6 +261,14 @@ def check(app: App) -> None:
             resolved = resolve(patch, ecosystem)
             require(resolved.name not in names[ecosystem], f"{label}: {ecosystem} already has a patch named {resolved.name!r}")
             names[ecosystem].add(resolved.name)
+            # Android collapses other whitespace in string resources, so the editions would show different texts.
+            for shown in (resolved, *resolved.options):
+                title = shown.name if shown is resolved else shown.title
+                require(one_line(title) and one_line(shown.description),
+                        f"{label}: {ecosystem} names, titles and descriptions must be one line, with single spaces "
+                        "and no invisible characters")
+            require(all(isinstance(option.key, str) and one_line(option.key) for option in resolved.options),
+                    f"{label}: {ecosystem} option keys must be one line, with single spaces and no invisible characters")
             if "all" in texts:
                 headings[ecosystem].add("options")
                 titles.append((ecosystem, patch["name"], label))

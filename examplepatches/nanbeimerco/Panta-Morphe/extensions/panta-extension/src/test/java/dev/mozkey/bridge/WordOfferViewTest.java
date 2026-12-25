@@ -111,4 +111,70 @@ public class WordOfferViewTest {
             out.compress(Bitmap.CompressFormat.PNG, 90, o);
         }
     }
+
+    /** Registering from a segment, and the check button with its book: build/word-segment.png. */
+    @Test public void drawsFromSegment() throws Exception {
+        Activity a = Robolectric.buildActivity(Activity.class).setup().get();
+        float d = a.getResources().getDisplayMetrics().density;
+        Object[][] rows = {{"標点かん", "ひょうてんかん", "", 1, 1}, {"", "ひょうてんかん", "", 1, 1},
+            {"標点間", "ひょうてんかん", "文：標点間を", 1, 1}, {"標点間", "ひょうてんかん", "文：標点間を", 0, 1},
+            {"標点間", "ひょうてんかん", "文：標点間を", 1, 0}};
+        int w = Math.round(388 * d), h = Math.round(104 * d);
+        Bitmap out = Bitmap.createBitmap(2 * w, (rows.length + 1) * h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        int[][] pals = {LIGHT, DARK};
+        for (int p = 0; p < 2; p++) {
+            for (int i = 0; i < rows.length; i++) {
+                boolean two = (int) rows[i][3] == 1;
+                WordOfferView v = new WordOfferView(a);
+                a.setContentView(v);
+                v.setButtonHeight(Math.round(44 * d), two ? Math.round(4 * d) : -1);
+                v.fromSegment(true, (String) rows[i][2]);
+                v.show(WordOffer.EDIT, "", "", pals[p], p > 0);
+                String t = (String) rows[i][0], r = (String) rows[i][1];
+                v.field(WordOffer.WORD, true, t, t.endsWith("かん") ? t.length() - 2 : t.length(), t.length());
+                v.field(WordOffer.READING, false, r, 0, 0);
+                ShadowLooper.idleMainLooper(3200, java.util.concurrent.TimeUnit.MILLISECONDS);
+                int rw = w - Math.round(12 * d), rh = Math.round((two ? 96 : 48) * d);
+                v.measure(View.MeasureSpec.makeMeasureSpec(rw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(rh, View.MeasureSpec.EXACTLY));
+                v.layout(0, 0, rw, rh);
+                c.save();
+                c.translate(p * w, i * h);
+                c.clipRect(0, 0, w, h);
+                c.drawColor(pals[p][0]);
+                c.translate(6 * d, 4 * d);
+                v.draw(c);
+                c.restore();
+            }
+            c.save();
+            c.translate(p * w, rows.length * h);
+            c.clipRect(0, 0, w, h);
+            c.drawColor(pals[p][0]);
+            for (int k = 0; k < 2; k++) {
+                CheckButton b = new CheckButton(a);
+                a.setContentView(b);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setColor(pals[p][5]);
+                g.setCornerRadius(18 * d);
+                b.setBackground(g);
+                b.icon(LucideIcon.CHECK, pals[p][6]);
+                if (k == 1) b.icon(LucideIcon.BOOK_PLUS, pals[p][6]);
+                ShadowLooper.idleMainLooper(3200, java.util.concurrent.TimeUnit.MILLISECONDS);
+                b.measure(View.MeasureSpec.makeMeasureSpec(Math.round(48 * d), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(Math.round(36 * d), View.MeasureSpec.EXACTLY));
+                b.layout(0, 0, b.getMeasuredWidth(), b.getMeasuredHeight());
+                c.save();
+                c.translate((20 + 80 * k) * d, 20 * d);
+                b.draw(c);
+                c.restore();
+            }
+            c.restore();
+        }
+        File f = new File("build/word-segment.png");
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            out.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+        System.out.println(f.getAbsolutePath());
+    }
 }

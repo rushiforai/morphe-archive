@@ -29,11 +29,37 @@ public final class ChatGlassFinish extends Drawable implements View.OnLayoutChan
     public static void install(View view, float limit) {
         if (view == null || LiquidGlassNav.isAndroid18M3Style(view.getContext())) return;
         float density = view.getResources().getDisplayMetrics().density;
-        ChatGlassFinish finish = new ChatGlassFinish(ZaloUi.isDarkMode(view.getContext(), view), density, limit);
+        attachRim(view, ZaloUi.isDarkMode(view.getContext(), view), density, limit);
+    }
+
+    // View-thread only. The view owns the overlay; do not retain it through a drawable callback.
+    private static final java.util.WeakHashMap<View, java.lang.ref.WeakReference<ChatGlassFinish>> INSTALLED =
+        new java.util.WeakHashMap<>();
+
+    /** Visual-only entry point; the caller controls when this surface gets a glass rim. */
+    static ChatGlassFinish attachRim(View view, boolean dark, float density, float limit) {
+        java.lang.ref.WeakReference<ChatGlassFinish> reference = INSTALLED.get(view);
+        ChatGlassFinish existing = reference == null ? null : reference.get();
+        if (existing != null) {
+            if (existing.dark == dark && existing.radiusLimit == limit
+                && existing.rim.getStrokeWidth() == Math.max(1f, density * .65f)) return existing;
+            remove(view);
+        }
+        ChatGlassFinish finish = new ChatGlassFinish(dark, density, limit);
         view.getOverlay().add(finish);
         view.addOnLayoutChangeListener(finish);
         finish.setBounds(0, 0, view.getWidth(), view.getHeight());
+        INSTALLED.put(view, new java.lang.ref.WeakReference<>(finish));
         ZaxorLog.i(Patch.CHAT_SCREEN_GLASS, "ChatGlassFinish", "chat rim attached");
+        return finish;
+    }
+
+    static void remove(View view) {
+        java.lang.ref.WeakReference<ChatGlassFinish> reference = INSTALLED.remove(view);
+        ChatGlassFinish finish = reference == null ? null : reference.get();
+        if (finish == null) return;
+        view.removeOnLayoutChangeListener(finish);
+        view.getOverlay().remove(finish);
     }
 
     @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {

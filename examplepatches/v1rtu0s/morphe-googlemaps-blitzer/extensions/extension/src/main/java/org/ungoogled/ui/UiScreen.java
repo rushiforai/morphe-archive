@@ -95,7 +95,7 @@ abstract class UiScreen extends Activity {
             bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
             View extra = headerAction();
             if (extra != null) bar.addView(extra, new LinearLayout.LayoutParams(dp(48), dp(48)));
-            ImageView close = iconButton(drawable(CLOSE, text(), null), "Close");
+            ImageView close = iconButton(drawable(CLOSE, text(), null), I18n.close());
             close.setOnClickListener(v -> finish());
             bar.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
             root.addView(bar);

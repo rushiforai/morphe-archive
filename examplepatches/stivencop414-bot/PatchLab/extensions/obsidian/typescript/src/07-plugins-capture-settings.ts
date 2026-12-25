@@ -30,7 +30,7 @@ namespace PatchLab.PluginsPerf {
       id,
       name: manifests[id]?.name || id,
       version: manifests[id]?.version || "?",
-      enabled: enabled.has(id)
+      enabled: typeof enabled?.has === "function" ? enabled.has(id) : false
     }));
   }
 }
@@ -40,7 +40,7 @@ namespace PatchLab.Capture {
     const app = PatchLab.getApp();
     if (!app) throw new Error("No active vault");
     const r = await PatchLab.nativeHttp({ url, method: "GET", timeoutMs: 25000 });
-    if (!r.ok) throw new Error(`Clip fetch failed (${r.status}): ${r.error}`);
+    if (!r.ok) throw new Error(`Clip fetch failed (${r.status}): ${r.error || "HTTP " + r.status}`);
     const html = r.body || "";
     const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
     const title = (titleMatch ? titleMatch[1] : "WebClip").trim().replace(/[\\/:*?"<>|]/g, "_").slice(0, 80);
@@ -102,14 +102,14 @@ namespace PatchLab.Capture {
       try {
         const p = await clipUrlOffline(u);
         PatchLab.notify(tr("Clipped to ", "Recortado en ") + p);
-        backdrop.remove();
+        closeCap();
       } catch (e: any) { PatchLab.notify(tr("Clip error: ", "Error al recortar: ") + e.message); }
     });
     backdrop.querySelector("#pl-cap-save")!.addEventListener("click", async () => {
       const title = (backdrop.querySelector("#pl-cap-title") as HTMLInputElement).value.trim();
       const body = (backdrop.querySelector("#pl-cap-body") as HTMLTextAreaElement).value;
       await PatchLab.handleNativeEvent({ type: "quick_note", title, body, folder: PatchLab.getPref("quick_note_default_folder", "Inbox") });
-      backdrop.remove();
+      closeCap();
     });
   }
 }
@@ -145,7 +145,7 @@ namespace PatchLab.SettingsUI {
     switch (catId) {
       case "general": {
         const uiLang = PatchLab.getUiLanguage();
-        return `<div class="pl-card"><h3>PatchLab Obsidian Advanced ${PatchLab.VERSION}</h3>
+        return `<div class="pl-card"><h3>PatchLab Obsidian Advanced ${esc(PatchLab.VERSION)}</h3>
           <div class="pl-row">
             <div><label>${tr("Menu Language / Idioma", "Idioma del menú / Language")}</label><div class="pl-desc">${tr("Switch PatchLab menus between Automatic, English, and Español.", "Cambia los menús de PatchLab entre Automático, English y Español.")}</div></div>
             <select class="pl-select" style="max-width:170px" data-pl-str="ui_language">
@@ -317,7 +317,7 @@ namespace PatchLab.SettingsUI {
         const masked = PatchLab.callNative<string>("getMcpTokenMasked").data || "N/A";
         return `<div class="pl-card"><h3>${tr("MCP Vault Server & Local REST API (127.0.0.1 Only)", "Servidor MCP de bóveda y API REST local (Solo 127.0.0.1)")}</h3>
           ${toggleRow("mcp_server_readonly", tr("Read-Only Mode (Recommended)", "Modo solo lectura (Recomendado)"), tr("Blocks writes from external agents until authorized.", "Bloquea escrituras de agentes externos hasta autorizar."), true)}
-          <div class="pl-row"><div><label>${tr("Status", "Estado")}</label><div class="pl-desc">http://127.0.0.1:${srv.port || 27124}/mcp · Token: <code>${masked}</code></div></div><span class="pl-badge">${srv.running ? tr("RUNNING", "ACTIVO") : tr("STOPPED", "DETENIDO")}</span></div>
+          <div class="pl-row"><div><label>${tr("Status", "Estado")}</label><div class="pl-desc">http://127.0.0.1:${srv.port || 27124}/mcp · Token: <code>${esc(masked)}</code></div></div><span class="pl-badge">${srv.running ? tr("RUNNING", "ACTIVO") : tr("STOPPED", "DETENIDO")}</span></div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
             <button class="pl-btn" data-pl-action="mcp_start">${tr("Start Loopback Server", "Iniciar servidor local")}</button>
             <button class="pl-btn-sec" data-pl-action="mcp_stop">${tr("Stop Server", "Detener servidor")}</button>
@@ -349,19 +349,19 @@ namespace PatchLab.SettingsUI {
         const timings = PatchLab.PluginsPerf.pluginTimings;
         return `<div class="pl-card"><h3>${tr("Advanced Plugin Manager & Performance Monitor", "Gestor avanzado de plugins y monitor de rendimiento")}</h3>
           <div class="pl-desc">${tr("Community plugins detected:", "Plugins comunitarios detectados:")} ${inv.length} · ${tr("Instrumented loads:", "Cargas medidas:")} ${timings.length}. ${tr("Note: WebView plugin runtime shares one JS realm (no OS sandbox claim).", "Nota: el entorno de plugins WebView comparte un mismo contexto JS (sin aislamiento del SO).")}</div>
-          <pre style="font-size:11px;margin-top:8px">${JSON.stringify({ plugins: inv.slice(0, 20), timings: timings.slice(-15) }, null, 2)}</pre>
+          <pre style="font-size:11px;margin-top:8px">${esc(JSON.stringify({ plugins: inv.slice(0, 20), timings: timings.slice(-15) }, null, 2))}</pre>
         </div>`;
       }
       case "diagnostics":
         return `<div class="pl-card"><h3>${tr("WebView Controls & Redacted Logs", "Controles WebView y registros redactados")}</h3>
           <div class="pl-desc">${tr("JS Errors:", "Errores JS:")} ${((window as any).__patchlabErrors || []).length} · ${tr("Console Errors:", "Errores de consola:")} ${((window as any).__patchlabConsoleErrors || []).length}</div>
-          <pre style="font-size:10px;max-height:38vh;overflow:auto;margin-top:8px">${JSON.stringify(PatchLab.diagnosticsLog.slice(-30), null, 2)}</pre>
+          <pre style="font-size:10px;max-height:38vh;overflow:auto;margin-top:8px">${esc(JSON.stringify(PatchLab.diagnosticsLog.slice(-30), null, 2))}</pre>
         </div>`;
       default:
         return `<div class="pl-card"><h3>${tr("Experimental Features", "Funciones experimentales")}</h3>
           ${toggleRow("floating_vault_windows", tr("Floating Vault Windows", "Ventanas flotantes de bóveda"), tr("Quick floating windows and experimental multitasking.", "Ventanas rápidas y multitarea experimental."), false)}
           ${toggleRow("advanced_ocr_enabled", tr("Advanced OCR (Vision API + PDF.js)", "OCR avanzado (Vision API + PDF.js)"), tr("Table and text extraction from images/PDFs.", "Extracción de tablas y texto desde imágenes/PDF."), false)}
-          <div class="pl-desc" style="margin-top:6px">${tr("Compiled feature flags:", "Funciones compiladas:")} ${Object.keys(PatchLab.compiledFeatures).filter((k) => PatchLab.compiledFeatures[k]).join(", ") || tr("All", "Todas")}</div>
+          <div class="pl-desc" style="margin-top:6px">${tr("Compiled feature flags:", "Funciones compiladas:")} ${esc(Object.keys(PatchLab.compiledFeatures).filter((k) => PatchLab.compiledFeatures[k]).join(", ") || tr("All", "Todas"))}</div>
         </div>`;
     }
   }
@@ -423,7 +423,8 @@ namespace PatchLab.SettingsUI {
       content.querySelectorAll("[data-pl-num]").forEach((el) => {
         el.addEventListener("change", () => {
           const k = (el as HTMLElement).dataset.plNum!;
-          PatchLab.setPref(k, Number((el as HTMLInputElement).value) || 60);
+          const raw = Number((el as HTMLInputElement).value);
+          PatchLab.setPref(k, Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 60);
         });
       });
       content.querySelectorAll("[data-pl-action]").forEach((btn) => {
@@ -431,7 +432,7 @@ namespace PatchLab.SettingsUI {
           const tr = PatchLab.tr;
           const act = (btn as HTMLElement).dataset.plAction!;
           if (act === "quick_note") PatchLab.callNative("openFloatingQuickNote", "");
-          else if (act === "universal_capture") { backdrop.remove(); PatchLab.Capture.openUniversalCaptureModal(); }
+          else if (act === "universal_capture") { closeSettings(); PatchLab.Capture.openUniversalCaptureModal(); }
           else if (act === "pick_saf") PatchLab.callNative("pickSafFolder");
           else if (act === "lock_now") PatchLab.callNative("lockVaultNow");
           else if (act === "clear_webview_cache") { PatchLab.callNative("clearWebViewCache"); PatchLab.notify(tr("WebView cache cleared", "Caché de WebView limpiada")); }
@@ -487,7 +488,7 @@ namespace PatchLab.SettingsUI {
             const p = (content.querySelector("#pl-webdav-pass") as HTMLInputElement)?.value || "";
             PatchLab.setPref("sync_webdav_user", u);
             if (u && p) {
-              PatchLab.setSecret("sync_webdav_basic", btoa(unescape(encodeURIComponent(`${u}:${p}`))));
+              PatchLab.setSecret("sync_webdav_basic", PatchLab.utf8ToBase64(`${u}:${p}`));
               PatchLab.notify(tr("WebDAV credentials saved in Keystore", "Credenciales WebDAV guardadas en Keystore"));
               render();
             }
@@ -505,14 +506,16 @@ namespace PatchLab.SettingsUI {
             const r = await PatchLab.AI.testConnection();
             out.textContent = JSON.stringify(r, null, 2);
           } else if (act === "open_ai_panel") {
-            backdrop.remove(); PatchLab.AgentMcp.openAiAssistantPanel();
+            closeSettings(); PatchLab.AgentMcp.openAiAssistantPanel();
           } else if (act === "index_rag") {
             const out = content.querySelector("#pl-ai-test-out") as HTMLElement;
             out.textContent = tr("Indexing vault...", "Indexando bóveda...");
             const r = await PatchLab.AI.buildVaultIndex(false);
             out.textContent = JSON.stringify(r, null, 2);
           } else if (act === "mcp_start") {
-            PatchLab.callNative("startLocalServer", 27124); render();
+            const r = PatchLab.callNative("startLocalServer", 27124);
+            if (!r.ok) PatchLab.notify(tr("MCP server error: ", "Error del servidor MCP: ") + r.error);
+            render();
           } else if (act === "mcp_stop") {
             PatchLab.callNative("stopLocalServer"); render();
           } else if (act === "mcp_rotate") {
@@ -598,6 +601,9 @@ namespace PatchLab.SettingsUI {
   if (env.ok && env.data) {
     PatchLab.compiledFeatures = env.data.compiledFeatures || PatchLab.compiledFeatures;
     PatchLab.prefs = { ...PatchLab.prefs, ...(env.data.prefs || {}) };
+    if (env.data.targetVersion && env.data.targetVersion !== "unknown") {
+      PatchLab.VERSION = "1.1.0-obsidian-" + env.data.targetVersion;
+    }
   }
 
   const start = () => {

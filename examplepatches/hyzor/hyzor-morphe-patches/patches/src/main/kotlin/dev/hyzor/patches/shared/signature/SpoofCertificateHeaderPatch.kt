@@ -23,6 +23,10 @@ private val logger = Logger.getLogger("dev.hyzor.patches.shared.signature")
  * Replaces the value passed to the `X-Android-Cert` header with the stock APK's SHA-1
  * signing-certificate digest, so re-signing with the project key does not change the value
  * the app reports to its backend.
+ *
+ * Firebase refuses push registration (HTTP 403) without it when the developer restricted the
+ * API key to their certificate. That is confirmed for Duolingo, NYT Games and Nova Launcher; the
+ * other apps get it as a precaution. Notifications an app schedules on the device never need it.
  */
 internal val spoofCertificateHeaderPatch = patch {
     execute {

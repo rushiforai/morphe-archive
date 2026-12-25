@@ -13,11 +13,12 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.media.MediaActionSound;
+import android.net.Uri;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
-import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.OutputStream;
 import java.util.Calendar;
 import java.util.Map;
@@ -42,6 +43,44 @@ public final class LocketHooks {
 
     public static boolean isFeatureActive(String featureId) {
         return LocketSettings.isActiveById(featureId);
+    }
+
+    public static Uri videoUploadUri(File file) {
+        return mediaUploadUri(file, LocketPatchFeature.VIDEO_UPLOAD_SIZE);
+    }
+
+    public static Uri photoUploadUri(File file) {
+        return mediaUploadUri(file, LocketPatchFeature.PHOTO_UPLOAD_SIZE);
+    }
+
+    private static Uri mediaUploadUri(File file, LocketPatchFeature feature) {
+        Uri uri = Uri.fromFile(file);
+        if (!LocketSettings.isActive(feature)) return uri;
+        Activity owner = LocketRuntime.foregroundActivity();
+        if (owner == null || owner instanceof LocketSettingsActivity) return uri;
+        try {
+            long bytes = file.length();
+            if (bytes > 0) owner.runOnUiThread(() -> {
+                if (LocketRuntime.foregroundActivity() != owner || owner.isFinishing() || owner.isDestroyed()
+                        || !LocketSettings.isActive(feature)) return;
+                try {
+                    String message = feature.getTitle() + " · "
+                            + java.text.NumberFormat.getIntegerInstance().format(bytes) + " B";
+                    android.widget.Toast.makeText(owner, message, android.widget.Toast.LENGTH_SHORT).show();
+                } catch (RuntimeException noticeUnavailable) {
+                    // A display failure cannot interrupt the native upload.
+                }
+            });
+        } catch (RuntimeException sizeUnavailable) {
+            // Keep the original URI when the length is unavailable.
+        }
+        return uri;
+    }
+
+    public static boolean shouldBlockPocketShutter(Object source) {
+        if (!LocketPocketShutter.shouldBlock(source)) return false;
+        AuroraHookHealth.recordHookHit("locket_pocket_shutter");
+        return true;
     }
 
     public static boolean shouldBlockAds() {
@@ -86,8 +125,40 @@ public final class LocketHooks {
         LocketProfileEntry.schedule();
     }
 
+    private static final String WIDGET_SCOPE_KEY = "app.zaxor.locket.localWidgetId";
+    private static final ThreadLocal<Integer> WIDGET_SCOPE = new ThreadLocal<>();
+
+    public static android.os.Bundle widgetOptionsWithId(android.appwidget.AppWidgetManager manager, int id) {
+        android.os.Bundle original = manager.getAppWidgetOptions(id);
+        if (original == null || id <= 0 || !LocketSettings.isActive(LocketPatchFeature.WIDGET_IMAGE_STYLE)) return original;
+        android.os.Bundle local = new android.os.Bundle(original);
+        local.putInt(WIDGET_SCOPE_KEY, id);
+        return local;
+    }
+
+    public static void enterWidgetRender(android.os.Bundle options) {
+        WIDGET_SCOPE.remove();
+        if (options == null || !LocketSettings.isActive(LocketPatchFeature.WIDGET_IMAGE_STYLE)) return;
+        int id = options.getInt(WIDGET_SCOPE_KEY, 0);
+        if (id > 0) WIDGET_SCOPE.set(id);
+    }
+
+    public static void leaveWidgetRender() { WIDGET_SCOPE.remove(); }
+
+    public static void setStyledWidgetBitmap(android.widget.RemoteViews views, int viewId, android.graphics.Bitmap bitmap) {
+        android.graphics.Bitmap styled = bitmap;
+        if (bitmap != null && LocketSettings.isActive(LocketPatchFeature.WIDGET_IMAGE_STYLE)
+                && !LocketSettings.isActive(LocketPatchFeature.WIDGET_PRIVACY)) {
+            Integer id = WIDGET_SCOPE.get();
+            android.graphics.Bitmap frame = id == null ? null : LocketWidgetFrames.read(LocketSettings.getAppContext(), id);
+            styled = LocketWidgetImageStyle.transform(bitmap, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), frame);
+        }
+        views.setImageViewBitmap(viewId, styled);
+    }
+
     public static void updateWidget(android.appwidget.AppWidgetManager manager, int id, android.widget.RemoteViews views) {
         if (views == null) {
+            throttleWidget(id, false, 0);
             manager.updateAppWidget(id, (android.widget.RemoteViews) null);
             return;
         }
@@ -103,8 +174,26 @@ public final class LocketHooks {
         Context context = LocketSettings.getAppContext();
         android.os.PowerManager power = context != null && LocketSettings.isActive(LocketPatchFeature.WIDGET_BATTERY)
                 ? context.getSystemService(android.os.PowerManager.class) : null;
-        if (!throttleWidget(id, power != null && power.isPowerSaveMode(), android.os.SystemClock.elapsedRealtime())) {
-            manager.updateAppWidget(id, views);
+        deliverWidget(id, power != null && power.isPowerSaveMode(), android.os.SystemClock.elapsedRealtime(),
+                () -> manager.updateAppWidget(id, views));
+    }
+
+    static void deliverWidget(int id, boolean saving, long now, Runnable send) {
+        if (throttleWidget(id, saving, now)) {
+            android.util.Log.d("LocketWidget", "Widget update deferred by battery saver interval");
+            return;
+        }
+        boolean delivered = false;
+        try {
+            send.run();
+            delivered = true;
+        } finally {
+            if (!delivered && saving) {
+                synchronized (LocketHooks.class) {
+                    Long reserved = widgetUpdates.get(id);
+                    if (reserved != null && reserved == now) widgetUpdates.remove(id);
+                }
+            }
         }
     }
 
@@ -141,17 +230,65 @@ public final class LocketHooks {
 
     public static Notification filterNotification(Notification notification) {
         if (notification == null) return null;
-        if (notification.visibility == Notification.VISIBILITY_PUBLIC
-                && LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)) {
-            notification.visibility = Notification.VISIBILITY_PRIVATE;
-            AuroraHookHealth.recordHookHit("locket_push_privacy");
+        if (!LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)
+                || notification.visibility == Notification.VISIBILITY_SECRET
+                || (notification.visibility == Notification.VISIBILITY_PRIVATE && notification.publicVersion == null)) {
+            return notification;
         }
-        return notification;
+        // Never alter the object retained by the host for a later notification update.
+        Notification copy;
+        try {
+            copy = notification.clone();
+        } catch (RuntimeException invalidExtras) {
+            // A custom Notification subclass may not support cloning. Use the framework wire format.
+            android.os.Parcel parcel = android.os.Parcel.obtain();
+            try {
+                notification.writeToParcel(parcel, 0);
+                parcel.setDataPosition(0);
+                copy = Notification.CREATOR.createFromParcel(parcel);
+            } catch (RuntimeException invalidParcel) {
+                // An unreadable notification cannot safely be forwarded with a public preview.
+                android.util.Log.w("LocketRuntime", "Unable to prepare private notification");
+                return null;
+            } finally {
+                parcel.recycle();
+            }
+        }
+        copy.visibility = Notification.VISIBILITY_PRIVATE;
+        copy.publicVersion = null;
+        AuroraHookHealth.recordHookHit("locket_push_privacy");
+        return copy;
     }
 
     public static String resolveUiFlag(String key, String stockValue) {
-        if (key == null || LocketSettings.isMasterPaused()) return stockValue;
+        if (key == null || key.startsWith("local_") || LocketSettings.isMasterPaused()) return stockValue;
+        // An explicit Lab choice takes priority. Clearing it restores the dedicated switch.
+        if (LocketSettings.supportsUiFlag(key) && LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)) {
+            String value = LocketSettings.getRemoteFlagOverrides().get(key);
+            if ("true".equals(value) || "false".equals(value)) return value;
+        }
         switch (key) {
+            case "android_store_review_send":
+                return presetEnabled(LocketSettings.UiFlag.REVIEW_OFF) ? "0" : stockValue;
+            case "android_friends_cache_threshold_ms":
+            case "android_profile_cache_max_stale_ms":
+                if (!presetEnabled(LocketSettings.UiFlag.FRESH_CACHE)) return stockValue;
+                long limit = key.equals("android_friends_cache_threshold_ms") ? 3_600_000L : 21_600_000L;
+                return boundedConfig(stockValue, limit, true, false);
+            case "android_history_manager_v4_page_size":
+            case "android_history_manager_max_window_size":
+                if (!presetEnabled(LocketSettings.UiFlag.HISTORY_SIZE)) return stockValue;
+                boolean page = key.equals("android_history_manager_v4_page_size");
+                return boundedConfig(stockValue, page ? 36 : 750, false, !page);
+            case "android_upload_thumbnail_image_quality":
+                if (!presetEnabled(LocketSettings.UiFlag.THUMBNAIL_QUALITY)) return stockValue;
+                if (stockValue == null) return "0.95";
+                try {
+                    double quality = Double.parseDouble(stockValue);
+                    return quality >= 0 && quality < 0.95 ? "0.95" : stockValue;
+                } catch (NumberFormatException invalid) {
+                    return stockValue;
+                }
             case "android_camera_settle_wait":
                 if (LocketSettings.isActive(LocketPatchFeature.FAST_SHUTTER)) return "false";
                 break;
@@ -176,11 +313,24 @@ public final class LocketHooks {
             default:
                 break;
         }
-        if (!LocketSettings.supportsUiFlag(key) || !LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)) {
-            return stockValue;
+        return stockValue;
+    }
+
+    private static boolean presetEnabled(LocketSettings.UiFlag preset) {
+        return LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)
+                && "true".equals(LocketSettings.getRemoteFlagOverrides().get(preset.key));
+    }
+
+    private static String boundedConfig(String stock, long limit, boolean ceiling, boolean decimal) {
+        if (stock == null) return Long.toString(limit);
+        try {
+            double value = decimal ? Double.parseDouble(stock) : Long.parseLong(stock);
+            if (!Double.isFinite(value) || value < 0) return stock;
+            boolean adjust = ceiling ? value > limit : value < limit;
+            return adjust ? Long.toString(limit) : stock;
+        } catch (NumberFormatException invalid) {
+            return stock;
         }
-        String value = LocketSettings.getRemoteFlagOverrides().get(key);
-        return "true".equals(value) || "false".equals(value) ? value : stockValue;
     }
 
     private static String reactionConfig(String stock) {
@@ -198,7 +348,7 @@ public final class LocketHooks {
     }
 
     public static boolean overrideRemoteBoolean(String key, boolean stockValue) {
-        if (key == null) return stockValue;
+        if (key == null || key.startsWith("local_")) return stockValue;
         if (LocketSettings.supportsUiFlag(key) && LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)) {
             Map<String, String> overrides = LocketSettings.getRemoteFlagOverrides();
             String raw = overrides.get(key);
@@ -233,7 +383,7 @@ public final class LocketHooks {
     }
 
     public static String overrideRemoteString(String key, String stockValue) {
-        if (key == null) return stockValue;
+        if (key == null || key.startsWith("local_")) return stockValue;
         if (LocketSettings.supportsUiFlag(key) && LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)) {
             Map<String, String> overrides = LocketSettings.getRemoteFlagOverrides();
             if (overrides.containsKey(key)) {
@@ -251,6 +401,30 @@ public final class LocketHooks {
         return LocketSettings.isActive(LocketPatchFeature.GHOST_MODE);
     }
 
+    static final int CAMERA_JPEG_MAX_EDGE = 1600;
+
+    public static boolean compressCameraJpegWithLimit(Bitmap bitmap, Bitmap.CompressFormat format,
+            int quality, OutputStream out) {
+        if (bitmap == null || format != Bitmap.CompressFormat.JPEG || out == null
+                || !LocketSettings.isActive(LocketPatchFeature.CAMERA_JPEG_LIMIT)) {
+            return compressBitmapWithPolicy(bitmap, format, quality, out);
+        }
+        int width = bitmap.getWidth(), height = bitmap.getHeight();
+        int longest = Math.max(width, height);
+        if (longest <= CAMERA_JPEG_MAX_EDGE) return compressBitmapWithPolicy(bitmap, format, quality, out);
+        Bitmap scaled = null;
+        try {
+            int w = Math.max(1, (int) ((long) width * CAMERA_JPEG_MAX_EDGE / longest));
+            int h = Math.max(1, (int) ((long) height * CAMERA_JPEG_MAX_EDGE / longest));
+            scaled = Bitmap.createScaledBitmap(bitmap, w, h, true);
+            return compressBitmapWithPolicy(scaled, format, quality, out);
+        } catch (IllegalArgumentException | OutOfMemoryError failed) {
+            return false;
+        } finally {
+            if (scaled != null && scaled != bitmap) scaled.recycle();
+        }
+    }
+
     public static boolean compressBitmapWithPolicy(
             Bitmap bitmap,
             Bitmap.CompressFormat format,
@@ -258,29 +432,29 @@ public final class LocketHooks {
             OutputStream out
     ) {
         if (bitmap == null || format == null || out == null) return false;
-        int effectiveQuality = (format == Bitmap.CompressFormat.JPEG)
-                ? resolveJpegQuality(quality)
-                : quality;
-        if (format == Bitmap.CompressFormat.JPEG
-                && LocketSettings.isActive(LocketPatchFeature.EXIF_SCRUBBER)) {
-            try {
-                ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                boolean ok = bitmap.compress(format, effectiveQuality, buf);
-                if (ok) {
-                    byte[] cleaned = LocketCameraStudioEngine.stripJpegMetadata(buf.toByteArray());
-                    out.write(cleaned);
-                    AuroraHookHealth.recordHookHit("locket_exif_scrub");
-                    return true;
-                }
-            } catch (Throwable ignored) {
+        if (format != Bitmap.CompressFormat.JPEG) return bitmap.compress(format, quality, out);
+        int effectiveQuality = resolveJpegQuality(quality);
+        boolean clean = LocketSettings.isActive(LocketPatchFeature.EXIF_SCRUBBER);
+        boolean written;
+        if (clean) {
+            LocketCameraStudioEngine.PrivateJpeg buffer = new LocketCameraStudioEngine.PrivateJpeg();
+            written = bitmap.compress(format, effectiveQuality, buffer) && buffer.deliver(out);
+            if (written) {
+                AuroraHookHealth.recordHookHit("locket_exif_scrub");
+                android.util.Log.d("LocketRuntime", "JPEG metadata policy applied");
             }
+        } else {
+            written = bitmap.compress(format, effectiveQuality, out);
         }
-        return bitmap.compress(format, effectiveQuality, out);
+        if (written && effectiveQuality != quality) {
+            android.util.Log.d("LocketRuntime", "JPEG quality override applied");
+        }
+        return written;
     }
 
     public static boolean performHapticIfAllowed(View view, int feedbackConstant) {
         if (view == null) return false;
-        if (LocketSettings.isActive(LocketPatchFeature.REFRESH_AWAKE)) {
+        if (LocketSettings.muteTouchFeedback()) {
             AuroraHookHealth.recordHookHit("locket_mute_haptics");
             return false;
         }
@@ -289,7 +463,7 @@ public final class LocketHooks {
 
     public static boolean performHapticIfAllowed(View view, int feedbackConstant, int flags) {
         if (view == null) return false;
-        if (LocketSettings.isActive(LocketPatchFeature.REFRESH_AWAKE)) {
+        if (LocketSettings.muteTouchFeedback()) {
             AuroraHookHealth.recordHookHit("locket_mute_haptics");
             return false;
         }
@@ -298,23 +472,32 @@ public final class LocketHooks {
 
     public static void notifyFiltered(NotificationManager nm, int id, Notification notification) {
         if (nm == null || notification == null) return;
-        if (shouldSuppressNotificationNow()) return;
-        nm.notify(id, filterNotification(notification));
+        if (shouldSuppressNotificationNow(notification)) return;
+        Notification filtered = filterNotification(notification);
+        if (filtered != null) nm.notify(id, filtered);
     }
 
     public static void notifyFiltered(NotificationManager nm, String tag, int id, Notification notification) {
         if (nm == null || notification == null) return;
-        if (shouldSuppressNotificationNow()) return;
-        nm.notify(tag, id, filterNotification(notification));
+        if (shouldSuppressNotificationNow(notification)) return;
+        Notification filtered = filterNotification(notification);
+        if (filtered != null) nm.notify(tag, id, filtered);
     }
 
-    private static boolean shouldSuppressNotificationNow() {
-        if (LocketSettings.isActive(LocketPatchFeature.FRIEND_DND)
-                && isWithinQuietHours(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) {
-            AuroraHookHealth.recordHookHit("locket_dnd_suppress");
-            return true;
-        }
-        return false;
+    private static boolean shouldSuppressNotificationNow(Notification notification) {
+        if (!LocketSettings.isActive(LocketPatchFeature.FRIEND_DND)) return false;
+        if (!suppressDuringQuietHours(notification, Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) return false;
+        AuroraHookHealth.recordHookHit("locket_dnd_suppress");
+        android.util.Log.d("LocketRuntime", "Quiet hours suppressed a notification");
+        return true;
+    }
+
+    static boolean suppressDuringQuietHours(Notification notification, int hour) {
+        int ongoing = Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_ONGOING_EVENT;
+        return (notification.flags & ongoing) == 0
+                && !Notification.CATEGORY_ALARM.equals(notification.category)
+                && !Notification.CATEGORY_CALL.equals(notification.category)
+                && isWithinQuietHours(hour);
     }
 
     public static boolean onDispatchKeyEvent(Activity activity, KeyEvent event) {

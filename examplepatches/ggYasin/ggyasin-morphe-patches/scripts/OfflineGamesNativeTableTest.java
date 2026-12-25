@@ -57,18 +57,32 @@ public final class OfflineGamesNativeTableTest {
         Files.write(all, stock); apply(all, build.getEdits());
         byte[] patched = Files.readAllBytes(all);
         Map<String, String> expected = Map.of(
-            "3.17.1", "6ad6a9539d330128c69e6fd64472e656616b3e31bd089923249e0e9edf2097a1",
-            "3.15.3", "8712fcd81e74bf32e35eaa147fddda4961a6cceb4f0ff86dc7ad4aa0996f469e",
-            "3.14.1", "4f8b531d0240f7dcb6bd95708670610a629fb6eeae0537083ce71a3ed3a826e2");
+            "3.17.1", "beacdf921f593d125eef8e655f367ce9c0a334e7b1bf3efc26fb81ea9d9a6138",
+            "3.15.3", "5eb1547bb0582429be60c12488b07c2bc7aa1e5b9f79db1efba4e34e128cc69a",
+            "3.14.1", "03945312e4de09443f912cce47814e27303fe246f061a0b77c4a717b6e028947");
         check(hash(patched).equals(expected.get(args[0])), "All production edits: " + hash(patched));
         apply(all, build.getEdits());
         check(Arrays.equals(patched, Files.readAllBytes(all)), "Repatch is byte-identical");
         List<NativeEdit> startup = build.getEdits().stream().filter(e -> e.getName().startsWith("LoaderView.")).toList();
-        List<NativeEdit> ads = build.getEdits().stream().filter(e -> !startup.contains(e)).toList();
-        check(startup.size() == 3 && ads.size() == 6, "Nine edits partition into three startup and six ad edits");
-        for (String mode : List.of("ads", "startup")) {
+        var saves = build.getEdits().stream().filter(e -> e.getName().startsWith("Jump.") ||
+            e.getName().startsWith("MatchingNumbers.")).toList();
+        var ads = build.getEdits().stream().filter(e -> !startup.contains(e) && !saves.contains(e)).toList();
+        boolean latest = args[0].equals("3.17.1");
+        check(startup.size() == (latest ? 4 : 3) && saves.size() == (latest ? 3 : 0) && ads.size() == 6,
+            "Expected startup, Save me and ad groups");
+        var click = ads.stream().filter(e -> e.getName().endsWith("OpenStorePage")).findFirst().orElseThrow();
+        Path legacy = output.resolve("legacy.so");
+        byte[] previous = stock.clone();
+        System.arraycopy(click.getPrevious(), 0, previous, click.getOffset(), 4);
+        Files.write(legacy, previous);
+        apply(legacy, List.of(click));
+        System.arraycopy(click.getReplacement(), 0, previous, click.getOffset(), 4);
+        check(Arrays.equals(previous, Files.readAllBytes(legacy)), "Previous no-op handler upgrades to ClosePressed");
+        for (var entry : Map.of("ads", ads, "startup", startup, "saves", saves).entrySet()) {
+            var selected = entry.getValue();
+            if (selected.isEmpty()) continue;
+            String mode = entry.getKey();
             Path subset = output.resolve("libil2cpp-" + mode + ".so"); Files.write(subset, stock);
-            List<NativeEdit> selected = mode.equals("ads") ? ads : startup;
             apply(subset, selected);
             byte[] wanted = stock.clone();
             for (NativeEdit edit : selected) System.arraycopy(edit.getReplacement(), 0, wanted, edit.getOffset(), edit.getReplacement().length);

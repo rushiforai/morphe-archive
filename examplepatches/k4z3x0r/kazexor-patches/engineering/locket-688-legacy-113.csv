@@ -1,0 +1,114 @@
+ID,Tên tại 9a12e064,Quyết định,Đích hiện tại,Phạm vi hoặc lý do,Xác minh máy
+1,"120Hz Refresh Lock, Start Tab & Mute Haptics",Giữ phần hiện có,Locket Refresh Rate and Keep Awake,"Tần số quét và cờ rung, chưa tùy chỉnh tab đầu.",NOT_RUN
+2,24/7 Camera Overlays & Endless Caption Studio,Giữ phần hiện có,Locket Caption Templates / Locket Music Captions,Mẫu chú thích và nhạc trong phạm vi hiện có.,NOT_RUN
+3,35mm Half-Frame Diptych & 4-Shot Photobooth,Mở rộng lần này,Locket Two-Photo Collage / Locket Film Strip Poster,"Thêm dải phim từ 2 đến 4 ảnh chọn trên máy. Công cụ ghép 2/4 ảnh đã có. Chưa có chụp liên tiếp bằng camera.",NOT_RUN
+4,"3D QR Friend Code, Groups Chat & @Handles",Không nhập,,Chưa xác minh đường QR và nhóm của host.,NOT_RUN
+5,9:16 Story Card & Aesthetic Text Status Studio,Mở rộng lần này,Locket Gallery Photo Studio,"Thẻ ảnh nền mờ và thẻ chữ 9:16 tạo độc lập.",NOT_RUN
+6,AMOLED Night Dimmer for Home Widgets,Mở rộng lần này,Locket Widget Image Styling,Giảm sáng ảnh trong lần cập nhật widget kế tiếp từ 22 giờ tới 7 giờ theo giờ máy.,NOT_RUN
+7,Accidental Pocket-Shutter Touch Lock,Mở rộng lần này,Locket Pocket Shutter Protection,Chặn chạm chụp ảnh tĩnh khi cảm biến tiệm cận báo bị che. Không dùng hướng máy và không chặn phím hoặc thao tác giữ để quay.,NOT_RUN
+8,Ad-Free History & Zero-Telemetry Blocker,Giữ phần hiện có,Locket JPEG Metadata Cleanup / Locket Limit Analytics / Locket Live Flag Lab / Locket Nimbus Startup Control,"Một số dịch vụ phân tích và quảng cáo History, chưa kiểm toàn bộ.",NOT_RUN
+9,Adaptive Wi-Fi Video Autoplay Control,Không nhập,,Chưa xác định player dành riêng cho History.,NOT_RUN
+10,Ambient Mood Aura Ring Overlays,Mở rộng lần này,Locket Film Tones,"Viền pastel cố định, chưa có bảng chọn màu.",NOT_RUN
+11,Analog 35mm Organic Film Grain Engine,Mở rộng lần này,Locket Film Tones,Hạt độ sáng ngẫu nhiên trên bản sao ảnh.,NOT_RUN
+12,App icon studio (35 icons),Mở rộng lần này,Locket Aurora Control Hub,35 mẫu tự thiết kế cho lối tắt ghim riêng. Không đổi biểu tượng chính hoặc mở bộ biểu tượng Gold.,NOT_RUN
+13,Auto-Apply Apex Studio FX on Capture,Không nhập,,Chưa xác minh đường ghi ảnh camera trước khi gửi.,NOT_RUN
+14,"Auto-Save Sent, VIP Friends & Batch Exporter",Giữ phần hiện có,Locket Account Export & ZIP Media Saver,"Xuất dữ liệu và ZIP do người dùng chọn, chưa tự lưu theo bạn bè.",NOT_RUN
+15,BeReal-Style Dual-Camera PiP Studio,Mở rộng lần này,Locket Two-Photo Collage,"Ghép ảnh nhỏ góc phải từ hai tệp, không mở hai camera.",NOT_RUN
+16,Bilingual Caption Instant Translator,Mở rộng lần này,Locket Offline Caption Phrases,"Dịch hai chiều Anh–Việt cho 24 cặp cụm từ có sẵn trong Hub và Studio. Câu lạ giữ nguyên. Không có dịch tự do hoặc sửa trình chú thích mặc định.",NOT_RUN
+17,Biometric App Lock & Panic Privacy Blur,Giữ phần hiện có,Locket Local PIN Prompt / Locket Screen and Notification Privacy,"PIN cục bộ và bảo vệ màn hình, chưa sinh trắc học.",NOT_RUN
+18,Camera Film Styles & Theme Studio,Giữ phần hiện có,Locket Film Tones / Locket 3D LUT Photo Grading,"Bộ lọc ảnh tĩnh và LUT, chưa có chủ đề camera.",NOT_RUN
+19,Camera Roll Video Moment Uploader,Không nhập,,Chưa xác minh luồng chọn video và gửi hợp lệ.,NOT_RUN
+20,Catch Up Recap Deck & 24/7 Monthly Rewind,Giữ phần hiện có,Locket History Catch Up,"Cấu hình Catch Up, chưa có Rewind liên tục.",NOT_RUN
+21,CineStill 800T Halation & Light Leak FX,Mở rộng lần này,Locket Film Tones,"Vệt sáng ấm và hạt phim, chưa có tách màu RGB hoặc quầng sáng theo vùng sáng.",NOT_RUN
+22,Cinema Aspect-Ratio Viewfinder Masks,Mở rộng lần này,Locket Camera Grid and Level,Khung căn 1:1 và ba tỷ lệ tùy chọn theo vùng xem CameraX. Chưa thử trên APK.,NOT_RUN
+23,Close-Friends Inner Circle Feed Filter,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+24,"Composition Grid, Horizon & Outdoor HUD",Giữ phần hiện có,Locket Camera Grid and Level,"Lưới và thước nghiêng, chưa có HUD ngoài trời.",NOT_RUN
+25,Custom .cube 3D LUT Cinema Grading,Giữ phần hiện có,Locket 3D LUT Photo Grading,"Đọc tệp .cube cho ảnh, chưa điều chỉnh cường độ trực tiếp.",NOT_RUN
+26,Custom EXIF Camera Model Signature,Mở rộng lần này,Locket Camera Model for JPEG Copies,Thêm Model vào bản JPEG mới do người dùng chủ động xuất từ Studio. Chế độ xóa EXIF ưu tiên. Không thay ảnh gốc hoặc luồng gửi.,NOT_RUN
+27,Custom Friend Nickname Alias Display,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+28,Custom Home Widget Corner Radius,Mở rộng lần này,Locket Widget Image Styling,Bo góc bitmap của thẻ. Bán kính tối đa 25 phần trăm chiều ngắn.,NOT_RUN
+29,Custom Image Widget Frame Uploader,Mở rộng lần này,Locket Widget Image Styling,Nhập và lưu PNG trong suốt theo ID widget với bộ nhớ riêng của ứng dụng.,NOT_RUN
+30,Custom Streak Counter Spoofer,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+31,Daily Creative Photo Prompt Spark,Mở rộng lần này,Locket Caption Templates,Bảy gợi ý chụp luân phiên theo ngày trong hộp chú thích.,NOT_RUN
+32,EXIF & GPS Photo Privacy Scrubber,Giữ phần hiện có,Locket JPEG Metadata Cleanup,"Dọn metadata đường JPEG, chưa chứng minh mọi lần đăng.",NOT_RUN
+33,"Exact Timestamps, Caption Copy & Keep Awake",Giữ phần hiện có,Locket Copy Current Time / Locket Refresh Rate and Keep Awake,Sao chép giờ hiện tại và giữ sáng màn hình.,NOT_RUN
+34,Foldable Cover Screen & Compact Viewfinder,Không nhập,,Chưa có bằng chứng kích thước màn hình gập và bố cục tương ứng.,NOT_RUN
+35,Forced-Update Skip & Email Sign-In,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+36,Freehand Doodle & Privacy Mosaic Editor,Mở rộng lần này,Locket Photo Drawing,"Bút vẽ và cọ khảm ô cố định, không tự nhận diện khuôn mặt.",NOT_RUN
+37,Friend Birthday Countdown Ribbon,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+38,"Friend Mute, Retract Sent & Secret Moment Vault",Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+39,Front-Camera Warm Ring-Light Fill,Giữ phần hiện có,Locket Screen Fill Light,Ánh sáng ấm quanh viền màn hình.,NOT_RUN
+40,GPU Video Filters & Retro Stamp Sync,Không nhập,,Chưa xác minh bộ mã hóa video và thời gian khung hình.,NOT_RUN
+41,Gallery Still-Photo Upload & Flash Swap,Giữ phần hiện có,Locket Gallery Photo Studio,"Chọn và sửa bản sao trong Studio, chưa gửi qua camera.",NOT_RUN
+42,Ghost Friends Radar & Locket Wrapped Studio,Không nhập,,Không có tập dữ liệu thống kê được cho phép.,NOT_RUN
+43,Global Custom .ttf/.otf Font Studio,Giữ phần hiện có,Locket Text Size,"Chỉ đổi cỡ chữ, không nạp phông tùy chỉnh.",NOT_RUN
+44,"Gold Accent Palette, AMOLED & Backdrop Blur",Giữ phần hiện có,Locket Black System Bars,"Màu đen thanh hệ thống, chưa có chủ đề toàn ứng dụng.",NOT_RUN
+45,Gradient & Glass Caption Pill Studio,Mở rộng lần này,Locket Gallery Photo Studio,Nhập chữ và xem trước nền kính hoặc chuyển màu rồi xuất JPEG cục bộ.,NOT_RUN
+46,Hardware H.264 Boomerang & Photo Reels,Mở rộng lần này,Locket Silent Video Copy,Tạo video vuông từ 2–8 ảnh với trình mã hóa phần cứng H.264 và thứ tự tới lui. Chưa thử thiết bị.,NOT_RUN
+47,"Hide Upsells, Rollcall & Streak Nudge Banners",Giữ phần hiện có,Locket Live Flag Lab,"Ẩn nút đăng ký qua cờ, không chặn mọi thông báo.",NOT_RUN
+48,High-Clarity Media & 92% JPEG Upload,Giữ phần hiện có,Locket JPEG Quality,"Chất lượng JPEG, chưa có video HD.",NOT_RUN
+49,History Calendar Instant Date Jumper,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+50,History Emoji Reactions & Custom Quick-React,Giữ phần hiện có,Locket Custom Quick Emoji Reactions,"Danh sách emoji, chưa sửa toàn bộ thao tác History.",NOT_RUN
+51,Hold-to-Torch LED & Viewfinder Mic Mute,Không nhập,,"Công cụ đánh dấu trùng mục cách ly, không tái kích hoạt.",NOT_RUN
+52,Home Widget Clock & Weather Mini-HUD,Không nhập,,Chưa có nguồn thời tiết và vùng hiển thị widget phù hợp.,NOT_RUN
+53,"Home Widget Scheduler, Minimal & VIP Slideshow",Giữ phần hiện có,Locket Widget Refresh & Battery Guard,"Giãn cập nhật riêng từng widget, chưa có trình chiếu.",NOT_RUN
+54,Instant Shutter & Snapshot Fallback,Giữ phần hiện có,Locket Shorter Shutter Delay,"Giảm thời gian chờ chụp, chưa có fallback mới.",NOT_RUN
+55,Integrity Attestation & TLS Pinning Guard,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+56,Interactive 0.5x–5x Zoom Bar & Tap Stops,Mở rộng lần này,Locket Camera Zoom Stops,"Bấm nút để chuyển mức trong khoảng hỗ trợ. Chưa có thanh zoom mới hoặc kiểm chứng trên máy.",NOT_RUN
+57,Interactive Sticker & PNG Cutout Editor,Mở rộng lần này,Locket Photo Drawing,"Chèn PNG giữ alpha ở giữa, chưa có kéo, xoay và thu phóng.",NOT_RUN
+58,Landscape Viewfinder & Home Gallery Preview,Giữ phần hiện có,Locket Viewfinder Rotation / Locket Gallery Photo Studio,Xoay và xem ảnh trong Studio.,NOT_RUN
+59,Live Focus Peaking & Sharpness Assist,Không nhập,,Chưa có đường đọc khung hình camera thời gian thực.,NOT_RUN
+60,Live Remote Config Flag Explorer,Giữ phần hiện có,Locket Live Flag Lab,Danh sách cờ giới hạn và bốn thiết lập số.,NOT_RUN
+61,Live Viewfinder Pro Color Tone Lab,Giữ phần hiện có,Locket Film Tones,"Xem trước tông ảnh trong Studio, không theo luồng camera.",NOT_RUN
+62,Local Offline Camera Drafts Vault,Giữ phần hiện có,Locket Private Photo Draft,"Một bản nháp ảnh cục bộ, chưa có chú thích.",NOT_RUN
+63,Locket Core & Aurora Hub,Giữ phần hiện có,Locket Aurora Control Hub,"Hub, tùy chọn và hồ sơ cục bộ.",NOT_RUN
+64,Locket Gold Suite & Anytime Message Retract,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+65,Locket Play Store update shield,Giữ phần hiện có,Locket Play Store Update Shield,"Tăng versionCode, chưa xác minh trường hợp cập nhật.",NOT_RUN
+66,Locket custom app name,Giữ phần hiện có,Locket Custom Launcher Label,Đổi tên ứng dụng cục bộ.,NOT_RUN
+67,Manual Kelvin White-Balance Tuner,Mở rộng lần này,Locket Photo Brightness,"Chỉnh ấm hoặc lạnh bản sao, không thay Kelvin của cảm biến.",NOT_RUN
+68,"Memories Calendar, Streak Guard & Send Queue",Không nhập,,Không có hàng đợi gửi có thể kiểm tra tránh gửi trùng.,NOT_RUN
+69,Moment Capture Timestamp Spoofer,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+70,"Moment Recall Vault, Unsent Chat & Screenshot",Giữ phần hiện có,Locket Screen and Notification Privacy,"Chỉ bảo vệ màn hình, không khôi phục tin đã xóa.",NOT_RUN
+71,Monthly Moment Archive Bundle Exporter,Mở rộng lần này,Locket Monthly Media ZIP,"Chọn tháng và thư mục trên máy, xem số tệp khớp rồi tạo ZIP. Không đọc cơ sở dữ liệu hay yêu cầu bản lưu từ tài khoản.",NOT_RUN
+72,Motion Photo Live-Video Extractor,Mở rộng lần này,Locket Gallery Photo Studio,Tách clip gốc từ JPEG hay HEIC hoặc AVIF đúng cấu trúc và lưu cục bộ.,NOT_RUN
+73,Native UI Polish & Upload Size HUD,Mở rộng lần này,Locket Video Upload Size / Locket Photo Upload Size,Báo byte của tệp ảnh hoặc MP4 thực tế ở lượt tải mới khi app ở tiền cảnh. Chưa chuyển các phần giao diện khác.,NOT_RUN
+74,No-Crop Gallery Blur Fit & Polaroid Frame,Mở rộng lần này,Locket Gallery Photo Studio,"Nền mờ, nền đen và khung ảnh in vuông không cắt.",NOT_RUN
+75,On This Day Offline Memory Deck,Mở rộng lần này,Locket Gallery Photo Studio,Tìm ảnh đúng ngày từ các năm trước trong thư mục chọn rồi mở bản sao cục bộ.,NOT_RUN
+76,One-Handed Reachability Shutter Shift,Không nhập,,Chưa xác định tọa độ nút chụp thực tế.,NOT_RUN
+77,One-Tap Close-Friend Send Circles,Không nhập,,Chưa thể xác minh danh sách người nhận an toàn.,NOT_RUN
+78,One-Tap Social Story Cross-Share,Mở rộng lần này,Locket Studio Share Sheet,"Lưu bản sao JPEG của ảnh đã sửa rồi mở bảng chia sẻ Android. Chưa có gửi tự động hoặc chia sẻ trực tiếp vào Story.",NOT_RUN
+79,"Optical 0.5x Fisheye, Bokeh & Auto-HDR FX",Mở rộng lần này,Locket Film Tones,Mô phỏng mắt cá và mờ nền từ ảnh cục bộ. Chưa có quang học 0.5x hay HDR cảm biến.,NOT_RUN
+80,Optical Lens Vignette & Soft Edge Glow,Mở rộng lần này,Locket Film Tones,Tối viền và sáng viền theo bán kính.,NOT_RUN
+81,Per-Friend Custom Widget Border Palette,Không nhập,,Chưa xác minh liên kết ID widget và người dùng.,NOT_RUN
+82,Per-Friend Gallery Folder & EXIF Organizer,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+83,Pin Favorite Moments to Top of History,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+84,"Poll, Streak, Live Badges & Music/Weather Spoofer",Giữ phần hiện có,Locket Music Captions,Chỉ dùng cấu hình nhạc sẵn có.,NOT_RUN
+85,Private Only-Me Journal Posting Mode,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+86,"Pro Exposure EV, Focus Ring & Night Boost",Giữ phần hiện có,Locket Photo Brightness,"Độ sáng ảnh đã chọn, không điều khiển lấy nét.",NOT_RUN
+87,Quiet-Hours Notification DND Scheduler,Giữ phần hiện có,Locket Notification Quiet Hours,"Giờ yên lặng, chưa lọc VIP.",NOT_RUN
+88,Real-Time GPU Film Filters & Recipe Book,Giữ phần hiện có,Locket Film Tones / Locket 3D LUT Photo Grading,"Ảnh tĩnh và tệp LUT, không có GPU thời gian thực.",NOT_RUN
+89,Rear Camera Default & Unmirrored Selfie,Giữ phần hiện có,Locket Horizontal Photo Flip,"Lật ngang ảnh trong Studio, chưa đổi camera mặc định.",NOT_RUN
+90,Recents Thumbnail & Lockscreen Push Shield,Giữ phần hiện có,Locket Screen and Notification Privacy,Bảo vệ cửa sổ và thông báo công khai.,NOT_RUN
+91,Retro Film Date Stamp & EXIF Signature,Giữ phần hiện có,Locket Local Date Stamp,"Đóng ngày trên ảnh, không sửa EXIF.",NOT_RUN
+92,Selfie Screen Flash & Viewfinder Brightness,Giữ phần hiện có,Locket Screen Fill Light,"Ánh sáng ấm quanh viền, chưa chỉnh độ sáng tự động.",NOT_RUN
+93,Settings Contact & PII Masker,Mở rộng lần này,Locket Profile Contact Mask,"Che số điện thoại và email hiển thị trong hồ sơ 688. Không sửa giá trị tài khoản, màn chỉnh sửa hoặc dữ liệu chẩn đoán.",NOT_RUN
+94,Silent Shutter & Mechanical Shutter Sounds,Giữ phần hiện có,Locket Mute Camera Sounds,Tắt âm camera theo hook hiện có.,NOT_RUN
+95,Smart Gallery Video Trimmer & Compressor,Mở rộng lần này,Locket Silent Video Copy,Cắt MP4 theo khung khóa kế tiếp và giữ AAC. Chưa có nén lại hoặc kiểm thiết bị.,NOT_RUN
+96,Smart Locket Storage Quota & Auto-Cleaner,Giữ phần hiện có,Locket Manual Cache Cleanup,Dọn bộ nhớ đệm thủ công.,NOT_RUN
+97,Smart Quick-Fill Caption Chips,Giữ phần hiện có,Locket Caption Templates,"Sao chép mẫu và giờ, chưa chèn trực tiếp.",NOT_RUN
+98,Smart Widget Night & Low-Battery Guard,Giữ phần hiện có,Locket Widget Refresh & Battery Guard,"Chế độ tiết kiệm pin, chưa hẹn giờ đêm.",NOT_RUN
+99,Smooth Camera UI & Photo Resolution Cap,Mở rộng lần này,Locket Camera JPEG Size Limit,"Giới hạn 1600 px ở bước ghi JPEG của camera 688, gồm CameraX và đường chụp dự phòng. Không đổi tốc độ khung hình giao diện.",NOT_RUN
+100,Soft-Skin & Portrait Glow Enhancer,Mở rộng lần này,Locket Film Tones,Làm dịu và nâng sáng vùng chạm trên ảnh với xem trước và mức điều chỉnh.,NOT_RUN
+101,Split-Screen & Freeform Multi-Window,Giữ phần hiện có,Locket Multi-Window Support,Cấu hình đa cửa sổ trong manifest.,NOT_RUN
+102,Stealth Moment & Chat Ghost Mode,Không nhập,,"Không nhập phần vượt bảo vệ, giả mạo hoặc can thiệp quyền và dữ liệu riêng tư.",NOT_RUN
+103,Synced Music Lyrics Photo Card,Mở rộng lần này,Locket Gallery Photo Studio,Âm thanh và lời có mốc do người dùng cung cấp. Đồng bộ xem trước và lưu dòng hiện tại thành ảnh.,NOT_RUN
+104,Thermal-Aware Long-Video Bitrate Shield,Không nhập,,Chưa xác minh vòng đời bộ ghi và các mức nhiệt.,NOT_RUN
+105,VIP Close-Friends Quick-React Macros,Không nhập,,"Chỉ đăng ký thử nghiệm, không có hành vi chạy theo mô tả cũ.",NOT_RUN
+106,"Video Slow-Mo, 2x Speed, BGM & Voice FX",Giữ phần hiện có,Locket Silent Video Copy,Chỉ xuất bản sao video tắt tiếng.,NOT_RUN
+107,Vietnamese Viral & Seasonal Caption Packs,Mở rộng lần này,Locket Caption Templates,"Thêm ba mẫu theo mùa bằng tiếng Việt và tiếng Anh, không mở khóa lớp phủ.",NOT_RUN
+108,"Volume-Key Zoom, Self-Timer & Remote Shutter",Giữ phần hiện có,Locket Volume Key Countdown,"Đếm ngược bằng phím âm lượng, không tự chụp.",NOT_RUN
+109,Watermark-Free Moment & Clean Share Downloads,Không nhập,,Chưa xác minh luồng xuất có quyền sử dụng.,NOT_RUN
+110,Wi-Fi-Only Deferred HD Upload Guard,Không nhập,,Chưa có hàng đợi bảo toàn trạng thái và chống gửi lại.,NOT_RUN
+111,"Widget Privacy Blur, Quick Tiles & Encrypted Backup",Giữ phần hiện có,Locket Private Widget Placeholder / Locket Quick Tile & Shortcut Launcher,"Widget riêng tư và lối tắt, chưa sao lưu mã hóa.",NOT_RUN
+112,Zero-Recrop Square Video Passthrough,Không nhập,,Chưa xác minh hợp đồng crop và metadata xoay của video.,NOT_RUN
+113,iOS-Smooth History & 120Hz FlashList Gallery,Giữ phần hiện có,Locket Refresh Rate and Keep Awake,"Yêu cầu tần số quét, không thay bộ hiển thị History.",NOT_RUN

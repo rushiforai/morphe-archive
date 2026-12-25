@@ -135,6 +135,12 @@ public final class NezumiSettingsPage {
     static final long FEATURE_COLLAPSE_CHAT_HEADER = 1L << 37;
     static final long FEATURE_ME_TAB = 1L << 38;
     static final long FEATURE_AUTO_REPLIES = 1L << 39;
+    static final long FEATURE_UPDATE_PROMPTS = 1L << 40;
+    static final long FEATURE_ANONYMOUS_STORIES = 1L << 41;
+    static final long FEATURE_HIGH_QUALITY_VOICE = 1L << 42;
+    static final long FEATURE_PHOTO_METADATA = 1L << 43;
+    static final long FEATURE_VIDEO_QUALITY = 1L << 44;
+    static final long FEATURE_TELEMETRY = 1L << 45;
     /** Modern UI (the last bit of an int; the feature mask is a long). */
     static final long FEATURE_MODERN_UI = 1L << 31;
     /** Everything shown on the "Customize appearance" sub-page. */
@@ -198,7 +204,8 @@ public final class NezumiSettingsPage {
         boolean hasChatFeatures = (features & (FEATURE_ONLINE_STATUS | FEATURE_REACTION |
             FEATURE_TYPING | FEATURE_READ_RECEIPTS | FEATURE_DELIVERY_RECEIPTS |
             FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION | FEATURE_RICH_TEXT |
-            FEATURE_MESSAGE_INPUT_LINES | FEATURE_SEND_LONG_TEXT_AS_FILE | FEATURE_COLLAPSE_CHAT_HEADER)) != 0;
+            FEATURE_MESSAGE_INPUT_LINES | FEATURE_SEND_LONG_TEXT_AS_FILE | FEATURE_COLLAPSE_CHAT_HEADER |
+            FEATURE_HIGH_QUALITY_VOICE | FEATURE_PHOTO_METADATA | FEATURE_VIDEO_QUALITY)) != 0;
         SharedPreferences prefs = NezumiPrefs.of(context);
         if ((features & FEATURE_CUSTOM_FONT) != 0) CustomFont.trackForRestart(context);
         if ((features & FEATURE_ACCENT_COLOR) != 0) AccentColor.trackForRestart(context);
@@ -313,12 +320,39 @@ public final class NezumiSettingsPage {
                     prefs.getBoolean(NezumiPrefs.SEND_LONG_TEXT_AS_FILE, true), darkMode,
                     (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.SEND_LONG_TEXT_AS_FILE, checked).apply());
                 ZaloUi.setRowNote(ZaloUi.rowTitle(longText), longTextEntry.title(vietnamese), vietnamese
-                    ? "Tin nhắn 1-1 dài hơn giới hạn của Zalo được gửi dưới dạng tệp .txt thay vì bị tách thành nhiều tin. Nâng giới hạn ô nhập lên 100000 ký tự."
-                    : "A 1-1 message longer than Zalo's limit is sent as a .txt file instead of being split into many messages. Raises the input limit to 100000 characters.",
+                    ? "Tin nhắn 1-1 và nhóm dài hơn giới hạn của Zalo được gửi dưới dạng tệp .txt thay vì bị tách thành nhiều tin. Tin trả lời và tin có @nhắc tên vẫn gửi như thường. Nâng giới hạn ô nhập lên 100000 ký tự."
+                    : "A 1-1 or group message longer than Zalo's limit is sent as a .txt file instead of being split into many messages. Replies and messages with @mentions are sent as usual. Raises the input limit to 100000 characters.",
                     darkMode);
             } catch (RuntimeException | LinkageError failure) {
                 NezumiLog.e(Patch.SEND_LONG_TEXT_AS_FILE, "NezumiSettingsPage", "send long text as file row failed", failure);
             }
+        }
+        if ((features & FEATURE_VIDEO_QUALITY) != 0) {
+            SearchIndex.Entry videoEntry = SearchIndex.of("send_videos_in_high_quality");
+            View videoRow = SearchIndex.toggleRow(list, context, videoEntry, "video_ads",
+                prefs.getBoolean(NezumiPrefs.SEND_VIDEOS_IN_HIGH_QUALITY, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.SEND_VIDEOS_IN_HIGH_QUALITY, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(videoRow), videoEntry.title(vietnamese), vietnamese
+                ? "Tối đa 1080p, 8 Mbps, 60 fps. Video dài tự giảm bitrate để vừa giới hạn dung lượng của Zalo"
+                : "Up to 1080p, 8 Mbps, 60 fps. Long videos get a lower bitrate to fit Zalo's size limit", darkMode);
+        }
+        if ((features & FEATURE_PHOTO_METADATA) != 0) {
+            SearchIndex.Entry photoEntry = SearchIndex.of("remove_photo_metadata");
+            View photoRow = SearchIndex.toggleRow(list, context, photoEntry, "shield",
+                prefs.getBoolean(NezumiPrefs.REMOVE_PHOTO_METADATA, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.REMOVE_PHOTO_METADATA, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(photoRow), photoEntry.title(vietnamese), vietnamese
+                ? "Xóa vị trí, thiết bị, thời gian chụp và video của ảnh động trước khi gửi. Không áp dụng cho ảnh gửi dạng tệp"
+                : "Removes location, device, capture time and motion photo video before sending. Photos sent as files are not changed", darkMode);
+        }
+        if ((features & FEATURE_HIGH_QUALITY_VOICE) != 0) {
+            SearchIndex.Entry voiceEntry = SearchIndex.of("high_quality_voice");
+            View voiceRow = SearchIndex.toggleRow(list, context, voiceEntry, "mic",
+                prefs.getBoolean(NezumiPrefs.HIGH_QUALITY_VOICE, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIGH_QUALITY_VOICE, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(voiceRow), voiceEntry.title(vietnamese), vietnamese
+                ? "Thu ở 44,1 kHz, 128 kbps. Tin nhắn thoại sẽ nặng hơn"
+                : "Records at 44.1 kHz, 128 kbps. Voice messages take more data", darkMode);
         }
         if ((features & FEATURE_MESSAGE_INPUT_LINES) != 0) {
             try {
@@ -343,7 +377,7 @@ public final class NezumiSettingsPage {
             appearanceRow.setOnClickListener(view -> openAppearance[0].open(null));
             list.addView(appearanceRow);
         }
-        if ((features & (FEATURE_FEED_ADS | FEATURE_FEED_ZALO_VIDEO)) != 0) {
+        if ((features & (FEATURE_FEED_ADS | FEATURE_FEED_ZALO_VIDEO | FEATURE_ANONYMOUS_STORIES)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Bảng tin" : "Feed", darkMode);
         }
         if ((features & FEATURE_FEED_ADS) != 0) {
@@ -353,6 +387,15 @@ public final class NezumiSettingsPage {
         if ((features & FEATURE_FEED_ZALO_VIDEO) != 0) {
             SearchIndex.toggleRow(list, context, SearchIndex.of("feed_zalo_video"), "video_ads", prefs.getBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_IN_FEED, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_IN_FEED, checked).apply());
+        }
+        if ((features & FEATURE_ANONYMOUS_STORIES) != 0) {
+            SearchIndex.Entry storiesEntry = SearchIndex.of("view_stories_anonymously");
+            View storiesRow = SearchIndex.toggleRow(list, context, storiesEntry, "hide",
+                prefs.getBoolean(NezumiPrefs.VIEW_STORIES_ANONYMOUSLY, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.VIEW_STORIES_ANONYMOUSLY, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(storiesRow), storiesEntry.title(vietnamese), vietnamese
+                ? "Người đăng không thấy bạn đã xem. Thả cảm xúc hoặc trả lời khoảnh khắc vẫn làm lộ bạn"
+                : "The poster does not see that you viewed. Reacting or replying to a Story still reveals you", darkMode);
         }
         if ((features & FEATURE_VIDEO_ADS) != 0) {
             ZaloUi.addGroup(list, context, "Zalo Video", darkMode);
@@ -542,7 +585,7 @@ public final class NezumiSettingsPage {
         if ((features & FEATURE_LOCKED_CHATS) != 0) LockedChatsSettings.addRows(list, context, darkMode, vietnamese);
         // Always present with the page, not gated by a feature bit.
         try {
-            addUpdateRows(list, context, darkMode, vietnamese);
+            addUpdateRows(list, context, darkMode, vietnamese, features);
         } catch (RuntimeException | LinkageError failure) {
             NezumiLog.e(Patch.CORE, "NezumiSettingsPage", "updates section failed", failure);
         }
@@ -616,7 +659,7 @@ public final class NezumiSettingsPage {
     }
 
     /**
-     * "General": the "Rename settings entry" row. Its note shows the current name; saving a new one
+     * "General": the "Rename settings entry" and "Block telemetry" rows. The first one's note shows the current name; saving a new one
      * renames this page's title and the entry row in Zalo's settings screen at once, no restart.
      */
     private static void addGeneralRows(LinearLayout list, Dialog page, EntryState state, Context context,
@@ -638,6 +681,18 @@ public final class NezumiSettingsPage {
         update.run();
         row.setOnClickListener(view -> SettingsLabelDialog.show(context, darkMode, vietnamese, update));
         list.addView(row);
+        if ((state.features & FEATURE_TELEMETRY) != 0) {
+            SharedPreferences prefs = NezumiPrefs.of(context);
+            SearchIndex.Entry telemetryEntry = SearchIndex.of("block_telemetry");
+            View telemetryRow = SearchIndex.toggleRow(list, context, telemetryEntry, "shield",
+                prefs.getBoolean(NezumiPrefs.BLOCK_TELEMETRY, true), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.BLOCK_TELEMETRY, checked).apply();
+                RestartPrompt.changed(NezumiPrefs.BLOCK_TELEMETRY, checked);
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(telemetryRow), telemetryEntry.title(vietnamese), vietnamese
+                ? "Không gửi nhật ký sử dụng và báo cáo lỗi cho Zalo. Cần khởi động lại để áp dụng"
+                : "Don't send usage tracking and crash reports to Zalo. Restart required to apply", darkMode);
+        }
     }
 
     /** The info dialog: avatar, patch-bundle and Zalo versions, plus GitHub and bug-report links. */
@@ -1197,7 +1252,8 @@ public final class NezumiSettingsPage {
      * "Updates": the new-patch notification toggle with its two linked children, "Receive preview
      * versions" and "Check for updates now", hidden while notifications are off (the preview value is kept).
      */
-    private static void addUpdateRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
+    private static void addUpdateRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese,
+            long features) {
         ZaloUi.addGroup(list, context, vietnamese ? "Cập nhật" : "Updates", darkMode);
         SharedPreferences prefs = NezumiPrefs.of(context);
         boolean notify = UpdateChecker.isNotifyEnabled(context);
@@ -1238,6 +1294,15 @@ public final class NezumiSettingsPage {
         group.addView(check);
         children[1] = check;
         for (View child : children) child.setVisibility(notify ? View.VISIBLE : View.GONE);
+        if ((features & FEATURE_UPDATE_PROMPTS) != 0) {
+            SearchIndex.Entry hideEntry = SearchIndex.of("hide_zalo_update_prompts");
+            View hideRow = SearchIndex.toggleRow(list, context, hideEntry, "notif_off",
+                prefs.getBoolean(NezumiPrefs.HIDE_ZALO_UPDATE_PROMPTS, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_UPDATE_PROMPTS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hideRow), hideEntry.title(vietnamese), vietnamese
+                ? "Ẩn thông báo và chấm đỏ báo có bản Zalo mới"
+                : "Hide the notification and red dots for new Zalo versions", darkMode);
+        }
     }
 
     /** "just now" within the hour, then whole hours ago; "never" without a check. */

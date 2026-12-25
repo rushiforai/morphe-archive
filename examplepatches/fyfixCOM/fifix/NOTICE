@@ -51,6 +51,10 @@ sunnie (sunnniee/vendetta-plugins). Double-tap to reply is based on Geastures+ b
 Translate messages uses Google Translate's public web endpoint (translate.googleapis.com) at the user's
 request. No Google code is included; translations are Google's.
 
+Send Nitro stickers and emojis as links can send emojis through wsrv.nl (https://wsrv.nl), a free image service run by
+weserv, which adds a transparent edge around them. Off by default. No wsrv.nl code is included, and Fifix isn't
+affiliated with or endorsed by it.
+
 Server info is based on the idea of fshin's ServerInfo Revenge plugin (fshinz/Revenge-Plugins). Its code
 is written for this project against Discord 352.17's own stores and server menu.
 
@@ -65,3 +69,8 @@ Custom branding renames the package, its permission and its providers the same w
 Bring back Tenor GIFs is based on the idea of Livie's BringBackTenor Vendetta plugin (lvwmwm/vendettian-plugins). Its
 code is written for this project against Discord 352.17's own GIF picker. It asks Tenor's public v1 API
 (g.tenor.com) for GIFs only while it's on. Fifix isn't affiliated with or endorsed by Tenor or Google.
+
+Avatars on reactions, Stay in empty calls, Copy link in the leaving warning and the sounds in Voice channel options are
+based on the Who Reacted, Disable Call Idle, Link Alert Copy and Sound Controls plugins of the Valenced community plugins
+(Valenced/valenced-community-plugins, GPL-3.0). They are rewritten for this project against Discord 355.10's own modules
+and views.

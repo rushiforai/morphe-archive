@@ -2,14 +2,14 @@
 
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
+import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
-import app.edbfi.extension.rifisfun.bindings.SettingsSearch
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.shared.xml.node
-import app.edbfi.patches.shared.xml.rootNode
-import app.reseam.patch.MethodTarget
+import app.edbfi.patches.shared.node
+import app.edbfi.patches.shared.rootNode
+import app.edbfi.patches.shared.target
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type
 import app.reseam.patch.XmlDocument
@@ -17,208 +17,56 @@ import app.reseam.patch.XmlElement
 import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
-import app.reseam.patch.classTarget
-import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
-import app.reseam.patch.dex.fieldRef
-import app.reseam.patch.dex.invokeRegisters
 import app.reseam.patch.dex.opcode
-import app.reseam.patch.dex.regA
-import app.reseam.patch.klass
-import app.reseam.patch.method
-import app.reseam.patch.methodTarget
-import app.reseam.patch.methods
 import app.reseam.patch.patch
 import app.reseam.patch.points
-import app.reseam.patch.redirectTo
-
-private const val RIF = "com.andrewshu.android.reddit."
-private const val SETTINGS = RIF + "settings."
-private const val ALBUM_ADS = RIF + "ads.ImageAlbumAdViewHelper"
-
-/** The paid build's package. A feature is "pro" where the app compares its own package name to it. */
-private const val PAID_PACKAGE = "com.andrewshu.android.redditdonation"
-
-// The pro checks this version has: tablet layout, cards, the native gallery and album viewers, custom themes and
-// their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications.
-private const val PRO_CHECKS = 24
-
-private const val PREFERENCES = "android.content.SharedPreferences"
 
 /**
- * The getter of the app's in-memory copy of the boolean setting [key]. The settings class, renamed by R8, reads each
- * setting with `getBoolean(key, default)` and hands it to its setter, which only stores the value in a field. The
- * getter is the one `()Z` method of that class that only returns that field.
+ * Makes every pro check pass. Synccit and new post notifications need servers that are gone: they stay off, and their
+ * settings go.
  */
-private fun settingGetter(key: String): MethodTarget {
-    val reader = method("Load rif's settings, $key among them") {
-        params(PREFERENCES)
-        strings(key)
-        calls { owner(PREFERENCES); name("getBoolean") }
-    }
-    val setter = reader.points("Read the setting stored under $key") {
-        string(key)
-        then(within = 2) { invokeInterface { owner(PREFERENCES); name("getBoolean"); params(Type.String, Type.Boolean) } }
-    }.single().next { invokeVirtual { params(Type.Boolean); returns(Type.Void) } }.callee()
-    return methodTarget("Getter of $key") {
-        check(setter.owner == reader.owner) { "The setting $key goes to ${setter.descriptor}, not to its own class" }
-        val store = setter.method.instructions
-        val field = store.firstOrNull()?.fieldRef
-        check(store.size == 2 && store[0].opcode == Opcode.IPUT_BOOLEAN && store[1].opcode == Opcode.RETURN_VOID && field != null) {
-            "The setter of $key doesn't just store it"
-        }
-        val getters = setter.method.classDef.methods.filter { method ->
-            !method.isStatic && method.parameterTypes.isEmpty() && method.returnType == "Z" &&
-                method.instructions.let { it.size == 2 && it[0].opcode == Opcode.IGET_BOOLEAN && it[0].fieldRef == field && it[1].opcode == Opcode.RETURN }
-        }
-        getters.singleOrNull() ?: error("Expected one getter of $key, found ${getters.size}")
-    }
-}
-
-private val adsEnabled = settingGetter(ProScreens.ADS)
-private val synccitEnabled = settingGetter(ProScreens.SYNCCIT)
-private val newPostsEnabled = settingGetter(ProScreens.NEW_POSTS)
-
-/**
- * Every method that compares the package name to [PAID_PACKAGE] and calls [adsEnabled], the getter of the "Ads & pro
- * features" setting. Methods that hold the paid package's name for anything else (the app's own packages left out of
- * "Open with", app link verification, importing the free app's settings into the paid one) don't call it.
- */
-private val proMethods = methods("Check for the paid build or ads on") {
-    strings(PAID_PACKAGE)
-    calls(adsEnabled)
-}
-
-/**
- * The settings screens' checks of the "Ads & pro features" setting. Each runs only when `R.bool.built_with_ads`, false
- * in the paid build, is true: it greys out the pro settings while the setting is off. Each is a method of a settings
- * fragment, whose names R8 kept, that reads "ADS_ENABLED" and asks Resources.getBoolean once.
- */
-private val builtWithAdsMethods = methods("Grey out the pro settings while ads are off") {
-    strings(ProScreens.ADS)
-    calls { owner("android.content.res.Resources"); name("getBoolean") }
-    custom { owner.startsWith("L${SETTINGS.replace('.', '/')}") && owner.endsWith("SettingsFragment;") }
-}
-
-/** Wraps an album's adapter in one that slots ads between the images. */
-private val albumAdapter = klass(ALBUM_ADS).method("newRecyclerAdapter") {
-    paramCount(2)
-    param(0, "android.app.Activity")
-}
-
-/** Whether the album ad helper may show ads: ads on, and not hidden for a Reddit Premium account. */
-private val albumAdsOn = klass(ALBUM_ADS).method("isAdsEnabledAndUnblocked") {
-    params()
-    returns(Type.Boolean)
-}
-
-/**
- * The new post push backend's static initializer. Its class finds the backend by reflection, Firebase by its class and
- * Amazon's by name; R8 renamed the class.
- */
-private val newPostPushInit = method("Set up the new post push backend") {
-    name("<clinit>")
-    strings("com.andrewshu.android.reddit.notifynew.adm.NewPostAmazonTokens")
-}
-
-private val newPostPush = classTarget("new post push backend") { newPostPushInit.method.classDef }
-
-/** Whether the new post push backend is available. R8 renamed the method. */
-private val newPostPushAvailable = method("Whether new post push is available") {
-    inClass(newPostPush)
-    flags(AccessFlags.PUBLIC)
-    params()
-    returns(Type.Boolean)
-}
-
-/**
- * Settings Search's reader of one settings screen: it walks the screen's XML and lists each element whose tag ends in
- * "Preference" and whose title or summary holds the query. It doesn't ask whether the screen shows the element. R8
- * renamed its class and method.
- */
-private val searchParser = method("Settings Search's reader of one screen") {
-    params("android.content.Context", Type.String, Type.Int, Type.String)
-    returns("java.util.ArrayList")
-    strings("Preference", "title", "summary", "key")
-}
-
-/**
- * The theme screen's request to redditthemes.com, for its list of downloadable themes or for a theme picked from it,
- * with the app's fixed account there. R8 renamed the method.
- */
-private val themeShopRequest = method("Ask redditthemes.com for the theme list") {
-    inClass(klass(RIF + "theme.shop.ThemeShopActivity"))
-    params()
-    returns(Type.Void)
-    strings("rif4134@redditthemes.com")
-}
-
-/**
- * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
- * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
- * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
- * Synccit and new post notifications need servers that are gone: they stay off, and their settings are hidden.
- */
-val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
-    description(RifPatchStrings.enableGoldenPlatinumDescription)
+val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
+    description(RifPatchStrings.goldenplatinumDescription)
     compatibleWith(rifIsFun)
 
     execute {
-        // `"…redditdonation".equals(packageName)`: every literal is the receiver of a comparison, and its result is
-        // what the check reads.
-        val literals = proMethods.points("Load the paid package's name") { string(PAID_PACKAGE) }.all.size
-        val proChecks = proMethods.points("Compare the package name to the paid build's") {
-            invokeVirtual { owner("java.lang.String"); name("equals"); params("java.lang.Object"); returns(Type.Boolean) }
-            argument(0) { string(PAID_PACKAGE) }
-            then { opcode(Opcode.MOVE_RESULT) }
-        }.all
-        check(literals == PRO_CHECKS && proChecks.size == PRO_CHECKS) {
-            "Expected $PRO_CHECKS pro checks, found ${proChecks.size} comparisons of $literals literals"
+        // `"…redditdonation".equals(packageName)`, whose result is what the check reads.
+        val paid = RifMembers.PRO_METHODS.map { method ->
+            method.target().points("Compare the package name to the paid build's") {
+                invokeVirtual { owner("java.lang.String"); name("equals"); params("java.lang.Object"); returns(Type.Boolean) }
+                argument(0) { string(RifMembers.PAID_PACKAGE) }
+                then { opcode(Opcode.MOVE_RESULT) }
+            }.single().captureAs("paid", Type.Boolean)
         }
-        val paid = proChecks.map { it.captureAs("paid", Type.Boolean) }
-        val builtWithAds = builtWithAdsMethods.all.map { target ->
-            target.points("Read built_with_ads") {
+        val builtWithAds = RifMembers.GREYS_OUT_PRO.map { method ->
+            method.target().points("Read built_with_ads") {
                 invokeVirtual { owner("android.content.res.Resources"); name("getBoolean") }
                 then { opcode(Opcode.MOVE_RESULT) }
             }.single().captureAs("builtWithAds", Type.Boolean)
         }
-        check(builtWithAds.size == 4) { "Expected 4 settings checks of built_with_ads, found ${builtWithAds.size}" }
-        check(albumAdapter.returnType == albumAdapter.parameterTypes[1]) { "${albumAdapter.descriptor} doesn't wrap its adapter" }
-        // `parser.getName().endsWith("Preference")`: the extension reads Search the tag of those alone that show.
-        val tag = searchParser.points("Check that the element is a preference") {
-            invokeVirtual { owner("java.lang.String"); name("endsWith") }
-            argument(1) { string("Preference") }
-        }.single().let { isPreference ->
-            isPreference.previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
-                .also {
-                    // getName, its result, the literal, endsWith.
-                    val result = searchParser.method.instructions[it.index + 1].regA
-                    check(it.index == isPreference.index - 3 && isPreference.instruction.invokeRegisters?.firstOrNull() == result) {
-                        "Settings Search no longer checks the tag it reads"
-                    }
-                }
-        }
-
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
         // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
         builtWithAds.forEach { it.after { capture("builtWithAds").assign(bool(false)) } }
         // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
         // the slots would stay "Loading ad…".
-        albumAdapter.before { whenFalse(thisObject.call(albumAdsOn)) { returnValue(param(1)) } }
+        RifMembers.ALBUM_ADAPTER.target().before { whenFalse(thisObject.call(RifMembers.SHOWS_ALBUM_ADS.target())) { returnValue(param(1)) } }
         // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post
         // setting goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.
-        synccitEnabled.alwaysReturn(false)
-        newPostsEnabled.alwaysReturn(false)
-        newPostPushAvailable.alwaysReturn(false)
+        for (check in listOf(RifMembers.SYNCCIT_ENABLED, RifMembers.NEW_POSTS_ENABLED, RifMembers.NEW_POST_PUSH_AVAILABLE)) check.target().alwaysReturn(false)
         // The theme list stays empty, so the screen asks redditthemes.com for nothing.
-        themeShopRequest.alwaysReturn()
-        // Settings Search leaves out what the settings screens hide, as it leaves out an element that isn't a preference.
-        tag.redirectTo(SettingsSearch.tag)
+        RifMembers.ASK_THEME_SHOP.target().alwaysReturn()
+        // rif would crash looking up the rows the settings screens lose.
+        RifMembers.SET_UP_SYNCCIT.forEach { setup -> setup.target().points("super's setup") { opcode(Opcode.INVOKE_SUPER) }.single().after { returnVoid() } }
+        RifMembers.SET_UP_NOTIFICATIONS.target().points("Check for new post push") {
+            calls(RifMembers.NEW_POST_PUSH_AVAILABLE.target())
+            then { opcode(Opcode.MOVE_RESULT) }
+        }.single().captureAs("available", Type.Boolean).after { capture("available").assign(bool(true)) }
         editSettings()
     }
 }
 
-/** Hides and rewords rif's settings and the theme screen's shop. */
+/** Removes and rewords rif's settings and hides the theme screen's shop. */
 private fun PatchRuntime.editSettings() {
     val requiresAds = resources.names("string").mapNotNull { name ->
         resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
@@ -227,18 +75,9 @@ private fun PatchRuntime.editSettings() {
     (requiresAds + listOf("pref_ads_enabled" to ProTexts.ADS_TITLE, "pref_ads_enabled_summary" to ProTexts.ADS_SUMMARY)).forEach { (name, text) ->
         check(resources.setString(name, text)) { "No string $name" }
     }
-    ProScreens.SCREENS.forEach { name ->
-        resources.xml("xml", name).use { screen ->
-            screen.declareNamespace("app", ProScreens.APP_NAMESPACE)
-            ProScreens.edit(name, screen.rootNode()).run()
-        }
-        moveNamespacesAfterPools(name)
-    }
-    resources.xml("layout", "theme_activity").use { themes ->
-        resources.xml("menu", "themeshop").use { menu ->
-            ProScreens.hideShop(ProScreens.SHOP_VIEWS.map { themes.withId(viewId(it)).node() }, menu.withId(viewId(ProScreens.SHOP_REFRESH)).node()).run()
-        }
-    }
+    ProScreens.SCREENS.forEach { name -> resources.editXml("xml", name) { ProScreens.edit(name, rootNode()) } }
+    resources.editXml("layout", "theme_activity") { ProScreens.SHOP_VIEWS.forEach { ProScreens.hideShopView(withId(viewId(it)).node()) } }
+    resources.editXml("menu", "themeshop") { ProScreens.hideShopRefresh(withId(viewId(ProScreens.SHOP_REFRESH)).node()) }
 }
 
 private fun PatchRuntime.viewId(name: String) = checkNotNull(resources.id("id", name)) { "No id $name" }

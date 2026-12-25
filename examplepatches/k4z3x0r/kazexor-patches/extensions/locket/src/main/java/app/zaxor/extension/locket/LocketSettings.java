@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import app.zaxor.aurora.AuroraFlagLabStore;
 import app.zaxor.aurora.AuroraI18n;
+import app.zaxor.aurora.AuroraSealedValues;
 
 public final class LocketSettings {
 
@@ -86,6 +87,7 @@ public final class LocketSettings {
 
     static boolean hasProTuning() {
         return isApplied(LocketPatchFeature.HQ_MEDIA)
+                || isApplied(LocketPatchFeature.WIDGET_BATTERY)
                 || isApplied(LocketPatchFeature.CUSTOM_FONT)
                 || isApplied(LocketPatchFeature.REFRESH_AWAKE)
                 || isApplied(LocketPatchFeature.FRIEND_DND);
@@ -101,13 +103,18 @@ public final class LocketSettings {
             case RECALL_VAULT:
             case GHOST_MODE:
             case WIDGET_BATTERY:
+            case WIDGET_IMAGE_STYLE:
             case WIDGET_PRIVACY:
+            case MONTHLY_ZIP:
             case GALLERY_IMPORT:
             case REAR_UNMIRROR:
             case EXPOSURE_FOCUS:
             case FILM_FILTERS:
             case LUT_GRADING:
             case DUAL_PHOTOBOOTH:
+            case LOCAL_JPEG_MODEL:
+            case STUDIO_SHARE:
+            case FILM_STRIP:
             case DATE_STAMP:
             case DOODLE_STICKER:
             case DRAFTS_VAULT:
@@ -119,17 +126,24 @@ public final class LocketSettings {
             case QUICK_REACTIONS:
             case CLEAN_SAVE:
             case ZOOM_BAR:
+            case ZOOM_TAP_STOPS:
             case FLAG_LAB:
             case VOLUME_TIMER:
             case SILENT_SHUTTER:
             case GRID_HORIZON:
             case SELFIE_FLASH:
+            case PHOTO_UPLOAD_SIZE:
+            case VIDEO_UPLOAD_SIZE:
+            case POCKET_SHUTTER:
+            case CAMERA_JPEG_LIMIT:
             case HQ_MEDIA:
             case AD_SHIELD:
+            case CAPTION_PHRASES:
             case CAPTION_PACKS:
             case TIMESTAMPS_COPY:
             case TELEMETRY_SHIELD:
             case APP_LOCK:
+            case CONTACT_MASK:
             case RECENTS_PUSH:
             case EXIF_SCRUBBER:
             case FRIEND_DND:
@@ -168,6 +182,7 @@ public final class LocketSettings {
 
     public static void setMasterPaused(boolean paused) {
         setBool(KEY_MASTER_PAUSE, paused);
+        if (appContext != null) LocketPocketShutter.syncForeground();
     }
 
     /** Floating X0R pill strictly defaults to OFF (false) on fresh installs per KazeXor constitution. */
@@ -187,11 +202,16 @@ public final class LocketSettings {
     public static void setEnabled(LocketPatchFeature feature, boolean enabled) {
         if (feature == null) return;
         setBool("feat_" + feature.id, enabled);
+        if (appContext != null && feature == LocketPatchFeature.POCKET_SHUTTER) {
+            LocketPocketShutter.syncForeground();
+        }
     }
 
     public static boolean isActive(LocketPatchFeature feature) {
         // Saved settings from older builds must not activate invisible controls.
-        return hasLiveControl(feature) && !isMasterPaused() && isEnabled(feature);
+        // Pausing visual and media features must never suspend access control.
+        return hasLiveControl(feature) && (feature == LocketPatchFeature.APP_LOCK || !isMasterPaused())
+                && isEnabled(feature);
     }
 
     public static boolean isActiveById(String featureId) {
@@ -235,13 +255,29 @@ public final class LocketSettings {
         setInt(KEY_FONT_SCALE_PCT, Math.max(80, Math.min(140, pct)));
     }
 
+    enum DisplayOption {
+        RATE("request_rate"), AWAKE("keep_awake"), MUTE("mute_touch");
+
+        final String key;
+        private final String preference;
+        DisplayOption(String key) {
+            this.key = key;
+            this.preference = "lk_kx_" + key;
+        }
+
+        // Profiles saved before the split applied all three options together.
+        boolean selected() { return getBool(preference, true); }
+        void select(boolean selected) { setBool(preference, selected); }
+        boolean active() { return isActive(LocketPatchFeature.REFRESH_AWAKE) && selected(); }
+    }
+
     public static int getPreferredRefreshHz() {
         int v = getInt(KEY_REFRESH_HZ, 120);
         return (v == 60 || v == 90 || v == 120) ? v : 120;
     }
 
     public static void setPreferredRefreshHz(int hz) {
-        setInt(KEY_REFRESH_HZ, Math.max(60, Math.min(144, hz)));
+        if (hz == 60 || hz == 90 || hz == 120) setInt(KEY_REFRESH_HZ, hz);
     }
 
     public static int getWidgetIntervalMinutes() {
@@ -266,12 +302,57 @@ public final class LocketSettings {
         setInt(KEY_DND_END_HOUR, Math.max(0, Math.min(23, endHour)));
     }
 
-    public static String getLockPin() {
-        return getString(KEY_LOCK_PIN, "");
+    private static final AuroraSealedValues PIN_STORE = new AuroraSealedValues("locket.pin.v1");
+
+    static boolean hasLockPin() {
+        return !getString(KEY_LOCK_PIN, "").isEmpty();
     }
 
-    public static void setLockPin(String pin) {
-        setString(KEY_LOCK_PIN, pin == null ? "" : pin.trim());
+    // Only call from the PIN worker. Commit the record and enabled state together.
+    static synchronized boolean saveLockPin(String pin) {
+        return writeLockPin(pin, pin != null && !pin.isEmpty());
+    }
+
+    private static boolean writeLockPin(String pin, boolean enable) {
+        SharedPreferences storage = prefs;
+        if (storage == null || pin == null) return false;
+        String enabledKey = "feat_" + LocketPatchFeature.APP_LOCK.id;
+        try {
+            String encoded = PIN_STORE.encode(KEY_LOCK_PIN, pin);
+            SharedPreferences.Editor editor = storage.edit().putBoolean(enabledKey, enable);
+            if (!pin.isEmpty()) editor.putString(KEY_LOCK_PIN, encoded);
+            else editor.remove(KEY_LOCK_PIN);
+            String previous = storage.getString(KEY_LOCK_PIN, null);
+            boolean wasEnabled = isEnabled(LocketPatchFeature.APP_LOCK);
+            if (!editor.commit()) {
+                // Android updates the in-process preference map before the disk write completes.
+                storage.edit().putString(KEY_LOCK_PIN, previous).putBoolean(enabledKey, wasEnabled).apply();
+                return false;
+            }
+            MEM_STRINGS.put(KEY_LOCK_PIN, encoded);
+            MEM_BOOLS.put(enabledKey, enable);
+            return true;
+        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    enum PinResult { MATCH, WRONG, UNAVAILABLE, MIGRATION_PENDING }
+
+    static synchronized PinResult verifyLockPin(String input) {
+        String record = getString(KEY_LOCK_PIN, "");
+        if (record.isEmpty() || input == null || input.isEmpty()) return PinResult.WRONG;
+        try {
+            String expected = PIN_STORE.decode(KEY_LOCK_PIN, record);
+            if (!java.security.MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    input.getBytes(java.nio.charset.StandardCharsets.UTF_8))) return PinResult.WRONG;
+            if (!record.startsWith(AuroraSealedValues.PREFIX) && !writeLockPin(input, isEnabled(LocketPatchFeature.APP_LOCK))) {
+                return PinResult.MIGRATION_PENDING;
+            }
+            return PinResult.MATCH;
+        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+            return PinResult.UNAVAILABLE;
+        }
     }
 
     public static String getQuickReactions() {
@@ -303,7 +384,7 @@ public final class LocketSettings {
     }
 
     public static void setZoomStops(String csv) {
-        if (csv != null && !csv.trim().isEmpty()) {
+        if (LocketZoomRuntime.validEditorInput(csv)) {
             setString(KEY_ZOOM_STOPS, csv.trim());
         }
     }
@@ -327,14 +408,45 @@ public final class LocketSettings {
         FRIEND_CARD("android_history_friend_card_enabled", "Friend cards in history", "Thẻ bạn bè trong lịch sử"),
         QR("android_qr_code_discovery_tooltips_enabled", "QR tips", "Gợi ý mã QR"),
         FRAME("android_widget_frame_event_enabled", "Seasonal widget frame", "Khung tiện ích theo mùa"),
-        HORSE("android_year_of_the_horse_icon_enabled", "Year of the Horse icon", "Biểu tượng năm Ngọ");
+        HORSE("android_year_of_the_horse_icon_enabled", "Year of the Horse icon", "Biểu tượng năm Ngọ"),
+        PRIVACY("android_privacy_choices_setting_enabled", "Show Privacy Choices", "Hiện mục lựa chọn quyền riêng tư", true),
+        UPLOAD_ALERT("android_upload_failure_notification_enabled", "Upload failure notifications", "Thông báo khi đăng thất bại", true),
+        USERNAME("android_username_suggestions_enabled", "Username suggestions", "Gợi ý tên người dùng", true),
+        USERNAME_TIP("android_username_tip_enabled", "Username tip", "Mẹo đặt tên người dùng", true),
+        HISTORY_ADS("android_history_ads_enabled", "Show ads in History", "Hiện quảng cáo trong lịch sử", true),
+        SUBSCRIBE("android_subscribe_gold_button_enabled", "Show Gold subscription button", "Hiện nút đăng ký Gold", true),
+        REVIEW_OFF("local_review_off", "Skip review prompts after sending", "Bỏ lời nhắc đánh giá sau khi gửi", true),
+        FRESH_CACHE("local_fresh_cache", "Cache limits for friends (1 h) and profiles (6 h)",
+                "Giới hạn bộ nhớ đệm bạn bè 1 giờ, hồ sơ 6 giờ", true),
+        HISTORY_SIZE("local_history_size", "Larger History pages and cache (36 / 750)",
+                "Tăng số mục mỗi trang và bộ nhớ đệm Lịch sử (36 / 750)", true),
+        THUMBNAIL_QUALITY("local_thumbnail_quality", "Thumbnail quality of at least 95%",
+                "Chất lượng ảnh thu nhỏ tối thiểu 95%", true);
+
+        boolean isPreset() {
+            return key.startsWith("local_");
+        }
 
         final String key, en, vi;
+        final boolean additional;
 
         UiFlag(String key, String en, String vi) {
+            this(key, en, vi, false);
+        }
+
+        UiFlag(String key, String en, String vi, boolean additional) {
             this.key = key;
             this.en = en;
             this.vi = vi;
+            this.additional = additional;
+        }
+
+        static UiFlag[] group(boolean additional) {
+            java.util.ArrayList<UiFlag> group = new java.util.ArrayList<>();
+            for (UiFlag flag : values()) {
+                if (flag.additional == additional) group.add(flag);
+            }
+            return group.toArray(new UiFlag[0]);
         }
     }
 
@@ -347,9 +459,32 @@ public final class LocketSettings {
         return UI_KEYS.contains(key);
     }
 
+    private static final class FlagSnapshot {
+        final String raw;
+        final Map<String, String> values;
+        FlagSnapshot(String raw, Map<String, String> values) {
+            this.raw = raw;
+            this.values = Collections.unmodifiableMap(values);
+        }
+    }
+
+    private static volatile FlagSnapshot flags;
+
+    static boolean muteTouchFeedback() {
+        if (!isActive(LocketPatchFeature.REFRESH_AWAKE)) return false;
+        if (isActive(LocketPatchFeature.FLAG_LAB)) {
+            String override = getRemoteFlagOverrides().get(UiFlag.HAPTICS.key);
+            if ("true".equals(override)) return false;
+            if ("false".equals(override)) return true;
+        }
+        return DisplayOption.MUTE.selected();
+    }
+
     public static Map<String, String> getRemoteFlagOverrides() {
-        Map<String, String> out = new HashMap<>();
         String raw = getString(KEY_FLAG_OVERRIDES_JSON, "{}");
+        FlagSnapshot cached = flags;
+        if (cached != null && cached.raw.equals(raw)) return cached.values;
+        Map<String, String> out = new HashMap<>();
         try {
             JSONObject obj = new JSONObject(raw);
             Iterator<String> keys = obj.keys();
@@ -359,12 +494,14 @@ public final class LocketSettings {
             }
         } catch (Throwable ignored) {
         }
-        return out;
+        FlagSnapshot snapshot = new FlagSnapshot(raw, out);
+        flags = snapshot;
+        return snapshot.values;
     }
 
-    public static void setRemoteFlagOverride(String key, String value) {
+    public static synchronized void setRemoteFlagOverride(String key, String value) {
         if (key == null || key.trim().isEmpty()) return;
-        Map<String, String> map = getRemoteFlagOverrides();
+        Map<String, String> map = new HashMap<>(getRemoteFlagOverrides());
         if (value == null) {
             map.remove(key.trim());
         } else {
@@ -390,8 +527,10 @@ public final class LocketSettings {
             root.put("accent_hex", getAccentHex());
             root.put("font_scale_pct", getFontScalePct());
             root.put("refresh_hz", getPreferredRefreshHz());
+            for (DisplayOption option : DisplayOption.values()) root.put(option.key, option.selected());
             root.put("widget_interval_min", getWidgetIntervalMinutes());
-            root.put("zoom_stops", getZoomStops());
+            String zoomStops = getZoomStops();
+            if (LocketZoomRuntime.validEditorInput(zoomStops)) root.put("zoom_stops", zoomStops);
             root.put("film_preset", getFilmPreset());
             if (isApplied(LocketPatchFeature.FRIEND_DND)) {
                 root.put("dnd_start_hour", getDndStartHour());
@@ -437,13 +576,18 @@ public final class LocketSettings {
                 || !inRange(root, "dnd_start_hour", 0, 23) || !inRange(root, "dnd_end_hour", 0, 23)
                 || !inRange(root, "jpeg_quality_pct", 75, 100) || !inRange(root, "font_scale_pct", 80, 140)
                 || !inRange(root, "widget_interval_min", 15, 240)) return false;
+        for (DisplayOption option : DisplayOption.values()) {
+            if (root.has(option.key) && !(root.opt(option.key) instanceof Boolean)) return false;
+        }
         if (root.has("refresh_hz")) {
             Object hz = root.opt("refresh_hz");
             if (!Integer.valueOf(60).equals(hz) && !Integer.valueOf(90).equals(hz)
                     && !Integer.valueOf(120).equals(hz)) return false;
         }
         if (root.has("accent_hex") && !root.optString("accent_hex").matches("#?[0-9A-Fa-f]{6}")) return false;
-        for (String key : new String[]{"accent_hex", "zoom_stops", "film_preset"}) {
+        if (root.has("zoom_stops") && (!(root.opt("zoom_stops") instanceof String)
+                || !LocketZoomRuntime.validEditorInput(root.optString("zoom_stops")))) return false;
+        for (String key : new String[]{"accent_hex", "film_preset"}) {
             if (root.has(key) && (!(root.opt(key) instanceof String) || root.optString(key).trim().isEmpty())) return false;
         }
         for (String group : new String[]{"features", "ui_flags"}) {
@@ -478,6 +622,11 @@ public final class LocketSettings {
             if (root.has("jpeg_quality_pct")) setJpegQualityPct(root.optInt("jpeg_quality_pct", 92));
             if (root.has("accent_hex")) setAccentHex(root.optString("accent_hex", "#FFB800"));
             if (root.has("font_scale_pct")) setFontScalePct(root.optInt("font_scale_pct", 100));
+            if (isApplied(LocketPatchFeature.REFRESH_AWAKE)) {
+                for (DisplayOption option : DisplayOption.values()) {
+                    if (root.has(option.key)) option.select(root.getBoolean(option.key));
+                }
+            }
             if (root.has("refresh_hz")) setPreferredRefreshHz(root.optInt("refresh_hz", 120));
             if (root.has("widget_interval_min")) setWidgetIntervalMinutes(root.optInt("widget_interval_min", 30));
             if (root.has("zoom_stops")) setZoomStops(root.optString("zoom_stops", "0.5,1.0,2.0,3.0,5.0"));

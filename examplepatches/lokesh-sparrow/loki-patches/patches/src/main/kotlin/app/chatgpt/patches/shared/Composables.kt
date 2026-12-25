@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -25,14 +26,20 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * takes no space.
  */
 
-/** A static composable that tags itself [tag] and takes exactly [parameterCount] parameters. */
-internal fun composable(tag: String, parameterCount: Int, static: Boolean = true) = Fingerprint(
-    returnType = "V",
-    strings = listOf(tag),
-    custom = { method, _ ->
-        AccessFlags.STATIC.isSet(method.accessFlags) == static && method.parameterTypes.size == parameterCount
-    },
-)
+/** The composables that tag themselves [tag]: every method drawing it, as ChatGPT often builds one in two places. */
+internal class Composable(val tag: String, val static: Boolean) {
+    /**
+     * Matched by the tag alone, never by the exact parameter count: ChatGPT adds parameters between releases, and a
+     * count that is off by one left the ad card showing. Small methods with the tag are lambdas, not the composable.
+     */
+    fun matches(method: Method) = method.returnType == "V" && !method.name.startsWith("<") &&
+        method.parameterTypes.size >= 5 && AccessFlags.STATIC.isSet(method.accessFlags) == static &&
+        method.implementation?.instructions?.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == tag
+        } == true
+}
+
+internal fun composable(tag: String, static: Boolean = true) = Composable(tag, static)
 
 /**
  * Makes each composable draw nothing.
@@ -40,16 +47,18 @@ internal fun composable(tag: String, parameterCount: Int, static: Boolean = true
  * A composable the build no longer has is skipped, not failed: ChatGPT removes screens between releases, and the
  * patch's job is to hide what is there. Only when none of them resolve does the mechanism itself count as broken.
  */
-internal fun BytecodePatchContext.hideComposables(switch: String, vararg composables: Fingerprint) {
-    var found = 0
-    val missing = mutableListOf<String>()
-    for (fingerprint in composables) {
-        val method = runCatching { fingerprint.method }.getOrNull()
-        if (method == null) {
-            missing += fingerprint.strings?.firstOrNull() ?: "?"
-            continue
+internal fun BytecodePatchContext.hideComposables(switch: String, vararg composables: Composable) {
+    val hits = mutableListOf<Pair<Composable, Method>>()
+    classDefForEach { def ->
+        if (def.type.startsWith("Lapp/")) return@classDefForEach
+        def.methods.forEach { method -> composables.filter { it.matches(method) }.forEach { hits += it to method } }
+    }
+    val missing = composables.filter { wanted -> hits.none { it.first === wanted } }.map { it.tag }
+    for (target in hits.map { it.second }.distinctBy { "${it.definingClass}${it.name}${it.parameterTypes}" }) {
+        val method = mutableClassDefBy(target.definingClass).methods.first {
+            it.name == target.name && it.returnType == target.returnType &&
+                it.parameterTypes.map { type -> type.toString() } == target.parameterTypes.map { type -> type.toString() }
         }
-        found++
         val implementation = method.implementation!!
         val parameterRegisters = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
             if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
@@ -66,7 +75,8 @@ internal fun BytecodePatchContext.hideComposables(switch: String, vararg composa
             ExternalLabel("loki_keep", method.getInstruction(0)),
         )
     }
-    if (found == 0) throw PatchException("ChatGPT: none of the composables were found (${missing.joinToString()})")
+    println("chatgpt composables: hidden: " + hits.joinToString { it.first.tag })
+    if (hits.isEmpty()) throw PatchException("ChatGPT: none of the composables were found (${missing.joinToString()})")
     if (missing.isNotEmpty()) {
         println("chatgpt composables: not in this build: " + missing.joinToString())
     }

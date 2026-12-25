@@ -1,12 +1,14 @@
 # Hutch App patches
 
-**App:** Hutch App (`com.omobio.etisalatone`) · **version 5.0.0** · versionCode
-`400520001` · minSdk 24 / targetSdk 36 · **split bundle** (base +
+**App:** Hutch App (`com.omobio.etisalatone`) · **version 5.1.0** · versionCode
+`400540001` · minSdk 24 / targetSdk 36 · **split bundle** (base +
 `config.<abi>` × 4 + `config.<density>` + 26 locales).
 
 **Signer (SHA-256):** `76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d`
 (DN `CN=EtISaLaToMoBiO`) — identical to 4.4.1's key, so the existing signature pin
 still holds (verified against `split_config.en.apk`'s `META-INF/BNDLTOOL.RSA`).
+
+Latest target: **5.1.0** (versionCode 400540001) alongside 5.0.0 and 4.4.1; the signer and library anchors are unchanged.
 
 Hutch is a React Native self-care app built by **Omobio** — the same vendor as
 MyDialog (`net.omobio.dialogsc`). Unlike MyDialog, Hutch's app classes are

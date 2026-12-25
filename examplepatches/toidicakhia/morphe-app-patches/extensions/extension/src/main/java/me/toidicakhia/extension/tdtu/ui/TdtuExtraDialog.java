@@ -1,10 +1,14 @@
 package me.toidicakhia.extension.tdtu.ui;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Dialog;
+import android.appwidget.AppWidgetManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -48,6 +52,7 @@ import me.toidicakhia.extension.tdtu.m3e.TdtuM3eHost;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreenKit;
+import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
 
 /**
  * Material 3 Expressive bottom sheet for configuring TDTU Student Morphe patches at runtime,
@@ -61,6 +66,10 @@ public final class TdtuExtraDialog extends Dialog {
     public static final String CREDITS_MAINTAINER_URL = "https://github.com/RyuuseiAkira";
     public static final String CREDITS_GITHUB_URL = "https://github.com/toidicakhia/morphe-app-patches";
     public static final String CREDITS_GITHUB_DISPLAY = "github.com/toidicakhia/morphe-app-patches";
+    public static final String CREDITS_CALENDULA_TITLE = "Calendula by Jean-Luc Makiola";
+    public static final String CREDITS_CALENDULA_URL = "https://codeberg.org/jlmakiola/calendula";
+    public static final String CREDITS_CALENDULA_DISPLAY =
+            "Copyright (C) 2026 Jean-Luc Makiola\ncodeberg.org/jlmakiola/calendula";
     public static final String CREDITS_DISCORD_HANDLE = "_4k1ra1310";
 
     private static final int SCROLL_BASE_BOTTOM_PADDING_DP = 20;
@@ -74,6 +83,7 @@ public final class TdtuExtraDialog extends Dialog {
             TdtuRuntimeConfig.BIT_NOTIFICATION_FIX,
             TdtuRuntimeConfig.BIT_SETTINGS_MENU,
             TdtuRuntimeConfig.BIT_M3E_UI,
+            TdtuRuntimeConfig.BIT_WIDGETS,
     };
 
     private static final String[] TRACKED_PATCH_LABELS = {
@@ -82,6 +92,7 @@ public final class TdtuExtraDialog extends Dialog {
             "Fix notification channels",
             "Patches settings menu",
             "Material 3 Expressive UI",
+            "Home screen schedule widgets",
     };
 
     private static final String[] TRACKED_PATCH_LABELS_VI = {
@@ -90,6 +101,7 @@ public final class TdtuExtraDialog extends Dialog {
             "S\u1eeda k\u00eanh th\u00f4ng b\u00e1o",
             "Menu c\u00e0i \u0111\u1eb7t b\u1ea3n v\u00e1",
             "Giao di\u1ec7n Material 3 Expressive",
+            "Widget l\u1ecbch h\u1ecdc m\u00e0n h\u00ecnh ch\u00ednh",
     };
 
     private interface OnToggleChanged {
@@ -103,6 +115,7 @@ public final class TdtuExtraDialog extends Dialog {
     private LinearLayout rootSheet;
     private M3eComponents.MaxHeightScrollView scrollView;
     private View restartBanner;
+    private LinearLayout widgetsSection; // Null without the widgets patch.
     private boolean pendingRestart;
     private boolean lastCompactLandscape;
     private boolean scrollViewCompactLandscape;
@@ -256,19 +269,26 @@ public final class TdtuExtraDialog extends Dialog {
         addSectionHeader(body, vi ? "Hi\u1ec3n th\u1ecb & H\u1ec7 th\u1ed1ng" : "Display & System", !firstSection);
         body.addView(buildDisplayAndSystemSection(vi));
 
-        // 3. Notifications
+        // 3. Home screen widgets
+        if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) != 0) {
+            widgetsSection = M3eComponents.col(activity);
+            fillWidgetsSection();
+            body.addView(widgetsSection, M3eComponents.matchWrap());
+        }
+
+        // 4. Notifications
         addSectionHeader(body, vi ? "Th\u00f4ng b\u00e1o h\u1ec7 th\u1ed1ng" : "Notifications", true);
         body.addView(buildNotificationsSection(vi));
 
-        // 4. Runtime Patches
+        // 5. Runtime Patches
         addSectionHeader(body, vi ? "B\u1ea3n v\u00e1 \u0111ang ho\u1ea1t \u0111\u1ed9ng" : "Runtime Patches", true);
         body.addView(buildPatchesSummaryCard(vi));
 
-        // 5. Actions
+        // 6. Actions
         addSectionHeader(body, vi ? "H\u00e0nh \u0111\u1ed9ng" : "Actions", true);
         body.addView(buildActionsSection(vi));
 
-        // 6. Credits
+        // 7. Credits
         addSectionHeader(body, TdtuM3eStrings.get("credits_section", vi), true);
         body.addView(buildCreditsSection(vi));
 
@@ -320,7 +340,8 @@ public final class TdtuExtraDialog extends Dialog {
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titleRow.addView(titleView, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView versionPill = createPill(
+        TextView versionPill = M3eComponents.createPill(
+                activity,
                 "v" + BuildConfig.BUNDLE_VERSION,
                 scheme.secondaryContainer,
                 scheme.onSecondaryContainer,
@@ -464,37 +485,46 @@ public final class TdtuExtraDialog extends Dialog {
         );
 
         final TextView[] blurValueHolder = new TextView[1];
-        View blurRow = buildValueRow(
+        View blurRow = M3eComponents.buildValueRow(
+                activity,
+                scheme,
                 M3eIcons.Icon.BRIGHTNESS,
                 scheme.primary,
                 TdtuM3eStrings.get("blur_title"),
                 TdtuM3eStrings.get("blur_sub"),
                 formatBlurLevelLabel(TdtuRuntimeConfig.m3eBlurLevel),
-                blurValueHolder
+                blurValueHolder,
+                false
         );
         customList.addRow(blurRow, v -> openBlurLevelPicker(blurValueHolder[0], vi));
 
         final TextView[] refreshIntervalHolder = new TextView[1];
-        View refreshIntervalRow = buildValueRow(
+        View refreshIntervalRow = M3eComponents.buildValueRow(
+                activity,
+                scheme,
                 M3eIcons.Icon.CLOCK,
                 scheme.primary,
                 vi ? "T\u1ea7n su\u1ea5t l\u00e0m m\u1edbi API" : "API refresh interval",
                 vi ? "Chu k\u1ef3 t\u1ef1 \u0111\u1ed9ng l\u00e0m m\u1edbi d\u1eef li\u1ec7u n\u1ec1n"
                         : "Automatic background cache refresh interval",
                 formatRefreshIntervalLabel(TdtuRuntimeConfig.m3eRefreshIntervalMinutes, vi),
-                refreshIntervalHolder
+                refreshIntervalHolder,
+                false
         );
         customList.addRow(refreshIntervalRow, v -> openRefreshIntervalPicker(refreshIntervalHolder[0], vi));
 
         final TextView[] defaultSemesterHolder = new TextView[1];
-        View defaultSemesterRow = buildValueRow(
+        View defaultSemesterRow = M3eComponents.buildValueRow(
+                activity,
+                scheme,
                 M3eIcons.Icon.CALENDAR,
                 scheme.primary,
                 vi ? "H\u1ecdc k\u1ef3 m\u1eb7c \u0111\u1ecbnh" : "Default semester",
                 vi ? "T\u1ef1 \u0111\u1ed9ng ch\u1ecdn n\u0103m h\u1ecdc hi\u1ec7n t\u1ea1i theo l\u1ecbch"
                         : "Auto-selects the current academic year",
                 formatDefaultSemesterLabel(TdtuRuntimeConfig.m3eDefaultSemester, vi),
-                defaultSemesterHolder
+                defaultSemesterHolder,
+                false
         );
         customList.addRow(defaultSemesterRow, v -> openDefaultSemesterPicker(defaultSemesterHolder[0], vi));
 
@@ -553,30 +583,11 @@ public final class TdtuExtraDialog extends Dialog {
             }
         });
         card.addView(sw, M3eComponents.marginLp(WRAP, WRAP, dp(10), 0, 0, 0));
-        applySwitchRowAccessibility(card, sw);
+        M3eComponents.applySwitchRowAccessibility(card, sw);
 
         M3eMotion.attachSpringPress(card, 0.975f);
         card.setOnClickListener(v -> sw.performClick());
         return card;
-    }
-
-    private static void applySwitchRowAccessibility(View row, final M3eComponents.ExpressiveSwitch sw) {
-        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityEvent(View host, AccessibilityEvent event) {
-                super.onInitializeAccessibilityEvent(host, event);
-                event.setClassName("android.widget.Switch");
-                event.setChecked(sw.isChecked());
-            }
-
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName("android.widget.Switch");
-                info.setCheckable(true);
-                info.setChecked(sw.isChecked());
-            }
-        });
     }
 
     private View buildPaletteGrid(boolean vi) {
@@ -957,7 +968,75 @@ public final class TdtuExtraDialog extends Dialog {
         return list;
     }
 
-    // --- 3. Notifications ---
+    // --- 3. Home screen widgets ---
+
+    /** Widgets come and go outside the app, so look again on every return to this sheet. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && widgetsSection != null && isActivityAlive()) {
+            fillWidgetsSection();
+        }
+    }
+
+    private void fillWidgetsSection() {
+        widgetsSection.removeAllViews();
+        M3eComponents.SegmentedListContainer list =
+                new M3eComponents.SegmentedListContainer(activity, scheme);
+        for (TdtuWidgets.Kind kind : TdtuWidgets.Kind.values()) {
+            int[] ids = TdtuWidgets.ids(activity, kind);
+            for (int i = 0; i < ids.length; i++) {
+                final int id = ids[i];
+                String name = TdtuM3eStrings.get(kind.nameKey);
+                list.addRow(buildActionRow(
+                        M3eIcons.Icon.GRID,
+                        scheme.onSurface,
+                        scheme.onSurfaceVariant,
+                        ids.length > 1 ? name + " " + (i + 1) : name,
+                        null
+                ), v -> activity.startActivity(new Intent()
+                        .setClassName(activity, TdtuWidgets.CONFIG_ACTIVITY_CLASS)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)));
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            AppWidgetManager manager = AppWidgetManager.getInstance(activity);
+            if (manager != null && manager.isRequestPinAppWidgetSupported()) {
+                list.addRow(buildActionRow(
+                        M3eIcons.Icon.PLUS,
+                        scheme.onSurface,
+                        scheme.onSurfaceVariant,
+                        TdtuM3eStrings.get("widget_add"),
+                        null
+                ), v -> openAddWidgetPicker());
+            }
+        }
+        if (list.getChildCount() > 0) {
+            addSectionHeader(widgetsSection, TdtuM3eStrings.get("widget_section"), true);
+            widgetsSection.addView(list, M3eComponents.matchWrap());
+        }
+    }
+
+    @TargetApi(26)
+    private void openAddWidgetPicker() {
+        List<M3eComponents.SheetOption> options = new ArrayList<>();
+        for (TdtuWidgets.Kind kind : TdtuWidgets.Kind.values()) {
+            options.add(new M3eComponents.SheetOption(
+                    kind.name(), TdtuM3eStrings.get(kind.nameKey), null));
+        }
+        trackChildDialog(M3eComponents.showM3eOptionSheet(
+                activity,
+                scheme,
+                TdtuM3eStrings.get("widget_add"),
+                options,
+                null,
+                option -> AppWidgetManager.getInstance(activity).requestPinAppWidget(
+                        new ComponentName(activity, TdtuWidgets.Kind.valueOf(option.value).receiver),
+                        null, null)
+        ));
+    }
+
+    // --- 4. Notifications ---
 
     private View buildNotificationsSection(boolean vi) {
         M3eComponents.SegmentedListContainer list =
@@ -999,8 +1078,8 @@ public final class TdtuExtraDialog extends Dialog {
                 ? TdtuRuntimeConfig.notificationChannelName
                 : TdtuRuntimeConfig.notificationChannelDescription;
         final TextView[] valueHolder = new TextView[1];
-        View row = buildValueRow(
-                icon, scheme.onSurfaceVariant, rowTitle, null, initial, valueHolder);
+        View row = M3eComponents.buildValueRow(activity, scheme,
+                icon, scheme.onSurfaceVariant, rowTitle, null, initial, valueHolder, false);
         list.addRow(row, v -> {
             String current = isName
                     ? TdtuRuntimeConfig.notificationChannelName
@@ -1056,7 +1135,8 @@ public final class TdtuExtraDialog extends Dialog {
                 activity, formatTrackedPatchesSummary(mask, vi), M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
         headerLine.addView(summaryTv, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView patchTimeTag = createPill(
+        TextView patchTimeTag = M3eComponents.createPill(
+                activity,
                 vi ? "Khi v\u00e1" : "Patch-time",
                 scheme.secondaryContainer,
                 scheme.onSecondaryContainer,
@@ -1082,7 +1162,7 @@ public final class TdtuExtraDialog extends Dialog {
         return card;
     }
 
-    // --- 5. Actions ---
+    // --- 6. Actions ---
 
     private View buildActionsSection(boolean vi) {
         M3eComponents.SegmentedListContainer list =
@@ -1117,7 +1197,44 @@ public final class TdtuExtraDialog extends Dialog {
         return list;
     }
 
-    // --- 6. Credits ---
+    // --- 7. Credits ---
+
+    private View buildCreditsLinkRow(String title, String subtitle) {
+        LinearLayout row = M3eComponents.hRow(activity);
+        row.setMinimumHeight(dp(60));
+        row.setPadding(dp(16), dp(12), dp(14), dp(12));
+
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.EXTERNAL, 22f, scheme.primary));
+        row.addView(icon, M3eComponents.marginLp(dp(22), dp(22), 0, 0, dp(14), 0));
+
+        LinearLayout textCol = M3eComponents.col(activity);
+        textCol.addView(
+                M3eTypography.text(
+                        activity,
+                        title,
+                        M3eTypography.Role.TITLE_SMALL,
+                        scheme.onSurface
+                ),
+                M3eComponents.matchWrap()
+        );
+        textCol.addView(
+                M3eTypography.text(
+                        activity,
+                        subtitle,
+                        M3eTypography.Role.BODY_SMALL,
+                        scheme.onSurfaceVariant
+                ),
+                M3eComponents.marginLp(MATCH, WRAP, 0, dp(2), 0, 0)
+        );
+        row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        ImageView arrow = new ImageView(activity);
+        arrow.setImageDrawable(
+                M3eIcons.get(activity, M3eIcons.Icon.ARROW_UP_RIGHT, 18f, scheme.onSurfaceVariant));
+        row.addView(arrow, M3eComponents.marginLp(dp(18), dp(18), dp(8), 0, 0, 0));
+        return row;
+    }
 
     private View buildCreditsSection(boolean vi) {
         M3eComponents.SegmentedListContainer list =
@@ -1145,7 +1262,8 @@ public final class TdtuExtraDialog extends Dialog {
         mTitle.setMaxLines(2);
         mTitle.setEllipsize(TextUtils.TruncateAt.END);
         mTitleLine.addView(mTitle, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView mainBadge = createPill(
+        TextView mainBadge = M3eComponents.createPill(
+                activity,
                 TdtuM3eStrings.get("credits_maintainer_badge", vi),
                 scheme.primaryContainer,
                 scheme.onPrimaryContainer,
@@ -1171,42 +1289,16 @@ public final class TdtuExtraDialog extends Dialog {
         list.addRow(maintainerRow, v -> openCreditsUrl(CREDITS_MAINTAINER_URL, vi));
 
         // Row 2: Patch GitHub repository
-        LinearLayout githubRow = M3eComponents.hRow(activity);
-        githubRow.setMinimumHeight(dp(60));
-        githubRow.setPadding(dp(16), dp(12), dp(14), dp(12));
+        list.addRow(
+                buildCreditsLinkRow(TdtuM3eStrings.get("credits_github_title", vi), CREDITS_GITHUB_DISPLAY),
+                v -> openCreditsUrl(CREDITS_GITHUB_URL, vi));
 
-        ImageView ghIcon = new ImageView(activity);
-        ghIcon.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.EXTERNAL, 22f, scheme.primary));
-        githubRow.addView(ghIcon, M3eComponents.marginLp(dp(22), dp(22), 0, 0, dp(14), 0));
+        // Row 3: Origin of the home screen widgets
+        list.addRow(
+                buildCreditsLinkRow(CREDITS_CALENDULA_TITLE, CREDITS_CALENDULA_DISPLAY),
+                v -> openCreditsUrl(CREDITS_CALENDULA_URL, vi));
 
-        LinearLayout ghTextCol = M3eComponents.col(activity);
-        ghTextCol.addView(
-                M3eTypography.text(
-                        activity,
-                        TdtuM3eStrings.get("credits_github_title", vi),
-                        M3eTypography.Role.TITLE_SMALL,
-                        scheme.onSurface
-                ),
-                M3eComponents.matchWrap()
-        );
-        ghTextCol.addView(
-                M3eTypography.text(
-                        activity,
-                        CREDITS_GITHUB_DISPLAY,
-                        M3eTypography.Role.BODY_SMALL,
-                        scheme.onSurfaceVariant
-                ),
-                M3eComponents.marginLp(MATCH, WRAP, 0, dp(2), 0, 0)
-        );
-        githubRow.addView(ghTextCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
-
-        ImageView ghArrow = new ImageView(activity);
-        ghArrow.setImageDrawable(
-                M3eIcons.get(activity, M3eIcons.Icon.ARROW_UP_RIGHT, 18f, scheme.onSurfaceVariant));
-        githubRow.addView(ghArrow, M3eComponents.marginLp(dp(18), dp(18), dp(8), 0, 0, 0));
-        list.addRow(githubRow, v -> openCreditsUrl(CREDITS_GITHUB_URL, vi));
-
-        // Row 3: Discord handle (tap to copy)
+        // Row 4: Discord handle (tap to copy)
         LinearLayout discordRow = M3eComponents.hRow(activity);
         discordRow.setMinimumHeight(dp(60));
         discordRow.setPadding(dp(16), dp(12), dp(14), dp(12));
@@ -1231,7 +1323,8 @@ public final class TdtuExtraDialog extends Dialog {
         );
         discordRow.addView(dcTextCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView copyPill = createPill(
+        TextView copyPill = M3eComponents.createPill(
+                activity,
                 TdtuM3eStrings.get("credits_copy_badge", vi),
                 scheme.secondaryContainer,
                 scheme.onSecondaryContainer,
@@ -1321,7 +1414,8 @@ public final class TdtuExtraDialog extends Dialog {
                 activity, title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
         if (restartRequired) {
             titleLine.addView(titleView, new LinearLayout.LayoutParams(0, WRAP, 1f));
-            TextView tag = createPill(
+            TextView tag = M3eComponents.createPill(
+                    activity,
                     isVi() ? "Kh\u1edfi \u0111\u1ed9ng l\u1ea1i" : "Restart",
                     scheme.tertiaryContainer,
                     scheme.onTertiaryContainer,
@@ -1354,62 +1448,10 @@ public final class TdtuExtraDialog extends Dialog {
             }
         });
         row.addView(sw, M3eComponents.marginLp(WRAP, WRAP, dp(10), 0, 0, 0));
-        applySwitchRowAccessibility(row, sw);
+        M3eComponents.applySwitchRowAccessibility(row, sw);
 
         // Route row taps through sw.performClick() so state toggles & listener fires exactly once.
         list.addRow(row, v -> sw.performClick());
-    }
-
-    private View buildValueRow(
-            M3eIcons.Icon icon,
-            int iconColor,
-            String title,
-            String subtitle,
-            String valueText,
-            TextView[] outValueView
-    ) {
-        LinearLayout row = M3eComponents.hRow(activity);
-        row.setMinimumHeight(dp(58));
-        row.setPadding(dp(16), dp(12), dp(14), dp(12));
-
-        ImageView iv = new ImageView(activity);
-        iv.setImageDrawable(M3eIcons.get(activity, icon, 22f, iconColor));
-        row.addView(iv, M3eComponents.marginLp(dp(22), dp(22), 0, 0, dp(14), 0));
-
-        LinearLayout textCol = M3eComponents.col(activity);
-        textCol.addView(
-                M3eTypography.text(activity, title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface),
-                M3eComponents.matchWrap()
-        );
-        if (subtitle != null && !subtitle.isEmpty()) {
-            textCol.addView(
-                    M3eTypography.text(activity, subtitle, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant),
-                    M3eComponents.marginLp(MATCH, WRAP, 0, dp(2), 0, 0)
-            );
-        }
-        row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
-
-        TextView valTv = createPill(
-                valueText != null ? valueText : "",
-                scheme.surfaceContainerHighest,
-                scheme.onSurface,
-                false
-        );
-        int screenWidthDp = activity.getResources() != null
-                ? Math.round(activity.getResources().getDisplayMetrics().widthPixels
-                        / Math.max(0.5f, activity.getResources().getDisplayMetrics().density))
-                : 411;
-        valTv.setMaxWidth(dp(screenWidthDp < 380 ? 104 : 132));
-        valTv.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(valTv, M3eComponents.marginLp(WRAP, WRAP, dp(8), 0, 0, 0));
-        if (outValueView != null && outValueView.length > 0) {
-            outValueView[0] = valTv;
-        }
-
-        ImageView chev = new ImageView(activity);
-        chev.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_RIGHT, 18f, scheme.onSurfaceVariant));
-        row.addView(chev, M3eComponents.marginLp(dp(18), dp(18), dp(4), 0, 0, 0));
-        return row;
     }
 
     private View buildActionRow(
@@ -1437,17 +1479,6 @@ public final class TdtuExtraDialog extends Dialog {
         chev.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_RIGHT, 18f, iconColor));
         row.addView(chev, M3eComponents.marginLp(dp(18), dp(18), dp(8), 0, 0, 0));
         return row;
-    }
-
-    private TextView createPill(String text, int bgColor, int fgColor, boolean tabular) {
-        TextView tv = tabular
-                ? M3eTypography.tabularText(activity, text, M3eTypography.Role.LABEL_SMALL, fgColor)
-                : M3eTypography.text(activity, text, M3eTypography.Role.LABEL_SMALL, fgColor);
-        tv.setSingleLine(true);
-        tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(9), dp(3), dp(9), dp(3));
-        tv.setBackground(M3eShapes.pill(bgColor));
-        return tv;
     }
 
     // --- Public static formatting & logic API (preserved for tests) ---

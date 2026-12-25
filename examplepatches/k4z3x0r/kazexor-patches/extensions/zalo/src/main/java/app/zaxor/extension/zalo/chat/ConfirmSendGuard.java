@@ -36,6 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
+import app.zaxor.extension.zalo.media.VoiceCopyEditor;
+import app.zaxor.extension.zalo.settings.PhotoTextReview;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
@@ -166,6 +168,10 @@ public final class ConfirmSendGuard {
     public static String extractSafeDisplayName(String path) {
         if (path == null) return "";
         String trimmed = path.trim();
+        int query = trimmed.indexOf('?');
+        if (query >= 0) trimmed = trimmed.substring(0, query);
+        int fragment = trimmed.indexOf('#');
+        if (fragment >= 0) trimmed = trimmed.substring(0, fragment);
         if (trimmed.isEmpty()) return "";
         int slash = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
         String name = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
@@ -204,6 +210,7 @@ public final class ConfirmSendGuard {
     public static boolean interceptSend(Object presenter) {
         if (presenter == null) return false;
         if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        if (app.zaxor.extension.zalo.settings.ScheduledDrafts.intercept(presenter)) return true;
         if (app.zaxor.extension.zalo.settings.ComposerTools.delay(presenter) || app.zaxor.extension.zalo.settings.ConversationTools.draft(presenter)) return true;
         try {
             Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
@@ -243,7 +250,7 @@ public final class ConfirmSendGuard {
             String dialogBody = wrongGroupAlert && wrongGroupReason != null
                 ? (wrongGroupReason + "\n\n" + (vi ? "Nội dung: \"" : "Message: \"") + snippet + "\"")
                 : (vi ? "Nội dung: \"" + snippet + "\"" : "Message: \"" + snippet + "\"");
-            postConfirmDialog(activity, convId,
+            postConfirmDialog(activity, convId, null, () -> extractConvId(presenter),
                 dialogTitle,
                 dialogBody,
                 () -> invokeOriginalSend(presenter));
@@ -269,7 +276,7 @@ public final class ConfirmSendGuard {
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
             String desc = app.zaxor.extension.zalo.settings.LocalPolicy.fileInfo(describeMediaPayload("file", count, firstPath, vi), filePayload);
-            postConfirmDialog(activity, convId,
+            postConfirmDialog(activity, convId, null, () -> extractConvId(presenter),
                 vi ? "Xác nhận gửi tệp đính kèm?" : "Confirm sending file?",
                 desc,
                 () -> {
@@ -297,8 +304,8 @@ public final class ConfirmSendGuard {
             String firstName = snapshot.isEmpty() ? "" : extractFirstStringFromObject(snapshot.get(0));
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
-            String desc = describeMediaPayload("media", snapshot.size(), firstName, vi);
-            postConfirmDialog(activity, convId,
+            String desc = reviewMedia(snapshot, firstName, vi);
+            postConfirmDialog(activity, convId, snapshot.size() == 1 ? firstName : null, () -> extractConvId(presenter),
                 vi ? "Xác nhận gửi ảnh / video?" : "Confirm sending media?",
                 desc,
                 () -> {
@@ -325,8 +332,8 @@ public final class ConfirmSendGuard {
             String firstName = extractFirstStringFromObject(cameraPayload);
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
-            String desc = describeMediaPayload("camera", 1, firstName, vi);
-            postConfirmDialog(activity, convId,
+            String desc = needsReview(firstName) ? reviewWarning(vi) : describeMediaPayload("camera", 1, firstName, vi);
+            postConfirmDialog(activity, convId, firstName, () -> extractConvId(presenter),
                 vi ? "Xác nhận gửi ảnh / video từ Camera?" : "Confirm sending camera media?",
                 desc,
                 () -> {
@@ -353,13 +360,13 @@ public final class ConfirmSendGuard {
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
             String desc = describeMediaPayload("voice", 1, voicePath, vi);
-            postConfirmDialog(activity, convId,
+            postConfirmDialog(activity, convId, null, () -> extractConvIdFromNr4(nr4),
                 vi ? "Xác nhận gửi tin nhắn thoại?" : "Confirm sending voice note?",
                 desc,
                 () -> {
                     markInFlight(convId);
                     invokeWithBypass(nr4, bakedVoiceSendMethodName(), new Object[] { voicePath });
-                });
+                }, voicePath, nr4);
             return true;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptVoiceSend failed", failure);
@@ -381,8 +388,8 @@ public final class ConfirmSendGuard {
             String firstName = snapshot.isEmpty() ? "" : extractFirstStringFromObject(snapshot.get(0));
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
-            String desc = describeMediaPayload("media", snapshot.size(), firstName, vi);
-            postConfirmDialog(activity, convId,
+            String desc = reviewMedia(snapshot, firstName, vi);
+            postConfirmDialog(activity, convId, snapshot.size() == 1 ? firstName : null, () -> extractConvIdFromNr4(nr4),
                 vi ? "Xác nhận gửi ảnh / video?" : "Confirm sending media?",
                 desc,
                 () -> {
@@ -417,19 +424,84 @@ public final class ConfirmSendGuard {
         IN_FLIGHT_UNTIL.put(unlockKey(convId), SystemClock.elapsedRealtime() + IN_FLIGHT_REDISPATCH_GRACE_MS);
     }
 
-    private static void postConfirmDialog(Activity activity, String convId, String dialogTitle,
-            String detailLine, Runnable onConfirmed) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            showConfirmDialog(activity, convId, dialogTitle, detailLine, onConfirmed);
-        } else {
-            new Handler(Looper.getMainLooper()).post(
-                () -> showConfirmDialog(activity, convId, dialogTitle, detailLine, onConfirmed));
-        }
+    // Filename hints only. Never open a URI or send a selected image to a recognizer.
+    static boolean needsReview(String raw) {
+        String name = extractSafeDisplayName(raw);
+        String normalized = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+                .toLowerCase(java.util.Locale.ROOT).replaceAll("\\p{M}+", "").replaceAll("[^a-z]+", " ");
+        return REVIEW_NAME.matcher(normalized).find();
     }
 
-    private static void showConfirmDialog(Activity activity, String convId, String dialogTitle,
-            String detailLine, Runnable onConfirmed) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+    private static final java.util.regex.Pattern REVIEW_NAME = java.util.regex.Pattern.compile(
+            "\\b(?:cccd|cmnd|passport|can cuoc|ho chieu|sao ke|bank statement|screen ?shot|anh chup man hinh|chup man hinh)\\b");
+
+    static String reviewMedia(List<?> items, String firstName, boolean vi) {
+        if (needsReview(firstName)) return reviewWarning(vi);
+        for (int i = 1; i < items.size() && i < 100; i++) {
+            if (needsReview(extractFirstStringFromObject(items.get(i)))) return reviewWarning(vi);
+        }
+        if (items.size() > 100) return vi ? "Kiểm tra ảnh trước khi gửi. Chỉ xét tên 100 mục đầu."
+                : "Review your photos before sending. Only the first 100 names were checked.";
+        return describeMediaPayload("media", items.size(), firstName, vi);
+    }
+
+    private static String reviewWarning(boolean vi) {
+        return vi ? "Kiểm tra ảnh trước khi gửi. Tên tệp gợi ý có giấy tờ, sao kê hoặc ảnh chụp màn hình."
+                : "Review before sending. A filename suggests an ID, a statement or a screenshot.";
+    }
+
+    static boolean sameRecipient(String account, String current, String chat, String target) {
+        return account != null && !account.isEmpty() && account.equals(current)
+                && chat != null && !chat.isEmpty() && chat.equals(target);
+    }
+
+    private static final ThreadLocal<Integer> EDITED_MS = new ThreadLocal<>();
+    public static String voiceEditBinding() { return ""; }
+    public static int editedDuration(int original) {
+        Integer duration = EDITED_MS.get();
+        return duration == null ? original : duration;
+    }
+    public static List<?> editedWaveform(List<?> original) {
+        // The board samples describe the untrimmed recording. Zalo accepts an empty list when no board exists.
+        return EDITED_MS.get() == null ? original : new ArrayList<>();
+    }
+    static boolean withEditedDuration(int ms, java.util.function.BooleanSupplier dispatch) {
+        if (ms < 100 || ms > 91000 || EDITED_MS.get() != null) return false;
+        EDITED_MS.set(ms);
+        try { return dispatch.getAsBoolean(); }
+        finally { EDITED_MS.remove(); }
+    }
+
+    private static void postConfirmDialog(Activity activity, String convId, String photo, java.util.function.Supplier<String> target,
+            String dialogTitle, String detailLine, Runnable onConfirmed) {
+        postConfirmDialog(activity, convId, photo, target, dialogTitle, detailLine, onConfirmed, null, null);
+    }
+
+    private static void postConfirmDialog(Activity activity, String convId, String photo, java.util.function.Supplier<String> target,
+            String dialogTitle, String detailLine, Runnable onConfirmed, String recording, Object voiceOwner) {
+        String account = ZaloEnv.currentAccount(Patch.CONFIRM_SEND_GUARD);
+        java.util.function.BooleanSupplier valid = () -> !activity.isFinishing() && !activity.isDestroyed()
+                && ZaloEnv.resumedActivity(activity.getApplicationContext()) == activity
+                && sameRecipient(account, ZaloEnv.currentAccount(Patch.CONFIRM_SEND_GUARD), convId, target.get());
+        Runnable show = () -> {
+            java.util.function.BooleanSupplier check = () -> {
+                if (valid.getAsBoolean()) return true;
+                if (ZaloEnv.resumedActivity(activity.getApplicationContext()) == activity) {
+                    Toast.makeText(activity, ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity)
+                            ? "Không xác minh được người nhận. Hãy mở lại cuộc trò chuyện."
+                            : "Could not verify the recipient. Reopen the chat.", Toast.LENGTH_SHORT).show();
+                }
+                return false;
+            };
+            if (check.getAsBoolean()) showConfirmDialog(activity, account, convId, photo, dialogTitle,
+                    detailLine, check, onConfirmed, recording, voiceOwner);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) show.run();
+        else new Handler(Looper.getMainLooper()).post(show);
+    }
+
+    private static void showConfirmDialog(Activity activity, String account, String convId, String photo, String dialogTitle,
+            String detailLine, java.util.function.BooleanSupplier valid, Runnable onConfirmed, String recording, Object voiceOwner) {
         boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
@@ -463,20 +535,38 @@ public final class ConfirmSendGuard {
         body.setPadding(0, ZaloUi.px(activity, 8), 0, ZaloUi.px(activity, 14));
         box.addView(body);
 
+        if (PhotoTextReview.available(activity, account, convId, photo)) {
+            addDialogButton(activity, box, darkMode, vi ? "Kiểm tra chữ trên ảnh" : "Check photo text",
+                    ZaloUi.primaryText(activity, darkMode),
+                    () -> PhotoTextReview.scan(activity, dialog, body, account, convId, photo, valid, vi, msg));
+        }
         final boolean[] acted = { false };
+        if (recording != null && voiceOwner != null && "ready".equals(voiceEditBinding())
+                && VoiceCopyEditor.canEditRecording(activity, convId)) {
+            addDialogButton(activity, box, darkMode, vi ? "Cắt và nghe thử trước khi gửi" : "Trim and preview before sending",
+                    ZaloUi.primaryText(activity, darkMode), () -> {
+                        if (acted[0] || !valid.getAsBoolean()) return;
+                        acted[0] = true;
+                        dialog.dismiss();
+                        VoiceCopyEditor.recording(activity, convId, recording, valid, (file, ms) ->
+                            withEditedDuration(ms, () -> invokeWithBypass(voiceOwner, bakedVoiceSendMethodName(),
+                                new Object[] { file.getAbsolutePath() })));
+                    });
+        }
         addDialogButton(activity, box, darkMode, vi ? "Gửi ngay mục này" : "Send this now",
             ZaloUi.accentColor(darkMode), () -> {
                 if (acted[0]) return;
                 acted[0] = true;
                 dialog.dismiss();
-                onConfirmed.run();
+                if (valid.getAsBoolean()) onConfirmed.run();
             });
         addDialogButton(activity, box, darkMode, vi ? "Mở khóa 60 giây & Gửi" : "Unlock 60s & Send",
             ZaloUi.primaryText(activity, darkMode), () -> {
                 if (acted[0]) return;
                 acted[0] = true;
                 dialog.dismiss();
-                TEMP_UNLOCKED_UNTIL.put(unlockKey(convId), SystemClock.elapsedRealtime() + TEMP_UNLOCK_MS);
+                if (!valid.getAsBoolean()) return;
+                TEMP_UNLOCKED_UNTIL.put(account + ":" + convId, SystemClock.elapsedRealtime() + TEMP_UNLOCK_MS);
                 onConfirmed.run();
             });
         addDialogButton(activity, box, darkMode, vi ? "Hủy (không gửi)" : "Cancel (do not send)",
@@ -485,7 +575,9 @@ public final class ConfirmSendGuard {
                 dialog.dismiss();
             });
 
-        dialog.setContentView(box);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        scroll.addView(box);
+        dialog.setContentView(scroll);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int width = (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.88f);
@@ -584,19 +676,21 @@ public final class ConfirmSendGuard {
         invokeWithBypass(presenter, bakedSendMethodName(), new Object[0]);
     }
 
-    private static void invokeWithBypass(Object target, String methodName, Object[] args) {
-        if (target == null || methodName == null) return;
+    private static boolean invokeWithBypass(Object target, String methodName, Object[] args) {
+        if (target == null || methodName == null) return false;
         BYPASS_ONCE.set(Boolean.TRUE);
         try {
             Method m = findMethodByArity(target.getClass(), methodName, args);
             if (m == null) {
                 ZaxorLog.w(Patch.CONFIRM_SEND_GUARD, TAG, "re-dispatch target missing: "
                     + target.getClass().getName() + "." + methodName);
-                return;
+                return false;
             }
             m.invoke(target, args);
+            return true;
         } catch (Throwable failure) {
             ZaxorLog.e(Patch.CONFIRM_SEND_GUARD, TAG, "re-dispatch " + methodName + " failed", failure);
+            return false;
         } finally {
             BYPASS_ONCE.remove();
         }
@@ -750,6 +844,7 @@ public final class ConfirmSendGuard {
         }
         for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             for (Field f : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                 Class<?> ft = f.getType();
                 if (ft == String.class) {
                     try {

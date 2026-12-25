@@ -2,13 +2,16 @@ package app.voidhack.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -23,9 +26,12 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -167,6 +173,40 @@ private object LibraryButtonColors : Fingerprint(
     ),
 )
 
+private object SearchTabIndicator : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        literal(-1895596205), // Compose group key for TabRowDefaults.PrimaryIndicator.
+        opcode(Opcode.SGET_OBJECT),
+        opcode(Opcode.INVOKE_STATIC, MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_WIDE, MatchAfterImmediately()),
+        opcode(Opcode.SGET_OBJECT, MatchAfterImmediately()),
+    ),
+    custom = { method, _ ->
+        method.parameterTypes.size == 7 && method.parameterTypes.take(4) == listOf("F", "F", "I", "J")
+    },
+)
+
+private fun BytecodePatchContext.patchSearchTabIndicator(button: Match) {
+    // Both Search tab rows in 7.1 use Material's primary token for the underline.
+    // Reuse Apple's colorResource(color_primary) call before the button fill is darkened.
+    val source = button.method.instructions
+    val primaryIndex = button.instructionMatches.first().index
+    val primary = (source[primaryIndex] as NarrowLiteralInstruction).narrowLiteral
+    val colorResource = (source[primaryIndex + 1] as ReferenceInstruction).reference as MethodReference
+
+    val indicator = SearchTabIndicator.method
+    val index = SearchTabIndicator.instructionMatches[1].index
+    val code = indicator.instructions
+    val token = (code[index] as OneRegisterInstruction).registerA
+    val call = code[index + 1] as FiveRegisterInstruction
+    check(call.registerCount == 2 && call.registerC == token &&
+        colorResource.parameterTypes == listOf(indicator.parameterTypes[4], "I") && colorResource.returnType == "J"
+    ) { "Unexpected Search tab color lookup." }
+    indicator.replaceInstruction(index, "const v$token, $primary")
+    indicator.replaceInstruction(index + 1, "invoke-static {v${call.registerD}, v$token}, $colorResource")
+}
+
 private object AnthemTheme : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
@@ -209,6 +249,7 @@ val materialYouAccentPatch = bytecodePatch(
         AnthemTheme.method.applyMaterialYouAccent(colors.type, if (use710Palette) "v6" else "v5")
         val buttons = LibraryButtonColors.matchAll().toList()
         check(buttons.size >= 3) { "Expected at least 3 Compose accent buttons, found ${buttons.size}." }
+        if (use710Palette) patchSearchTabIndicator(buttons.first())
         for (button in buttons) {
             val index = button.instructionMatches.first().index
             val code = button.method.instructions

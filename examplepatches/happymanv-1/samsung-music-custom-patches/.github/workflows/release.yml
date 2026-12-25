@@ -1,0 +1,182 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - dev
+      - main
+
+jobs:
+  release:
+    name: Release
+    # Serialize semantic-release only. Keep PR candidate builds independent.
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+      issues: write
+      pull-requests: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      # Semantic release runs its own Gradle build command.
+      # Only dev and main branch generate releases; other eligible commits still run the build check.
+      - name: Release
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+      - name: Attest
+        if: steps.release.outputs.new_release_published == 'true'
+        # GitHub Attestations are unavailable for user-owned private repositories.
+        # Keep artifact publication successful; attestation can run after repository visibility changes.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      # Always verify compilation when semantic-release did not publish a release.
+      # This covers non-main/dev branches, chore commits, docs commits, etc.
+      - name: Verify project compiles
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  # Validate development pull requests without running semantic-release or publishing artifacts.
+  verify-pull-request:
+    name: Verify pull request
+    if: ${{ github.event_name == 'pull_request' }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Build stable Morphe bundle and generate patch catalogue
+        run: ./gradlew -Pversion=1.0.0 :patches:buildAndroid :patches:generatePatchesList --no-daemon
+
+      - name: Verify public patch catalogue
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("patches-list.json")
+          data = json.loads(path.read_text())
+          expected = {
+              "Redesigned Full Player": {
+                  "description": "Modern Full Player with dynamic album-art colors, synced inline lyrics, floating hearts animation, and rounded glass controls.",
+                  "default": True,
+              },
+              "Dynamic Library Theme": {
+                  "description": "Calm artwork-tinted matte Library cards with a Theme picker and live preview inside Happy Man settings.",
+                  "default": True,
+              },
+              "Mini Player Liquid Glass": {
+                  "description": "Adds a subtle artwork-tinted frosted glass style to the floating Mini Player.",
+                  "default": True,
+              },
+          }
+          actual = {p["name"]: p for p in data.get("patches", [])}
+          if data.get("version") != "1.0.0":
+              raise SystemExit(f"Unexpected catalogue version: {data.get('version')}")
+          if set(actual) != set(expected):
+              raise SystemExit(f"Expected exactly {sorted(expected)}, found {sorted(actual)}")
+          for name, spec in expected.items():
+              if actual[name].get("description") != spec["description"]:
+                  raise SystemExit(f"Description mismatch for {name}")
+              if actual[name].get("default") is not spec["default"]:
+                  raise SystemExit(f"Default mismatch for {name}")
+          print("Public patch catalogue verified: exactly 3 patches, all enabled by default.")
+          PY
+
+      - name: Generate MPP SHA-256
+        run: |
+          cd patches/build/libs
+          sha256sum patches-1.0.0.mpp | tee patches-1.0.0.mpp.sha256
+
+      - name: Upload official 1.0.0 Morphe bundle, checksum and catalogue
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphe-public-release-1.0.0
+          path: |
+            patches/build/libs/patches-1.0.0.mpp
+            patches/build/libs/patches-1.0.0.mpp.sha256
+            patches-list.json
+          if-no-files-found: error
+          retention-days: 14
+
+  # Keeps dev in sync with every change to main, with or without a release.
+  # This must run after the release job, because release commits do not trigger workflows.
+  backmerge:
+    name: Back merge main to dev
+    needs: release
+    # Runs even if the release failed, so the branches stay in sync.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The latest main, including any release commits.
+          ref: main
+          fetch-depth: 0
+
+      - name: Back merge main to dev
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Fast-forward if possible, to avoid a merge commit.
+          if git push origin main:dev; then
+            exit 0
+          fi
+
+          echo "Cannot fast-forward dev. Merging main into dev."
+          git checkout dev
+          if ! git merge main -m 'chore: Merge branch `main` to `dev` [skip ci]'; then
+            echo "::error::Merge conflicts. Merge main into dev manually."
+            exit 1
+          fi
+          git push origin dev

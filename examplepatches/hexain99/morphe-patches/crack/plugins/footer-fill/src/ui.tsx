@@ -9,51 +9,32 @@ import { registerChatSettingRow, STORY_ADVANCED_SETTINGS_TITLE } from '../../lib
 import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crackIcon } from '../../lib/crack.ts';
 import { NumberRow, Note, Section } from '../../lib/kit.tsx';
-import { h, useEffect, useState } from '../../lib/react.ts';
+import { h, useEffect, useState, useSyncExternalStore } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
-import { judgeChoice, PLUGIN, writerChoice } from './fill.ts';
+import type { SettingsStore } from '../../lib/settings.ts';
+import { judgeChoice, PLUGIN, readSettings, writerChoice } from './fill.ts';
 import type { Filler, Settings } from './fill.ts';
 
 const TITLE = PLUGIN.name;
 const SWITCH = '이 채팅에서 잘린 하단 채우기';
 
-/** Crack's ArrowDownSquareStroke icon. */
-const SwitchIcon = crackIcon([
-  '0 0 24 24',
-  [
-    [
-      'M12.8002 6.24023V14.928L15.7145 12.0137L16.8459 13.145L12.0002 17.9907L7.15454 13.145L8.28591 12.0137L11.2002 14.928V6.24023H12.8002Z',
-    ],
-    [
-      'M3.5002 2.19922C2.78223 2.19922 2.2002 2.78125 2.2002 3.49922V20.4992C2.2002 21.2172 2.78223 21.7992 3.5002 21.7992H20.5002C21.2182 21.7992 21.8002 21.2172 21.8002 20.4992V3.49922C21.8002 2.78125 21.2182 2.19922 20.5002 2.19922H3.5002ZM3.8002 20.1992V3.79922H20.2002V20.1992H3.8002Z',
-      true,
-    ],
-  ],
-]);
+const SwitchIcon = crackIcon('arrowDownSquareStroke');
 const DEFAULT_MODEL = '기본 모델';
-
-export interface SettingsStore {
-  get(): Settings;
-  set(change: Partial<Settings>): void;
-}
 
 function FooterFillScreen(props: {
   ai: Ai;
   filler: Filler;
-  settings: SettingsStore;
+  settings: SettingsStore<Settings>;
   navigation: Navigation;
 }) {
   const { ai, filler } = props;
   const [, setTick] = useState(0);
-  const refresh = () => setTick((tick) => tick + 1);
-  useEffect(() => filler.onChange(refresh), []);
-  const settings = props.settings.get();
-  const edit = (change: Partial<Settings>) => {
-    props.settings.set(change);
-    refresh();
-  };
+  useEffect(() => filler.onChange(() => setTick((tick) => tick + 1)), []);
+  const settings = useSyncExternalStore(props.settings.subscribe, props.settings.get);
+  const edit = (change: Partial<Settings>) =>
+    props.settings.change((current) => readSettings({ ...current, ...change }));
   const last = filler.last();
   const judge = ai.resolve('decide', judgeChoice(settings)).connection;
   const judgeDecisions = judge && ai.decisionProviderOf(judge.provider);
@@ -86,9 +67,11 @@ function FooterFillScreen(props: {
           consequence="그동안은 응답마다 작성 모델이 직접 판단합니다."
           onChange={(selection, connection) =>
             edit({
-              ...(selection.connection.kind === 'explicit' && connection
-                ? { decisionCredential: connection.id }
-                : null),
+              // With the model, the connection it was chosen for, also one not chosen just now.
+              decisionCredential:
+                selection.connection.kind === 'explicit' && connection
+                  ? connection.id
+                  : settings.decisionCredential,
               decisionModel: selection.model,
             })
           }
@@ -115,7 +98,7 @@ function FooterFillScreen(props: {
             edit({
               ...(selection.connection.kind === 'explicit' && connection
                 ? { provider: connection.provider, credential: connection.id }
-                : null),
+                : { provider: settings.provider, credential: settings.credential }),
               model: selection.model,
               reasoning: selection.reasoning,
               reasoningBudget: selection.reasoningBudget,
@@ -135,7 +118,7 @@ function FooterFillScreen(props: {
 export function installSettingsUi(
   ai: Ai,
   filler: Filler,
-  settings: SettingsStore,
+  settings: SettingsStore<Settings>,
 ): { open: () => void; remove: () => void } {
   const screen = defineScreen('footer-fill/settings', (props) => (
     <FooterFillScreen ai={ai} filler={filler} settings={settings} navigation={props.navigation} />
@@ -150,9 +133,11 @@ export function installSettingsUi(
     icon: SwitchIcon,
     value: (chat) => settings.get().chats.includes(chat.chatId),
     onPress: (chat) => {
-      const { chats } = settings.get();
-      const others = chats.filter((id) => id !== chat.chatId);
-      settings.set({ chats: others.length < chats.length ? others : [...others, chat.chatId] });
+      const on = !settings.get().chats.includes(chat.chatId);
+      settings.change((current) => {
+        const others = current.chats.filter((id) => id !== chat.chatId);
+        return { ...current, chats: on ? [...others, chat.chatId] : others };
+      });
     },
   });
   return {

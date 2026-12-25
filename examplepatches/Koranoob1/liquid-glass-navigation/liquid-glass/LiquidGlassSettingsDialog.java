@@ -31,7 +31,7 @@ import app.morphe.extension.youtube.settings.Settings;
 /** Runtime-only settings panel. No additional APK resource IDs, XML or GPU backdrop capture. */
 @SuppressWarnings("deprecation")
 final class LiquidGlassSettingsDialog {
-    private static final int[][] PRESETS = {{28,65,25,40},{12,85,12,60},{60,45,65,30}};
+    private static final int[][] PRESETS = {{28,65,25,50},{16,85,10,64},{90,45,65,40}};
     private static final IntegerSetting[] SETTINGS = {
         Settings.LIQUID_GLASS_BLUR, Settings.LIQUID_GLASS_REFRACTION,
         Settings.LIQUID_GLASS_OPACITY, Settings.LIQUID_GLASS_HIGHLIGHT
@@ -202,7 +202,7 @@ final class LiquidGlassSettingsDialog {
             qualityRow.addView(button,qp);qualityChoices[i]=button;
         }
         add(root,qualityRow,-2,8);
-        add(root,text(tr("고품질은 원본 배경과 색수차를 더 자주 처리합니다. 절전은 기본 배경을 우선합니다.","High samples raw content more often. Eco prefers the native backdrop."),12,secondary,false),-2,8);
+        add(root,text(tr("고품질은 배경을 더 자주 갱신하고 가장자리에 옅은 색 분산을 더합니다. 절전은 기본 배경을 우선합니다.","High updates the backdrop more often and adds a faint colour split at the edge. Eco prefers the native backdrop."),12,secondary,false),-2,8);
         heading(root,tr("성능 및 움직임","PERFORMANCE & MOTION"));
         LinearLayout performance=panel(root,8);
         power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());
@@ -265,8 +265,8 @@ final class LiquidGlassSettingsDialog {
             choices[i].setEnabled(active);
             choices[i].setAlpha(active?1f:0.5f);
         }
-        String[] descriptions=ko?new String[]{"투명도와 성능의 균형","배경을 선명하게, 굴절은 강하게","가독성을 높이는 진한 유리","네 가지 광학 효과를 직접 조절"}:
-            new String[]{"A balance of clarity and efficiency","Clearer glass with stronger refraction","More tint for improved readability","Tune all four optical controls"};
+        String[] descriptions=ko?new String[]{"맑으면서 아이콘도 잘 보이는 기본 유리","뒤 화면이 선명하게 비치고 가장자리가 크게 휘는 유리","뒤 글자를 흐리게 지워 아이콘이 가장 잘 보이는 유리","네 가지 광학 효과를 직접 조절"}:
+            new String[]{"The default: clear, with readable icons","The page shows through, with strongly bent edges","Blurs the text behind, for the most readable icons","Tune all four optical controls"};
         presetSummary.setText(descriptions[selected]);
         controls.setVisibility(active&&selected==3?View.VISIBLE:View.GONE);
         power.setEnabled(active); touch.setEnabled(active);
@@ -319,7 +319,10 @@ final class LiquidGlassSettingsDialog {
             paint.setColor(0x50741d5d);canvas.drawCircle(w*.72f,h*.9f,h*.62f,paint);
             bar.set(dp(9),h*.38f,w-dp(9),h-dp(9));
             float radius=bar.height()/2;
-            paint.setColor(Color.argb(active?Math.min(220,70+v[2]):195,16,18,24));
+            // V12.28: about as dark as the real bar in the dark theme.
+            float tint=v[2]/100f, film=Math.max(0.04f,0.05f+(tint-0.25f)*0.36f);
+            float gain=Math.max(0.15f,Math.min(0.62f,0.42f-(tint-0.25f)*(tint<0.25f?0.87f:0.35f)));
+            paint.setColor(Color.argb(active?Math.round(255*(1f-gain*(1f-film))):195,16,18,24));
             canvas.drawRoundRect(bar,radius,radius,paint);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));
             paint.setColor(Color.argb(active?Math.min(220,35+v[3]*2):45,255,255,255));

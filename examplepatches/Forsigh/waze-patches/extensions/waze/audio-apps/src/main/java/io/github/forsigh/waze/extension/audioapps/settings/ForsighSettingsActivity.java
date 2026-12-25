@@ -198,6 +198,20 @@ public final class ForsighSettingsActivity extends Activity {
                     Tr.t("A limit sign on the map, phone and Android Auto, for each camera Waze does not show itself. Tap one for its type."),
                     "radars_map_icons", true, false));
             addRow("alerts", unitsRow());
+            // With the driving assistant these three are in its screen.
+            if (!presentIds().contains("driving-assistant")) {
+                addRow("alerts", switchRow(
+                        io.github.forsigh.waze.extension.audioapps.drive.T.t("Camera beeps"),
+                        io.github.forsigh.waze.extension.audioapps.drive.T.t(
+                                "A beep when a camera alert starts, repeated under 500 m while you are over its limit, and when a section's average goes over. Exceeding a road limit never beeps."),
+                        io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.CAM_BEEP, true, false));
+                addRow("alerts", switchRow(
+                        io.github.forsigh.waze.extension.audioapps.drive.T.t("Always sound near cameras"),
+                        io.github.forsigh.waze.extension.audioapps.drive.T.t(
+                                "Also under the limit: three double beeps 500 m before the camera."),
+                        io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.CAM_ALWAYS, false, false));
+                addRow("alerts", cameraVolumeRow());
+            }
         }
         if (presentIds().contains("stop-signs")) {
             addRow("alerts", switchRow(Tr.t("Stop signs on the map"),
@@ -1430,6 +1444,49 @@ public final class ForsighSettingsActivity extends Activity {
             }
         });
         return row;
+    }
+
+    /** The level of the mod's camera beeps; a choice plays one at that level. */
+    private View cameraVolumeRow() {
+        final String title = io.github.forsigh.waze.extension.audioapps.drive.T.t("Camera alert volume");
+        final String[] labels = io.github.forsigh.waze.extension.audioapps.drive.Sound.camVolumeLabels();
+        LinearLayout row = rowShell();
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(text(title, 17, textColor(), false));
+        final TextView sub = text(labels[cameraVolume()], 13, mutedColor(), false);
+        sub.setPadding(0, dp(3), 0, 0);
+        column.addView(sub);
+        row.addView(column, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chevron = text("\u203A", 24, mutedColor(), false);
+        chevron.setGravity(Gravity.CENTER);
+        row.addView(chevron, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                new android.app.AlertDialog.Builder(ForsighSettingsActivity.this,
+                        android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(title)
+                        .setSingleChoiceItems(labels, cameraVolume(), new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.set(
+                                        io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.CAM_VOL, which);
+                                sub.setText(labels[which]);
+                                dialog.dismiss();
+                                io.github.forsigh.waze.extension.audioapps.drive.Sound.previewCamera();
+                            }
+                        })
+                        .show();
+            }
+        });
+        return row;
+    }
+
+    private int cameraVolume() {
+        int choice = io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.num(
+                io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.CAM_VOL);
+        return Math.max(0, Math.min(3, choice));
     }
 
     private int units() {

@@ -3,7 +3,7 @@ package app.voidhack.extension.applemusic.discord;
 import android.content.SharedPreferences;
 
 public enum DiscordLine {
-    NAME("playback_label", "Apple Music"),
+    NAME("playback_label", DiscordActivity.DEFAULT_NAME),
     DETAILS("details_format", "{title}"),
     STATE("state_format", "{artist}"),
     LARGE_TEXT("large_text_format", "{album}"),

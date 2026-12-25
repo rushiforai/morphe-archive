@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sync for Reddit's patches. scripts/catalog/render.py writes docs/syncforreddit.md from this file, and each edition's
-# build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+# Sync for Reddit's patches. scripts/catalog/render.py writes docs/syncforreddit.md and both editions' patch texts from
+# this file, and each edition's build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
 
 [app]
 name = "Sync for Reddit"
@@ -67,6 +67,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.media.imgur.fixImgur"
 [[patch.option]]
 id = "imgurclientid"
 title = "Imgur client ID"
+description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's."
 type = "string"
 default = "c3713d9e7674477"
 required = true
@@ -162,6 +163,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.api.spoofclient.spoofClient"
 [[patch.option]]
 id = "clientid"
 title = "OAuth client ID"
+description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
 type = "string"
 default = "yH0aTnJEt6qUgGn835B4vg"
 required = true
@@ -170,6 +172,7 @@ keys = { morphe = "OAuth client ID", reseam = "clientId" }
 [[patch.option]]
 id = "redirecturi"
 title = "Redirect URI"
+description = "The redirect URI registered for the client ID, without characters that need URL encoding."
 type = "string"
 default = "redreader://rr_oauth_redir"
 required = true
@@ -178,6 +181,7 @@ keys = { morphe = "Redirect URI", reseam = "redirectUri" }
 [[patch.option]]
 id = "useragent"
 title = "User-Agent"
+description = "The User-Agent sent to Reddit: that of the app the client ID belongs to."
 type = "string"
 default = "org.quantumbadger.redreader/1.27"
 required = true
@@ -227,10 +231,9 @@ ecosystems = ["morphe", "reseam"]
 title = "Website previews"
 text = """
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
-`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
-per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
-Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address kept for
-private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
+`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is off until you turn
+it on, for each account. The phone reads the page's head and the image from the site itself, over HTTPS and through
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. A page without an image isn't asked again
 for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 """
 
@@ -262,14 +265,9 @@ cause = "It searches Reddit for the link."
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Website previews make your phone load every linked page they show."
-cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). \
-Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
-**Website previews** in Sync Ultra's settings."""
-
-[[known_issue]]
-ecosystems = ["morphe", "reseam"]
-symptom = "Website previews stay blank behind a proxy."
-cause = "A proxy could reach addresses on your own network, which previews must never load."
+cause = """Once you turn **Website previews** on, each linked site sees your IP address when a link scrolls into view, much as \
+if you opened it. They used to be on by default, and Sync saved that as your choice if you opened Sync Ultra's settings or searched the \
+settings: check the switch after updating."""
 
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]

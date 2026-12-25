@@ -1,7 +1,7 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
 import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.tools.recordableHooks
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -14,6 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
+/** Controls whose hook count follows where Redex copied one flag read, so it differs between 591's mappings. */
+private val INLINED_READS = setOf(OLD_ICONS)
+
 class ControlProfileTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
@@ -22,13 +25,16 @@ class ControlProfileTest {
     @Test fun eachBuildListsTheSameControlsWithTheSameNumberOfHooks() {
         for (profile in controlProfiles.values) {
             assertEquals(BASE_PROFILE.hooks.keys, profile.hooks.keys)
-            for (key in BASE_PROFILE.hooks.keys) {
+            for (key in BASE_PROFILE.hooks.keys - INLINED_READS) {
                 assertEquals(BASE_PROFILE.hooks.getValue(key).size, profile.hooks.getValue(key).size, key)
             }
-            assertEquals(ExpectedTotals.HOOKS_591, profile.hooks.values.sumOf { it.size })
+            assertEquals(ExpectedTotals.HOOKS_591, profile.hooks.filterKeys { it !in INLINED_READS }.values.sumOf { it.size })
         }
-        // 590 reads the redesign flag in its getter alone, which the renderer calls by id (588 had three readers).
-        assertEquals(1, BASE_PROFILE.hooks.getValue(EMOJI_DRAWER).size)
+        // 591 reads each of the redesign's two flags in a getter of its own, which the renderer calls by id (#348).
+        assertEquals(2, BASE_PROFILE.hooks.getValue(EMOJI_DRAWER).size)
+        // Keep the old icons hooks every method that reads the redrawn icon set's flag: four mappings read it in 14,
+        // and two, where Redex copied the getter into one more caller, in 15 (#386).
+        assertEquals(listOf(14, 14, 14, 14, 15, 15), controlProfiles.values.distinct().map { it.hooks.getValue(OLD_ICONS).size }.sorted())
     }
 
     @Test fun theVersionCodePicksTheProfile() {
@@ -174,13 +180,13 @@ class ControlProfileTest {
         assertEquals(addAll, (method.getInstruction(addAt + 1) as ReferenceInstruction).reference.toString())
     }
 
-    @Test fun compatReportTakesTheTabListOnlyWhereThePatchCanFilterIt() {
-        // The patch finds the method, then validates it just before its edit; CompatReport does both at discovery.
+    @Test fun compatToolRecordsTheTabListOnlyWhereThePatchCanFilterIt() {
+        // The patch finds the method, then validates it just before its edit; CompatTool records it only through that check.
         fun takenBy(method: com.android.tools.smali.dexlib2.iface.Method): Pair<Boolean, Boolean> {
             val classes = listOf(fixtureClass(COMPOSER_FACTORY, listOf(method)))
-            val found = mirroredControls(classes)["avatar_tabs"].orEmpty()
+            val found = findControls(classes)["avatar_tabs"].orEmpty()
             val patch = found.size == 1 && runCatching { (found.single() as MutableMethod).validateKeyboardTabsInline() }.isSuccess
-            return patch to CompatMirror.controls(classes).containsKey("avatar_tabs")
+            return patch to recordableHooks(classes, "avatar_tabs").isNotEmpty()
         }
         assertEquals(true to true, takenBy(inlineTabs()))
         assertEquals(true to true, takenBy(inlineTabs(addAllCopy = true)))

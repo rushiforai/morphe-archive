@@ -144,7 +144,7 @@ import org.robolectric.annotation.*;
             f.restore(); assertEquals(255, pillFill.getAlpha()); assertEquals(255, closeFill.getAlpha()); assertEquals(255, widgetFill.getAlpha());
         }
     }
-    @Test public void accessPointMenuItemsAndClipboardCardsFadeWithoutTouchingLabelsOrImages() throws Exception {
+    @Test public void accessPointMenuItemsFadeButClipboardCardsKeepOpaqueBackgrounds() throws Exception {
         try(Fixture f = new Fixture()) {
             GradientDrawable menuMask = new GradientDrawable(); menuMask.setColor(Color.WHITE); GradientDrawable menuFill = new GradientDrawable();
             menuFill.setColor(Color.DKGRAY);
@@ -159,14 +159,15 @@ import org.robolectric.annotation.*;
             clipboardText.setText("Pinned note"); clipboardText.setTextColor(Color.WHITE); clipboardCard.addView(clipboardText);
             ImageView clipboardThumb = new ImageView(f.activity.get()); clipboardThumb.setImageDrawable(new ColorDrawable(Color.BLUE));
             clipboardCard.addView(clipboardThumb); f.root.addView(clipboardCard); f.keys(77); f.apply(); assertEquals(77, menuFill.getAlpha());
-            assertEquals(255, menuMask.getAlpha()); assertEquals(77, clipboardFill.getAlpha()); assertEquals(Color.WHITE, menuLabel.getCurrentTextColor());
+            assertEquals(255, menuMask.getAlpha()); assertEquals(255, clipboardFill.getAlpha()); assertEquals(Color.WHITE, menuLabel.getCurrentTextColor());
             assertEquals(Color.WHITE, clipboardText.getCurrentTextColor()); assertEquals(255, clipboardThumb.getDrawable().getAlpha());
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".label.access-point-item"));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".access-point-item-background-extra"));
+            assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".keyboard-clipboard-item.panel.v2"));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".keyboard-clipboard-item-extra"));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".icon.clipboard-item-selector")); f.keys(-1); f.apply();
             assertEquals(255, menuFill.getAlpha()); assertEquals(255, clipboardFill.getAlpha()); f.keys(51); f.apply();
-            assertEquals(51, menuFill.getAlpha()); assertEquals(51, clipboardFill.getAlpha()); f.restore(); assertEquals(255, menuFill.getAlpha());
+            assertEquals(51, menuFill.getAlpha()); assertEquals(255, clipboardFill.getAlpha()); f.restore(); assertEquals(255, menuFill.getAlpha());
             assertEquals(255, clipboardFill.getAlpha());
         }
     }
@@ -184,7 +185,7 @@ import org.robolectric.annotation.*;
             badChipFill.setColor(Color.DKGRAY); FrameLayout badChip = new FrameLayout(f.activity.get());
             badChip.setTag(".item-ripple.on-surface.bg-chip-item-suggestion"); badChip.setBackground(badChipFill); f.root.addView(badChip);
             GradientDrawable clipboardFill = new GradientDrawable(); clipboardFill.setColor(Color.DKGRAY);
-            FrameLayout clipboardCard = new FrameLayout(f.activity.get()); clipboardCard.setTag(".keyboard-clipboard-item.panel.v2");
+            FrameLayout clipboardCard = new FrameLayout(f.activity.get()); clipboardCard.setTag(".keytop");
             clipboardCard.setBackground(clipboardFill); f.root.addView(clipboardCard); f.keys(77); f.apply(); assertEquals(77, badChipFill.getAlpha());
             assertEquals(77, clipboardFill.getAlpha()); failSetAlpha[0] = true; f.restore(); assertEquals(255, clipboardFill.getAlpha());
         }
@@ -195,15 +196,15 @@ import org.robolectric.annotation.*;
                 @Override public boolean canScrollVertically(int direction) { return direction > 0; }
             };
             f.root.addView(recycler); GradientDrawable firstFill = new GradientDrawable(); firstFill.setColor(Color.DKGRAY);
-            FrameLayout firstCard = new FrameLayout(f.activity.get()); firstCard.setTag(".keyboard-clipboard-item.panel.v2");
+            FrameLayout firstCard = new FrameLayout(f.activity.get()); firstCard.setTag(".keytop");
             firstCard.setBackground(firstFill); recycler.addView(firstCard); f.keys(77); f.apply(); assertEquals(77, firstFill.getAlpha());
             // Simulate RecyclerView scroll adding a new item without setting structureDirty.
             GradientDrawable scrolledInFill = new GradientDrawable(); scrolledInFill.setColor(Color.DKGRAY);
-            FrameLayout scrolledInCard = new FrameLayout(f.activity.get()); scrolledInCard.setTag(".keyboard-clipboard-item.panel.v2");
+            FrameLayout scrolledInCard = new FrameLayout(f.activity.get()); scrolledInCard.setTag(".keytop");
             scrolledInCard.setBackground(scrolledInFill); recycler.addView(scrolledInCard); f.apply(); assertEquals(77, scrolledInFill.getAlpha());
             // Simulate replacing a child while keeping childCount unchanged.
             GradientDrawable replacementFill = new GradientDrawable(); replacementFill.setColor(Color.DKGRAY);
-            FrameLayout replacementCard = new FrameLayout(f.activity.get()); replacementCard.setTag(".keyboard-clipboard-item.panel.v2");
+            FrameLayout replacementCard = new FrameLayout(f.activity.get()); replacementCard.setTag(".keytop");
             replacementCard.setBackground(replacementFill); recycler.removeViewAt(1); recycler.addView(replacementCard); f.apply();
             assertEquals(77, replacementFill.getAlpha()); assertEquals(255, scrolledInFill.getAlpha()); f.restore();
             assertEquals(255, firstFill.getAlpha()); assertEquals(255, replacementFill.getAlpha());
@@ -215,7 +216,7 @@ import org.robolectric.annotation.*;
                 @Override public boolean canScrollVertically(int direction) { throw new IllegalStateException("Injected scroll query failure"); }
             };
             f.root.addView(brokenScrollable); GradientDrawable cardFill = new GradientDrawable(); cardFill.setColor(Color.DKGRAY);
-            FrameLayout card = new FrameLayout(f.activity.get()); card.setTag(".keyboard-clipboard-item.panel.v2"); card.setBackground(cardFill);
+            FrameLayout card = new FrameLayout(f.activity.get()); card.setTag(".keytop"); card.setBackground(cardFill);
             brokenScrollable.addView(card); f.keys(77); f.apply(); assertEquals(77, cardFill.getAlpha()); f.restore();
             assertEquals(255, cardFill.getAlpha());
         }

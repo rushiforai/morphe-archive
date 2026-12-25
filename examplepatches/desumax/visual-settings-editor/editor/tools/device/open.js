@@ -17,7 +17,7 @@ const theme = opts.find(o => o[0] === "theme")?.[1] || "glass", builds = opts.fi
 if (!builds.length) { console.log("usage: open.js <adb serial> <rounds> name=<page folder> [name=<page folder> ...] [film=<folder>] [trace=<folder>] [theme=glass|original]"); process.exit(1); }
 const adb = (...a) => cp.execFileSync("adb", ["-s", serial, ...a], { maxBuffer: 1 << 28 }).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms)), median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
-const ORIGIN = "https://visual-editor.morphe.local/", MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" };
+const loadPage = require("./page.js");
 
 async function page() {
   for (const s of new Set([...adb("shell", "cat /proc/net/unix").matchAll(/@(webview_devtools_remote_\d+)/g)].map(m => m[1]))) {
@@ -54,21 +54,14 @@ const until = async (ev, code, what) => { for (let i = 0; i < 60; i++) { if (awa
 
 (async () => {
   const { ev, send, on, close } = await page(), R = {};
-  let dir = null;
-  on["Fetch.requestPaused"] = ({ requestId, request }) => {
-    const f = dir && path.join(dir, request.url.slice(ORIGIN.length).split("?")[0] || "index.html");
-    if (!f || !fs.existsSync(f)) return send("Fetch.continueRequest", { requestId });
-    send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: MIME[path.extname(f)] || "application/octet-stream" }], body: fs.readFileSync(f).toString("base64") });
-  };
   await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Performance.enable");
   const work = async () => (await send("Performance.getMetrics")).result.metrics.filter(m => /^(Script|RecalcStyle|Layout)Duration$/.test(m.name)).reduce((n, m) => n + m.value * 1000, 0);
-  await send("Fetch.enable", { patterns: [{ urlPattern: ORIGIN + "*" }] });
   const [, sw, sh] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm size").trim()).map(Number), dpr = await ev("devicePixelRatio");
   const tap = (x, y) => adb("shell", "input", "tap", String(Math.round(x)), String(Math.round(y)));
   for (let r = 0; r < +rounds; r++) for (const [name, folder] of r % 2 ? [...builds].reverse() : builds) {
-    dir = folder; await ev("window.__old = 1"); await send("Page.enable"); await send("Page.reload");
-    await until(ev, `!window.__old && document.readyState === "complete" && typeof quickSection === "function" && !!document.querySelector("#pickGrid > *")`, "the page of " + name);
+    await send("Page.enable"); await loadPage(send, ev, folder);
+    await until(ev, `document.readyState === "complete" && typeof quickSection === "function" && !!document.querySelector("#pickGrid > *")`, "the page of " + name);
     await sleep(1500);
     await ev(`setTheme(${JSON.stringify(theme)}); ${theme === "glass" ? "setGlassForce(2);" : ""} setDesign("clean"); setGrouped(true); applyTheme(); renderAll(); setPicker(true); if ($("dlg").classList.contains("open")) closeDialog(); addEventListener("pointerdown", e => { window.__at = [e.clientX, e.clientY]; }, true); 1`);
     // where the page's corner is on the screen: a tap on nothing, noted by the page
@@ -111,7 +104,7 @@ const until = async (ev, code, what) => { for (let i = 0; i < 60; i++) { if (awa
     await act("player", "#pickGrid [data-group=g_player]", 2500);
     for (let i = 0; i < 2; i++) await act("tab", "#tabs [data-tab]:not([aria-selected=true])", 2500); // (there and back)
   }
-  await send("Fetch.disable"); close();
+  close();
   for (const key in R) for (const [name] of builds) {
     const a = R[key][name] || [], list = k => a.map(x => x[k] === null ? "-" : x[k].toFixed(0));
     console.log(`${key.padEnd(12)} ${name.padEnd(6)} work ${String(median(a.map(x => x.work))?.toFixed(0)).padStart(4)} [${list("work")}]  first ${String(median(a.map(x => x.first ?? 0))?.toFixed(0)).padStart(5)} [${list("first")}]  gap ${String(median(a.map(x => x.gap))?.toFixed(0)).padStart(5)} [${list("gap")}]  frames ${median(a.map(x => x.frames))} [${list("frames")}]`);

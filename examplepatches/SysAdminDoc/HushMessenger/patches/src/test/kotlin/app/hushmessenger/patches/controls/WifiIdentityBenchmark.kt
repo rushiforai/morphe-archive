@@ -1,6 +1,5 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -38,10 +37,9 @@ object WifiIdentityBenchmark {
         val sample = classes.take(200)
         legacy(sample)
         findWifiIdentityReads(sample)
-        CompatMirror.wifiIdentityReads(sample)
         var expected: List<String>? = null
         for ((name, find) in listOf<Pair<String, (List<ClassDef>) -> List<Method>>>(
-            "legacy" to ::legacy, "typed" to ::findWifiIdentityReads, "mirror" to CompatMirror::wifiIdentityReads)) {
+            "legacy" to ::legacy, "typed" to ::findWifiIdentityReads)) {
             System.gc()
             pools.forEach { it.resetPeakUsage() }
             val allocated = allocation.getThreadAllocatedBytes(thread)

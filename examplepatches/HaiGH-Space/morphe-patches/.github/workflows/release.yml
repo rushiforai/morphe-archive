@@ -34,6 +34,15 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Setup native build tools
+        run: |
+          if ! command -v ninja >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ninja-build
+          fi
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-unset}"
+          ls -la "${ANDROID_HOME}/ndk" "${ANDROID_HOME}/cmake" 2>/dev/null || true
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release

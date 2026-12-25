@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');const {configuration}=require('../tools/run_release.cjs');
+const p=configuration('dev'),t=configuration('integration/dev');
+assert.deepEqual(p.branches,['main',{name:'dev',prerelease:'dev'}]);
+assert.deepEqual(t.branches,['integration/main',{name:'integration/dev',prerelease:'dev'}]);
+assert.equal(t.tagFormat,'integration-v${version}');
+assert.equal(t.plugins[4][1].assets[0].packageName,'gin-integration-release');
+assert.equal(p.plugins[4][1].assets[0].packageName,'gin-patches');
+assert.ok(p.plugins[3][1].assets.includes('README.md'));
+assert.deepEqual(p.plugins[5][1].backmergeBranches,[{from:'main',to:'dev'}]);
+assert.throws(()=>configuration('unknown'));console.log('Stable and dev release config tests passed.');

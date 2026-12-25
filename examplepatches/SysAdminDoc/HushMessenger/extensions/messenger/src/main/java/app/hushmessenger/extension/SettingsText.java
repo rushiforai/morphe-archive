@@ -26,7 +26,7 @@ final class SettingsText {
 
     /** The languages the settings can be picked into, each tag with its name in its own language. */
     static final String[][] LANGUAGES = {
-        {"en", "English"}, {"bg", "Български"}, {"es", "Español"}, {"it", "Italiano"}, {"ru", "Русский"},
+        {"en", "English"}, {"bg", "Български"}, {"es", "Español"}, {"it", "Italiano"}, {"pl", "Polski"}, {"ru", "Русский"},
         {"th", "ไทย"}, {"tr", "Türkçe"}, {"vi", "Tiếng Việt"}, {"zh-TW", "繁體中文"}};
 
     /** The picked language, or null to follow Messenger's. A tag no longer offered counts as no pick. */
@@ -86,11 +86,26 @@ final class SettingsText {
             return String.format(locale, base(id), arguments);
         } catch (IllegalFormatException brokenTranslation) {
             // A translated placeholder that doesn't format mustn't take the screen down; the English one does.
-            return String.format(locale, english(id), arguments);
+            return String.format(locale, english(pluralSource(id)), arguments);
         }
     }
 
-    String count(String id, int count) { return get(id + (count == 1 ? "_one" : "_many"), count); }
+    String count(String id, int count) { return get(plural(id, count), count); }
+
+    /**
+     * Which of [id]'s forms [count] takes: _one for exactly one, _few where this language counts some numbers apart (2
+     * to 4 in Polish, never 12 to 14) and its table gives that form, and _many for the rest. A table without a _few row
+     * words its _many one to fit any number, the way the Russian table puts the count after a colon.
+     */
+    String plural(String id, int count) {
+        if (count == 1) return id + "_one";
+        if (translated.containsKey(id + "_few") && "few".equals(android.icu.text.PluralRules.forLocale(locale).select(count)))
+            return id + "_few";
+        return id + "_many";
+    }
+
+    /** The English id a plural form translates: a _few row stands in for the _many one. */
+    static String pluralSource(String id) { return id.endsWith("_few") ? id.substring(0, id.length() - 4) + "_many" : id; }
 
     String number(int count) { return String.format(locale, "%d", count); }
 
@@ -129,24 +144,28 @@ final class SettingsText {
         ENGLISH.put("controls", "Controls");
         ENGLISH.put("app", "App");
         ENGLISH.put("inbox", "Inbox");
+        ENGLISH.put("search", "Search");
         ENGLISH.put("chat_menu", "Chat menu");
+        ENGLISH.put("chat_previews", "Chat preview");
         ENGLISH.put("navigation", "Navigation");
         ENGLISH.put("tab_bar", "Tab bar");
         ENGLISH.put("stickers", "Stickers");
         ENGLISH.put("conversations", "Conversations");
+        ENGLISH.put("business_chats", "Business chats");
         ENGLISH.put("notifications", "Notifications");
         ENGLISH.put("calls", "Calls");
         ENGLISH.put("photos_videos", "Photos and videos");
+        ENGLISH.put("voice_messages", "Voice messages");
         ENGLISH.put("links_bubbles", "Links and bubbles");
         ENGLISH.put("privacy", "Privacy");
         ENGLISH.put("tracking", "Tracking");
         ENGLISH.put("theme", "Theme");
+        ENGLISH.put("fonts_screen", "Fonts and screen");
         ENGLISH.put("settings", "HushMessenger settings");
         ENGLISH.put("preview_title", "HushMessenger UI preview");
         ENGLISH.put("preview_notice", "UI preview. These controls don't change Messenger.");
         ENGLISH.put("mounted_build_mismatch", "This was patched from Messenger %1$d, but Android has %2$d installed. Patch %2$d for Root Mount, or chat heads and other screens can crash.");
         ENGLISH.put("gmscore_without_microg", "GmsCore support is patched in, but microG-RE isn't installed or is turned off, so Messenger can't get notifications through Google's push service. Install microG-RE, or patch again without GmsCore support.");
-        ENGLISH.put("open", "Open");
         ENGLISH.put("open_messenger", "Open Messenger");
         ENGLISH.put("back", "Back");
         ENGLISH.put("page_up", "Page up");
@@ -155,6 +174,15 @@ final class SettingsText {
         // The list switch says what a tap shows.
         ENGLISH.put("show_as_list", "Show all settings as a list");
         ENGLISH.put("show_by_category", "Show settings by category");
+        // HushGram's grid switch, saying what a tap shows.
+        ENGLISH.put("show_as_grid", "Show categories as a grid");
+        ENGLISH.put("show_as_rows", "Show categories as rows");
+        // HushGram's descriptions switch and the pictures in a switch's help sheet.
+        ENGLISH.put("show_descriptions", "Show descriptions under the names");
+        ENGLISH.put("hide_descriptions", "Put descriptions behind the ?");
+        ENGLISH.put("picture_off", "Off");
+        ENGLISH.put("picture_on", "On");
+        ENGLISH.put("picture_said", "Picture: %s off, then on");
         // The patches' version, then Messenger's.
         ENGLISH.put("header_version", "Version %1$s for Messenger %2$s");
         ENGLISH.put("header_version_alone", "Version %s");
@@ -201,13 +229,12 @@ final class SettingsText {
         ENGLISH.put("menu_rows_empty", "Open Messenger's Menu tab or side menu once, and its rows show up here for you to hide.");
         ENGLISH.put("menu_log_out", "Log out row in the Menu tab");
         ENGLISH.put("menu_log_out_help", "Puts Log out in Messenger's Menu tab, under Settings. It signs you out the way Messenger's own Log out does.");
-        // With the icon shortcuts hidden, the App tab lists what's left, one sentence each.
+        // With the icon shortcuts hidden, Quick access lists what's left, one sentence each.
         ENGLISH.put("way_menu", "Open HushMessenger settings from its row in Messenger's Menu tab or side menu.");
         ENGLISH.put("way_logo", "Long-press the Messenger logo at the top of Chats to open these settings.");
         ENGLISH.put("way_drawer", "Open HushMessenger settings from your app drawer.");
         ENGLISH.put("way_shortcuts_hidden", "Patch controls and Restart Messenger are hidden from Messenger's home screen icon.");
         ENGLISH.put("drawer_search", "App drawer icon settings");
-        ENGLISH.put("reset_search", "Reset settings");
         ENGLISH.put("drawer_root", "Hide app drawer icon isn't needed on Root Mount. There is no separate settings icon to hide.");
         ENGLISH.put("drawer_missing", "Hide app drawer icon isn't available. This patch bundle has no settings icon to hide.");
         ENGLISH.put("drawer_requires_menu", "To hide the app drawer icon, patch in Open settings from menu first, so you can still find these settings. Without it, the icon stays.");
@@ -221,7 +248,6 @@ final class SettingsText {
         ENGLISH.put("settings_open_instead", "Patch controls: long-press Messenger's home screen icon");
         ENGLISH.put("restart_save_failed", "Couldn't save, so Messenger wasn't restarted. Try again.");
         ENGLISH.put("paused", "Pause all changes");
-        ENGLISH.put("search", "Find a control");
         ENGLISH.put("empty_title", "No controls match");
         ENGLISH.put("empty_help", "Try a different word, or clear the filter. Only the controls in this patch bundle are listed.");
         ENGLISH.put("clear", "Clear filters");
@@ -253,6 +279,12 @@ final class SettingsText {
         ENGLISH.put("call_recording_on", "Recording this call");
         ENGLISH.put("call_recording_stop", "Stop");
         ENGLISH.put("call_recording_channel", "Call recording");
+        ENGLISH.put("voice_keep_channel", "Voice messages");
+        ENGLISH.put("voice_keep_now_playing", "Voice message playing");
+        ENGLISH.put("voice_keep_now_paused", "Voice message paused");
+        ENGLISH.put("voice_keep_pause", "Pause");
+        ENGLISH.put("voice_keep_play", "Play");
+        ENGLISH.put("voice_keep_stop", "Stop");
         ENGLISH.put("call_recording_saved", "Call saved to %1$s");
         ENGLISH.put("call_recording_failed", "Couldn't record this call");
         ENGLISH.put("call_recording_scope", "Calls to record");
@@ -287,6 +319,8 @@ final class SettingsText {
         ENGLISH.put("call_recording_keep_picked", "Keep recordings: %1$s");
         ENGLISH.put("call_recording_notify", "Notify when a call is saved");
         ENGLISH.put("call_recording_notify_help", "A notification once the recording is written, with the name of the file. Tap it to play the recording, Send in a chat to put it in a chat of your own, or Share to send it anywhere else.");
+        ENGLISH.put("call_recording_hide_buttons", "Hide Pause and Stop while recording");
+        ENGLISH.put("call_recording_hide_buttons_help", "Pause and Stop stay off the call screen while a call records. Stop it from the recording notification or by hanging up. If Messenger can't show notifications, or you swipe that one away, the buttons come back.");
         ENGLISH.put("call_recording_saved_channel", "Saved call recordings");
         ENGLISH.put("call_recording_saved_title", "Call recording saved");
         ENGLISH.put("call_recording_share", "Share");
@@ -323,8 +357,13 @@ final class SettingsText {
         ENGLISH.put("save_voice_menu_row", "Save voice message");
         ENGLISH.put("save_voice_menu_saved", "Saved to %1$s");
         ENGLISH.put("save_voice_menu_failed", "Couldn't save this voice message");
+        ENGLISH.put("copy_transcript_row", "Copy transcript");
+        ENGLISH.put("copy_transcript_copied", "Transcript copied");
+        ENGLISH.put("copy_transcript_failed", "Couldn't copy the transcript");
         ENGLISH.put("local_pin_kept", "Pinned on this phone");
         ENGLISH.put("local_pin_removed", "Unpinned");
+        ENGLISH.put("pinned_chats_by_activity", "Sort pinned chats by latest message");
+        ENGLISH.put("pinned_chats_by_activity_help", "Puts your pinned chats in order of their latest message, newest first, the ones Messenger keeps and the ones kept on this phone alike. Your other chats stay where they are.");
         ENGLISH.put("hidden_chats_hide", "Hide from chat list");
         ENGLISH.put("hidden_chats_show", "Show in chat list");
         ENGLISH.put("hidden_chats_hidden", "Hidden from your chat list");
@@ -333,12 +372,23 @@ final class SettingsText {
         ENGLISH.put("hidden_chats_empty", "Chats you hide from your chat list show up here.");
         ENGLISH.put("hidden_chats_unhide", "Unhide");
         ENGLISH.put("hidden_chats_unnamed", "Chat");
+        ENGLISH.put("chat_lock_lock", "Lock this chat");
+        ENGLISH.put("chat_lock_unlock", "Unlock this chat");
+        ENGLISH.put("chat_lock_locked", "Chat locked");
+        ENGLISH.put("chat_lock_unlocked", "Chat unlocked");
+        ENGLISH.put("chat_lock_failed", "Couldn't lock this chat");
+        ENGLISH.put("chat_lock_no_screen_lock", "Needs Android 11 or newer and a screen lock");
+        ENGLISH.put("chat_lock_prompt", "Open locked chat");
+        ENGLISH.put("chat_lock_prompt_failed", "Couldn't ask for your screen lock");
+        ENGLISH.put("chat_lock_notification_title", "Locked chat");
+        ENGLISH.put("chat_lock_notification_text", "New message");
         ENGLISH.put("chat_preview_taps_open", "Open chat");
         ENGLISH.put("chat_preview_taps_gone", "Open it from your chat list");
         ENGLISH.put("confirm_strangers_held", "Not your friend yet. Tap Send again to send.");
         ENGLISH.put("remove_contact_row", "Remove contact");
         ENGLISH.put("remove_contact_done", "Removed from your contacts");
         ENGLISH.put("remove_contact_failed", "Couldn't remove this contact");
+        ENGLISH.put("remove_contact_not_saved", "They aren't saved in your contacts");
         ENGLISH.put("select_all_chats_all", "Select all");
         ENGLISH.put("select_all_chats_none", "Unselect all");
         ENGLISH.put("unsend_more_button", "Pick more");
@@ -349,6 +399,11 @@ final class SettingsText {
         ENGLISH.put("unsend_more_no_text", "Photo, sticker or file");
         ENGLISH.put("unsend_more_done", "Unsent %1$d of %2$d");
         ENGLISH.put("unsend_more_stopped", "Stopped. Unsent %1$d of %2$d");
+        ENGLISH.put("unsend_more_nothing", "No messages to select");
+        ENGLISH.put("forward_several_title", "Forward messages");
+        ENGLISH.put("forward_several_go", "Forward");
+        ENGLISH.put("forward_several_step", "Message %1$d of %2$d");
+        ENGLISH.put("forward_several_stopped", "Stopped at %1$d of %2$d");
         ENGLISH.put("special_contacts_track", "Track this person");
         ENGLISH.put("special_contacts_untrack", "Stop tracking");
         ENGLISH.put("special_contacts_tracked", "Tracking this person now");
@@ -392,6 +447,13 @@ final class SettingsText {
         ENGLISH.put("scheduled_messages_exact_help", "Android can send these a few minutes late until Alarms and reminders is allowed for Messenger.");
         ENGLISH.put("scheduled_messages_exact_missing", "Allow it in Android's app settings");
         ENGLISH.put("scheduled_messages_unsupported", "This Messenger version can't send them yet. Your choice is saved.");
+        ENGLISH.put("chat_export_row", "Export chat");
+        ENGLISH.put("chat_export_saved", "Saved in Download/Messenger");
+        ENGLISH.put("chat_export_empty", "No saved messages in this chat");
+        ENGLISH.put("chat_export_failed", "Couldn't export this chat");
+        ENGLISH.put("chat_export_header", "Exported %1$s from the messages Messenger saved on this phone. Photos and other messages without words aren't included.");
+        ENGLISH.put("chat_export_cut", "Only the newest %1$d messages fit in this file.");
+        ENGLISH.put("chat_export_unnamed", "Chat");
         ENGLISH.put("message_actions_sent", "Messages you sent");
         ENGLISH.put("message_actions_got", "Messages you got");
         ENGLISH.put("message_actions_empty_sent", "Press and hold a message you sent, and its actions show up here.");
@@ -536,20 +598,40 @@ final class SettingsText {
         ENGLISH.put("tab_icons_tab_montage", "Stories");
         ENGLISH.put("tab_icons_tab_people", "People or Stories");
         ENGLISH.put("tab_icons_tab_closefriends", "Friends (Instants)");
+        ENGLISH.put("tab_icons_tab_socialmessengercreation", "Instants camera");
         ENGLISH.put("tab_icons_tab_calls", "Calls");
         ENGLISH.put("tab_icons_tab_metaai", "Meta AI");
-        ENGLISH.put("tab_icons_tab_jewel", "Facebook");
+        ENGLISH.put("tab_icons_tab_jewel", "Notifications");
         ENGLISH.put("tab_icons_tab_more", "Menu");
         ENGLISH.put("tab_icons_tab_mesetting", "Your profile");
         ENGLISH.put("tab_icons_size", "Icon size");
         ENGLISH.put("tab_icons_size_help", "Your pictures and the outlined icons both draw at this size. %1$s fills all the room Messenger gives an icon, and %2$s is about as big as Messenger's own. Restart Messenger to see the change.");
         ENGLISH.put("tab_icons_size_picked", "Tab icons at %1$s once Messenger restarts");
-        ENGLISH.put("own_chat_sounds_help", "Sending plays as your message goes out, Sent once it has gone through, and In-app message when one comes in while Messenger is open. Seen plays when someone sees your message and Typing when they start typing, both only in the chat you have open and only when Messenger would play its own. Pick an .ogg, .mp3, .m4a or .wav file of up to %1$d MB for any of them, or No sound to keep one quiet. Every one plays at your phone's system sound volume, as Messenger's do.");
+        ENGLISH.put("chats_background_help", "Your picture fills the screen behind your chats, cropped to fit. A tall photo works best. Pictures can be up to %1$d MB.");
+        ENGLISH.put("chats_background_none", "No picture yet, so Chats keeps Messenger's background.");
+        ENGLISH.put("chats_background_using", "Your picture shows behind your chats.");
+        ENGLISH.put("chats_background_saved", "Picture saved. Restart Messenger to see it.");
+        ENGLISH.put("chats_background_dim", "Dim the picture");
+        ENGLISH.put("chats_background_dim_help", "Darker in dark mode and lighter in light mode, so names and messages stay easy to read. Restart Messenger to see the change.");
+        ENGLISH.put("chats_background_dim_picked", "Picture dimmed %1$s once Messenger restarts");
+        ENGLISH.put("square_bubbles_size", "Corner size");
+        ENGLISH.put("square_bubbles_size_dp", "%1$d dp");
+        ENGLISH.put("square_bubbles_size_help", "Every corner of your bubbles draws at this size. %1$s is the squarest, and %2$s is as round as the small corners Messenger draws where messages sent one after another meet. Restart Messenger to see the change.");
+        ENGLISH.put("square_bubbles_size_picked", "Bubble corners at %1$s once Messenger restarts");
+        ENGLISH.put("own_chat_sounds_help", "Sending plays as your message goes out, Sent once it has gone through, and In-app message when one comes in while Messenger is open. Seen plays when someone sees your message and Typing when they start typing, both only in the chat you have open and only when Messenger would play its own. Delivered plays when your message is delivered in the chat you have open. Messenger has no sound for that, so it stays quiet until you pick one. Pick an .ogg, .mp3, .m4a or .wav file of up to %1$d MB for any of them, or No sound to keep one quiet. New message notification rings when a message notification comes in, at your notification volume, from a channel of its own in Android's notification settings. The others play at the volume picked above, your phone's system volume unless you change it, and that counts for Messenger's own sounds too.");
         ENGLISH.put("own_chat_sounds_sound_send", "Sending");
         ENGLISH.put("own_chat_sounds_sound_sent", "Sent");
         ENGLISH.put("own_chat_sounds_sound_in_app", "In-app message");
         ENGLISH.put("own_chat_sounds_sound_seen", "Seen");
         ENGLISH.put("own_chat_sounds_sound_typing", "Typing");
+        ENGLISH.put("own_chat_sounds_sound_new_message", "New message notification");
+        ENGLISH.put("own_chat_sounds_channel", "%1$s (your sound)");
+        ENGLISH.put("own_chat_sounds_sound_delivered", "Delivered");
+        ENGLISH.put("own_chat_sounds_volume_title", "Volume they play at");
+        ENGLISH.put("own_chat_sounds_volume_system", "System volume");
+        ENGLISH.put("own_chat_sounds_volume_notification", "Notification volume");
+        ENGLISH.put("own_chat_sounds_volume_media", "Media volume");
+        ENGLISH.put("own_chat_sounds_volume_picked", "Chat sounds: %1$s");
         ENGLISH.put("own_chat_sounds_choose", "Choose");
         ENGLISH.put("own_chat_sounds_remove", "Remove");
         ENGLISH.put("own_chat_sounds_silent", "No sound");
@@ -585,6 +667,7 @@ final class SettingsText {
         ENGLISH.put("quiet_mode_how_long_hint", "Messages and calls still arrive. Your phone just stays quiet about them.");
         ENGLISH.put("quiet_mode_end", "End the break");
         ENGLISH.put("quiet_mode_channel", "Quiet mode");
+        ENGLISH.put("chat_groups_count", "%1$d chats");
         ENGLISH.put("tab_badges_keep_chats", "Keep the Chats badge");
         ENGLISH.put("tab_badges_keep_people", "Keep the People badge");
         ENGLISH.put("tab_badges_keep_notifications", "Keep the Notifications badge");
@@ -692,27 +775,6 @@ final class SettingsText {
         ENGLISH.put("report_help", "Opens a public GitHub report with your versions and the controls you have on filled in. Look it over and add what happened.");
         ENGLISH.put("restart_waiting_one", "%d change waits for a restart");
         ENGLISH.put("restart_waiting_many", "%d changes wait for a restart");
-        ENGLISH.put("quick_setups", "Quick setups");
-        ENGLISH.put("quick_setups_help", "Switches a set of controls in one tap. You can still change each one afterward. Press and hold to hide this section.");
-        ENGLISH.put("quick_setups_hidden", "Hidden. Tap %s under %s.");
-        ENGLISH.put("quick_setups_home", "Quick setups section");
-        ENGLISH.put("quick_setups_home_shown", "Shown. Tap to hide it.");
-        ENGLISH.put("quick_setups_home_hidden", "Hidden. Tap to show it again.");
-        ENGLISH.put("quick_quiet", "Quiet");
-        ENGLISH.put("quick_quiet_help", "Hides ads, promotions, suggested people and growth prompts.");
-        ENGLISH.put("quick_privacy", "Privacy");
-        ENGLISH.put("quick_privacy_help", "Stops the uploads that tell Meta how you use Messenger, your advertising ID included.");
-        ENGLISH.put("quick_iphone", "iPhone look");
-        ENGLISH.put("quick_iphone_help", "Puts a Chats title at the top of your chat list in place of the wordmark, keeps the search bar under it and blurs the screen behind menus (Android 12 or newer), the way Messenger looks on an iPhone. Restart Messenger to see it.");
-        ENGLISH.put("quick_iphone_words", "Chats");
-        ENGLISH.put("quick_defaults", "Back to defaults");
-        ENGLISH.put("quick_defaults_help", "Turns every control off. Pause and the theme stay as they are.");
-        ENGLISH.put("quick_changed_one", "Changed %d control");
-        ENGLISH.put("quick_changed_many", "Changed %d controls");
-        ENGLISH.put("quick_unchanged", "Nothing to change. Those controls were already set.");
-        ENGLISH.put("quick_missing", "Those controls aren't installed. Nothing changed.");
-        ENGLISH.put("quick_undone_one", "Put back %d control");
-        ENGLISH.put("quick_undone_many", "Put back %d controls");
         ENGLISH.put("undo", "Undo");
         ENGLISH.put("undo_action", "Undo %s");
         ENGLISH.put("credits", "GPL-3.0. Includes work from Morphe, De-Vanced, ReVanced, Doom and Messenger Cleaner.");
@@ -799,8 +861,10 @@ final class SettingsText {
         ENGLISH.put("tab_notifications_pending_off", "The Notifications tab comes back after Messenger restarts");
         ENGLISH.put("tab_stories_pending_on", "The Stories tab is hidden after Messenger restarts");
         ENGLISH.put("tab_stories_pending_off", "The Stories tab comes back after Messenger restarts");
-        ENGLISH.put("error_now", "Stopped with an error just now. Copy setup on the App tab has details.");
-        ENGLISH.put("error_ago", "Stopped with an error %s ago. Copy setup on the App tab has details.");
+        ENGLISH.put("tab_instants_pending_on", "The Instants tab is hidden after Messenger restarts");
+        ENGLISH.put("tab_instants_pending_off", "The Instants tab comes back after Messenger restarts");
+        ENGLISH.put("error_now", "Stopped with an error just now. Copy setup in Your choices has details.");
+        ENGLISH.put("error_ago", "Stopped with an error %s ago. Copy setup in Your choices has details.");
         ENGLISH.put("changes_paused", "Changes paused");
         ENGLISH.put("changes_resumed", "Changes resumed");
         ENGLISH.put("safe_mode", "Safe mode");
@@ -821,6 +885,53 @@ final class SettingsText {
         ENGLISH.put("results_many", "%d of %d installed controls");
         ENGLISH.put("group_on", "%1$d/%2$d");
         ENGLISH.put("group_on_help", "%1$d of %2$d on");
+        // The main page's groups of categories, after HushGram's.
+        ENGLISH.put("group_content", "Content");
+        ENGLISH.put("group_media", "Media and storage");
+        ENGLISH.put("group_look", "Look");
+        // What a changed Messenger means for an account. No Messenger account has been reported banned for these patches.
+        ENGLISH.put("risk_title", "About your account");
+        ENGLISH.put("risk_summary", "Meta doesn't allow changed versions of Messenger like this one. So far we haven't seen any reports of Messenger accounts being banned for using these patches. Switches with a red ! change what Messenger tells Meta, so Meta can see when they're on.");
+        ENGLISH.put("got_it", "Got it");
+        ENGLISH.put("suspended", "If your account gets suspended");
+        ENGLISH.put("suspended_step_appeal", "Open Messenger, Facebook or facebook.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal.");
+        ENGLISH.put("suspended_step_check", "It may ask for a video selfie or a photo of your ID. That's Meta's normal check.");
+        ENGLISH.put("suspended_step_wait", "Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.");
+        ENGLISH.put("suspended_step_switches", "When you're back in, you can turn off the switches marked with a red ! so Meta sees less.");
+        ENGLISH.put("suspended_help_link", "Open Facebook's help page");
+        ENGLISH.put("meta_sees", "Meta can see this.");
+        ENGLISH.put("apply_changes", "Tap to apply changes");
+        ENGLISH.put("page_reset", "Reset to defaults");
+        ENGLISH.put("page_reset_change", "reset");
+        ENGLISH.put("page_reset_none", "This page is already at its defaults.");
+        ENGLISH.put("settings_lock", "Lock these settings");
+        ENGLISH.put("settings_lock_on", "On");
+        ENGLISH.put("settings_lock_off", "Off");
+        ENGLISH.put("settings_lock_help", "Asks for a PIN or password before these settings open, whichever way you come in. Messenger's App lock is separate. Clearing Messenger's data in Android's app settings removes this lock, and signs you out too.");
+        ENGLISH.put("settings_lock_new", "New PIN or password");
+        ENGLISH.put("settings_lock_again", "Type it again");
+        ENGLISH.put("settings_lock_turn_on", "Turn on");
+        ENGLISH.put("settings_lock_change", "Change");
+        ENGLISH.put("settings_lock_turn_off", "Turn off");
+        ENGLISH.put("settings_lock_short", "Use 4 to 64 characters.");
+        ENGLISH.put("settings_lock_mismatch", "The two don't match.");
+        ENGLISH.put("settings_lock_failed", "Couldn't save that. Try again.");
+        ENGLISH.put("settings_lock_set", "Settings lock is on");
+        ENGLISH.put("settings_lock_changed", "PIN or password changed");
+        ENGLISH.put("settings_lock_undo", "lock off");
+        ENGLISH.put("settings_lock_allow_biometrics", "Fingerprint or face opens it too");
+        ENGLISH.put("settings_lock_allow_biometrics_help", "Uses the fingerprints and face saved in your phone's settings.");
+        ENGLISH.put("settings_lock_cancel", "Use PIN or password");
+        ENGLISH.put("settings_lock_field_hint", "PIN or password");
+        ENGLISH.put("settings_locked", "Settings are locked");
+        ENGLISH.put("settings_locked_help", "Enter your PIN or password to open HushMessenger's settings.");
+        ENGLISH.put("settings_locked_unlock", "Unlock");
+        ENGLISH.put("settings_locked_wrong", "That's not it.");
+        ENGLISH.put("settings_locked_wait", "Try again in %s.");
+        ENGLISH.put("settings_locked_biometrics", "Use fingerprint or face");
+        ENGLISH.put("settings_locked_prompt", "Open HushMessenger settings");
+        ENGLISH.put("settings_locked_biometrics_failed", "The fingerprint or face prompt didn't open. Use your PIN or password.");
+        ENGLISH.put("settings_locked_forgot", "Forgot it? You can clear Messenger's data in Android's app settings to remove the lock. That also signs you out of Messenger and resets every setting here.");
         ENGLISH.put("open_help", "Open Messenger from your app drawer");
         ENGLISH.put("message_log_view", "View log");
         ENGLISH.put("search_clear", "Clear");
@@ -834,7 +945,6 @@ final class SettingsText {
         ENGLISH.put("system_camera_ask_help", "The camera button asks whether you want a photo or a video, then opens your camera app for it.");
         ENGLISH.put("gallery_missing", "No gallery app found that can pick photos.");
         ENGLISH.put("gallery_failed", "Your gallery couldn't finish the selection. Try again.");
-        ENGLISH.put("instant_gallery_shutter", "Tap the shutter to send your photo.");
         ENGLISH.put("message_log_clear", "Clear log");
         ENGLISH.put("message_log_close", "Close");
         ENGLISH.put("message_log_title", "Message log");
@@ -1021,6 +1131,20 @@ final class SettingsText {
         ENGLISH.put("font_adjust_failed", "Couldn't save that. Your font didn't change.");
         ENGLISH.put("hide_delivered", "Hide Delivered");
         ENGLISH.put("hide_delivered_help", "Also holds back the Delivered tick, so a message you've received doesn't show as delivered on their phone. It covers ordinary chats. Encrypted chats send Delivered their own way and still show it.");
+        // #365: whether a reply, and a reaction, lets the held Seen go out.
+        ENGLISH.put("keep_seen_on_reply", "Stay unseen when I reply");
+        ENGLISH.put("keep_seen_on_reply_help", "A reply normally sends the Seen you held back for that chat. With this on, the chat stays unseen after you reply, though your reply still shows you read it.");
+        ENGLISH.put("keep_seen_on_react", "Stay unseen when I react");
+        ENGLISH.put("keep_seen_on_react_help", "A reaction normally sends the Seen you held back for that chat. With this on, the chat stays unseen after you react.");
+        // Which chats Hide read receipts keeps unseen, and the chats to pick for it.
+        ENGLISH.put("hide_read_receipts_scope", "Chats to keep unseen");
+        ENGLISH.put("hide_read_receipts_scope_all", "Every chat");
+        ENGLISH.put("hide_read_receipts_scope_except", "Every chat except the ones picked below");
+        ENGLISH.put("hide_read_receipts_scope_only", "Only the chats picked below");
+        ENGLISH.put("hide_read_receipts_scope_help", "A chat this leaves out sends Seen when you open it, as Messenger does. Hide typing indicator and Hide Delivered still cover every chat, whichever you pick.");
+        ENGLISH.put("hide_read_receipts_scope_picked", "Chats to keep unseen: %1$s");
+        ENGLISH.put("hide_read_receipts_chats_empty", "Chats show up here once your chat list has shown them, newest first.");
+        ENGLISH.put("hide_read_receipts_chats_unlisted", "This build can't read your chat list, so no chats show up here. To pick chats, patch in Hide chosen chats or Special contacts too.");
         ENGLISH.put("mark_read", "Mark as read");
         ENGLISH.put("mark_read_done", "Marked as read");
         ENGLISH.put("mark_read_nothing", "Nothing new to mark as read");
@@ -1060,6 +1184,12 @@ final class SettingsText {
         ENGLISH.put("chat_jump_unread_seeking", "Finding the first unread message");
         ENGLISH.put("chat_jump_unread_found", "Here's your first unread message");
         ENGLISH.put("chat_jump_unread_none", "Nothing unread in this chat");
+        ENGLISH.put("story_reaction_pick_title", "React with any emoji");
+        ENGLISH.put("story_reaction_pick_hint", "Type or paste an emoji");
+        ENGLISH.put("story_reaction_pick_send", "Send");
+        ENGLISH.put("story_reaction_pick_cancel", "Cancel");
+        ENGLISH.put("story_reaction_pick_button", "React with another emoji");
+        ENGLISH.put("story_reaction_pick_failed", "Couldn't send that reaction");
         ENGLISH.put("chat_page_buttons", "Page up and page down buttons");
         ENGLISH.put("chat_page_buttons_help", "Puts two buttons over the arrow that move the chat a screen up or down at a time, for reading back through a long chat without swiping over and over.");
         ENGLISH.put("chat_page_up", "Page up");
@@ -1079,7 +1209,7 @@ final class SettingsText {
 
     /** The id's text in this locale's table, or its English. */
     String base(String id) {
-        String english = english(id);
+        String english = english(pluralSource(id));
         String local = translated.get(id);
         return local != null ? local : english;
     }

@@ -92,7 +92,6 @@ public class SettingsReliabilityTest {
             RuntimeEnvironment.setFontScale(2f);
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = layout(screen.get(), 320, 360);
-                root.findViewWithTag("tab_app").performClick();
                 layout(screen.get(), 320, 360);
                 for (String key : new String[] {"light", "material_you_black", "check_updates"}) {
                     Switch choice = root.findViewWithTag(key);
@@ -122,7 +121,7 @@ public class SettingsReliabilityTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void normalSizeAppDescriptionsStayClearOfTheSwitchTrack() {
         // English stays left to right, so the mirrored rows need an Arabic table.
-        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("tab_controls", "Controls in Arabic"));
+        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("support", "Support in Arabic"));
         try {
             normalSizeAppDescriptionsStayClearOfTheSwitchTrackIn();
         } finally { SettingsTranslations.LOCALES.remove("ar"); }
@@ -134,7 +133,6 @@ public class SettingsReliabilityTest {
             RuntimeEnvironment.setFontScale(1f);
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = layout(screen.get(), 390, 844);
-                root.findViewWithTag("tab_app").performClick();
                 layout(screen.get(), 390, 844);
                 int rows = 0;
                 for (String key : new String[] {"hide_drawer_icon", "hide_menu_row", "light", "material_you_black", "check_updates"}) {
@@ -144,7 +142,7 @@ public class SettingsReliabilityTest {
                     ViewGroup row = (ViewGroup) choice.getParent();
                     ViewGroup labels = (ViewGroup) row.getChildAt(0);
                     TextView description = (TextView) labels.getChildAt(1);
-                    assertEquals(key + " uses the normal-size overlay", -48, ((ViewGroup.MarginLayoutParams) choice.getLayoutParams()).getMarginStart());
+                    assertEquals(key + " uses the normal-size overlay", -SettingsUi.TRACK_WIDTH_DP, ((ViewGroup.MarginLayoutParams) choice.getLayoutParams()).getMarginStart());
                     assertEquals(locale + " row direction", locale.endsWith("ldrtl") ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR,
                         row.getLayoutDirection());
                     // Drawing is what gives the track its bounds inside the switch.
@@ -207,7 +205,7 @@ public class SettingsReliabilityTest {
                     if ("failed".equals(state)) Settings.hookErrors.put("people", "java.lang.IllegalStateException at Settings.test|" + (now + 1));
                     if ("paused".equals(state)) Settings.preferences.edit().putBoolean("paused", true).commit();
                     screen.resume();
-                    String expected = "paused".equals(state) ? "Changes paused" : "failed".equals(state) ? "Stopped with an error just now. Copy setup on the App tab has details."
+                    String expected = "paused".equals(state) ? "Changes paused" : "failed".equals(state) ? "Stopped with an error just now. Copy setup in Your choices has details."
                         : "used".equals(state) ? "Used just now" : "On. Waiting for Messenger to use it";
                     assertSame(choice, root.findViewWithTag("people"));
                     assertSame(label, root.findViewWithTag("active_people"));
@@ -350,8 +348,7 @@ public class SettingsReliabilityTest {
             Switch unavailable = root.findViewWithTag("bubbles");
             SettingsUi palette = new SettingsUi(screen.get(), false);
             assertEquals(1f, unavailable.getAlpha(), 0f);
-            android.graphics.drawable.GradientDrawable track = (android.graphics.drawable.GradientDrawable) unavailable.getTrackDrawable().getCurrent();
-            assertEquals(palette.track, track.getColor().getDefaultColor());
+            assertEquals(palette.track, unavailable.getTrackTintList().getColorForState(unavailable.getDrawableState(), 0));
             assertTrue(Settings.preferences.getBoolean("bubbles", false));
             assertFalse(Settings.enableBubbles());
             assertEquals("0 controls enabled", ((TextView) root.findViewWithTag("enabled_count")).getText().toString());
@@ -422,7 +419,8 @@ public class SettingsReliabilityTest {
             assertEquals(1, search.getSelectionStart());
             assertEquals(5, search.getSelectionEnd());
             assertTrue("Focus: " + screen.get().getCurrentFocus() + "; search shown: " + search.isShown(), search.hasFocus());
-            root.findViewWithTag("tab_app").performClick();
+            // Opening a category's page drops the search's focus, and with it the keyboard.
+            root.findViewWithTag("category_inbox").performClick();
             assertFalse(search.hasFocus());
         }
     }
@@ -437,13 +435,11 @@ public class SettingsReliabilityTest {
             controls.scrollTo(0, 300);
             savedScroll = controls.getScrollY();
             assertTrue(savedScroll > 0);
-            root.findViewWithTag("tab_app").performClick();
             layout(screen.get(), 400, 600);
             screen.get().onSaveInstanceState(state);
         }
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).create(state).start().resume().visible()) {
             View root = layout(screen.get(), 400, 600);
-            root.findViewWithTag("tab_controls").performClick();
             layout(screen.get(), 400, 600);
             assertEquals(savedScroll, scroll(root.findViewWithTag("controls_page")).getScrollY());
         }
@@ -461,9 +457,7 @@ public class SettingsReliabilityTest {
                 assertReachable(screen.get(), root.findViewWithTag("bubbles"), width, 360);
                 assertTrue("Scrolled to last control", controls.getScrollY() > 0);
                 assertReachable(screen.get(), root.findViewWithTag("paused"), width, 360);
-                root.findViewWithTag("tab_app").performClick();
                 layout(screen.get(), width, 360);
-                assertTrue("App viewport", scroll(root.findViewWithTag("app_page")).getHeight() >= 48);
                 assertReachable(screen.get(), root.findViewWithTag("source_licenses"), width, 360);
                 assertReachable(screen.get(), root.findViewWithTag("light"), width, 360);
             }
@@ -484,7 +478,7 @@ public class SettingsReliabilityTest {
             Settings.preferences.edit().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = layout(screen.get(), size[0], size[1]);
-                root.findViewWithTag("tab_app").performClick();
+                root.findViewWithTag("category_quick_access").performClick();
                 layout(screen.get(), size[0], size[1]);
                 TextView help = root.findViewWithTag("access_help");
                 assertTrue(help.getText().toString().contains("Messenger's Menu"));
@@ -495,73 +489,63 @@ public class SettingsReliabilityTest {
                     assertTrue(help.getGlobalVisibleRect(visible));
                     assertEquals(help.getHeight(), visible.height());
                 }
+                // Restart Messenger is a row of the App group, back on the main page.
+                screen.get().onBackPressed();
+                layout(screen.get(), size[0], size[1]);
                 assertReachable(screen.get(), root.findViewWithTag("restart_messenger"), size[0], size[1]);
             }
         }
     }
 
-    /** Each section's chevron turns a quarter round as it opens, so its box holds the whole glyph either way up. */
+    /** At large text a category row grows round its title, and its chevron keeps its whole box. */
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    @Test @Config(sdk = {28, 36}) public void sectionChevronsStayWholeAtLargeText() {
+    @Test @Config(sdk = {28, 36}) public void categoryRowsHoldTheirTitlesAtLargeText() {
         RuntimeEnvironment.setQualifiers("w411dp-h891dp-mdpi");
         RuntimeEnvironment.setFontScale(2f);
+        OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 411, 891);
-            int checked = 0;
-            for (String tab : new String[] {"tab_controls", "tab_app"}) {
-                root.findViewWithTag(tab).performClick();
-                layout(screen.get(), 411, 891);
-                for (View header : sectionHeaders(root)) {
-                    if (!header.isShown()) continue;
-                    TextView chevron = (TextView) ((ViewGroup) header).getChildAt(2);
-                    float glyph = Math.max(chevron.getPaint().getFontSpacing(),
-                        chevron.getPaint().measureText(chevron.getText().toString()));
-                    // Real text metrics, grown past the old fixed 24dp box (one px a dp here).
-                    assertTrue("glyph " + glyph, glyph > 24f);
-                    assertTrue(header.getTag() + " chevron " + chevron.getWidth() + "x" + chevron.getHeight() + " for " + glyph,
-                        Math.min(chevron.getWidth(), chevron.getHeight()) >= glyph);
-                    checked++;
-                }
+            layout(screen.get(), 411, 891);
+            for (String id : new String[] {"privacy", "conversations", "pause", "appearance", "about"}) {
+                android.widget.LinearLayout row = root.findViewWithTag("category_" + id);
+                TextView title = CategoryRows.title(row);
+                float line = title.getPaint().getFontSpacing();
+                // Real text metrics at twice the size (one px a dp here).
+                assertTrue("line " + line, line > 32f);
+                assertTrue(id + " title " + title.getHeight() + " for " + line, title.getHeight() >= line);
+                assertTrue(id + " row " + row.getHeight(), row.getHeight() >= title.getHeight() + 16);
+                View chevron = row.getChildAt(2);
+                assertEquals(id, java.util.Arrays.asList(20, 20), java.util.Arrays.asList(chevron.getWidth(), chevron.getHeight()));
             }
-            assertTrue(checked >= 2);
         }
     }
 
-    /** The chevron's glyph mirrors in a right-to-left paragraph, and turned a quarter round it then points up while the section is shut. */
+    /** A category row's chevron points the way the row reads in a right-to-left language. */
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    @Test @Config(sdk = 36) public void sectionChevronsPointTheSameWayRightToLeft() {
+    @Test @Config(sdk = 36) public void categoryRowChevronsPointTheWayTheRowReadsRightToLeft() {
         RuntimeEnvironment.setQualifiers("en-rUS-w411dp-h891dp-mdpi");
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL;
         android.app.LocaleManager manager = RuntimeEnvironment.getApplication().getSystemService(android.app.LocaleManager.class);
         manager.setApplicationLocales(android.os.LocaleList.forLanguageTags("ar-XB"));
+        OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 411, 891);
-            root.findViewWithTag("tab_app").performClick();
             layout(screen.get(), 411, 891);
-            int checked = 0;
-            for (View header : sectionHeaders(root)) {
-                if (!header.isShown()) continue;
-                TextView chevron = (TextView) ((ViewGroup) header).getChildAt(2);
-                assertEquals(View.LAYOUT_DIRECTION_RTL, header.getLayoutDirection());
-                assertFalse(header.getTag() + " chevron drawn mirrored", chevron.getLayout().isRtlCharAt(0));
-                checked++;
+            for (String id : new String[] {"privacy", "conversations", "appearance"}) {
+                android.widget.LinearLayout row = root.findViewWithTag("category_" + id);
+                assertEquals(View.LAYOUT_DIRECTION_RTL, row.getLayoutDirection());
+                Chevron chevron = (Chevron) ((android.widget.ImageView) row.getChildAt(2)).getDrawable();
+                assertEquals(View.LAYOUT_DIRECTION_RTL, chevron.getLayoutDirection());
+                float[] points = chevron.points();
+                assertTrue(id + " points left", points[2] < points[0]);
             }
-            assertTrue(checked >= 2);
         } finally { manager.setApplicationLocales(android.os.LocaleList.getEmptyLocaleList()); }
-    }
-
-    private static java.util.List<View> sectionHeaders(View view) {
-        java.util.List<View> found = new java.util.ArrayList<>();
-        if (view.getTag() instanceof String && ((String) view.getTag()).startsWith("section_")) found.add(view);
-        if (view instanceof ViewGroup)
-            for (int child = 0; child < ((ViewGroup) view).getChildCount(); child++)
-                found.addAll(sectionHeaders(((ViewGroup) view).getChildAt(child)));
-        return found;
     }
 
     @Test @Config(sdk = {28, 36}) public void keyboardSizedWindowKeepsSearchReadableAndRestoresNavigation() {
         RuntimeEnvironment.setQualifiers("w320dp-h360dp-mdpi");
         RuntimeEnvironment.setFontScale(2f);
+        OpenSections.only();
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
@@ -579,19 +563,25 @@ public class SettingsReliabilityTest {
                 assertEquals("Entire focused search remains visible", search.getHeight(), visible.height());
                 assertTrue(search.hasFocus());
                 assertEquals("People", search.getText().toString());
-                View app = root.findViewWithTag("tab_app");
-                assertReachable(screen.get(), app, 320, 74);
-                app.performClick();
+                // Back ends the search, and a category opened from the keyboard takes the keyboard away.
+                screen.get().onBackPressed();
                 layout(screen.get(), 320, 74);
-                assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
+                assertEquals("", search.getText().toString());
+                View appearance = root.findViewWithTag("category_appearance");
+                assertReachable(screen.get(), appearance, 320, 74);
+                appearance.performClick();
+                layout(screen.get(), 320, 74);
                 assertFalse(search.hasFocus());
                 assertReachable(screen.get(), root.findViewWithTag("light"), 320, 74);
                 layout(screen.get(), 320, 360);
-                assertTrue(app.getGlobalVisibleRect(visible));
-                assertEquals("Navigation restored after keyboard hides", app.getHeight(), visible.height());
-                root.findViewWithTag("tab_controls").performClick();
+                // A window this short scrolls the bar with the page, so Back is a scroll away, and whole once there.
+                View back = root.findViewWithTag("back");
+                assertReachable(screen.get(), back, 320, 360);
+                assertTrue(back.getGlobalVisibleRect(visible));
+                assertEquals("The way back shows whole once the keyboard hides", back.getHeight(), visible.height());
+                back.performClick();
                 layout(screen.get(), 320, 360);
-                assertEquals(View.VISIBLE, root.findViewWithTag("controls_page").getVisibility());
+                assertTrue(root.findViewWithTag("category_appearance").isShown());
             }
         }
     }
@@ -705,7 +695,7 @@ public class SettingsReliabilityTest {
         RuntimeEnvironment.setQualifiers("ar-rEG-ldrtl-w400dp-h800dp-mdpi");
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         // English stays left to right, so the mirrored rows need an Arabic table.
-        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("tab_controls", "Controls in Arabic"));
+        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("support", "Support in Arabic"));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -726,14 +716,17 @@ public class SettingsReliabilityTest {
     }
 
     @Test @Config(sdk = {28, 36}) public void accessiblePageActionsExposeTheActivePaneAndCheckedState() {
+        OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals("Controls", root.findViewWithTag("controls_page").createAccessibilityNodeInfo().getPaneTitle());
-            View appTab = root.findViewWithTag("tab_app");
-            assertTrue(appTab.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
-            assertTrue(appTab.createAccessibilityNodeInfo().isSelected());
-            assertEquals("App", root.findViewWithTag("app_page").createAccessibilityNodeInfo().getPaneTitle());
-            root.findViewWithTag("tab_controls").performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null);
+            View page = root.findViewWithTag("controls_page");
+            assertEquals("HushMessenger settings", page.createAccessibilityNodeInfo().getPaneTitle());
+            View row = root.findViewWithTag("category_inbox");
+            assertTrue(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertEquals("A category's page says its name", "Inbox", page.createAccessibilityNodeInfo().getPaneTitle());
+            assertTrue(root.findViewWithTag("back").performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertEquals("HushMessenger settings", page.createAccessibilityNodeInfo().getPaneTitle());
+            root.findViewWithTag("category_inbox").performClick();
             View people = root.findViewWithTag("people");
             assertTrue(people.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
             AccessibilityNodeInfo node = people.createAccessibilityNodeInfo();

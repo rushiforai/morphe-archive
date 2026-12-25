@@ -1,6 +1,8 @@
 package app.zaxor.extension.zalo.messages;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -9,6 +11,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationHistoryTest {
+    @Test
+    public void chatProtectionKeepsOnlyNonContentFieldsInSavedAndExportedRows() {
+        NotificationHistory.Entry original = new NotificationHistory.Entry(
+            1L, 1100L, 7, "fixture-sender", "fixture-message", "fixture-subtext",
+            "chat_group", "fixture-chat-id", "fixture-channel", null);
+        assertSame(original, NotificationHistory.redactForChatLock(original, false, false));
+        NotificationHistory.Entry redacted = NotificationHistory.redactForChatLock(original, true, false);
+        assertEquals(NotificationHistory.CAT_MESSAGE, redacted.category);
+        assertEquals(original.timestampMs, redacted.timestampMs);
+        assertEquals(original.notificationId, redacted.notificationId);
+        assertEquals("Zalo", redacted.title);
+        assertEquals("Notification hidden (chat lock)", redacted.text);
+        assertEquals("", redacted.type);
+        assertFalse(NotificationHistory.toJson(java.util.Collections.singletonList(redacted), false)
+            .contains("fixture-"));
+        assertEquals("fixture-message", original.text);
+    }
+
     @Test
     public void classifiesCategoriesAccurately() {
         assertEquals(NotificationHistory.CAT_MESSAGE, NotificationHistory.classifyCategory("chat_1_1", "zalo_msg"));

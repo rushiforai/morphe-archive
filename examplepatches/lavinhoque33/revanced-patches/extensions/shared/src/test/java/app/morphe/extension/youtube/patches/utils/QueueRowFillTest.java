@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.youtube.patches.utils;
 
@@ -42,6 +43,17 @@ public class QueueRowFillTest {
                 Math.abs(Color.red(expected) - Color.red(actual)) <= 1
                         && Math.abs(Color.green(expected) - Color.green(actual)) <= 1
                         && Math.abs(Color.blue(expected) - Color.blue(actual)) <= 1);
+    }
+
+    @Test
+    public void draggingToEitherEndReachesTheEdgeSlotEvenWithDifferentRowHeights() {
+        float[] heights = {80, 80, 80};
+        assertEquals(2, LocalQueueSheet.dropIndex(0, 160, heights));
+        assertEquals(2, LocalQueueSheet.dropIndex(1, 80, heights));
+        assertEquals(0, LocalQueueSheet.dropIndex(2, -160, heights));
+        assertEquals(1, LocalQueueSheet.dropIndex(1, 29, new float[]{80, 96, 60}));
+        assertEquals(2, LocalQueueSheet.dropIndex(1, 31, new float[]{80, 96, 60}));
+        assertEquals(0, LocalQueueSheet.dropIndex(1, -31, new float[]{60, 96, 80}));
     }
 
     @Test

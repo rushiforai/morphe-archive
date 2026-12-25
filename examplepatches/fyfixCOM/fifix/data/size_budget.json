@@ -1,0 +1,6 @@
+{
+  "bootstrap_gzip": 727544,
+  "i18n_gzip": 2992325,
+  "allow_percent": 3,
+  "note": "Baseline of the gzipped runtime and all language files; --update after a release."
+}

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-23T19:23:05",
-  "description": "Stable 0.30.80 for Waze 5.30.0.0: map fuel planner with E85, background camera alerts, safer convoys, Google Maps traffic, stop signs, and zone bar, Google Assistant, AI reporting and everywhere-camera patches. Needs Morphe Manager 2.11.0+.",
-  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.80/patches-0.30.80.mpp",
+  "created_at": "2026-12-24T17:01:14",
+  "description": "Stable 0.30.81 for Waze 5.30.0.0: patch progress lines now show as normal info lines in Morphe Manager instead of yellow warnings. Needs Morphe Manager 2.11.0+.",
+  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.81/patches-0.30.81.mpp",
   "signature_download_url": "",
-  "version": "0.30.80",
-  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80"
+  "version": "0.30.81",
+  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.81"
 }

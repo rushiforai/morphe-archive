@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -23,6 +23,14 @@ package me.toidicakhia.patches.locket.friends
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Refreshes friends and profiles much sooner (1 hour / 1 day instead of
+ * the stock 1-day / 7-day cache thresholds) by publishing
+ * `android_friends_cache_threshold_ms` and
+ * `android_profile_cache_max_stale_ms`. Applies after restart.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketFresherCachePatch = locketConfigTogglePatch(
     name = "Fresher friend & profile cache",

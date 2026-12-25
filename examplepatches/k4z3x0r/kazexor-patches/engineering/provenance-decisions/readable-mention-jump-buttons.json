@@ -1,0 +1,8 @@
+{
+  "patch": "Readable Mention Jump Buttons",
+  "package": "com.zing.zalo",
+  "classification": "ORIGINAL",
+  "inspiration": [{"kind":"own_analysis","url":"","note":"Stock Play 261201901 uses two native mention layouts with 14 dp text and no minimum height. Observed with aapt2 and the local DEX index."}],
+  "implementation": {"author":"KazeXor contributors","basis":"Independent paired resource transformation, preserving existing listener, label and directional drawable.","third_party_source_viewed":false},
+  "upstream": []
+}

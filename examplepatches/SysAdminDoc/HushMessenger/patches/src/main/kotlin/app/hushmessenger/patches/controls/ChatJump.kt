@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 /**
  * Jump to a chat's first message or to a date (#130). The chat's own fragment hands the extension its view the moment
@@ -27,8 +28,15 @@ internal fun MutableMethod.validateChatJump() {
     if (!isChatJumpView()) chatJumpChanged("no view for the chat in ${hookId()}")
 }
 
-/** First thing, the extension gets the fragment and its view. Messenger's own setup then runs as it did. */
+internal fun Method.chatJumpHooked() =
+    implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == CHAT_JUMP_CALL } == true
+
+/**
+ * First thing, the extension gets the fragment and its view. Messenger's own setup then runs as it did. Lock chosen
+ * chats (#372) shares the handover, so a second control finds the call in place and leaves it.
+ */
 internal fun MutableMethod.injectChatJump() {
+    if (chatJumpHooked()) return
     validateChatJump()
     addInstructions(0, "invoke-static/range {p0 .. p1}, $CHAT_JUMP_CALL")
 }

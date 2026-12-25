@@ -231,13 +231,13 @@ class MediaCaptionDirectTest {
 
     private fun all(direct: List<MutableClass> = mediaCaptionDirectFixture()) = mediaCaptionFixture() + direct
 
-    private fun found(key: String, classes: List<MutableClass>) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(key: String, classes: List<MutableClass>) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     @Test fun theChatsOpeningAndTheEditorsOwnSendAreFound() {
         val classes = all()
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHAT), found(MEDIA_CAPTION_CHAT, classes))
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_DIRECT), found(MEDIA_CAPTION_DIRECT, classes))
-        validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT))
+        validateControls(findControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT))
         assertEquals(DIRECT_FLAG, editorOwnTaskFlag(classes))
         // The site's registers are the ones the stock place string and send use.
         val method = directSend()
@@ -355,7 +355,7 @@ class MediaCaptionDirectTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(MEDIA_CAPTION_CHAT, classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_CHAT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_CHAT)) }
         }
     }
 
@@ -383,7 +383,7 @@ class MediaCaptionDirectTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(MEDIA_CAPTION_DIRECT, classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_DIRECT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_DIRECT)) }
         }
         // With the place string in v17 the hook couldn't read the media into it; in v13 the same send is fine.
         assertNull(directSend(rangeBody(13), 22).mediaCaptionDirectSite())

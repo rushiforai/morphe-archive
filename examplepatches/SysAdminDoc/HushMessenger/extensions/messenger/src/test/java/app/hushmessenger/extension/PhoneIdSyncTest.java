@@ -49,7 +49,7 @@ public class PhoneIdSyncTest {
         }
     }
 
-    @Test public void theSwitchSitsUnderPrivacyStartsOffIsExperimentalAndStaysOutOfTheQuickSetups() {
+    @Test public void theSwitchSitsUnderPrivacyStartsOffIsExperimental() {
         assertTrue(Settings.installed.contains("phone_id_sync"));
         String[] row = Arrays.stream(SettingsActivity.CONTROLS).filter(c -> c[0].equals("phone_id_sync")).findFirst().orElseThrow();
         assertEquals("Stop app list and device ID sharing", row[1]);
@@ -57,8 +57,5 @@ public class PhoneIdSyncTest {
         assertTrue(SettingsActivity.EXPERIMENTAL.contains("phone_id_sync"));
         assertFalse(Settings.preferences.contains("phone_id_sync"));
         assertFalse(Settings.wouldUse("phone_id_sync"));
-        // Not seen on a phone yet, and sign-in between Meta's apps may lean on the ID, so no one-tap setup turns it on.
-        assertFalse(QuickSetups.PRIVACY.contains("phone_id_sync"));
-        assertFalse(QuickSetups.QUIET.contains("phone_id_sync"));
     }
 }

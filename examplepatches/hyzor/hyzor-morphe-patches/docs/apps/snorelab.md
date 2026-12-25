@@ -133,6 +133,15 @@ reports "You're managing your snoring with SnoreLab Premium" without touching th
 FILL: the individual welcome pages were not recorded by title on 2.34.0.8791; the next clean
 install should list them and note where the microphone prompt sits.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, every public patch depends on it.
+Checked statically on 2.34.0.8791 (2026-12-24): the default patch set applies with `--validate`
+and the stock SHA-1 is in the patched DEX. Whether this app's API key is restricted, and push
+delivery itself, were not tested.
+
 ## Verification
 
 Build and apply, 2026-12-01:

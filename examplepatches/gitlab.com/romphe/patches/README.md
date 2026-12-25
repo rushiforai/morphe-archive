@@ -7,7 +7,7 @@ Focused changes, exact app versions, and no injected third-party mod code.
 
 ## Patches
 
-**5 apps · stable channel**
+**6 apps · stable channel**
 
 | App | Supported version | Patch | Android |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Focused changes, exact app versions, and no injected third-party mod code.
 | **Moneta** | `1.4.0` · code `179178627`, `1.4.1` · code `179645989` | Local Plus access, license-check removal | 10+ · API 29 |
 | **Slopes: Ski & Snowboard** | `2026.16` · code `2821`, `2026.19` · code `3662`, `2026.21` · code `3915`, `2026.22` · code `4091` | Local premium access; remove notification pause action (`2026.21`, `2026.22`) | 8.0+ · API 26 (`2026.21`+: 12L+ · API 32) |
 | **Amazon Shopping** | `32.21.0.100` · code `1243270506` | Ad removal, dark mode, price charts, tracking/autoplay/Rufus toggles, link handling, manifest fix | 12+ · API 31 |
+| **SCRL** | `2.1` · code `324` | Local premium access | 12L+ · API 32 |
 
 ### bergfex/Ski
 
@@ -73,6 +74,13 @@ Focused changes, exact app versions, and no injected third-party mod code.
   helper derive from amznkiller by hxreborn (GPL-3.0) and are credited in the
   sources.
 - [Technical notes](docs/amazon-32.21-development.md).
+
+### SCRL
+
+- Package: `com.appostrophe.scrl`.
+- Patch: **Unlock premium** — enables the app's combined local premium state.
+- Ported from rushiforai's SCRL 1.33 patch to the restructured 2.1 state flow.
+- Server-side purchases and entitlements are unchanged.
 
 Only the listed builds are supported.
 

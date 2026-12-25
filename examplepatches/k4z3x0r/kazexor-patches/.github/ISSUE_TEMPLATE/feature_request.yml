@@ -17,6 +17,7 @@ body:
       label: "📱 Ứng dụng mục tiêu / Target Application"
       options:
         # catalog:start
+        - "CapCut (com.lemon.lvoverseas)"
         - "Google Photos (com.google.android.apps.photos)"
         - "Locket Widget (com.locket.Locket)"
         - "Netflix (com.netflix.mediaclient)"

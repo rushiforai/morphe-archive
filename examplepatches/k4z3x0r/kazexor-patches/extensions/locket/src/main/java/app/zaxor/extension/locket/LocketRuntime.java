@@ -40,7 +40,7 @@ public final class LocketRuntime {
     private static final int LOCKET_GOLD = 0xFFFFB800;
     private static final int LOCKET_AMBER = 0xFFFF7A00;
 
-    private static java.lang.ref.WeakReference<Activity> foreground = new java.lang.ref.WeakReference<>(null);
+    private static volatile java.lang.ref.WeakReference<Activity> foreground = new java.lang.ref.WeakReference<>(null);
     private static volatile boolean installed;
 
     static Activity foregroundActivity() { return foreground.get(); }
@@ -70,6 +70,7 @@ public final class LocketRuntime {
                 if (activity == null) return;
                 resumedActivities++;
                 foreground = new java.lang.ref.WeakReference<>(activity);
+                LocketPocketShutter.syncForeground();
                 if (!(activity instanceof LocketSettingsActivity)) {
                     LocketAppLock.onActivityResumed(activity);
                     applyWindowPreferences(activity);
@@ -88,7 +89,10 @@ public final class LocketRuntime {
 
             @Override
             public void onActivityPaused(Activity activity) {
-                if (foreground.get() == activity) foreground.clear();
+                if (foreground.get() == activity) {
+                    foreground.clear();
+                    LocketPocketShutter.syncForeground();
+                }
                 resumedActivities = Math.max(0, resumedActivities - 1);
                 if (resumedActivities == 0) {
                     LocketAppLock.onBackground();
@@ -151,7 +155,7 @@ public final class LocketRuntime {
     static void applyWindowPreferences(Activity activity, Window window) {
         if (window == null || activity.isFinishing() || activity.isDestroyed()) return;
         WindowOverrides state = WINDOWS.computeIfAbsent(window, ignored -> new WindowOverrides());
-        boolean awake = LocketSettings.isActive(LocketPatchFeature.REFRESH_AWAKE);
+        boolean awake = LocketSettings.DisplayOption.AWAKE.active();
         int requested = awake ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0;
         if (LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)) {
             requested |= WindowManager.LayoutParams.FLAG_SECURE;
@@ -159,11 +163,15 @@ public final class LocketRuntime {
         int added = requested & ~window.getAttributes().flags;
         int removed = state.addedFlags & ~requested;
         if (added != 0) window.addFlags(added);
+        if ((added & window.getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0) {
+            android.util.Log.d("LocketRuntime", "Window keep-awake override applied");
+        }
         if (removed != 0) window.clearFlags(removed);
         state.addedFlags = (state.addedFlags & requested) | added;
 
         try {
-            Integer target = awake ? preferredMode(activity, LocketSettings.getPreferredRefreshHz()) : null;
+            Integer target = LocketSettings.DisplayOption.RATE.active()
+                    ? preferredMode(activity, LocketSettings.getPreferredRefreshHz()) : null;
             WindowManager.LayoutParams lp = window.getAttributes();
             int mode = state.mode.update(lp.preferredDisplayModeId, target);
             if (mode != lp.preferredDisplayModeId) {
@@ -343,31 +351,34 @@ public final class LocketRuntime {
         }
     }
 
-    public static long cleanCacheNow(Context ctx) {
-        if (ctx == null) return 0L;
+    // Only orphaned LocketArchive staging files belong to this extension. Never walk host caches.
+    static long cleanCacheNow(Context ctx) {
+        if (ctx == null || !LocketSettings.isApplied(LocketPatchFeature.AUTOPLAY_STORAGE)) return 0L;
+        if (android.os.Build.VERSION.SDK_INT < 26) return -1L;
         long freed = 0L;
+        long cutoff = System.currentTimeMillis() - java.util.concurrent.TimeUnit.DAYS.toMillis(1);
         try {
-            File cacheDir = ctx.getCacheDir();
-            if (cacheDir != null && cacheDir.isDirectory()) {
-                freed += deleteDirContents(cacheDir);
+            File cache = ctx.getCacheDir();
+            if (cache == null || java.nio.file.Files.isSymbolicLink(cache.toPath())) return -1L;
+            try (java.nio.file.DirectoryStream<java.nio.file.Path> entries =
+                         java.nio.file.Files.newDirectoryStream(cache.toPath(), "lk-archive-*.tmp")) {
+                for (java.nio.file.Path file : entries) {
+                    if (!file.getFileName().toString().matches("lk-archive--?[0-9]+[.]tmp")) continue;
+                    try {
+                        java.nio.file.attribute.BasicFileAttributes attrs = java.nio.file.Files.readAttributes(
+                                file, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                        long changed = attrs.lastModifiedTime().toMillis();
+                        if (attrs.isRegularFile() && changed > 0 && changed < cutoff
+                                && java.nio.file.Files.deleteIfExists(file)) freed += attrs.size();
+                    } catch (java.nio.file.NoSuchFileException disappeared) {
+                        // The archive job may have finished and removed its own file.
+                    }
+                }
             }
-        } catch (Throwable ignored) {
+        } catch (java.io.IOException | RuntimeException unavailable) {
+            return -1L;
         }
+        if (freed > 0L) android.util.Log.d("LocketCache", "Expired archive files removed");
         return freed;
-    }
-
-    private static long deleteDirContents(File dir) {
-        long bytes = 0L;
-        File[] children = dir.listFiles();
-        if (children == null) return 0L;
-        for (File f : children) {
-            if (f.isDirectory()) {
-                bytes += deleteDirContents(f);
-            } else {
-                long len = f.length();
-                if (f.delete()) bytes += len;
-            }
-        }
-        return bytes;
     }
 }

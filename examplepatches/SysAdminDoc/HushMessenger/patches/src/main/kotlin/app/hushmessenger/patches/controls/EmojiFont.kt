@@ -25,6 +25,8 @@ internal const val CHAT_LIST_SNIPPET_CALL = "$SETTINGS->chatListSnippet($CHAR_SE
 /** Builds the chat list's last-message snippet; a kept name in every tested build. */
 internal const val SNIPPET_MAKER = "Lcom/facebook/messaging/threadlist/plugins/core/threadsnippet/lastmessage/LastMessageSnippetImpl;"
 private const val SNIPPET_NAME = "LastMessageThreadSnippet(text="
+internal const val REMOTE_EMOJI_CALL = "$SETTINGS->remoteEmojiPicture(Ljava/lang/String;)Ljava/lang/String;"
+private const val REMOTE_EMOJI = "remote_emoji_"
 
 private fun emojiFontChanged(): Nothing =
     throw PatchException("Messenger controls: Messenger's emoji font no longer loads the way the tested builds do")
@@ -127,4 +129,42 @@ internal fun MutableMethod.injectEmojiTypeface() {
         replaceInstruction(index, "invoke-static/range {v$register .. v$register}, $EMOJI_TYPEFACE_CALL")
         addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
     }
+}
+
+/** Set with the other discoveries and cleared once the controls are in. Null when this build has no such place. */
+internal var remoteEmoji: Pair<String, Int>? = null
+
+/**
+ * #349: where Messenger asks for the address of Meta's own picture of an emoji, or null when it does that some other
+ * way. A single big emoji is drawn in your font first and then swapped for that picture, and the emoji grid and the
+ * photo editor do the same. The one method loading [REMOTE_EMOJI] asks a static helper for the address, checks it for
+ * null and only then builds the picture, and every caller keeps its own drawing when it gets none.
+ */
+internal fun findRemoteEmoji(classes: Iterable<ClassDef>): Pair<String, Int>? {
+    val method = classes.flatMap { cls ->
+        cls.methods.filter { method ->
+            method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == REMOTE_EMOJI } == true
+        }
+    }.singleOrNull() ?: return null
+    return method.remoteEmojiAddress()?.let { method.hookId() to it }
+}
+
+/** The move-result of the address call, when nothing but that register's null check decides whether a picture is built. */
+internal fun Method.remoteEmojiAddress(): Int? {
+    val code = implementation?.instructions?.toList() ?: return null
+    val call = code.indices.filter { i ->
+        val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+        code[i].opcode == Opcode.INVOKE_STATIC && ref?.returnType == "Ljava/lang/String;" &&
+            ref.parameterTypes.map { it.toString() }.drop(1) == listOf("Ljava/lang/String;", "I") &&
+            code.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }.singleOrNull() ?: return null
+    val address = (code[call + 1] as OneRegisterInstruction).registerA
+    val check = (call + 2..call + 3).firstOrNull { code.getOrNull(it)?.opcode == Opcode.IF_EQZ } ?: return null
+    return (call + 1).takeIf { (code[check] as OneRegisterInstruction).registerA == address && address <= 15 && call + 2 !in jumpTargets() }
+}
+
+/** The address goes through the extension, which drops it while Use system emoji draws the emoji. */
+internal fun MutableMethod.injectRemoteEmoji(at: Int) {
+    val address = "v${getInstruction<OneRegisterInstruction>(at).registerA}"
+    addInstructions(at + 1, "invoke-static {$address}, $REMOTE_EMOJI_CALL\nmove-result-object $address")
 }

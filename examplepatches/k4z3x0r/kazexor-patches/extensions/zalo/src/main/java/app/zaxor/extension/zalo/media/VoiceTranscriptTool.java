@@ -159,13 +159,6 @@ public final class VoiceTranscriptTool {
         if (itemId != MENU_ITEM_TRANSCRIPT_ID) return false;
         if (context == null) return true;
         String path = MessageMenuRegistry.extractLocalMediaPath(message);
-        if ((path == null || !new File(path).isFile()) && VoiceNoteTools.lastPlayedPath() != null) {
-            String msgKey = MessageMenuRegistry.extractMessageKey(message);
-            String last = VoiceNoteTools.lastPlayedPath();
-            if (msgKey != null && msgKey.length() >= 4 && last.contains(msgKey) && new File(last).isFile()) {
-                path = last;
-            }
-        }
         transcribeFile(context, path);
         return true;
     }
@@ -423,6 +416,12 @@ public final class VoiceTranscriptTool {
         }
     }
 
+    static int rawLimit(int rate, int channels) throws java.io.IOException {
+        if (rate < 8000 || rate > 48000 || channels < 1 || channels > 2)
+            throw new java.io.IOException("Unsupported voice format");
+        return rate * channels * 2 * 90;
+    }
+
     /** Decodes any Android-supported audio file into 16 kHz mono 16-bit PCM bytes. */
     static byte[] decodeFileTo16kMonoPcm(File audioFile) throws Exception {
         MediaExtractor extractor = new MediaExtractor();
@@ -456,9 +455,12 @@ public final class VoiceTranscriptTool {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             boolean sawInputEos = false;
             boolean sawOutputEos = false;
-            int maxRawBytes = MAX_DECODE_PCM_BYTES * Math.max(1, channels) * Math.max(1, sampleRate / TARGET_SAMPLE_RATE);
+            int maxRawBytes = rawLimit(sampleRate, channels);
+            long deadline = android.os.SystemClock.elapsedRealtime() + 20_000L;
 
             while (!sawOutputEos && rawPcm.size() < maxRawBytes) {
+                if (Thread.currentThread().isInterrupted() || android.os.SystemClock.elapsedRealtime() >= deadline)
+                    throw new java.io.IOException("Voice decode timeout");
                 if (!sawInputEos) {
                     int inIdx = codec.dequeueInputBuffer(10_000);
                     if (inIdx >= 0) {
@@ -479,7 +481,7 @@ public final class VoiceTranscriptTool {
                 if (outIdx >= 0) {
                     ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
                     if (outBuf != null && info.size > 0) {
-                        byte[] chunk = new byte[info.size];
+                        byte[] chunk = new byte[Math.min(info.size, maxRawBytes - rawPcm.size())];
                         outBuf.position(info.offset);
                         outBuf.get(chunk);
                         rawPcm.write(chunk);
@@ -490,12 +492,16 @@ public final class VoiceTranscriptTool {
                     }
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     MediaFormat outFmt = codec.getOutputFormat();
+                    if (rawPcm.size() != 0 || (outFmt.containsKey(MediaFormat.KEY_PCM_ENCODING)
+                            && outFmt.getInteger(MediaFormat.KEY_PCM_ENCODING) != android.media.AudioFormat.ENCODING_PCM_16BIT))
+                        throw new java.io.IOException("Unsupported PCM format");
                     if (outFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
                         sampleRate = outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                     }
                     if (outFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
                         channels = outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
                     }
+                    maxRawBytes = rawLimit(sampleRate, channels);
                 }
             }
             return resampleTo16kMono(rawPcm.toByteArray(), sampleRate, channels);

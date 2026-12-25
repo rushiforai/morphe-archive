@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -33,6 +34,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
  * app with no ad surface at all - and nothing to un-break if Appodeal changes internally, because we never
  * touch the SDK itself.
  */
+/** The one argument is `Activity` up to 14.0.43 and ADM's own `MyActivity` from 14.0.44. */
+private fun Method.takesOneActivity() = parameterTypes.singleOrNull()?.endsWith("Activity;") == true
+
 private val banner = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
@@ -43,15 +47,15 @@ private val banner = Fingerprint(
 private val interstitial = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
-    parameters = listOf("Landroid/app/Activity;"),
     strings = listOf("AppoInterShow"),
+    custom = { method, _ -> method.takesOneActivity() },
 )
 
 private val adBootstrap = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
-    parameters = listOf("Landroid/app/Activity;"),
     strings = listOf(APPODEAL_APP_KEY),
+    custom = { method, _ -> method.takesOneActivity() },
 )
 
 /**

@@ -22,24 +22,24 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *
  * Разрешает скриншоты и запись экрана — убирает флаг FLAG_SECURE (0x2000)
  * из оконных параметров. Якоря перепроверены непосредственно в stock-смали
- * Plus Messenger 13.4.6.0 (v2.8.0, decompiled APK):
+ * Plus Messenger 13.4.6.2 (v2.8.2, decompiled APK):
  *    - Часть 1: в методах с вызовами Window.addFlags/setFlags любой const 0x2000,
- *      регистр которого проходит в аргументы addFlags/setFlags, заменяется на 0x0.
+ *      регистр который проходит в аргументы addFlags/setFlags, заменяется на 0x0.
  *      Проверка по использованию регистра (а не по «следующей инструкции») —
  *      покрывает q8e.L0, BubbleActivity.onCreate, p.onResume,
- *      ExternalActionActivity.onCreate, cad.b. Константа 0x2000, идущая в
+ *      ExternalActionActivity.onCreate, nad.b. Константа 0x2000, идущая в
  *      setSystemUiVisibility (kdf.q) или в Paint.setFlags (ood.a), НЕ заменяется:
  *      её регистр не попадает в аргументы Window.addFlags/setFlags.
  *    - Часть 2: const vX, -0x7ffedef8 → const vX, -0x7ffefef8 перед iput в
  *      LayoutParams.flags. -0x7ffedef8 (0x80012108) содержит бит 0x2000,
- *      -0x7ffefef8 (0x80010108) — нет. В 13.4.6.0 совпадение: v62.l1
+ *      -0x7ffefef8 (0x80010108) — нет. В 13.4.6.2 совпадение: a72.l1
  *      (SecretMediaViewer — окно секретного медиавозврата).
  *    - Часть 3: or-int/lit16 vX, vY, 0x2000 → 0x0 ТОЛЬКО в методах, где дальше
  *      (до конца метода) есть LayoutParams;->flags:I, Window;-> или setSecure(Z)V.
  *      Покрывает ch9.onCreate, n50.onCreate, s61.c0, PhotoViewer.n1, wg5.u.
  *      В TLRPC-протокольных методах (Message.flags2 и т.п.) замена НЕ делается.
- *    - Часть 4: центральный переключатель cad.b(Z)V — нопится оба вызова
- *      setSecure (SurfaceView + gg7), оставшиеся const 0x2000 заменяются на 0x0
+ *    - Часть 4: центральный переключатель nad.b(Z)V — нопится оба вызова
+ *      setSecure (SurfaceView + jg7), оставшиеся const 0x2000 заменяются на 0x0
  *      (addFlags(0x2000) → addFlags(0), or-int/2addr |= 0x2000 → |= 0).
  * Адаптировано из инструкции MT Manager для Morphe Manager.
  * Автор: Айфона нет (4PDA).
@@ -87,7 +87,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
         }
 
         // ─── Часть 2: iput в LayoutParams.flags, const -0x7ffe...ef8 ────────
-        // В stock-смали 13.4.6.0 (v62.smali) значение -0x7ffedef8 (signed
+        // В stock-смали 13.4.6.2 (a72.smali) значение -0x7ffedef8 (signed
         // 0x80012108) содержит бит 0x2000. Замена на -0x7ffefef8 (0x80010108)
         // убирает FLAG_SECURE, не затрагивая остальные биты.
         LayoutParamsFlagsFingerprint.matchAllOrNull().orEmpty().forEach { match ->
@@ -133,7 +133,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
             }
         }
 
-        // ─── Часть 4: центральный переключатель cad.b(Z)V ─────────────────
+        // ─── Часть 4: центральный переключатель nad.b(Z)V ─────────────────
         // Носим вызовы setSecure (SurfaceView + gg7) и заменяем оставшиеся
         // const 0x2000 на 0x0: addFlags(0x2000) → addFlags(0), а
         // or-int/2addr p1, v1 на LayoutParams.flags |= 0x2000 → |= 0.

@@ -1,3 +1,28 @@
+## [1.56.1](https://github.com/arandomhooman/hoomans-morphe-patches/compare/v1.56.0...v1.56.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **bandlab:** keep the Retune button available ([30b0411](https://github.com/arandomhooman/hoomans-morphe-patches/commit/30b041152edf610ebfd314c5fb378d4099f91efb))
+* **poweramp:** import settings exported by the patched app ([3355551](https://github.com/arandomhooman/hoomans-morphe-patches/commit/335555166d3e6fe285b45813dc7c0a21bfccb823))
+
+## [1.56.0](https://github.com/arandomhooman/hoomans-morphe-patches/compare/v1.55.0...v1.56.0) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **blockerhero:** make Time Delay and Myself partners work without an account ([905c143](https://github.com/arandomhooman/hoomans-morphe-patches/commit/905c1433e48d6429623c3f0d9ae7296e5cddf426))
+* **hevy:** correct the Unlock Pro description ([f34d3c2](https://github.com/arandomhooman/hoomans-morphe-patches/commit/f34d3c208bc9253f3d0af4c86884ea65fa4bf6b1))
+* **mixel:** unlock the remaining pro features ([6a17a32](https://github.com/arandomhooman/hoomans-morphe-patches/commit/6a17a320b2e920317536192370bcdcf8a1bf2736))
+
+### ✨ New Features
+
+* **finch:** support 3.73.203 ([6510387](https://github.com/arandomhooman/hoomans-morphe-patches/commit/65103878904bf86c4c87e0f4790f21bf1fbf5b0d))
+
+## [1.55.0](https://github.com/arandomhooman/hoomans-morphe-patches/compare/v1.54.0...v1.55.0) (2026-12-24)
+
+### ✨ New Features
+
+* **webtoon:** add Disable promo popups patch ([c2dc3fa](https://github.com/arandomhooman/hoomans-morphe-patches/commit/c2dc3fa1ea6abc41069531187502781b220e3ab6))
+
 ## [1.54.0](https://github.com/arandomhooman/hoomans-morphe-patches/compare/v1.53.0...v1.54.0) (2026-12-17)
 
 ### 🐛 Bug Fixes

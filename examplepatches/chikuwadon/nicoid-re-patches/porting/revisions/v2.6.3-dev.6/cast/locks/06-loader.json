@@ -1,0 +1,63 @@
+[
+  {
+    "g": "androidx.loader",
+    "a": "loader",
+    "old": "1.0.0",
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/maven-metadata.xml",
+    "latest": "1.2.0",
+    "metadata_sha256": "6792eb76a2a4ea97de31bfa246969287c5e006bb0210f4442cbb566c2826b712",
+    "candidate": {
+      "group": "androidx.loader",
+      "module": "loader",
+      "version": "1.2.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.2.0/loader-1.2.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "ca2108312a5b4d318b9ec4ea22aea0ec53c77f098057d0c0bbf73dae8b309e02",
+      "publisher_checksum": "sha256:ca2108312a5b4d318b9ec4ea22aea0ec53c77f098057d0c0bbf73dae8b309e02",
+      "bytes": 41556
+    },
+    "embedded_baseline": {
+      "group": "androidx.loader",
+      "module": "loader",
+      "version": "1.0.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.aar",
+      "variant": "maven-pom",
+      "sha256": "11f735cb3b55c458d470bed9e25254375b518b4b1bad6926783a7026db0f5025",
+      "publisher_checksum": "sha1:8af8b6cec0da85c207d03e15840e0722cbc71e70",
+      "bytes": 33445
+    },
+    "resource_plan": "small-plan/resource-plan.json",
+    "resource_plan_sha256": "42c476593481bc4368e9a5c0fc17ac6349749f913c4d840084cf51e68684c24e",
+    "supplement": {
+      "group": "androidx.core",
+      "module": "core",
+      "version": "1.17.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.17.0/core-1.17.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "e1bd22bbcf5cee3a992dedb7d2d3c3b31c9f761c01e56d00ea443c8aaa981182",
+      "publisher_checksum": "sha256:e1bd22bbcf5cee3a992dedb7d2d3c3b31c9f761c01e56d00ea443c8aaa981182",
+      "bytes": 1409473
+    },
+    "supplement_types": [
+      "Lapp/nicoid/castvendor/androidx/core/content/ContentResolverCompat;",
+      "Lapp/nicoid/castvendor/androidx/core/os/CancellationSignal;",
+      "Lapp/nicoid/castvendor/androidx/core/os/CancellationSignal$OnCancelListener;"
+    ],
+    "input_cast_sha256": "3604194e431077f000237e8247c469ca7626cf3a24b038f5601fc34e39d38cc1",
+    "output_cast_sha256": "783acf96d1e9304e2f48be28d381616d741054864c9921b40034a5962c662f61",
+    "reviewed": {
+      "removed_types": [
+        "Lapp/nicoid/castvendor/androidx/loader/content/ModernAsyncTask$4;",
+        "Lapp/nicoid/castvendor/androidx/loader/content/ModernAsyncTask$AsyncTaskResult;",
+        "Lapp/nicoid/castvendor/androidx/loader/content/ModernAsyncTask$InternalHandler;",
+        "Lapp/nicoid/castvendor/androidx/loader/content/ModernAsyncTask$WorkerRunnable;"
+      ],
+      "restored_types": [
+        "Lapp/nicoid/castvendor/androidx/loader/content/CursorLoader;"
+      ],
+      "donor_types": 27,
+      "old_ownership": 22,
+      "component_count": 1
+    }
+  }
+]

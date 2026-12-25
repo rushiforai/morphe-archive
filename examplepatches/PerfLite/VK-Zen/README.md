@@ -5,7 +5,8 @@
 <p>
   <img src="https://img.shields.io/github/v/release/PerfLite/VK-Zen?style=flat-square" alt="release">
   <img src="https://img.shields.io/github/license/PerfLite/VK-Zen?style=flat-square" alt="license">
-  <img src="https://img.shields.io/github/languages/top/PerfLite/VK-Zen?style=flat-square" alt="language">
+  <img src="https://img.shields.io/github/languages/top/PerfLite/VK-Zen?style=flat-square" alt="java">
+  <img src="https://img.shields.io/badge/kotlin-19.5%25-7F52FF?style=flat-square" alt="kotlin">
   <img src="https://img.shields.io/github/stars/PerfLite/VK-Zen?style=flat-square" alt="stars">
   <img src="https://img.shields.io/github/downloads/PerfLite/VK-Zen/total?style=flat-square" alt="downloads">
 </p>
@@ -21,7 +22,7 @@
 
 | Файл | Описание | Ссылка |
 |---|---|---|
-| `patches-1.2.4.mpp` | Бандл патчей Morphe для ВКонтакте | [Скачать](https://github.com/PerfLite/VK-Zen/releases/latest/download/patches-1.2.4.mpp) |
+| `patches-1.3.0.mpp` | Бандл патчей Morphe для ВКонтакте | [Скачать](https://github.com/PerfLite/VK-Zen/releases/latest/download/patches-1.3.0.mpp) |
 
 > Старые версии и список изменений: [Релизы](https://github.com/PerfLite/VK-Zen/releases)
 
@@ -48,9 +49,9 @@ https://github.com/PerfLite/VK-Zen
 ```
 
 Либо вручную:
-1. Скачайте `patches-1.2.4.mpp` со страницы [Релизы](https://github.com/PerfLite/VK-Zen/releases/latest).
+1. Скачайте `patches-1.3.0.mpp` со страницы [Релизы](https://github.com/PerfLite/VK-Zen/releases/latest).
 2. Импортируйте файл бандла в Morphe Manager.
-3. Выберите исходный APK ВКонтакте (рекомендуется версия 8.195) и запустите сборку.
+3. Выберите исходный APK ВКонтакте (рекомендуется версия 10.3) и запустите сборку.
 
 ### Сборка
 

@@ -115,7 +115,23 @@ public final class MessageMenuRegistry {
         }
     }
 
-    /** Hooked at entry of {@code MessageContextMenuView.D6(I, Lh04;, Ldy3;, Z)}. */
+    /** Resolved by the patch from the menu builder's session parameter type. */
+    public static String bakedSessionField() {
+        return "";
+    }
+
+    public static boolean onMenuTap(Object menuView, int itemId, Object message) {
+        if (menuView == null || message == null || (itemId >>> 16) != 0x5A58) return false;
+        Object session = null;
+        try {
+            session = findField(menuView.getClass(), bakedSessionField()).get(menuView);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // The message itself can supply the conversation ID.
+        }
+        return handleClick(menuView, itemId, message, session);
+    }
+
+    /** The native callback owns menu dismissal for both built-in and contributed items. */
     public static boolean handleClick(Object menuView, int itemId, Object message, Object chatSession) {
         if (menuView == null) return false;
         try {
@@ -127,7 +143,6 @@ public final class MessageMenuRegistry {
             for (Contributor contributor : CONTRIBUTORS) {
                 try {
                     if (contributor.handleClick(itemId, menuView, context, message, chatSession)) {
-                        dismissMenu(menuView);
                         return true;
                     }
                 } catch (Throwable failure) {
@@ -197,22 +212,6 @@ public final class MessageMenuRegistry {
         if (top != null) return top;
         if (nonActivity != null) return nonActivity;
         return ZaloEnv.appContext(Patch.CORE);
-    }
-
-    public static void dismissMenu(Object menuView) {
-        if (menuView == null) return;
-        for (String name : new String[] { "e6", "dismiss", "close", "hide" }) {
-            try {
-                findMethod(menuView.getClass(), name).invoke(menuView);
-                return;
-            } catch (Throwable ignored) { }
-        }
-        for (String name : new String[] { "e6", "dismiss", "close", "hide" }) {
-            try {
-                findMethodWithParam(menuView.getClass(), name, boolean.class).invoke(menuView, true);
-                return;
-            } catch (Throwable ignored) { }
-        }
     }
 
     public static String extractText(Object message) {

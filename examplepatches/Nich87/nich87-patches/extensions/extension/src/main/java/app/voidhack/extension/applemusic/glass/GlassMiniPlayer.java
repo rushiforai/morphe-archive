@@ -178,7 +178,9 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
                     framePending = true;
                 }
             }
-            blur.setActive(material.backdrop != null && content.getBackground() == material);
+            boolean liveGlass = material.backdrop != null && content.getBackground() == material;
+            blur.setActive(liveGlass);
+            if (liveGlass) material.backdrop.refreshIfDirty();
             if (transition != null && framePending) updateTransition();
             if (transition == null || !transition.isRunning()) {
                 boolean hovering = content.isShown() && content.isHovered();

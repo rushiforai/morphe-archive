@@ -10,12 +10,17 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
-/** The list of navigation bar tabs: Store, Games, a third tab (Tools) and Me, added in that order. */
+/**
+ * The list of navigation bar tabs: Store, Games, a third tab (Tools) and Me, added in that order. APKPure ships builds with the
+ * same version code whose class names differ, so it is found by the names of its tabs.
+ */
 private val navigationTabsFingerprint = Fingerprint(
-    definingClass = "Lcom/apkpure/aegon/widgets/bottomnavigation/c;",
     name = "<init>",
+    parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(string("store"), string("thirdTabText"), string("mini_game")),
 )
 
 @Suppress("unused")

@@ -136,11 +136,11 @@ final class SaveSheet {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.gravity = Gravity.TOP;
         tl.topMargin = dp(4);
-        head.addView(label("Place saved", 22, title, sansMedium), tl);
-        head.addView(roundIcon(drawable(BOOKMARK_CHECK), new PathIcon(PathIcon.BOOKMARK, onBadge), 20, badge, onBadge, "Saved"),
+        head.addView(label(I18n.tr("Place saved", "Ort gespeichert"), 22, title, sansMedium), tl);
+        head.addView(roundIcon(drawable(BOOKMARK_CHECK), new PathIcon(PathIcon.BOOKMARK, onBadge), 20, badge, onBadge, I18n.tr("Saved", "Gespeichert")),
                 new LinearLayout.LayoutParams(dp(32), dp(32)));
         View close = roundIcon(drawable(CLOSE), a.getDrawable(android.R.drawable.ic_menu_close_clear_cancel), 24,
-                closeFill, onClose, "Close");
+                closeFill, onClose, I18n.close());
         close.setOnClickListener(v -> dialog.dismiss());
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(32), dp(32));
         cl.leftMargin = dp(24);
@@ -153,7 +153,7 @@ final class SaveSheet {
         LinearLayout middle = new LinearLayout(a);
         middle.setOrientation(LinearLayout.VERTICAL);
 
-        note.setHint("Add a note?");
+        note.setHint(I18n.tr("Add a note?", "Notiz hinzuf\u00FCgen?"));
         note.setText(place.note);
         note.setTextColor(typed);
         note.setHintTextColor(summary);
@@ -175,8 +175,8 @@ final class SaveSheet {
         LinearLayout addRow = new LinearLayout(a);
         addRow.setGravity(Gravity.CENTER_VERTICAL);
         addRow.setPadding(dp(20), 0, dp(20), 0);
-        addRow.addView(label("Add to list", 16, title, sansMedium), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView newList = label("New list", 14, primary, textMedium);
+        addRow.addView(label(I18n.tr("Add to list", "Zur Liste hinzuf\u00FCgen"), 16, title, sansMedium), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView newList = label(I18n.tr("New list", "Neue Liste"), 14, primary, textMedium);
         Drawable plus = new PathIcon(PathIcon.ADD, primary);
         plus.setBounds(0, 0, dp(18), dp(18));
         newList.setCompoundDrawables(plus, null, null, null);
@@ -206,14 +206,14 @@ final class SaveSheet {
         // Unsave | Done, pinned to the bottom like Maps', 8 dp above the navigation bar
         LinearLayout buttons = new LinearLayout(a);
         buttons.setPadding(dp(20), dp(12), dp(20), dp(8));
-        TextView unsave = button("Unsave", tonal, onTonal);
+        TextView unsave = button(I18n.tr("Unsave", "Entfernen"), tonal, onTonal);
         unsave.setOnClickListener(v -> {
             unsaved = true;
             SavedStore.unsave(a, place);
-            Toast.makeText(a, "Removed from saved", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, I18n.tr("Removed from saved", "Aus Gespeicherten entfernt"), Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
-        TextView done = button("Done", primary, onPrimary);
+        TextView done = button(I18n.tr("Done", "Fertig"), primary, onPrimary);
         done.setOnClickListener(v -> dialog.dismiss());
         buttons.addView(unsave, new LinearLayout.LayoutParams(0, dp(40), 1f));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, dp(40), 1f);
@@ -406,7 +406,11 @@ final class SaveSheet {
             listName.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(listName);
             int n = SavedStore.countIn(id);
-            TextView count = label("Private · " + n + (n == 1 ? " place" : " places"), 12, summary, text);
+            TextView count = label(
+                    I18n.isGerman()
+                            ? ("Privat · " + n + (n == 1 ? " Ort" : " Orte"))
+                            : ("Private · " + n + (n == 1 ? " place" : " places")),
+                    12, summary, text);
             LinearLayout.LayoutParams cnt = new LinearLayout.LayoutParams(-2, -2);
             cnt.topMargin = dp(4);
             col.addView(count, cnt);

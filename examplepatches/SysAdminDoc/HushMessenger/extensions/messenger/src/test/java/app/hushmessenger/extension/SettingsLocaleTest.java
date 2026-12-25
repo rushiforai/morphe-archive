@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.util.Locale;
@@ -35,7 +36,7 @@ public class SettingsLocaleTest {
         assertEquals("0 choices saved. Turn off Pause all changes to use them.", words.count("saved", 0));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            assertEquals("Controls", ((TextView) root.findViewWithTag("tab_controls")).getText().toString());
+            assertEquals("Search settings", ((EditText) root.findViewWithTag("find_control")).getHint().toString());
             root.findViewWithTag("people").performClick();
             assertEquals("1 control enabled", ((TextView) root.findViewWithTag("enabled_count")).getText().toString());
             root.findViewWithTag("stories").performClick();
@@ -71,7 +72,7 @@ public class SettingsLocaleTest {
             // English sentences keep their periods and counts where they belong.
             assertNotEquals(View.TEXT_DIRECTION_RTL, ((TextView) root.findViewWithTag("search_status")).getTextDirection());
         }
-        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("tab_controls", "Controls in Arabic"));
+        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("support", "Support in Arabic"));
         try {
             assertEquals(View.LAYOUT_DIRECTION_RTL, new SettingsText(arabic).layoutDirection());
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
@@ -90,8 +91,8 @@ public class SettingsLocaleTest {
                 manager.setApplicationLocales(android.os.LocaleList.forLanguageTags(locale));
                 try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                     View root = layout(screen.get(), 400, 800);
-                    String title = ((TextView) root.findViewWithTag("tab_controls")).getText().toString();
-                    assertNotEquals("Controls", title);
+                    String title = ((EditText) root.findViewWithTag("find_control")).getHint().toString();
+                    assertNotEquals("Search settings", title);
                     assertTrue(title.startsWith(locale.equals("en-XA") ? "[" : "\u202e"));
                     assertEquals(locale.equals("ar-XB") ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR,
                         root.findViewWithTag("controls_page").getLayoutDirection());
@@ -101,29 +102,27 @@ public class SettingsLocaleTest {
     }
 
     @Test public void legacyAndStableStateSurviveLocaleChangesWithoutChangingPreferenceKeys() {
-        Bundle state = new Bundle();
-        state.putString("page", "App");
-        // Saved by an older build, from before the category chips went: ignored, never a crash.
-        state.putString("category", "Inbox");
-        state.putString("query", "People You May");
         Settings.preferences.edit().putBoolean("people", true).commit();
         for (String locale : new String[] {"en-rXA", "ar-rXB", "fr-rFR"}) {
+            Bundle state = new Bundle();
+            // Saved by an older build: its App tab, and the category chips from before that. Each lands on the main page, never a crash.
+            state.putString("page", "App");
+            state.putString("category", "Inbox");
+            state.putString("query", "People You May");
             RuntimeEnvironment.setQualifiers(locale + "-w400dp-h800dp-mdpi");
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).create(state).start().resume().visible()) {
                 View root = screen.get().getWindow().getDecorView();
-                assertEquals(View.VISIBLE, root.findViewWithTag("app_page").getVisibility());
-                assertTrue(root.findViewWithTag("tab_app").isSelected());
-                // Rendered labels must never be used as navigation identifiers.
-                ((TextView) root.findViewWithTag("tab_controls")).setText("Different visible label");
-                root.findViewWithTag("tab_controls").performClick();
-                assertTrue(root.findViewWithTag("tab_controls").isSelected());
                 assertEquals("People You May", ((EditText) root.findViewWithTag("find_control")).getText().toString());
                 assertEquals(1, visibleControls(root));
                 assertTrue(((Switch) root.findViewWithTag("people")).isChecked());
                 assertTrue(Settings.enabled("people"));
-                root.findViewWithTag("tab_app").performClick();
+                // A category's page is kept by its id, never by the words its row shows.
+                root.findViewWithTag("clear_filters").performClick();
+                LinearLayout row = root.findViewWithTag("category_conversations");
+                CategoryRows.title(row).setText("Different visible label");
+                row.performClick();
                 screen.get().onSaveInstanceState(state);
-                assertEquals("app", state.getString("page"));
+                assertEquals("conversations", state.getString("page"));
             }
         }
         assertEquals(1, Settings.preferences.getAll().size());
@@ -135,11 +134,11 @@ public class SettingsLocaleTest {
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = layout(screen.get(), 400, 800);
                 String pane = root.findViewWithTag("controls_page").getAccessibilityPaneTitle().toString();
-                assertNotEquals("Controls", pane);
+                assertNotEquals("HushMessenger settings", pane);
                 if (locale.equals("en-rXA")) {
                     assertTrue(pane.startsWith("["));
-                    assertTrue(pane.length() > "Controls".length());
-                    assertTrue(pane.contains("ó"));
+                    assertTrue(pane.length() > "HushMessenger settings".length());
+                    assertTrue(pane.contains("é"));
                 } else {
                     assertTrue(pane.startsWith("\u202e"));
                     assertTrue(pane.endsWith("\u202c"));
@@ -184,13 +183,14 @@ public class SettingsLocaleTest {
                 layout(screen.get(), width, 74);
                 reachable(screen.get(), search, width, 74);
                 assertTrue(search.hasFocus());
-                reachable(screen.get(), root.findViewWithTag("tab_app"), width, 74);
-                root.findViewWithTag("tab_app").performClick();
+                // The App group's settings are in the same list once the search ends. Back ends it and lets go of the
+                // field, as backInside() does, or the field's next layout scrolls the shared list back up to it.
+                search.setText("");
+                search.clearFocus();
                 layout(screen.get(), width, 74);
                 reachable(screen.get(), root.findViewWithTag("light"), width, 74);
                 layout(screen.get(), width, 360);
                 reachable(screen.get(), root.findViewWithTag("copy_setup"), width, 360);
-                assertTrue(root.findViewWithTag("tab_app").isSelected());
                 for (String[] spec : SettingsActivity.CONTROLS) {
                     View control = root.findViewWithTag(spec[0]);
                     assertTrue(control.getLeft() >= 0);

@@ -20,3 +20,25 @@ Chạy `python scripts/check_locket_credits.py` sau khi dựng MPP. Cổng kiể
 ## Giới hạn
 
 [Hồ sơ Locket](LOCKET_PROVENANCE.md) giữ trạng thái UNVERIFIED. Bản sửa không thay đổi tài sản đã phát hành. Đối chiếu được mã dựng và tệp gốc không tự xác nhận quyền phân phối, thông báo hiển thị trong từng bản cũ hay nguồn gốc của mọi đoạn mã.
+
+## Đối chiếu khi phân phối
+
+| Nội dung | Vị trí người dùng có thể kiểm tra |
+| --- | --- |
+| Giữ thông báo và điều khoản miễn bảo hành của thành phần Morphe | [NOTICE](../NOTICE), [bản lưu nguyên văn](../licenses/morphe-patches.txt) và `META-INF/NOTICE` trong MPP. Vị trí đọc theo ứng dụng được ghi ở mục trên. |
+| Nhận diện bản sửa đổi và nguồn gốc | Tên dự án **KazeXor Patches**, [bảng ghi công tiếng Việt](PATCH_CREDITS.md), ghi chú `Modified by` trong các tệp đã sửa và [thông báo bên thứ ba](../THIRD_PARTY_NOTICES.md). |
+| Tên và thương hiệu | **KazeXor Patches** là tên phát hành. Tài liệu dùng tên Morphe để mô tả khả năng tương thích và dẫn đến thành phần gốc. |
+| Mã nguồn và giấy phép của bản phân phối | Liên kết theo tag trong ghi chú phát hành, [GPL](../LICENSE), [nguồn upstream](UPSTREAM.md) và giấy phép theo thành phần trong `META-INF/licenses/`. |
+
+Bảng đối chiếu các thông báo từ những mốc được ghim ở trên. Quyết định duyệt của cộng đồng Morphe phụ thuộc quy định của nơi nhận bài đăng.
+
+## English
+
+| Distribution item | Where to verify |
+| --- | --- |
+| Preserve notices and warranty disclaimers | [Project NOTICE](../NOTICE), [verbatim Morphe notice](../licenses/morphe-patches.txt) and `META-INF/NOTICE` in the MPP. In-app locations are documented above. |
+| Identify modifications and origin | **KazeXor Patches** project name, [patch and file credits](PATCH_CREDITS.en.md), `Modified by` source headers and [third-party notices](../THIRD_PARTY_NOTICES.md). |
+| Name and branding | **KazeXor Patches** is the release name. Documentation uses Morphe to describe compatibility and refer to original components. |
+| Release source and licenses | Tag-specific links in release notes, [GPL](../LICENSE), [upstream sources](UPSTREAM.md) and component licenses under `META-INF/licenses/`. |
+
+The table maps the notices at the pinned revisions above. Community approval depends on the rules of the venue where a release is shared.

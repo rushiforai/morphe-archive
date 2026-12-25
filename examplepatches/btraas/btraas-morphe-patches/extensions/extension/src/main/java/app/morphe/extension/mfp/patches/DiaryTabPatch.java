@@ -104,6 +104,7 @@ public final class DiaryTabPatch {
         boolean tabMode = activity.getIntent().getBooleanExtra(EXTRA_DIARY_TAB, false);
         diaryInTabMode = tabMode;
         if (!tabMode) return;
+        DiaryIdleFix.attach(activity);
 
         // Track tab mode when returning to this diary from another screen.
         activity.registerActivityLifecycleCallbacks(new SimpleLifecycle() {

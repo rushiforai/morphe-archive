@@ -106,7 +106,8 @@ public final class ExpressiveSheetsBridge {
         if (!MaterialYouConfig.isExpressiveSheetsEnabled() || !isOpaqueOrNearlyOpaque(original)) {
             return original;
         }
-        return toComposeColor(MaterialYouColorEngine.getSurfaceContainer());
+        return toComposeColor(ExpressiveBottomSheetStyler.resolveSheetBackgroundColor(
+                MaterialYouColorEngine.isLightMode()));
     }
 
     public static long resolveSheetContentColorCompose(long original) {

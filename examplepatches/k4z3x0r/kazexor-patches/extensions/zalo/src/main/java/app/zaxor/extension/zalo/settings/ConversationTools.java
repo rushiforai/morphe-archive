@@ -35,6 +35,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
                 "Separate ungrouped messages by conversation. Existing groups stay intact.","Tách thông báo tin nhắn chưa có nhóm. Giữ nguyên các nhóm có sẵn.");
         row(box,c,p,dark,lang,MARK,"Highlight conversations","Tô sáng hội thoại",
                 "Long press a chat to mark it or remove the mark.","Nhấn giữ hội thoại để thêm hoặc bỏ đánh dấu.");
+        if (available(MARK)) Studio.button(box, c, dark, tr(lang, "Choose highlight group", "Chọn nhóm tô sáng"), () -> chooseGroup(c));
         row(box,c,p,dark,lang,ONLY,"Show only highlighted conversations","Chỉ hiện hội thoại đã đánh dấu",
                 "Requires highlighting. The full list stays visible until you mark a chat.","Cần bật Tô sáng hội thoại. Khi chưa có dấu nào, vẫn hiện cả danh sách.");
         row(box,c,p,dark,lang,TEXT,"Share long drafts as text files","Gửi tin dài dưới dạng tệp văn bản",
@@ -51,7 +52,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
     public static Notification group(Notification n,Object model){
         if(n==null||model==null||n.getGroup()!=null)return n;
         try{
-            Context c=ctx(); if(!on(c,GROUP))return n;
+            Context c=ctx(); if(!on(c,GROUP)||!NotificationPrivacyShield.hasConversationSubtype(n))return n;
             java.lang.reflect.Method read=NotificationPrivacyShield.class.getDeclaredMethod("extractCidFromModel",Object.class);
             read.setAccessible(true);
             String id=(String)read.invoke(null,model);
@@ -69,12 +70,40 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
     }
     public static void register(){ConversationMenuRegistry.register(MENU);}
     static String store(String ac){return "lab_marks_"+token(ac,"index");}
-    static Set<String> read(Context c,String ac){return ZaxorPrefs.of(c).getStringSet(store(ac),Collections.emptySet());}
+    static String groupStore(String ac, int group) {
+        return store(ac) + (group >= 1 && group <= 3 ? "_group_" + group : "");
+    }
+    private static int group(Context c, String ac) {
+        int number = ZaxorPrefs.of(c).getInt(store(ac) + "_active", 0);
+        return number >= 1 && number <= 3 ? number : 0;
+    }
+    private static String[] groupNames(Context c) {
+        return new String[]{label(c,"Favorites","Yêu thích"), label(c,"Work","Công việc"),
+            label(c,"Family","Gia đình"), label(c,"Personal","Cá nhân")};
+    }
+    private static void chooseGroup(Context c) {
+        Activity a = ZaloEnv.topActivity(c);
+        String ac = account();
+        if (a == null || !valid(ac)) { note(c, label(c,"Sign in first","Cần đăng nhập trước")); return; }
+        if (!on(c, MARK)) { note(c, label(c,"Enable highlights first","Bật tô sáng trước")); return; }
+        new AlertDialog.Builder(a).setTitle(label(c,"Active highlight group","Nhóm tô sáng đang dùng"))
+            .setSingleChoiceItems(groupNames(c), group(c, ac), (dialog, index) -> {
+                dialog.dismiss();
+                if (!on(c, MARK) || !ac.equals(account()) || a != ZaloEnv.topActivity(c)) return;
+                ZaxorPrefs.of(c).edit().putInt(store(ac) + "_active", index).apply();
+                Set<String> selected = read(c, ac);
+                for (View v : new ArrayList<>(bindings.keySet())) {
+                    if (v != null) paint(v, selected.contains(bindings.get(v)));
+                }
+                note(c, label(c,"Reopen the inbox to refresh the filter","Mở lại danh sách chat để cập nhật bộ lọc"));
+            }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+    static Set<String> read(Context c,String ac){return ZaxorPrefs.of(c).getStringSet(groupStore(ac,group(c,ac)),Collections.emptySet());}
     static void change(Context c,String ac,String id){
         String key=token(ac,id);if(key==null)return;
         Set<String> copy=new HashSet<>(read(c,ac));
         if(!copy.remove(key))copy.add(key);
-        ZaxorPrefs.of(c).edit().putStringSet(store(ac),copy).apply();
+        ZaxorPrefs.of(c).edit().putStringSet(groupStore(ac, group(c,ac)),copy).apply();
     }
     static String label(Context c,String en,String vi){
         return tr(app.zaxor.aurora.AuroraI18n.resolveForAurora(c,ZaloEnv.isVietnamese(app.zaxor.extension.zalo.buglog.Patch.CORE,c)),en,vi);
@@ -85,6 +114,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
             String ac=account();if(!valid(ac))return;
             boolean marked=read(c,ac).contains(token(ac,id));
             String name=marked?label(c,"Remove highlight","Bỏ tô sáng"):label(c,"Highlight chat","Tô sáng hội thoại");
+            name += " · " + groupNames(c)[group(c, ac)];
             list.add(ConversationMenuRegistry.createItem(menu,ITEM,c.getDrawable(android.R.drawable.btn_star_big_on),name));
         }catch(Exception | LinkageError ignored){}
     }
@@ -101,7 +131,8 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
     static void paint(View v,boolean enabled){
         ColorDrawable old=marks.remove(v);if(old!=null)v.getOverlay().remove(old);
         if(!enabled)return;
-        ColorDrawable tint=new ColorDrawable(0x39ffb100);
+        int[] colors = {0x39ffb100, 0x393889ff, 0x393ac589, 0x39b37aff};
+        ColorDrawable tint=new ColorDrawable(colors[group(v.getContext(), account())]);
         tint.setBounds(0,0,v.getWidth(),v.getHeight());v.getOverlay().add(tint);marks.put(v,tint);
         if(v.getWidth()==0||v.isLayoutRequested())v.post(()->{if(marks.get(v)==tint)tint.setBounds(0,0,v.getWidth(),v.getHeight());});
     }
@@ -166,7 +197,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
             for(File f:files)if(f.getName().startsWith("Zalo-")&&f.getName().endsWith(".txt")&&System.currentTimeMillis()-f.lastModified()>3600000L)f.delete();});
     }
     static boolean current(Activity a,Object host,EditText e,String raw,String ac,String id){
-        try{return !a.isFinishing()&&!a.isDestroyed()&&e.isAttachedToWindow()&&e.isShown()&&on(a,TEXT)&&a==ZaloEnv.topActivity(a)
+        try{return !a.isFinishing()&&!a.isDestroyed()&&e.isAttachedToWindow()&&e.isShown()&&on(a,TEXT)&&a==ZaloEnv.resumedActivity(a)
                 &&ac.equals(account())&&id.equals(conv(host))&&editor(host)==e&&raw.contentEquals(e.getText())&&!BiometricLock.isChatCurrentlyLocked(a,id);}
         catch(Exception ignored){return false;}
     }

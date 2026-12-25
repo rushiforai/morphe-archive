@@ -22,6 +22,8 @@ import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.expressive.ExpressiveThermalGuard;
+import dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 
 /**
  * Observes IME window touch-down events strictly AFTER Gboard handles them, driving Keys Cafe-style
@@ -46,6 +48,7 @@ public final class GboardKeyEffectsRuntime {
         }
         serviceRef = new WeakReference<>(ims);
         installWindowCallbackIfNeeded(ims);
+        GboardKeySoundsEngine.preloadIfEnabled(ims);
     }
 
     private static void installWindowCallbackIfNeeded(InputMethodService ims) {
@@ -66,7 +69,8 @@ public final class GboardKeyEffectsRuntime {
         try {
             boolean effectsOn = GboardKeyEffectsSettings.isEffectsMasterEnabled(ims);
             boolean soundOn = GboardKeyEffectsSettings.isCustomSoundEnabled(ims);
-            if (!effectsOn && !soundOn) {
+            boolean samsungHapticsOn = GboardSamsungHapticsEngine.isActive(ims);
+            if (!effectsOn && !soundOn && !samsungHapticsOn) {
                 return;
             }
             int bgMode = effectsOn ? GboardKeyEffectsSettings.getEffectMode(ims)
@@ -90,10 +94,15 @@ public final class GboardKeyEffectsRuntime {
 
             View hitKey = findKeyViewAt(host, rawX, rawY);
 
-            // 1. Standalone Custom Key Sound (key / backspace / function)
-            if (soundOn) {
+            // 1. Custom Key Sound + Samsung haptic profile (key / backspace / function)
+            if (soundOn || samsungHapticsOn) {
                 int role = classifySoundRole(hitKey, host);
-                GboardKeySoundsEngine.play(ims, role);
+                if (soundOn) {
+                    GboardKeySoundsEngine.play(ims, role);
+                }
+                if (samsungHapticsOn) {
+                    GboardSamsungHapticsEngine.play(ims, role);
+                }
             }
 
             if (!effectsOn) {
@@ -214,11 +223,24 @@ public final class GboardKeyEffectsRuntime {
 
     private static int classifySoundRole(View hitKey, ViewGroup host) {
         if (hitKey != null) {
+            int keycode = GboardSpacebarKeyHitTester.extractPressKeycode(hitKey);
+            if (keycode == KeyEvent.KEYCODE_DEL || keycode == KeyEvent.KEYCODE_FORWARD_DEL) {
+                return GboardKeySoundsEngine.ROLE_BACK;
+            }
+            if (keycode == KeyEvent.KEYCODE_SPACE
+                    || keycode == KeyEvent.KEYCODE_ENTER
+                    || keycode == KeyEvent.KEYCODE_SHIFT_LEFT
+                    || keycode == KeyEvent.KEYCODE_SHIFT_RIGHT
+                    || keycode == KeyEvent.KEYCODE_SEARCH
+                    || keycode == KeyEvent.KEYCODE_TAB) {
+                return GboardKeySoundsEngine.ROLE_FUNCTION;
+            }
             CharSequence desc = hitKey.getContentDescription();
             if (desc != null) {
                 String lower = desc.toString().toLowerCase(Locale.ROOT);
                 if (lower.contains("delete") || lower.contains("backspace")
-                        || lower.contains("удалить") || lower.contains("стереть")) {
+                        || lower.contains("удалить") || lower.contains("стереть")
+                        || lower.contains("حذف") || lower.contains("مسح")) {
                     return GboardKeySoundsEngine.ROLE_BACK;
                 }
                 if (lower.contains("space") || lower.contains("пробел")
@@ -226,7 +248,10 @@ public final class GboardKeyEffectsRuntime {
                         || lower.contains("search") || lower.contains("поиск")
                         || lower.contains("shift") || lower.contains("caps")
                         || lower.contains("symbol") || lower.contains("emoji")
-                        || lower.contains("send") || lower.contains("отправить")) {
+                        || lower.contains("send") || lower.contains("отправить")
+                        || lower.contains("مسافة") || lower.contains("إدخال")
+                        || lower.contains("بحث") || lower.contains("تحويل")
+                        || lower.contains("رموز") || lower.contains("إرسال")) {
                     return GboardKeySoundsEngine.ROLE_FUNCTION;
                 }
             }
@@ -326,7 +351,15 @@ public final class GboardKeyEffectsRuntime {
                     || event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN);
             boolean handled = delegate.dispatchTouchEvent(event);
             if (isDown) {
-                onTouchDown(imsRef.get(), event);
+                InputMethodService ims = imsRef.get();
+                onTouchDown(ims, event);
+                if (event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    try {
+                        dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsRuntime
+                                .onTouchDown(ims, event);
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
             return handled;
         }

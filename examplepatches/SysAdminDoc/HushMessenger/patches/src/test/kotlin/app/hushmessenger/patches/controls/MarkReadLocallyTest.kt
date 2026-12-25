@@ -212,12 +212,12 @@ private fun assertMarksHooked(before: List<Instruction>, after: List<Instruction
 
 /** #222: Messenger's own Mark as read always told the other person, and its Mark as unread couldn't reach a chat read on this phone. */
 class MarkReadLocallyTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MARK_READ_LOCALLY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MARK_READ_LOCALLY).map { it.hookId() }.toSet()
 
     @Test fun theFinderAndItsMirrorTakeTheOneHandler() {
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), found(markReadLocallyFixture()))
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), found(markReadLocallyFixture(listOf(mrlHandler(mrlBody(readFirst = true))))))
-        validateControls(mirroredControls(markReadLocallyFixture()), setOf(MARK_READ_LOCALLY))
+        validateControls(findControls(markReadLocallyFixture()), setOf(MARK_READ_LOCALLY))
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), SYNTHETIC_PROFILE.hooks.getValue(MARK_READ_LOCALLY))
         assertEquals(1, BASE_PROFILE.hooks.getValue(MARK_READ_LOCALLY).size)
     }
@@ -241,7 +241,7 @@ class MarkReadLocallyTest {
         for ((case, handlers) in cases) {
             val classes = markReadLocallyFixture(handlers)
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MARK_READ_LOCALLY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MARK_READ_LOCALLY)) }
         }
     }
 

@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.SweepGradient;
 import android.os.Build;
 import android.os.SystemClock;
@@ -21,6 +22,7 @@ import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
+import app.zaxor.extension.zalo.settings.Studio;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
@@ -33,6 +35,8 @@ public final class ChatAvatarComet {
         { 0xFFD3A46E, 0xFFFFF9EE }, // 2: Royal Gold
         { 0xFFFF7EB3, 0xFFFFF0F6 }, // 3: Sakura Rose
         { 0xFFFF3B5C, 0xFFFFE5EA }, // 4: Crimson Fire
+        { 0xFF15C9A1, 0xFFD1FFF4 }, // 5: Mint
+        { 0xFF9966FF, 0xFFF3E9FF }, // 6: Violet
     };
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final SweepGradient[] SHADERS = new SweepGradient[COLORS.length];
@@ -40,6 +44,10 @@ public final class ChatAvatarComet {
     private static final ThreadLocal<WeakReference<View>> ACTIVE_ROW_VIEW = new ThreadLocal<>();
     private static final ThreadLocal<WeakReference<Object>> ACTIVE_LIST_AVATAR = new ThreadLocal<>();
     private static final ThreadLocal<WeakReference<Canvas>> ACTIVE_LIST_CANVAS = new ThreadLocal<>();
+
+    private static final Rect VISIBLE = new Rect();
+    private static long motionSample = -1;
+    private static boolean reduced;
 
     private ChatAvatarComet() { }
 
@@ -57,6 +65,8 @@ public final class ChatAvatarComet {
             case 2: return vietnamese ? "Vàng hoàng gia" : "Royal Gold";
             case 3: return vietnamese ? "Hồng anh đào" : "Sakura Rose";
             case 4: return vietnamese ? "Đỏ lửa" : "Crimson Fire";
+            case 5: return vietnamese ? "Xanh bạc hà" : "Mint";
+            case 6: return vietnamese ? "Tím violet" : "Violet";
             default: return vietnamese ? "Xanh băng" : "Ice Cyan";
         }
     }
@@ -159,15 +169,58 @@ public final class ChatAvatarComet {
 
     private static boolean drawRing(View view, Canvas canvas, float centerX, float centerY, float halfSize,
             String subKey) {
-        if (!view.isShown()) return false;
         Context context = view.getContext();
         SharedPreferences prefs = ZaxorPrefs.of(context);
-        if (!prefs.getBoolean(ZaxorPrefs.AVATAR_COMET_ENABLED, false)
-                || !prefs.getBoolean(subKey, true)) {
+        if (!surfaceEnabled(prefs, subKey) || !view.isShown() || view.getWindowVisibility() != View.VISIBLE
+                || !view.getLocalVisibleRect(VISIBLE)) {
             return false;
         }
         int color = clampColor(ZaxorPrefs.integer(context, ZaxorPrefs.AVATAR_COMET_COLOR, 0));
-        float density = view.getResources().getDisplayMetrics().density;
+        return paintRing(canvas, centerX, centerY, halfSize, view.getResources().getDisplayMetrics().density,
+                color, allowMotion());
+    }
+
+    static boolean surfaceEnabled(SharedPreferences prefs, String key) {
+        return prefs.getBoolean(ZaxorPrefs.AVATAR_COMET_ENABLED, false)
+                && !prefs.getBoolean(ZaxorPrefs.MASTER_PAUSE, false)
+                && (key == null || prefs.getBoolean(key, false));
+    }
+
+    private static boolean allowMotion() {
+        if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return false;
+        // Share the policy lookup across all rows. Static rings resume on the next host redraw.
+        long now = SystemClock.uptimeMillis();
+        if (motionSample < 0 || now < motionSample || now - motionSample >= 1000) {
+            reduced = Studio.eco();
+            motionSample = now;
+        }
+        return !reduced;
+    }
+
+    public static View preview(Context context) {
+        View sample = new View(context) {
+            private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onMeasure(int width, int height) {
+                setMeasuredDimension(MeasureSpec.getSize(width), resolveSize(getMinimumHeight(), height));
+            }
+            @Override protected void onDraw(Canvas canvas) {
+                float d = getResources().getDisplayMetrics().density;
+                float x = getWidth() * .5f, y = getHeight() * .5f;
+                icon.setColor(0xff334155);
+                canvas.drawCircle(x, y, 23 * d, icon);
+                icon.setColor(0xffe2e8f0);
+                canvas.drawCircle(x, y - 6 * d, 7 * d, icon);
+                canvas.drawRoundRect(x - 12 * d, y + 3 * d, x + 12 * d, y + 14 * d, 6 * d, 6 * d, icon);
+                if (drawRing(this, canvas, x, y, 26 * d, null) && isAttachedToWindow()) postInvalidateDelayed(32);
+            }
+        };
+        sample.setMinimumHeight(Math.round(60 * context.getResources().getDisplayMetrics().density));
+        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return sample;
+    }
+
+    static boolean paintRing(Canvas canvas, float centerX, float centerY, float halfSize,
+            float density, int color, boolean animate) {
         float radius = halfSize - density;
         if (radius <= 0f) return false;
 
@@ -179,16 +232,18 @@ public final class ChatAvatarComet {
                 new float[] { 0f, 0.64f, 0.71f, 0.92f, 0.975f, 1f });
             SHADERS[color] = shader;
         }
-        boolean animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         float angle = animate ? (SystemClock.uptimeMillis() % 3200L) * (360f / 3200f) : 0f;
         int checkpoint = canvas.save();
-        canvas.translate(centerX, centerY);
-        canvas.rotate(angle);
-        PAINT.setStyle(Paint.Style.STROKE);
-        PAINT.setStrokeWidth(1.6f * density);
-        PAINT.setShader(shader);
-        canvas.drawCircle(0f, 0f, radius, PAINT);
-        canvas.restoreToCount(checkpoint);
+        try {
+            canvas.translate(centerX, centerY);
+            canvas.rotate(angle);
+            PAINT.setStyle(Paint.Style.STROKE);
+            PAINT.setStrokeWidth(1.6f * density);
+            PAINT.setShader(shader);
+            canvas.drawCircle(0f, 0f, radius, PAINT);
+        } finally {
+            canvas.restoreToCount(checkpoint);
+        }
         return animate;
     }
 }

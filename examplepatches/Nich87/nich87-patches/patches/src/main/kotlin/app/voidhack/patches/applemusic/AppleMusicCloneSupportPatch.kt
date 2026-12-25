@@ -79,13 +79,15 @@ private fun BytecodePatchContext.replaceAuthority(
 }
 
 private fun ResourcePatchContext.qualifyRelativeLayoutBehaviors(originalPackage: String) {
-    for (path in listDecodableFiles("res/layout*/*.xml")) {
-        val file = get(path)
-        if (file.isFile) {
-            val bytes = file.readBytes()
-            val isPlainXml = bytes.firstOrNull()?.toInt()?.toChar() == '<'
-            if (isPlainXml && !bytes.decodeToString().contains("layout_behavior=\".")) continue
-        }
+    val relativeBehavior = Regex("""layout_behavior\s*=\s*["']\.""")
+    // The tablet finalizer can move layouts. decode() lists the current paths, including new variants.
+    for (path in decode("res/layout*/*.xml")) {
+        val file = get(path, false)
+        if (!file.isFile) continue
+        val bytes = file.readBytes()
+        val isPlainXml = bytes.firstOrNull()?.toInt()?.toChar() == '<'
+        if (isPlainXml && !relativeBehavior.containsMatchIn(bytes.decodeToString())) continue
+
         document(path).use { doc ->
             qualifyElement(doc.documentElement, originalPackage)
         }

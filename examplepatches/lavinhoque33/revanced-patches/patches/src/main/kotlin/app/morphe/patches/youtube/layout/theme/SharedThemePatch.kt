@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04
 package app.morphe.patches.youtube.layout.theme
 
 import app.morphe.patcher.patch.PatchException
@@ -17,7 +18,7 @@ val sharedThemePatch = resourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
-    dependsOn(drawableColorHookPatch, versionCheckPatch)
+    dependsOn(drawableColorHookPatch, versionCheckPatch, nativeBackgroundPatch)
 
     execute {
         addDrawableColorHook("$UTILS_PATH/DrawableColorPatch;->getLithoColor(I)I")

@@ -1297,6 +1297,17 @@ private fun hookPlayQueueTouchCallbackDrag(
         val five = cloned.getInstruction(submitIdx) as FiveRegisterInstruction
         val adapterReg = five.registerC
         val listReg = five.registerD
+        val submitReference = (cloned.getInstruction(submitIdx) as ReferenceInstruction).reference as MethodReference
+        val hasCommitCallback = submitReference.parameterTypes.size == 2
+        val callbackReg = if (hasCommitCallback) five.registerE else 0
+        val viewHolderType = "Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;"
+        val callbackParameter = if (hasCommitCallback) "Ljava/lang/Runnable;" else ""
+        val bridgeSignature = "$EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueSyncMove(Landroidx/recyclerview/widget/ListAdapter;Ljava/util/List;$viewHolderType$viewHolderType$callbackParameter)V"
+        val bridgeCall = if (hasCommitCallback) {
+            "invoke-static { v$r0, v$r1, v$saveSrc, v$saveTgt, v$callbackReg }, $bridgeSignature"
+        } else {
+            "invoke-static/range { v$r0 .. v$saveTgt }, $bridgeSignature"
+        }
 
         cloned.replaceInstruction(
             submitIdx,
@@ -1306,7 +1317,7 @@ private fun hookPlayQueueTouchCallbackDrag(
             submitIdx + 1,
             """
                 move-object/from16 v$r1, v$listReg
-                invoke-static/range { v$r0 .. v$saveTgt }, $EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueSyncMove(Landroidx/recyclerview/widget/ListAdapter;Ljava/util/List;Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;)V
+                $bridgeCall
             """.trimIndent(),
         )
     }

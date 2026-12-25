@@ -172,7 +172,7 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
         document("AndroidManifest.xml").use { dom ->
             dom.documentElement.setAttribute("android:versionCode", locked.toString())
         }
-        println(
+        patchLog(
             "playStoreUpdatesPatch: versionCode locked at $locked " +
                 "(above Play's 2100000000 ceiling - the store sees no newer build)",
         )
@@ -231,7 +231,7 @@ val disablePlayStoreUpdatesPatch = bytecodePatch(
         val locals = implementation.registerCount - params
         val destination = if (dest < locals) "v$dest" else "p${dest - locals}"
         method.replaceInstruction(target, "const $destination, 0x${originalVersionCode.toString(16)}")
-        println(
+        patchLog(
             "playStoreUpdatesPatch: the version accessor now reports the pre-lock code $originalVersionCode " +
                 "(its push-metadata callers keep a sane number)",
         )

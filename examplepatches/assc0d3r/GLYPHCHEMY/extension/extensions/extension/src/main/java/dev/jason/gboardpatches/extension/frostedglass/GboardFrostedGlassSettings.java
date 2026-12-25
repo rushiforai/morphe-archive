@@ -235,7 +235,34 @@ public final class GboardFrostedGlassSettings {
         return GboardPatchesSettings.preferences(context).edit();
     }
 
+    public static final String PREF_KEY_AMOLED_BLACK_ENABLED = "pref_amoled_black_enabled";
+    public static final boolean DEFAULT_AMOLED_BLACK_ENABLED = false;
+
+    public static boolean readAmoledBlackEnabled(SharedPreferences preferences) {
+        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_AMOLED_BLACK_ENABLED);
+        if (value instanceof Boolean enabled) return enabled;
+        if (value instanceof String text) {
+            if ("true".equalsIgnoreCase(text)) return true;
+            if ("false".equalsIgnoreCase(text)) return false;
+        }
+        return DEFAULT_AMOLED_BLACK_ENABLED;
+    }
+
     private static int alphaByte(int opacity) {
         return Math.round((100 - sanitizeOpacity(opacity)) * 255f / 100f);
+    }
+
+    public static boolean writeEnabledInternal(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        return editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
+    }
+
+    public static boolean writeAmoledBlackEnabled(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        return editor(context).putBoolean(PREF_KEY_AMOLED_BLACK_ENABLED, enabled).commit();
     }
 }

@@ -61,11 +61,11 @@ class StoryHoldTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(STORY_HOLD).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(STORY_HOLD).map { it.hookId() }.toSet()
 
     @Test fun theCompletionIsFoundWhenItHandsThePageToTheViewer() {
         assertEquals(setOf(SYNTHETIC_STORY_COMPLETION), found(storyHoldFixture()))
-        validateControls(mirroredControls(storyHoldFixture()), setOf(STORY_HOLD))
+        validateControls(findControls(storyHoldFixture()), setOf(STORY_HOLD))
     }
 
     @Test fun eachMappingHooksItsOwnCompletion() {
@@ -96,7 +96,7 @@ class StoryHoldTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(STORY_HOLD)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(STORY_HOLD)) }
         }
     }
 

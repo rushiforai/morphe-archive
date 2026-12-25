@@ -1,0 +1,15 @@
+{
+  "verifiedModules": [
+    "core-viewtree"
+  ],
+  "r_smali": {
+    "Lapp/nicoid/castvendor/androidx/core/viewtree/R$id;": {
+      "file": "R$id.smali",
+      "sha256": "2c537b554a7f1b5c9e3e28cb0ea43e00e31d76fde1948a0e734402024ab5bc9a"
+    }
+  },
+  "manifest": "unchanged",
+  "donorAarSHA256": [
+    "dc1b678d58ebcf2bfa1587be68ff826694ce3d221251b9ef30d4d4b36297e6de"
+  ]
+}

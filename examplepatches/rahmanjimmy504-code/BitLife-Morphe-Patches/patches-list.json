@@ -1,0 +1,60 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "0.2.0",
+  "patches": [
+    {
+      "name": "No ads",
+      "description": "Blocks ad loading and showing across BitLife's ad stack (Unity Ads, LevelPlay mediation, AdMob, AppLovin MAX, InMobi and Bigo) by neutering the SDK entry points, so no interstitial, rewarded or banner ads are presented.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.candywriter.bitlife",
+          "name": "BitLife - Life Simulator",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#7C3AED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.29.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Premium unlock (experimental)",
+      "description": "Attempts to unlock BitLife Premium/Bitizenship by faking Play Billing ownership at the Java layer (purchase queries answer with owned Bitizenship purchases, billing flow is short-circuited). Experimental: BitLife verifies entitlement in native code, so this may not take effect on every build.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.candywriter.bitlife",
+          "name": "BitLife - Life Simulator",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#7C3AED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.29.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -219,22 +219,23 @@ class TdtuPreferencesAndTriggerTest {
 
     @Test
     void runtimeConfigCaptureAndRestoreBuildDefaultsAndBitflags() {
-        // Verify the 5 active extension-backed bitflags retain their original shift values and are mutually disjoint
+        // Verify the 6 active extension-backed bitflags retain their original shift values and are mutually disjoint
         int[] bits = {
                 TdtuRuntimeConfig.BIT_KEEP_SCREEN_ON,
                 TdtuRuntimeConfig.BIT_DISABLE_UPDATES,
                 TdtuRuntimeConfig.BIT_NOTIFICATION_FIX,
                 TdtuRuntimeConfig.BIT_SETTINGS_MENU,
                 TdtuRuntimeConfig.BIT_M3E_UI,
+                TdtuRuntimeConfig.BIT_WIDGETS,
         };
-        int[] expectedShifts = {6, 7, 11, 15, 16};
+        int[] expectedShifts = {6, 7, 11, 15, 16, 17};
         int combined = 0;
         for (int i = 0; i < bits.length; i++) {
             assertEquals(1 << expectedShifts[i], bits[i]);
             assertEquals(0, combined & bits[i]);
             combined |= bits[i];
         }
-        assertEquals(0x188C0, combined);
+        assertEquals(0x388C0, combined);
 
         // Simulate bytecode patch values set during init()
         TdtuRuntimeConfig.keepScreenOn = true;

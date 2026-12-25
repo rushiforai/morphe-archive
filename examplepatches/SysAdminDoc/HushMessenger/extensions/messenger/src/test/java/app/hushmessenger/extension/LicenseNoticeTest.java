@@ -66,7 +66,6 @@ public class LicenseNoticeTest {
     @Test public void theSourceRowOpensTheNoticeInTheApp() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("source_licenses").performClick();
             // Nothing leaves the app until Source code is tapped.
             assertNull(Shadows.shadowOf(screen.get()).getNextStartedActivity());
@@ -104,7 +103,6 @@ public class LicenseNoticeTest {
     @Test public void aSecondTapKeepsOneSheet() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("source_licenses").performClick();
             SettingsDialog first = screen.get().licensesSheet();
             root.findViewWithTag("source_licenses").performClick();
@@ -116,7 +114,6 @@ public class LicenseNoticeTest {
     @Test @Config(qualifiers = "es") public void theNoticeStaysInEnglishWhileTheSheetIsTranslated() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             root.findViewWithTag("source_licenses").performClick();
             SettingsDialog sheet = screen.get().licensesSheet();
             assertEquals("Código fuente y licencias", ((TextView) sheet.findViewWithTag("dialog_title")).getText().toString());

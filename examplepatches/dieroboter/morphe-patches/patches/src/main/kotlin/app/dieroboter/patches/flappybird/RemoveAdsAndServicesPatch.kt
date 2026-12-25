@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
@@ -41,7 +42,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val requestStart = requireFirstIndex {
                 it.opcode == Opcode.NEW_INSTANCE && it.refString() == "Lcom/google/ads/d;"
             }
-            if (implementation!!.instructions[requestStart + 3].refString() !=
+            if (implementation!!.instructions.getOrNull(requestStart + 3)?.refString() !=
                 "Lcom/google/ads/AdView;->a(Lcom/google/ads/d;)V"
             ) {
                 throw PatchException("Unexpected ad-request shape in GameActivity.b()")
@@ -79,8 +80,17 @@ val removeAdsAndServicesPatch = bytecodePatch(
                 it.refString() == "Lcom/google/ads/AdView;->setVisibility(I)V"
             }
             val constIndex = call - 1
-            val constInsn = implementation!!.instructions[constIndex]
-            if (constInsn !is NarrowLiteralInstruction || constInsn.narrowLiteral != 0) {
+            val constInsn = implementation!!.instructions.getOrNull(constIndex)
+            val callInsn = implementation!!.instructions[call]
+            // The replacement is a const/4 into the setVisibility argument
+            // register; anything else means the shape changed and the
+            // rewrite could encode wrong or hide nothing.
+            if (constInsn !is NarrowLiteralInstruction || constInsn.narrowLiteral != 0 ||
+                constInsn.opcode != Opcode.CONST_4 ||
+                callInsn !is FiveRegisterInstruction ||
+                (constInsn as OneRegisterInstruction).registerA > 15 ||
+                (constInsn as OneRegisterInstruction).registerA != callInsn.registerD
+            ) {
                 throw PatchException("Unexpected visibility constant in com.dotgears.b.run()")
             }
             val register = (constInsn as OneRegisterInstruction).registerA
@@ -92,7 +102,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val call = requireFirstIndex {
                 it.refString() == "Lcom/google/example/games/basegameutils/a;->a(Landroid/app/Activity;)V"
             }
-            if (implementation!!.instructions[call - 1].refString() !=
+            if (implementation!!.instructions.getOrNull(call - 1)?.refString() !=
                 "Lcom/dotgears/GameActivity;->g:Lcom/google/example/games/basegameutils/a;"
             ) {
                 throw PatchException("Unexpected Play Games hookup shape in GameActivity.onStart()")

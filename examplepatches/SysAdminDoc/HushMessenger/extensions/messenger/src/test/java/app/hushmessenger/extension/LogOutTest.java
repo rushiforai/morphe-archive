@@ -60,7 +60,6 @@ public class LogOutTest {
         assertFalse(LogOut.available());
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             View row = root.findViewWithTag("log_out");
             assertFalse(row.isEnabled());
             assertFalse(row.isClickable());

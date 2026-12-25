@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.SHOPEE_PH_COMPATIBILITY
 
 @Suppress("unused")
 val shopeeDisableUpdatePromptPatch = patch(
@@ -13,7 +14,7 @@ val shopeeDisableUpdatePromptPatch = patch(
     description = "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
     default = true,
 ) {
-    compatibleWith(SHOPEE_COMPATIBILITY)
+    compatibleWith(SHOPEE_COMPATIBILITY, SHOPEE_PH_COMPATIBILITY)
 
     execute {
         ShopeeInAppUpdateResolveFingerprint.matchSingle().method.addInstructions(

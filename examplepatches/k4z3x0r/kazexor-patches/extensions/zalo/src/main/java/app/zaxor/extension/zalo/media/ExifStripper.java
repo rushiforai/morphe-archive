@@ -16,8 +16,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.TimeZone;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -92,62 +93,69 @@ public final class ExifStripper {
             if (canonicalSrc.startsWith(canonicalCache + File.separator)) return path;
 
             pruneCache(cacheDir);
-            String key = hashKey(canonicalSrc + "|" + len + "|" + source.lastModified());
-            File out = new File(cacheDir, "clean_" + key + ".jpg");
-            if (out.isFile() && out.length() > 0L) {
-                return out.getAbsolutePath();
-            }
-
-            File tmp = File.createTempFile("exif_", ".tmp", cacheDir);
-            boolean ok = false;
+            // A path, size and timestamp can repeat after an edit. Never reuse another upload's copy.
+            boolean keepTime = ZaxorPrefs.bool(context, ZaxorPrefs.EXIF_KEEP_CAPTURE_TIME, false);
+            long modified = source.lastModified();
+            File tmp = File.createTempFile("clean_", ".jpg", cacheDir);
+            boolean published = false;
             try {
-                // Read Orientation first, then strip ALL APP1 (EXIF/GPS/XMP/thumbnails), APP13 (IPTC),
-                // and COM segments via streaming JPEG parser, restoring ONLY Orientation if non-normal.
-                String orientation = readOrientation(source);
-                boolean stripped = stripJpegMetadataFile(source, tmp);
-                if (!stripped) {
+                if (!stripJpegMetadataFile(source, tmp)) {
+                    // Preserve the existing best-effort fallback for nonstandard JPEGs.
                     copyFile(source, tmp);
                     stripExifAttributes(tmp);
-                } else if (orientation != null && !"1".equals(orientation) && !"0".equals(orientation)) {
-                    writeOrientationOnly(tmp, orientation);
+                } else {
+                    restoreAllowedFields(source, tmp, keepTime);
                 }
-                ok = tmp.renameTo(out) && out.isFile() && out.length() > 0L;
-                if (!ok && out.isFile() && out.length() > 0L) {
-                    // Another concurrent worker already published the exact same content-hashed clean file.
-                    ok = true;
+                if (source.length() != len || source.lastModified() != modified || tmp.length() == 0) return path;
+                if (keepTime && !ZaxorPrefs.bool(context, ZaxorPrefs.EXIF_KEEP_CAPTURE_TIME, false)) {
+                    if (!stripJpegMetadataFile(source, tmp)) return path;
+                    restoreAllowedFields(source, tmp, false);
                 }
-            } finally {
-                if (tmp.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    tmp.delete();
-                }
-            }
-            if (ok) {
                 Hits.stripPhotoExif();
-                ZaxorLog.d(Patch.STRIP_PHOTO_EXIF, TAG, "stripped EXIF metadata from outgoing photo");
-                return out.getAbsolutePath();
+                published = true;
+                return tmp.getAbsolutePath();
+            } finally {
+                if (!published) tmp.delete();
             }
-            return path;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.STRIP_PHOTO_EXIF, TAG, "EXIF strip failed; using original photo", failure);
             return path;
         }
     }
 
-    private static String readOrientation(File jpegFile) {
-        try {
-            return new ExifInterface(jpegFile.getAbsolutePath()).getAttribute("Orientation");
-        } catch (Throwable ignored) {
-            return null;
-        }
+    static String captureTime(String value, boolean allowed) {
+        if (!allowed || value == null || value.length() != 19 ||
+                !value.matches("[0-9]{4}:[0-9]{2}:[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")) return null;
+        SimpleDateFormat format = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        format.setLenient(false);
+        ParsePosition pos = new ParsePosition(0);
+        return format.parse(value, pos) != null && pos.getIndex() == value.length() ? value : null;
     }
 
-    private static void writeOrientationOnly(File jpegFile, String orientation) {
+    private static void restoreAllowedFields(File source, File copy, boolean keepTime) throws IOException {
+        ExifInterface original;
         try {
-            ExifInterface exif = new ExifInterface(jpegFile.getAbsolutePath());
-            exif.setAttribute("Orientation", orientation);
-            exif.saveAttributes();
-        } catch (Throwable ignored) { }
+            original = new ExifInterface(source.getAbsolutePath());
+        } catch (IOException | RuntimeException unreadable) {
+            return; // Keep the stripped JPEG even when the source EXIF is malformed.
+        }
+        int orientation = original.getAttributeInt("Orientation", 1);
+        String time = keepTime ? captureTime(original.getAttribute("DateTimeOriginal"), true) : null;
+        boolean rotated = orientation >= 2 && orientation <= 8;
+        if (!rotated && time == null) return;
+        try {
+            ExifInterface clean = new ExifInterface(copy.getAbsolutePath());
+            if (rotated) clean.setAttribute("Orientation", Integer.toString(orientation));
+            if (time != null) clean.setAttribute("DateTimeOriginal", time);
+            clean.saveAttributes();
+            if (time != null && time.equals(new ExifInterface(copy.getAbsolutePath()).getAttribute("DateTimeOriginal"))) {
+                ZaxorLog.i(Patch.STRIP_PHOTO_EXIF, TAG, "JPEG capture date retained");
+            }
+        } catch (IOException | RuntimeException failedWrite) {
+            // A partial EXIF rewrite must never be shared. Rebuild the sanitized copy from scratch.
+            if (!stripJpegMetadataFile(source, copy)) throw new IOException("JPEG rebuild failed");
+        }
     }
 
     /**
@@ -388,18 +396,5 @@ public final class ExifStripper {
         final File file;
         final long mtime;
         FileStamp(File file, long mtime) { this.file = file; this.mtime = mtime; }
-    }
-
-    private static String hashKey(String input) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) {
-                sb.append(String.format(Locale.ROOT, "%02x", d[i] & 0xFF));
-            }
-            return sb.toString();
-        } catch (Exception ignored) {
-            return Integer.toHexString(input.hashCode());
-        }
     }
 }

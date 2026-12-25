@@ -100,7 +100,7 @@ internal data class QueueScreen(
         // Retry is not offered while the run is going; the queue controls follow QueueControls.
         private fun footer(snap: ExportSessionLedger.SessionSnapshot): List<FooterAction> {
             val retry =
-                if (snap.failedCount > 0 && snap.state != SessionState.RUNNING) {
+                if (snap.failedCount + snap.notCarriedCount > 0 && snap.state != SessionState.RUNNING) {
                     listOf(FooterAction.RetryFailed)
                 } else {
                     emptyList()

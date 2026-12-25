@@ -106,11 +106,15 @@ public final class ExpressivePlayerBridge {
 
     public static View createPlayerView(Context context) {
         ExpressivePlayerView view = new ExpressivePlayerView(context);
+        view.suppressNextCoverTransition();
         activePlayerRef = new WeakReference<>(view);
         ExpressivePlayerView preview = ExpressiveMiniPlayerExpandOverlayView.getActivePreviewPlayer();
         if (preview != null) {
             view.copyVisualStateFrom(preview);
         } else {
+            if (ExpressivePlayerView.hasLastRealLayout()) {
+                view.seedInsetsFromLastReal();
+            }
             view.syncPreviewFromMiniPlayer(
                     ExpressiveScaffoldBridge.getLatestMiniPlayerTitle(),
                     ExpressiveScaffoldBridge.getLatestMiniPlayerArtist(),
@@ -120,6 +124,7 @@ public final class ExpressivePlayerBridge {
                     ExpressiveScaffoldBridge.getLatestMiniPlayerExplicit()
             );
         }
+        view.suppressNextCoverTransition();
         applyPlayerState(view, latestContentState, latestProgressState);
         return view;
     }
@@ -519,9 +524,32 @@ public final class ExpressivePlayerBridge {
             RecyclerView.ViewHolder source,
             RecyclerView.ViewHolder target
     ) {
+        onPlayQueueSyncMove(adapter, newList, source, target, null);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void onPlayQueueSyncMove(
+            ListAdapter<?, ?> adapter,
+            List<?> newList,
+            RecyclerView.ViewHolder source,
+            RecyclerView.ViewHolder target,
+            Runnable commitCallback
+    ) {
         try {
-            ExpressivePlayQueueController.onPlayQueueSyncMove(adapter, newList, source, target);
-        } catch (Throwable ignored) {
+            ExpressivePlayQueueController.onPlayQueueSyncMove(
+                    adapter, newList, source, target, commitCallback);
+        } catch (Throwable t) {
+            // The patch has already replaced TIDAL's original submitList call. Never
+            // swallow the move: use the normal adapter path as a safe fallback.
+            try {
+                if (commitCallback != null) {
+                    ((ListAdapter) adapter).submitList(newList, commitCallback);
+                } else {
+                    ((ListAdapter) adapter).submitList(newList);
+                }
+            } catch (Throwable fallback) {
+                Log.e(TAG, "Queue move fallback failed", fallback);
+            }
         }
     }
 
@@ -651,6 +679,32 @@ public final class ExpressivePlayerBridge {
         return "";
     }
 
+    /**
+     * Returns the number of tracks after the current queue item, or -1 when the
+     * native queue snapshot is unavailable. This avoids counting history rows or
+     * the currently playing track in the sheet header.
+     */
+    static int upcomingQueueCountNow() {
+        try {
+            Object[] snap = nativeGetPlayQueueSnapshot();
+            if (snap == null || snap.length < 2
+                    || !(snap[0] instanceof List) || !(snap[1] instanceof Integer)) {
+                return -1;
+            }
+            int total = ((List<?>) snap[0]).size();
+            if (total == 0) {
+                return 0;
+            }
+            int current = (Integer) snap[1];
+            if (current < 0 || current >= total) {
+                return -1;
+            }
+            return Math.max(0, total - current - 1);
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
     static void toggleShuffleFromQueue() {
         if (latestOnEvent != null) {
             dispatchSimpleEvent(ACTION_SHUFFLE);
@@ -763,6 +817,48 @@ public final class ExpressivePlayerBridge {
             Log.e(TAG, "Failed fetching play queue snapshot", t);
             return null;
         }
+    }
+
+    /**
+     * Fetches the cover resource IDs for the immediately previous and next tracks in the
+     * play queue. Returns {@code [prevCoverId, nextCoverId]} (either entry may be {@code null}),
+     * or {@code null} if the queue is unavailable or has at most one item.
+     */
+    public static String[] fetchAdjacentCoverIds(String repeatMode) {
+        try {
+            Object[] snap = nativeGetPlayQueueSnapshot();
+            if (snap == null || snap.length < 2 || !(snap[0] instanceof List) || !(snap[1] instanceof Integer)) {
+                return null;
+            }
+            List<?> rawItems = (List<?>) snap[0];
+            int currentPos = (Integer) snap[1];
+            int totalSize = rawItems.size();
+            if (totalSize <= 1 || currentPos < 0 || currentPos >= totalSize) {
+                return null;
+            }
+            boolean repeatAll = "ALL".equalsIgnoreCase(repeatMode);
+            int prevIdx = (currentPos > 0) ? (currentPos - 1) : (repeatAll ? (totalSize - 1) : -1);
+            int nextIdx = (currentPos + 1 < totalSize) ? (currentPos + 1) : (repeatAll ? 0 : -1);
+
+            String prevCover = prevIdx >= 0 ? extractCoverIdFromQueueItem(rawItems.get(prevIdx)) : null;
+            String nextCover = nextIdx >= 0 ? extractCoverIdFromQueueItem(rawItems.get(nextIdx)) : null;
+            return new String[]{prevCover, nextCover};
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractCoverIdFromQueueItem(Object rawItem) {
+        if (rawItem == null) {
+            return null;
+        }
+        String[] strs = nativeExtractQueueItemStrings(rawItem);
+        String cover = getStr(strs, 3, null);
+        if (cover == null) {
+            return null;
+        }
+        String trimmed = cover.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public static void playQueuePosition(int queueIndex) {

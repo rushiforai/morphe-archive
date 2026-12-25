@@ -92,6 +92,8 @@ public final class ClassicDiary {
         if (!enabled()) return;
         try {
             boolean tabMode = activity.getIntent().getBooleanExtra(DiaryTabPatch.EXTRA_DIARY_TAB, false);
+            // The Diary tab's own hook does this in tab mode.
+            if (!tabMode) DiaryIdleFix.attach(activity);
             new ClassicDiary(activity, tabMode).install();
         } catch (Exception ex) {
             Logger.printException(() -> "ClassicDiary attach failure", ex);
@@ -250,7 +252,7 @@ public final class ClassicDiary {
 
     private static float number(String text) {
         if (text == null) return 0;
-        Matcher m = Pattern.compile("-?\\d+(\\.\\d+)?").matcher(text);
+        Matcher m = Pattern.compile("-?\\d+(\\.\\d+)?").matcher(text.replace(",", ""));
         return m.find() ? Float.parseFloat(m.group()) : 0;
     }
 
@@ -268,6 +270,30 @@ public final class ClassicDiary {
             }
         }
         return null;
+    }
+
+    /**
+     * The diary's meal items, by where each MealHeader, FoodRow and MealFooter starts. Food
+     * names are free text, so their brackets and commas can't be counted.
+     */
+    private static List<String> diaryItems(String page) {
+        List<String> items = new ArrayList<>();
+        int listStart = page.indexOf("items=[");
+        if (listStart < 0) return items;
+        Matcher m = Pattern.compile("(?<=\\[|, )(MealHeader|FoodRow|MealFooter)\\(").matcher(page);
+        int start = -1;
+        while (m.find(start < 0 ? listStart : start + 1)) {
+            if (start >= 0) items.add(page.substring(start, m.start()));
+            start = m.start();
+        }
+        if (start >= 0) items.add(page.substring(start));
+        return items;
+    }
+
+    /** A meal's calories, such as "1,450". */
+    private static String energyDisplay(String item) {
+        Matcher m = Pattern.compile("\\benergyDisplay=(-?[\\d,.]+)").matcher(item);
+        return m.find() ? m.group(1) : null;
     }
 
     /** Splits "A(...), B(...)" at the top level. */
@@ -387,14 +413,14 @@ public final class ClassicDiary {
         currentDate = date;
         LinearLayout section = null;
         String meal = null;
-        for (String item : topLevel(bracketed(page, "items"))) {
+        for (String item : diaryItems(page)) {
             if (item.startsWith("MealHeader(")) {
                 // Edit mode has no MealFooter items, so close the previous meal here too.
                 if (section != null) finishMeal(section, meal);
                 meal = value(item, "canonicalMealName");
                 String name = textResource(item, "displayName");
                 meals.put(meal, name == null ? meal : name);
-                section = mealSection(name == null ? meal : name, value(item, "energyDisplay"));
+                section = mealSection(name == null ? meal : name, energyDisplay(item));
                 list.addView(section);
                 if (item.contains("isEmpty=true")) {
                     finishMeal(section, meal);
@@ -535,7 +561,7 @@ public final class ClassicDiary {
         String name = textResource(item, "name");
         String brand = value(item, "brandName");
         String serving = value(item, "secondaryText");
-        Matcher energy = Pattern.compile("energyDisplay=(-?\\d+)\\)").matcher(item);
+        Matcher energy = Pattern.compile("energyDisplay=(-?[\\d,.]+)\\)").matcher(item);
         String calories = energy.find() ? energy.group(1) : "";
 
         LinearLayout row = new LinearLayout(activity);

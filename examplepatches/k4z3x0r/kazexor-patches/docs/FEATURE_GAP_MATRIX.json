@@ -4,8 +4,8 @@
   "generated_at": "2026-12-16T17:02:17Z",
   "repositories_probed": 400,
   "active_external_providers": 21,
-  "portfolio_apps_count": 4,
-  "total_live_kazexor_patches": 211,
+  "portfolio_apps_count": 5,
+  "total_live_kazexor_patches": 215,
   "total_unique_external_candidates": 269,
   "global_status_counts": {
     "EXCLUDED": 105,
@@ -298,7 +298,7 @@
       "target_version": "2.6.2",
       "target_version_code": 688,
       "apk_sha256": "1b7b2868c935472312e6373013adf2e58762a803b83b8cb4d7a33c2793972c47",
-      "our_patch_count": 47,
+      "our_patch_count": 59,
       "external_providers_count": 4,
       "external_providers": [
         {
@@ -875,7 +875,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [],
-          "rationale": "The legacy implementation is outside the native 2.6.x build. Related functionality in Locket Ultra-Wide Lens does not establish parity. Request the separate ultra-wide lens on supported devices."
+          "rationale": "Locket Camera Zoom Stops adds a configurable cycle to the stock native camera button on 688. The external implementation stays excluded. No separate zoom bar or device parity is claimed."
         },
         {
           "external_patch_name": "Extra caption presets",
@@ -2234,7 +2234,7 @@
       "target_version": "26.12.01",
       "target_version_code": 261201901,
       "apk_sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
-      "our_patch_count": 79,
+      "our_patch_count": 85,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -5337,6 +5337,17 @@
           "rationale": "Engineered for Netflix 9.95.0 build 3 74836. Spec: Optional translucent corner pill inside PlayerActivity displaying live non-DRM adaptive streaming telemetry: estimated throughput (Mbps) from ThroughputHistoryPredictorHandler, audio stream config channels/bitrate, active display refresh rate (Hz), and device thermal headroom."
         }
       ]
+    },
+    "com.lemon.lvoverseas": {
+      "app_name": "CapCut",
+      "package_name": "com.lemon.lvoverseas",
+      "target_version": "20.8.0",
+      "target_version_code": 20800100,
+      "apk_sha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
+      "our_patch_count": 2,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": []
     }
   }
 }

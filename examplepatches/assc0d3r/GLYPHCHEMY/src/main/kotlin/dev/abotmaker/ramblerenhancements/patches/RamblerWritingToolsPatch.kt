@@ -67,6 +67,19 @@ internal data class WritingToolsMainPanelBindings(
     val promptFetchMethod: String = "h",
 )
 
+internal data class WritingToolsByokBindings(
+    val executorField: String = "e",
+    val executorScheduleMethod: String = "b",
+    val messageTextMethod: String = "c",
+    val responseClass: String = "ovv",
+    val responseEmptyBuilderMethod: String = "r",
+    val builderTextMethod: String = "i",
+    val builderErrorMethod: String = "c",
+    val builderBuildMethod: String = "a",
+    val listClass: String = "wyx",
+    val listOfMethod: String = "q",
+)
+
 internal data class WritingToolsTargets(
     val serverPromptHooked: Boolean,
     val draftRecoveryHookCount: Int,
@@ -74,6 +87,7 @@ internal data class WritingToolsTargets(
     val submitPromptMethodName: String,
     val mainPanelHooked: Boolean = false,
     val mainPanelBindings: WritingToolsMainPanelBindings = WritingToolsMainPanelBindings(),
+    val byokBindings: WritingToolsByokBindings = WritingToolsByokBindings(),
 )
 
 internal interface WritingToolsClassLookup {
@@ -97,7 +111,7 @@ internal fun installWritingToolsHooks(context: BytecodePatchContext): WritingToo
     )
 
 internal fun installWritingToolsHooks(lookup: WritingToolsClassLookup): WritingToolsTargets {
-    val serverPromptHooked = installGenAiServerPromptHooks(lookup)
+    val (serverPromptHooked, byokBindings) = installGenAiServerPromptHooks(lookup)
     val draftRecoveryCount = installDraftRecoveryHooks(lookup)
     val promptUiResult = installPromptPanelUiHooks(lookup)
     val (mainPanelHooked, mainPanelBindings) = installMainPanelHooks(
@@ -116,6 +130,7 @@ internal fun installWritingToolsHooks(lookup: WritingToolsClassLookup): WritingT
         submitPromptMethodName = promptUiResult.submitMethodName,
         mainPanelHooked = mainPanelHooked,
         mainPanelBindings = mainPanelBindings,
+        byokBindings = byokBindings,
     )
 }
 
@@ -125,7 +140,10 @@ private data class PromptPanelUiResult(
     val controllerClass: MutableClass?,
 )
 
-private fun installGenAiServerPromptHooks(lookup: WritingToolsClassLookup): Boolean {
+private fun installGenAiServerPromptHooks(
+    lookup: WritingToolsClassLookup,
+): Pair<Boolean, WritingToolsByokBindings> {
+    val defaults = WritingToolsByokBindings()
     val candidates = lookup.findAllClassesWithString(GENAI_GRPC_CLIENT_LOGGER)
     for (candidate in candidates) {
         val hasPromptBits = candidate.methods.any { m ->
@@ -138,14 +156,19 @@ private fun installGenAiServerPromptHooks(lookup: WritingToolsClassLookup): Bool
         }
         if (!hasPromptBits) continue
         val grpcClientClass = lookup.mutableClassOrNull(candidate.type) ?: continue
-        if (hookGenAiGrpcClientClass(grpcClientClass)) {
-            return true
+        val result = hookGenAiGrpcClientClass(lookup, grpcClientClass)
+        if (result.first) {
+            return result
         }
     }
-    return false
+    return false to defaults
 }
 
-private fun hookGenAiGrpcClientClass(grpcClientClass: MutableClass): Boolean {
+private fun hookGenAiGrpcClientClass(
+    lookup: WritingToolsClassLookup,
+    grpcClientClass: MutableClass,
+): Pair<Boolean, WritingToolsByokBindings> {
+    val defaults = WritingToolsByokBindings()
     for (method in grpcClientClass.methods) {
         val insns = method.implementation?.instructions ?: continue
         val bitsIdx = insns.indices.firstOrNull { idx ->
@@ -183,6 +206,14 @@ private fun hookGenAiGrpcClientClass(grpcClientClass: MutableClass): Boolean {
 
         if (promptReg > 255 || modelReg > 255) continue
 
+        val byokBindings = resolveByokBindingsFromPromptMethod(
+            lookup,
+            grpcClientClass,
+            method,
+            insns,
+            promptIputIdx,
+        )
+
         val promptInsertIdx = findRequireNonNullBefore(insns, promptIputIdx, promptReg) ?: promptIputIdx
         val modelInsertIdx = findRequireNonNullBefore(insns, modelIputIdx, modelReg) ?: modelIputIdx
 
@@ -201,9 +232,197 @@ private fun hookGenAiGrpcClientClass(grpcClientClass: MutableClass): Boolean {
         for ((insertIdx, smali) in edits) {
             method.addInstructions(insertIdx, smali)
         }
-        return true
+
+        // Wrap GenAiGrpcClient.c(Context, wyx, EditorInfo, otd) -> ycb so optional BYOK LLM
+        // requests short-circuit asynchronously before touching Gboard Server gRPC, while leaving
+        // the GBOARD_SERVER path completely untouched when BYOK is disabled.
+        if (method.parameterTypes.size == 4 &&
+            method.parameterTypes[0].toString() == "Landroid/content/Context;"
+        ) {
+            val paramsSig = method.parameterTypes.joinToString("") { it.toString() }
+            grpcClientClass.wrapInstanceMethod(
+                original = method,
+                helperName = "rambler\$origPromptRequest",
+                wrapperRegisters = 7,
+                wrapperBody = """
+                    invoke-static/range {p0 .. p4}, $WRITING_TOOLS_RUNTIME_TYPE->maybeExecuteCustomLlmPrompt(Ljava/lang/Object;Landroid/content/Context;Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v0
+                    if-eqz v0, :rambler_orig_prompt_req
+                    check-cast v0, ${method.returnType}
+                    return-object v0
+                    :rambler_orig_prompt_req
+                    invoke-direct/range {p0 .. p4}, ${grpcClientClass.type}->rambler${'$'}origPromptRequest($paramsSig)${method.returnType}
+                    move-result-object v0
+                    return-object v0
+                """.trimIndent(),
+            )
+        }
+        return true to byokBindings
     }
-    return false
+    return false to defaults
+}
+
+private fun resolveByokBindingsFromPromptMethod(
+    lookup: WritingToolsClassLookup,
+    grpcClientClass: MutableClass,
+    method: MutableMethod,
+    insns: List<Instruction>,
+    promptIputIdx: Int,
+): WritingToolsByokBindings {
+    val defaults = WritingToolsByokBindings()
+
+    // 1. Fingerprint the text-extractor method on the input message object: ((url) list.get(0)).c() -> String
+    val messageTextMethod = (promptIputIdx - 1 downTo maxOf(0, promptIputIdx - 18))
+        .firstNotNullOfOrNull { idx ->
+            val insn = insns[idx]
+            if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                return@firstNotNullOfOrNull null
+            }
+            val ref = insn.ref<MethodReference>() ?: return@firstNotNullOfOrNull null
+            if (ref.parameterTypes.isEmpty() &&
+                ref.returnType == "Ljava/lang/String;" &&
+                !ref.definingClass.startsWith("Ljava/")
+            ) {
+                ref.name
+            } else {
+                null
+            }
+        } ?: defaults.messageTextMethod
+
+    // 2. Fingerprint the ScheduledListeningExecutorService field (oso.e) and schedule method (ycf.b)
+    var executorField = defaults.executorField
+    var executorScheduleMethod = defaults.executorScheduleMethod
+    for (insn in insns) {
+        if (insn.opcode != Opcode.IGET_OBJECT) continue
+        val field = insn.ref<FieldReference>() ?: continue
+        if (field.definingClass != grpcClientClass.type) continue
+        val fieldClass = lookup.classDefOrNull(field.type)
+        val schedMethod = fieldClass?.methods?.firstOrNull { m ->
+            m.parameterTypes.size == 3 &&
+                m.parameterTypes[0].toString() == "Ljava/util/concurrent/Callable;" &&
+                m.parameterTypes[1].toString() == "J" &&
+                m.parameterTypes[2].toString() == "Ljava/util/concurrent/TimeUnit;"
+        }
+        if (schedMethod != null) {
+            executorField = field.name
+            executorScheduleMethod = schedMethod.name
+            break
+        }
+    }
+
+    // 3. Fingerprint ovv.r() -> ovt, ovt.c(ovw), ovt.a() -> ovv, wyx.q(Object) -> wyx
+    //    from the empty-input early-return guard near the top of oso.c().
+    var responseType: String? = null
+    var responseEmptyBuilderMethod = defaults.responseEmptyBuilderMethod
+    var builderType: String? = null
+    var builderErrorMethod = defaults.builderErrorMethod
+    var builderBuildMethod = defaults.builderBuildMethod
+    var listType: String? = method.parameterTypes.getOrNull(1)?.toString()
+    var listOfMethod = defaults.listOfMethod
+
+    val guardEnd = minOf(promptIputIdx, 45)
+    for (idx in 0 until guardEnd) {
+        val insn = insns[idx]
+        if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) continue
+        val ref = insn.ref<MethodReference>() ?: continue
+        if (ref.parameterTypes.isEmpty() &&
+            !ref.definingClass.startsWith("Ljava/") &&
+            ref.returnType.startsWith("L") &&
+            ref.returnType != ref.definingClass
+        ) {
+            val candidateBuilder = lookup.classDefOrNull(ref.returnType)
+            val buildMethod = candidateBuilder?.methods?.firstOrNull { m ->
+                m.parameterTypes.isEmpty() && m.returnType == ref.definingClass
+            }
+            if (buildMethod != null) {
+                responseType = ref.definingClass
+                responseEmptyBuilderMethod = ref.name
+                builderType = ref.returnType
+                builderBuildMethod = buildMethod.name
+                for (j in idx + 1 until minOf(idx + 12, insns.size)) {
+                    val follow = insns[j]
+                    val followRef = follow.ref<MethodReference>() ?: continue
+                    if (followRef.definingClass == builderType &&
+                        followRef.returnType == "V" &&
+                        followRef.parameterTypes.size == 1 &&
+                        followRef.parameterTypes[0].toString().startsWith("L")
+                    ) {
+                        builderErrorMethod = followRef.name
+                    } else if ((follow.opcode == Opcode.INVOKE_STATIC ||
+                            follow.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        followRef.parameterTypes.size == 1 &&
+                        followRef.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
+                        followRef.returnType == listType
+                    ) {
+                        listOfMethod = followRef.name
+                    }
+                }
+                break
+            }
+        }
+    }
+
+    // 4. Fingerprint ovt.i(String) -> V (the text setter on the response builder) by locating the
+    //    String field checked before the " text" missing-property message in ovt.a().
+    var builderTextMethod = defaults.builderTextMethod
+    if (builderType != null) {
+        val builderClass = lookup.classDefOrNull(builderType)
+        val buildMethodDef = builderClass?.methods?.firstOrNull { it.name == builderBuildMethod && it.parameterTypes.isEmpty() }
+        val buildInsns = buildMethodDef?.implementation?.instructions?.toList()
+        var textFieldName: String? = null
+        if (buildInsns != null) {
+            val textLiteralIdx = buildInsns.indices.firstOrNull { idx ->
+                buildInsns[idx].ref<StringReference>()?.string == " text"
+            }
+            if (textLiteralIdx != null) {
+                textFieldName = (textLiteralIdx - 1 downTo maxOf(0, textLiteralIdx - 8))
+                    .firstNotNullOfOrNull { idx ->
+                        val insn = buildInsns[idx]
+                        if (insn.opcode == Opcode.IGET_OBJECT) {
+                            val f = insn.ref<FieldReference>()
+                            if (f != null && f.definingClass == builderType && f.type == "Ljava/lang/String;") {
+                                f.name
+                            } else {
+                                null
+                            }
+                        } else {
+                            null
+                        }
+                    }
+            }
+        }
+        if (textFieldName != null && builderClass != null) {
+            builderTextMethod = builderClass.methods.firstOrNull { m ->
+                m.returnType == "V" &&
+                    m.parameterTypes.size == 1 &&
+                    m.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                    m.implementation?.instructions?.any { insn ->
+                        insn.opcode == Opcode.IPUT_OBJECT &&
+                            insn.ref<FieldReference>()?.name == textFieldName
+                    } == true
+            }?.name ?: defaults.builderTextMethod
+        }
+    }
+
+    return WritingToolsByokBindings(
+        executorField = executorField,
+        executorScheduleMethod = executorScheduleMethod,
+        messageTextMethod = messageTextMethod,
+        responseClass = descriptorToClassName(responseType) ?: defaults.responseClass,
+        responseEmptyBuilderMethod = responseEmptyBuilderMethod,
+        builderTextMethod = builderTextMethod,
+        builderErrorMethod = builderErrorMethod,
+        builderBuildMethod = builderBuildMethod,
+        listClass = descriptorToClassName(listType) ?: defaults.listClass,
+        listOfMethod = listOfMethod,
+    )
+}
+
+private fun descriptorToClassName(descriptor: String?): String? {
+    if (descriptor == null || !descriptor.startsWith("L") || !descriptor.endsWith(";")) {
+        return null
+    }
+    return descriptor.substring(1, descriptor.length - 1).replace('/', '.')
 }
 
 private fun findRequireNonNullBefore(

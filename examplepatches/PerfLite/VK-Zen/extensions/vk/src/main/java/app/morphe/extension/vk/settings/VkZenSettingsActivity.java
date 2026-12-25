@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -37,11 +39,15 @@ public class VkZenSettingsActivity extends Activity {
     private boolean isDark;
     private int colorBg;
     private int colorSurface;
+    private int colorDialogSurface;
     private int colorStroke;
+    private int colorButtonStroke;
     private int colorTextPrimary;
     private int colorTextSecondary;
     private int colorAccent;
+    private int colorOnAccent;
 
+    private LinearLayout rootView;
     private LinearLayout slotsContainer;
     private TextView tvVideoQualityTitle;
     private TextView tvVideoQualitySubtitle;
@@ -56,25 +62,37 @@ public class VkZenSettingsActivity extends Activity {
         int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         isDark = nightMode == Configuration.UI_MODE_NIGHT_YES;
 
-        // VK color palette
-        colorBg = isDark ? Color.parseColor("#19191a") : Color.parseColor("#edeef0");
-        colorSurface = isDark ? Color.parseColor("#232324") : Color.parseColor("#ffffff");
-        colorStroke = isDark ? Color.parseColor("#333335") : Color.parseColor("#dce1e6");
+        // VK 10.3 monochrome color palette
+        colorBg = isDark ? Color.parseColor("#000000") : Color.parseColor("#ffffff");
+        colorSurface = colorBg;
+        colorDialogSurface = isDark ? Color.parseColor("#CC141416") : Color.parseColor("#D9FFFFFF");
+        colorStroke = isDark ? Color.parseColor("#242426") : Color.parseColor("#e5e5ea");
+        colorButtonStroke = isDark ? Color.parseColor("#3a3a3c") : Color.parseColor("#c7c7cc");
         colorTextPrimary = isDark ? Color.parseColor("#ffffff") : Color.parseColor("#000000");
-        colorTextSecondary = isDark ? Color.parseColor("#909499") : Color.parseColor("#818c99");
-        colorAccent = Color.parseColor("#2688eb");
+        colorTextSecondary = isDark ? Color.parseColor("#8e8e93") : Color.parseColor("#6e6e73");
+        colorAccent = isDark ? Color.parseColor("#ffffff") : Color.parseColor("#000000");
+        colorOnAccent = isDark ? Color.parseColor("#000000") : Color.parseColor("#ffffff");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             Window window = getWindow();
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(isDark ? Color.parseColor("#1f1f20") : Color.parseColor("#ffffff"));
+            window.setStatusBarColor(colorBg);
+            window.setNavigationBarColor(colorBg);
+            int flags = 0;
             if (!isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (!isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            if (flags != 0) {
+                window.getDecorView().setSystemUiVisibility(flags);
             }
         }
 
         // Root container
         LinearLayout root = new LinearLayout(this);
+        rootView = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(colorBg);
         root.setLayoutParams(new ViewGroup.LayoutParams(
@@ -91,12 +109,15 @@ public class VkZenSettingsActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(16), dp(16), dp(32));
+        content.setPadding(dp(16), dp(8), dp(16), dp(32));
 
-        // 5 Slots Tabbar Customization Card
+        // 5 Slots Tabbar Customization Section
         content.addView(createTabbarSlotsCard());
 
-        // Video Quality Card
+        // Section divider matching VK 10.3 settings
+        content.addView(createSectionDivider());
+
+        // Video Quality Section
         content.addView(createVideoQualityCard());
 
         scrollView.addView(content);
@@ -123,7 +144,7 @@ public class VkZenSettingsActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(isDark ? Color.parseColor("#1f1f20") : Color.parseColor("#ffffff"));
+        bar.setBackgroundColor(colorBg);
         bar.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56) + sbHeight));
         bar.setPadding(dp(4), sbHeight, dp(16), 0);
@@ -165,13 +186,13 @@ public class VkZenSettingsActivity extends Activity {
 
         // Title
         TextView title = new TextView(this);
-        title.setText("Настройки");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setText("Настройки VK Zen");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(colorTextPrimary);
         LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpTitle.setMargins(dp(8), 0, 0, 0);
+        lpTitle.setMargins(dp(4), 0, 0, 0);
         title.setLayoutParams(lpTitle);
         bar.addView(title);
 
@@ -235,19 +256,25 @@ public class VkZenSettingsActivity extends Activity {
         refreshSlotsList();
         card.addView(slotsContainer);
 
-        // Apply & Restart button
+        // Apply & Restart button (VK 10.3 outlined monochrome style)
         TextView btnRestart = new TextView(this);
         btnRestart.setText("Применить и перезапустить VK");
         btnRestart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         btnRestart.setTypeface(Typeface.DEFAULT_BOLD);
-        btnRestart.setTextColor(Color.WHITE);
+        btnRestart.setTextColor(colorTextPrimary);
         btnRestart.setGravity(Gravity.CENTER);
+        btnRestart.setClickable(true);
         GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(colorAccent);
-        btnBg.setCornerRadius(dp(8));
-        btnRestart.setBackground(btnBg);
+        btnBg.setColor(Color.TRANSPARENT);
+        btnBg.setCornerRadius(dp(12));
+        btnBg.setStroke(dp(1), colorButtonStroke);
+        int rippleColor = isDark ? Color.parseColor("#33ffffff") : Color.parseColor("#1f000000");
+        GradientDrawable btnMask = new GradientDrawable();
+        btnMask.setCornerRadius(dp(12));
+        btnMask.setColor(Color.WHITE);
+        btnRestart.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), btnBg, btnMask));
         LinearLayout.LayoutParams lpBtn = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
         lpBtn.setMargins(0, dp(16), 0, dp(8));
         btnRestart.setLayoutParams(lpBtn);
         btnRestart.setOnClickListener(new View.OnClickListener() {
@@ -262,9 +289,11 @@ public class VkZenSettingsActivity extends Activity {
         TextView btnReset = new TextView(this);
         btnReset.setText("Сбросить вкладки по умолчанию");
         btnReset.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        btnReset.setTextColor(colorAccent);
+        btnReset.setTextColor(colorTextSecondary);
         btnReset.setGravity(Gravity.CENTER);
-        btnReset.setPadding(0, dp(8), 0, dp(4));
+        btnReset.setPadding(0, dp(8), 0, dp(8));
+        btnReset.setBackground(createItemSelectorDrawable(dp(8)));
+        btnReset.setClickable(true);
         btnReset.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -280,6 +309,7 @@ public class VkZenSettingsActivity extends Activity {
         addMissing.setText("Показывать вкладки, которых нет в текущем конфиге VK (экспериментально)");
         addMissing.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         addMissing.setTextColor(colorTextSecondary);
+        applyCheckboxTint(addMissing);
         addMissing.setChecked(NavigationFilter.isAddMissingEnabled());
         LinearLayout.LayoutParams lpMissing = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -341,11 +371,16 @@ public class VkZenSettingsActivity extends Activity {
             badge.setText(displayNumber < visibleCount ? String.valueOf(displayNumber + 1) : "—");
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
-            badge.setTextColor(Color.WHITE);
+            badge.setTextColor(tabHidden ? colorTextSecondary : colorOnAccent);
             badge.setGravity(Gravity.CENTER);
             GradientDrawable badgeBg = new GradientDrawable();
             badgeBg.setShape(GradientDrawable.OVAL);
-            badgeBg.setColor(tabHidden ? colorTextSecondary : colorAccent);
+            if (tabHidden) {
+                badgeBg.setColor(Color.TRANSPARENT);
+                badgeBg.setStroke(dp(1), colorButtonStroke);
+            } else {
+                badgeBg.setColor(colorAccent);
+            }
             badge.setBackground(badgeBg);
             LinearLayout.LayoutParams lpBadge = new LinearLayout.LayoutParams(dp(24), dp(24));
             lpBadge.setMargins(0, 0, dp(12), 0);
@@ -364,6 +399,7 @@ public class VkZenSettingsActivity extends Activity {
             // Visibility toggle: hide the tab without removing it from VK's config
             final String rowKey = key;
             CheckBox visibleBox = new CheckBox(this);
+            applyCheckboxTint(visibleBox);
             visibleBox.setChecked(!tabHidden);
             LinearLayout.LayoutParams lpBox = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -422,9 +458,9 @@ public class VkZenSettingsActivity extends Activity {
         }
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorSurface);
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(dp(1), colorStroke);
+        bg.setColor(colorDialogSurface);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#1F000000"));
         dialogRoot.setBackground(bg);
 
         // Title
@@ -463,7 +499,7 @@ public class VkZenSettingsActivity extends Activity {
                 circleBg.setColor(colorAccent);
                 circleBg.setStroke(dp(2), colorAccent);
                 radio.setText("✓");
-                radio.setTextColor(Color.WHITE);
+                radio.setTextColor(colorOnAccent);
                 radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 radio.setTypeface(Typeface.DEFAULT_BOLD);
             } else {
@@ -480,7 +516,7 @@ public class VkZenSettingsActivity extends Activity {
             TextView itemText = new TextView(this);
             itemText.setText(label);
             itemText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            itemText.setTextColor(isSelected ? colorAccent : colorTextPrimary);
+            itemText.setTextColor(colorTextPrimary);
             if (isSelected) {
                 itemText.setTypeface(Typeface.DEFAULT_BOLD);
             }
@@ -541,11 +577,7 @@ public class VkZenSettingsActivity extends Activity {
         dialogRoot.addView(btnCancel);
 
         dialog.setContentView(dialogRoot);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.90f),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        styleGlassDialog(dialog);
         dialog.show();
     }
 
@@ -583,7 +615,7 @@ public class VkZenSettingsActivity extends Activity {
         badge.setText("HD");
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setTextColor(Color.WHITE);
+        badge.setTextColor(colorOnAccent);
         badge.setGravity(Gravity.CENTER);
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setCornerRadius(dp(6));
@@ -651,9 +683,9 @@ public class VkZenSettingsActivity extends Activity {
         }
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorSurface);
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(dp(1), colorStroke);
+        bg.setColor(colorDialogSurface);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), isDark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#1F000000"));
         dialogRoot.setBackground(bg);
 
         // Title
@@ -693,7 +725,7 @@ public class VkZenSettingsActivity extends Activity {
                 circleBg.setColor(colorAccent);
                 circleBg.setStroke(dp(2), colorAccent);
                 radio.setText("✓");
-                radio.setTextColor(Color.WHITE);
+                radio.setTextColor(colorOnAccent);
                 radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 radio.setTypeface(Typeface.DEFAULT_BOLD);
             } else {
@@ -714,7 +746,7 @@ public class VkZenSettingsActivity extends Activity {
             TextView itemText = new TextView(this);
             itemText.setText(qTitle);
             itemText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            itemText.setTextColor(isSelected ? colorAccent : colorTextPrimary);
+            itemText.setTextColor(colorTextPrimary);
             if (isSelected) {
                 itemText.setTypeface(Typeface.DEFAULT_BOLD);
             }
@@ -766,31 +798,84 @@ public class VkZenSettingsActivity extends Activity {
         dialogRoot.addView(btnCancel);
 
         dialog.setContentView(dialogRoot);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.90f),
+        styleGlassDialog(dialog);
+        dialog.show();
+    }
+
+    private void styleGlassDialog(Dialog dialog) {
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setDimAmount(isDark ? 0.35f : 0.25f);
+            window.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.90f),
                     ViewGroup.LayoutParams.WRAP_CONTENT);
         }
-        dialog.show();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && rootView != null) {
+            // Clear pressed state before jumping drawables so the ripple resets to invisible, not peak white
+            clearPressedState(rootView);
+            float radius = dp(14);
+            rootView.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
+            dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(android.content.DialogInterface d) {
+                    if (rootView != null) {
+                        rootView.setRenderEffect(null);
+                    }
+                }
+            });
+        }
+    }
+
+    private void clearPressedState(View view) {
+        view.setPressed(false);
+        Drawable bg = view.getBackground();
+        if (bg != null) {
+            bg.setState(new int[0]);
+            bg.jumpToCurrentState();
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                clearPressedState(group.getChildAt(i));
+            }
+        }
     }
 
     private LinearLayout createCardLayout() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorSurface);
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), colorStroke);
-        card.setBackground(bg);
+        card.setBackgroundColor(colorSurface);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(12));
         card.setLayoutParams(lp);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setPadding(dp(4), dp(12), dp(4), dp(12));
 
         return card;
+    }
+
+    private View createSectionDivider() {
+        View divider = new View(this);
+        divider.setBackgroundColor(colorStroke);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        lp.setMargins(0, dp(8), 0, dp(8));
+        divider.setLayoutParams(lp);
+        return divider;
+    }
+
+    private void applyCheckboxTint(CheckBox box) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            int[][] states = new int[][]{
+                    new int[]{android.R.attr.state_checked},
+                    new int[]{-android.R.attr.state_checked}
+            };
+            int[] colors = new int[]{
+                    colorAccent,
+                    colorButtonStroke
+            };
+            box.setButtonTintList(new ColorStateList(states, colors));
+        }
     }
 
     private Drawable createItemSelectorDrawable() {
@@ -798,7 +883,7 @@ public class VkZenSettingsActivity extends Activity {
     }
 
     private Drawable createItemSelectorDrawable(int cornerRadius) {
-        int rippleColor = isDark ? Color.parseColor("#33ffffff") : Color.parseColor("#1f000000");
+        int rippleColor = isDark ? Color.parseColor("#1Affffff") : Color.parseColor("#14000000");
         Drawable mask;
         if (cornerRadius > 0) {
             GradientDrawable gd = new GradientDrawable();

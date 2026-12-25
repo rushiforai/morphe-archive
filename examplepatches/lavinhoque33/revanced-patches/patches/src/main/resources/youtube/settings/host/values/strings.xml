@@ -921,6 +921,10 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
     <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on two lines instead of one</string>
+    <string name="morphe_hide_playlist_shorts_hashtags_title">Hide hashtags in playlist Shorts</string>
+    <string name="morphe_hide_playlist_shorts_hashtags_summary">For tagged videos up to 3 minutes long, check<!--
+    --> YouTube anonymously when the playlist does not identify Shorts. Keep titles made up entirely<!--
+    --> of hashtags.</string>
     <string name="morphe_show_full_feed_titles_title">Show full video titles in feeds</string>
     <string name="morphe_show_full_feed_titles_summary">Show long titles on more lines instead of cutting them<!--
     --> off</string>

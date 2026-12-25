@@ -38,10 +38,12 @@ public final class SavedOnMap {
     private SavedOnMap() {}
 
     private static final int NONE = 0, HOME = 1, WORK = 2, LABEL = 3;
-    private static final int MAX_CACHED_ITEMS = 4096;
-    private static final int MAX_GENERATORS = 6;
+    private static final int MAX_CACHED_ITEMS = 8192;
+    private static final int MAX_GENERATORS = 12;
+    private static final int FAILSAFE_MISS_THRESHOLD = 3;
+    private static final long[] POST_TRANSITION_DELAYS_MS = {150L, 550L, 1_400L};
 
-    private static final List<WeakReference<Object>> generators = new ArrayList<>(4);
+    private static final List<WeakReference<Object>> generators = new ArrayList<>(6);
     /** Our synthetic places per generator instance: taken out before the next ones go in. */
     private static final Map<Object, Set<Object>> oursByGenerator = new WeakHashMap<>();
     /** Generators Maps wants hidden for a route (Directions / Navigation), kept shown for warning pins. */
@@ -55,21 +57,54 @@ public final class SavedOnMap {
     private static final Map<Object, String> listInfoToKey = new IdentityHashMap<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final RedrawRunnable REDRAW_RUNNABLE = new RedrawRunnable();
+    private static final VerifyRunnable VERIFY_RUNNABLE = new VerifyRunnable();
     private static volatile boolean refreshPending;
+    private static volatile long lastDisabledShownRefreshElapsed;
+    private static volatile long withLocalInjectSeq;
+    private static volatile long lastRedrawWithoutInjectElapsed;
+    private static volatile boolean waitingForInjectAfterHeal;
+    private static volatile long healWaitSinceSeq;
+    private static volatile long healWaitStartedElapsed;
+    private static volatile int consecutiveHealMisses;
+    private static volatile int missingGeneratorTicks;
+    private static volatile boolean nativeFailsafeEngaged;
+    private static volatile int postTransitionStep;
 
     private static final class RedrawRunnable implements Runnable {
         @Override
         public void run() {
             refreshPending = false;
+            boolean expectPins = hasExpectableMapPins();
+            long beforeSeq = withLocalInjectSeq;
             List<Object> live = liveGenerators();
+            boolean attempted = false;
             for (int i = 0; i < live.size(); i++) {
                 Object labels = live.get(i);
                 if (labels == null) continue;
+                attempted = true;
                 try {
                     redraw(labels);
                 } catch (Throwable t) {
                     android.util.Log.w("UA", "saved places on the map", t);
                 }
+            }
+            if (expectPins && attempted && withLocalInjectSeq == beforeSeq) {
+                lastRedrawWithoutInjectElapsed = SystemClock.elapsedRealtime();
+            } else if (withLocalInjectSeq != beforeSeq) {
+                lastRedrawWithoutInjectElapsed = 0L;
+            }
+        }
+    }
+
+    private static final class VerifyRunnable implements Runnable {
+        @Override
+        public void run() {
+            runSafetyWatchdog();
+            int next = postTransitionStep + 1;
+            if (next < POST_TRANSITION_DELAYS_MS.length) {
+                postTransitionStep = next;
+                main.removeCallbacks(VERIFY_RUNNABLE);
+                main.postDelayed(VERIFY_RUNNABLE, POST_TRANSITION_DELAYS_MS[next]);
             }
         }
     }
@@ -85,14 +120,28 @@ public final class SavedOnMap {
                     it.remove();
                 } else if (g == labels) {
                     found = true;
+                    it.remove();
                 }
             }
-            if (!found) {
-                while (generators.size() >= MAX_GENERATORS) {
-                    generators.remove(0);
+            if (!found && generators.size() >= MAX_GENERATORS) {
+                int evictIdx = -1;
+                synchronized (routeOnly) {
+                    for (int i = 0; i < generators.size(); i++) {
+                        Object cand = generators.get(i).get();
+                        Set<Object> ours = cand != null ? oursByGenerator.get(cand) : null;
+                        boolean active = cand != null && (generatorsOn.contains(cand) || (ours != null && !ours.isEmpty()));
+                        if (!active) {
+                            evictIdx = i;
+                            break;
+                        }
+                    }
                 }
-                generators.add(new WeakReference<>(labels));
+                if (evictIdx < 0) {
+                    evictIdx = 0;
+                }
+                generators.remove(evictIdx);
             }
+            generators.add(new WeakReference<>(labels));
             return !found;
         }
     }
@@ -166,8 +215,107 @@ public final class SavedOnMap {
         }
         if (changed) {
             refresh();
+            schedulePostTransitionVerify();
         }
         return changed;
+    }
+
+    private static boolean hasExpectableMapPins() {
+        return keepGeneratorEnabledOnRoute()
+                && Shapes.mobileSpeedCamerasPatched()
+                && MobileSpeedCameras.hasAnyActiveMapCameras();
+    }
+
+    /** True when native pin recovery repeatedly failed so the overlay renderer must step in as a failsafe. */
+    static boolean isNativePinsFailsafeActive() {
+        return nativeFailsafeEngaged
+                && keepGeneratorEnabledOnRoute()
+                && Shapes.mobileSpeedCamerasPatched()
+                && !MobileSpeedCameras.useOverlayMarkers();
+    }
+
+    /** Schedules a short multi-step verification burst after exiting directions/transit/route views. */
+    static void schedulePostTransitionVerify() {
+        if (!keepGeneratorEnabledOnRoute()) return;
+        postTransitionStep = 0;
+        main.removeCallbacks(VERIFY_RUNNABLE);
+        main.postDelayed(VERIFY_RUNNABLE, POST_TRANSITION_DELAYS_MS[0]);
+    }
+
+    /** Clears watchdog counters between JVM unit tests. */
+    static void resetWatchdogForTest() {
+        main.removeCallbacks(VERIFY_RUNNABLE);
+        withLocalInjectSeq = 0L;
+        lastRedrawWithoutInjectElapsed = 0L;
+        waitingForInjectAfterHeal = false;
+        healWaitSinceSeq = 0L;
+        healWaitStartedElapsed = 0L;
+        consecutiveHealMisses = 0;
+        missingGeneratorTicks = 0;
+        nativeFailsafeEngaged = false;
+        postTransitionStep = 0;
+        lastDisabledShownRefreshElapsed = 0L;
+    }
+
+    /**
+     * Multi-layer safety watchdog: heals disabled, empty, or stale native label generators, and
+     * automatically engages the self-hosted overlay failsafe if Google Maps stops calling withLocal().
+     */
+    static void runSafetyWatchdog() {
+        if (!hasExpectableMapPins()) {
+            consecutiveHealMisses = 0;
+            missingGeneratorTicks = 0;
+            waitingForInjectAfterHeal = false;
+            lastRedrawWithoutInjectElapsed = 0L;
+            nativeFailsafeEngaged = false;
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        List<Object> live = liveGenerators();
+        if (live.isEmpty()) {
+            missingGeneratorTicks++;
+            if (missingGeneratorTicks >= FAILSAFE_MISS_THRESHOLD) {
+                nativeFailsafeEngaged = true;
+            }
+            return;
+        }
+        missingGeneratorTicks = 0;
+
+        boolean disabled = hasDisabledLiveGenerator();
+        boolean empty = hasEmptyLiveGenerator();
+        boolean redrawMissed = lastRedrawWithoutInjectElapsed > 0L
+                && (now - lastRedrawWithoutInjectElapsed) >= 1_200L;
+
+        if (disabled || empty || redrawMissed) {
+            if (waitingForInjectAfterHeal && withLocalInjectSeq == healWaitSinceSeq
+                    && (now - healWaitStartedElapsed) >= 800L) {
+                consecutiveHealMisses++;
+                waitingForInjectAfterHeal = false;
+            } else if (withLocalInjectSeq != healWaitSinceSeq) {
+                consecutiveHealMisses = 0;
+                waitingForInjectAfterHeal = false;
+            }
+
+            if (consecutiveHealMisses >= FAILSAFE_MISS_THRESHOLD) {
+                nativeFailsafeEngaged = true;
+            }
+            if (!waitingForInjectAfterHeal) {
+                waitingForInjectAfterHeal = true;
+                healWaitSinceSeq = withLocalInjectSeq;
+                healWaitStartedElapsed = now;
+            }
+            if (Shapes.mobileSpeedCamerasPatched()) {
+                MobileSpeedCameras.invalidateMemoizedLists();
+            }
+            refresh();
+            return;
+        }
+
+        if (waitingForInjectAfterHeal && withLocalInjectSeq != healWaitSinceSeq) {
+            waitingForInjectAfterHeal = false;
+            consecutiveHealMisses = 0;
+            nativeFailsafeEngaged = false;
+        }
     }
 
     /** True if any tracked generator is disabled while main-map, route, or nav pins should be shown. */
@@ -180,6 +328,18 @@ public final class SavedOnMap {
                 if (!generatorsOn.contains(live.get(i))) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    /** True if any live generator holds zero synthetic pins while map traps are available to show. */
+    static boolean hasEmptyLiveGenerator() {
+        if (!hasExpectableMapPins()) return false;
+        List<Object> live = liveGenerators();
+        for (int i = 0; i < live.size(); i++) {
+            if (isOursEmpty(live.get(i))) {
+                return true;
             }
         }
         return false;
@@ -226,11 +386,11 @@ public final class SavedOnMap {
         return keepGeneratorEnabledOnRoute() || Shapes.localSavedPatched();
     }
 
-    /** Called after PersonalPlaceLabelGenerator construction so nav/preview instances are captured immediately. */
+    /** Called after PersonalPlaceLabelGenerator construction so nav/preview/browse instances are captured immediately. */
     public static void registerGenerator(Object labels) {
         try {
             boolean added = trackGenerator(labels);
-            if (shouldForceKeepShownNow() && (added || isOursEmpty(labels))) {
+            if (shouldKeepGeneratorEnabledNow() && (added || isOursEmpty(labels))) {
                 refresh();
             }
         } catch (Throwable ignored) {}
@@ -280,6 +440,9 @@ public final class SavedOnMap {
             if (changed) {
                 refresh();
             }
+            if (wanted) {
+                schedulePostTransitionVerify();
+            }
             if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) {
                 if (wanted) {
                     Steer.onRouteClosedByMaps();
@@ -313,21 +476,28 @@ public final class SavedOnMap {
 
     /**
      * Defense-in-depth hook at entry of PersonalPlaceLabelGenerator.<switch>(boolean): prevents any
-     * secondary controller from turning the generator off during active Navigation or Route Preview.
+     * secondary controller (including Transit/layer teardowns) from turning the generator off while
+     * warning pins are active. Only marks routeOnly during active Navigation or Route Preview so
+     * personal saved places remain visible on the main browse map.
      */
     public static boolean overrideShown(Object labels, boolean on) {
         try {
             boolean added = trackGenerator(labels);
-            if (!on && ((isNavActiveNow() && shouldForceNavMarkers())
-                    || (isRoutePreviewActiveNow() && shouldForceRoutePreviewMarkers()))) {
-                boolean routeChanged;
-                synchronized (routeOnly) {
-                    routeChanged = routeOnly.add(labels);
+            if (!on) {
+                boolean navOrPreview = (isNavActiveNow() && shouldForceNavMarkers())
+                        || (isRoutePreviewActiveNow() && shouldForceRoutePreviewMarkers());
+                if (navOrPreview || keepGeneratorEnabledOnRoute()) {
+                    boolean routeChanged = false;
+                    if (navOrPreview) {
+                        synchronized (routeOnly) {
+                            routeChanged = routeOnly.add(labels);
+                        }
+                    }
+                    if (added || routeChanged || isOursEmpty(labels)) {
+                        refresh();
+                    }
+                    return true;
                 }
-                if (added || routeChanged || isOursEmpty(labels)) {
-                    refresh();
-                }
-                return true;
             }
         } catch (Throwable ignored) {}
         return on;
@@ -364,13 +534,24 @@ public final class SavedOnMap {
                 ours.addAll(waze);
             }
             synchronized (routeOnly) {
-                mapsPlaces.put(labels, immutable(new ArrayList<>(maps)));
+                // Never overwrite saved Maps places with an empty list during route/transit transitions.
+                if (!route || !maps.isEmpty() || !mapsPlaces.containsKey(labels)) {
+                    mapsPlaces.put(labels, immutable(new ArrayList<>(maps)));
+                }
             }
             List<Object> out = route ? new ArrayList<Object>() : maps;
             out.addAll(mine);
             out.addAll(cameras);
             out.addAll(mobile);
             out.addAll(waze);
+            if (!cameras.isEmpty() || !mobile.isEmpty() || !waze.isEmpty()) {
+                withLocalInjectSeq++;
+                lastRedrawWithoutInjectElapsed = 0L;
+                waitingForInjectAfterHeal = false;
+                consecutiveHealMisses = 0;
+                missingGeneratorTicks = 0;
+                nativeFailsafeEngaged = false;
+            }
             return immutable(out);
         } catch (Throwable t) {
             android.util.Log.w("UA", "saved places on the map", t);
@@ -384,7 +565,16 @@ public final class SavedOnMap {
         synchronized (routeOnly) {
             if (on ? !generatorsOn.add(labels) : !generatorsOn.remove(labels)) return;
         }
-        if (!on) return;
+        if (!on) {
+            if (keepGeneratorEnabledOnRoute()) {
+                long now = SystemClock.elapsedRealtime();
+                if (lastDisabledShownRefreshElapsed == 0L || (now - lastDisabledShownRefreshElapsed) >= 400L) {
+                    lastDisabledShownRefreshElapsed = now;
+                    refresh();
+                }
+            }
+            return;
+        }
         refresh();
     }
 
@@ -491,8 +681,8 @@ public final class SavedOnMap {
         SavedStore.load(c);
         Set<String> drawn = new HashSet<>();
         synchronized (SavedStore.class) {
-            if (SavedStore.home != null) add(out, drawn, SavedStore.home, "Home", HOME, null, null, null, false);
-            if (SavedStore.work != null) add(out, drawn, SavedStore.work, "Work", WORK, null, null, null, false);
+            if (SavedStore.home != null) add(out, drawn, SavedStore.home, I18n.tr("Home", "Zuhause"), HOME, null, null, null, false);
+            if (SavedStore.work != null) add(out, drawn, SavedStore.work, I18n.tr("Work", "Arbeit"), WORK, null, null, null, false);
             for (Map.Entry<String, SavedStore.Place> e : SavedStore.labels.entrySet()) {
                 add(out, drawn, e.getValue(), e.getKey(), LABEL, null, null, null, false);
             }
@@ -504,7 +694,7 @@ public final class SavedOnMap {
                 else if (SavedStore.WANT_TO_GO.equals(list)) add(out, drawn, p, p.name, NONE, list, "WANT_TO_GO", name, false);
                 else if (SavedStore.TRAVEL.equals(list)) add(out, drawn, p, p.name, NONE, list, "TRAVEL_PLANS", name, false);
                 else if (SavedStore.STARRED.equals(list)) add(out, drawn, p, p.name, NONE, null, null, null, true);
-                else if (list.isEmpty()) add(out, drawn, p, p.name, NONE, "saved", "JUST_SAVE", "Saved", false);
+                else if (list.isEmpty()) add(out, drawn, p, p.name, NONE, "saved", "JUST_SAVE", I18n.tr("Saved", "Gespeichert"), false);
                 else add(out, drawn, p, p.name, NONE, list, "CUSTOM", name, false);
             }
         }

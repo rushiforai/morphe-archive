@@ -21,13 +21,18 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowManager;
+import android.view.animation.PathInterpolator;
 import android.widget.Adapter;
 import android.widget.Button;
 import android.widget.CheckedTextView;
@@ -554,8 +559,14 @@ final class ExpressiveMenuAndDialogStyler {
         }
         if (titleView != null) {
             titleView.setTextColor(onSurface);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
             titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            titleView.setLetterSpacing(-0.015f);
+            titleView.setPadding(
+                    titleView.getPaddingLeft(),
+                    titleView.getPaddingTop(),
+                    titleView.getPaddingRight(),
+                    Math.max(titleView.getPaddingBottom(), dp(density, 8f)));
         }
 
         TextView messageView = getFieldValue(acMessageViewField, alertController, TextView.class);
@@ -580,9 +591,384 @@ final class ExpressiveMenuAndDialogStyler {
         Button negative = getFieldValue(acNegativeBtnField, alertController, Button.class);
         Button neutral = getFieldValue(acNeutralBtnField, alertController, Button.class);
 
+        if (isAnchoredListMenuDialog(window, messageView, listView, positive, negative, neutral)) {
+            styleAsAnchoredMenuDialog(
+                    window,
+                    ctx,
+                    parentPanel,
+                    titleView,
+                    listView,
+                    density,
+                    lightMode,
+                    hasBlur,
+                    surfaceHigh,
+                    primary,
+                    onSurface,
+                    onSurfaceVar
+            );
+            return;
+        }
+
         stylePillDialogButton(positive, true, false, density, primary, onPrimary);
         stylePillDialogButton(negative, false, true, density, primary, onPrimary);
         stylePillDialogButton(neutral, false, false, density, primary, onPrimary);
+    }
+
+    /**
+     * Detects pure list-selection AlertDialogs (such as Playlists / Collection Sort & Show pickers)
+     * that have no message, no custom panel content, and no action buttons, so they can be rendered
+     * as sleek anchored Material 3 Expressive dropdown menus instead of centered modal popups.
+     */
+    private static boolean isAnchoredListMenuDialog(
+            Window window,
+            TextView messageView,
+            ListView listView,
+            Button positive,
+            Button negative,
+            Button neutral
+    ) {
+        if (!MaterialYouConfig.isExpressivePopupMenusEnabled() || listView == null) {
+            return false;
+        }
+        if (isVisible(positive) || isVisible(negative) || isVisible(neutral)) {
+            return false;
+        }
+        if (messageView != null && messageView.getVisibility() == View.VISIBLE) {
+            CharSequence msg = messageView.getText();
+            if (msg != null && msg.length() > 0) {
+                return false;
+            }
+        }
+        View customPanel = idCustomPanel != 0 ? window.findViewById(idCustomPanel) : null;
+        if (customPanel instanceof ViewGroup && customPanel.getVisibility() == View.VISIBLE) {
+            ViewGroup vg = (ViewGroup) customPanel;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (vg.getChildAt(i).getVisibility() == View.VISIBLE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean isVisible(View v) {
+        return v != null && v.getVisibility() == View.VISIBLE;
+    }
+
+    private static void styleAsAnchoredMenuDialog(
+            Window window,
+            Context ctx,
+            View parentPanel,
+            TextView titleView,
+            ListView listView,
+            float density,
+            boolean lightMode,
+            boolean hasBlur,
+            int surfaceHigh,
+            int primary,
+            int onSurface,
+            int onSurfaceVar
+    ) {
+        float menuR = dpf(density, ExpressiveSheetsBridge.getMenuCornerRadiusDp());
+        int bgColor = hasBlur
+                ? MaterialYouColorEngine.withAlpha(surfaceHigh, 0xE2)
+                : surfaceHigh;
+        int strokeColor = hasBlur
+                ? (lightMode
+                        ? MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x88)
+                        : MaterialYouColorEngine.withAlpha(
+                                MaterialYouColorEngine.blendRgb(
+                                        MaterialYouColorEngine.getOutlineVariant(), 0xFFFFFFFF, 0.35f),
+                                0x56))
+                : MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), lightMode ? 0x80 : 0x55);
+
+        GradientDrawable menuBg = new GradientDrawable();
+        menuBg.setShape(GradientDrawable.RECTANGLE);
+        menuBg.setCornerRadius(menuR);
+        menuBg.setColor(bgColor);
+        menuBg.setStroke(Math.max(1, dp(density, 1f)), strokeColor);
+
+        window.setBackgroundDrawable(menuBg);
+        window.setElevation(dpf(density, 12f));
+        window.setWindowAnimations(0);
+        ExpressiveBlurKit.applyWindowBackdropBlur(window, 0, 24, 0.0f, 0.0f, density);
+
+        if (parentPanel != null) {
+            parentPanel.setBackground(null);
+            parentPanel.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline o) {
+                    if (view.getWidth() > 0 && view.getHeight() > 0) {
+                        o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), menuR);
+                    }
+                }
+            });
+            parentPanel.setClipToOutline(true);
+        }
+
+        if (titleView != null && titleView.getVisibility() == View.VISIBLE) {
+            titleView.setTextColor(onSurface);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            titleView.setLetterSpacing(0f);
+            titleView.setPaddingRelative(
+                    dp(density, 18f),
+                    dp(density, 14f),
+                    dp(density, 18f),
+                    dp(density, 4f));
+        }
+
+        // Restyle ListView with tighter, sleeker dropdown menu proportions
+        listView.setPadding(dp(density, 8f), dp(density, 6f), dp(density, 8f), dp(density, 8f));
+        for (int i = 0; i < listView.getChildCount(); i++) {
+            styleMenuDialogListRow(listView.getChildAt(i), density, surfaceHigh, primary, onSurface, onSurfaceVar);
+        }
+        if (!Boolean.TRUE.equals(STYLED_ALERT_LIST_VIEWS.get(listView))) {
+            STYLED_ALERT_LIST_VIEWS.put(listView, Boolean.TRUE);
+        }
+        listView.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                styleMenuDialogListRow(child, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
+
+        // Position as an anchored dropdown menu right at the tapped button
+        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        int screenW = dm.widthPixels;
+        int screenH = dm.heightPixels;
+        int edgeMargin = dp(density, 12f);
+        int statusBarH = resolveStatusBarHeight(ctx, density);
+        int navBarH = resolveNavBarHeight(ctx, density);
+        int maxWidth = Math.min(screenW - edgeMargin * 2, dp(density, 280f));
+        int minWidth = Math.min(maxWidth, dp(density, 232f));
+        int menuW = Math.max(minWidth, Math.min(maxWidth, Math.round(screenW * 0.68f)));
+
+        float[] tapPt = new float[2];
+        boolean hasTap = MaterialYouColorEngine.getLastTouchScreenPoint(tapPt, 1500L);
+        float anchorX = hasTap ? tapPt[0] : (screenW - edgeMargin - dp(density, 20f));
+        float anchorY = hasTap ? tapPt[1] : (statusBarH + dp(density, 64f));
+
+        boolean rightAlign = anchorX >= screenW * 0.45f;
+        int rawX = rightAlign
+                ? Math.round(anchorX - menuW + dp(density, 18f))
+                : Math.round(anchorX - dp(density, 18f));
+        final int finalX = Math.max(edgeMargin, Math.min(screenW - edgeMargin - menuW, rawX));
+
+        int rawTopScreen = Math.round(anchorY + dp(density, 6f));
+        int minTop = statusBarH + dp(density, 6f);
+        int initialY = Math.max(minTop, Math.min(screenH - navBarH - dp(density, 120f), rawTopScreen)) - statusBarH;
+
+        WindowManager.LayoutParams lp = window.getAttributes();
+        if (lp != null) {
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.x = finalX;
+            lp.y = Math.max(dp(density, 4f), initialY);
+            lp.width = menuW;
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.dimAmount = 0f;
+            lp.flags &= ~WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            window.setAttributes(lp);
+        }
+
+        final View target = parentPanel != null ? parentPanel : window.getDecorView();
+        if (target == null) {
+            return;
+        }
+        target.setAlpha(0f);
+        final float pivotX = Math.max(dpf(density, 16f), Math.min(menuW - dpf(density, 16f), anchorX - finalX));
+        final boolean[] revealed = new boolean[1];
+
+        Runnable reveal = () -> {
+            if (revealed[0]) {
+                return;
+            }
+            int menuH = target.getHeight();
+            if (menuH <= 0) {
+                menuH = dp(density, 240f);
+            }
+            int availBelow = (screenH - navBarH - edgeMargin) - rawTopScreen;
+            int availAbove = Math.round(anchorY - dp(density, 6f)) - minTop;
+            boolean openDown = availBelow >= menuH || availBelow >= availAbove;
+
+            int desiredScreenTop;
+            if (openDown) {
+                desiredScreenTop = Math.max(minTop, Math.min(screenH - navBarH - edgeMargin - menuH, rawTopScreen));
+            } else {
+                desiredScreenTop = Math.max(minTop, Math.round(anchorY - dp(density, 6f)) - menuH);
+            }
+
+            WindowManager.LayoutParams curLp = window.getAttributes();
+            if (curLp != null) {
+                curLp.gravity = Gravity.TOP | Gravity.START;
+                curLp.x = finalX;
+                curLp.y = Math.max(dp(density, 4f), desiredScreenTop - statusBarH);
+                curLp.width = menuW;
+                curLp.dimAmount = 0f;
+                curLp.flags &= ~WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+                window.setAttributes(curLp);
+            }
+
+            revealed[0] = true;
+            float pivotY = openDown ? 0f : menuH;
+            target.setPivotX(pivotX);
+            target.setPivotY(pivotY);
+            target.setScaleX(0.86f);
+            target.setScaleY(0.80f);
+            target.setTranslationY(openDown ? -dpf(density, 6f) : dpf(density, 6f));
+            target.setAlpha(0f);
+            target.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .translationY(0f)
+                    .setDuration(210L)
+                    .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f))
+                    .start();
+        };
+
+        target.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(
+                    View v, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (bottom - top > 0 && right - left > 0) {
+                    v.removeOnLayoutChangeListener(this);
+                    reveal.run();
+                }
+            }
+        });
+        target.postDelayed(reveal, 120L);
+    }
+
+    private static void styleMenuDialogListRow(
+            View row,
+            float density,
+            int surfaceHigh,
+            int primary,
+            int onSurface,
+            int onSurfaceVar
+    ) {
+        if (row == null) {
+            return;
+        }
+        // Section headers inside sort/show menus (e.g. playlists_sort_and_show_dialog_header.xml)
+        if (row instanceof TextView && !(row instanceof CheckedTextView)
+                && (!row.isEnabled() || !row.isClickable())) {
+            TextView tv = (TextView) row;
+            row.setBackground(null);
+            row.setForeground(null);
+            tv.setTextColor(primary);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tv.setLetterSpacing(0.06f);
+            tv.setPaddingRelative(dp(density, 14f), dp(density, 10f), dp(density, 14f), dp(density, 4f));
+            return;
+        }
+
+        boolean checked = (row instanceof CheckedTextView && ((CheckedTextView) row).isChecked());
+        CompoundButton cb = findCompoundButton(row);
+        if (!checked && cb != null) {
+            checked = cb.isChecked();
+        }
+
+        boolean lightMode = MaterialYouColorEngine.isLightMode(row.getContext());
+        int primaryCtr = MaterialYouColorEngine.getPrimaryContainer();
+        int onPrimaryCtr = MaterialYouColorEngine.getOnPrimaryContainer();
+        int checkedFill = MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.78f);
+
+        float r = dpf(density, 14f);
+        GradientDrawable checkedBg = new GradientDrawable();
+        checkedBg.setShape(GradientDrawable.RECTANGLE);
+        checkedBg.setCornerRadius(r);
+        checkedBg.setColor(checkedFill);
+
+        GradientDrawable defaultBg = new GradientDrawable();
+        defaultBg.setShape(GradientDrawable.RECTANGLE);
+        defaultBg.setCornerRadius(r);
+        defaultBg.setColor(Color.TRANSPARENT);
+
+        StateListDrawable bgStates = new StateListDrawable();
+        bgStates.addState(new int[]{android.R.attr.state_checked}, checkedBg);
+        bgStates.addState(new int[]{android.R.attr.state_activated}, checkedBg);
+        bgStates.addState(new int[]{}, defaultBg);
+
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(r);
+        mask.setColor(0xFFFFFFFF);
+
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(primary, 0x26)),
+                bgStates,
+                mask
+        );
+        int insH = dp(density, 2f);
+        int insV = dp(density, 1.5f);
+        row.setBackground(new InsetDrawable(ripple, insH, insV, insH, insV));
+        row.setMinimumHeight(dp(density, 46f));
+        row.setPaddingRelative(dp(density, 14f), dp(density, 8f), dp(density, 14f), dp(density, 8f));
+
+        if (row instanceof CheckedTextView) {
+            CheckedTextView ctv = (CheckedTextView) row;
+            int[][] states = new int[][]{
+                    new int[]{android.R.attr.state_checked},
+                    new int[]{android.R.attr.state_activated},
+                    new int[]{}
+            };
+            ColorStateList textCsl = new ColorStateList(
+                    states,
+                    new int[]{onPrimaryCtr, onPrimaryCtr, onSurface}
+            );
+            int iconActive = lightMode ? onPrimaryCtr : primary;
+            ColorStateList iconTintCsl = new ColorStateList(
+                    states,
+                    new int[]{iconActive, iconActive, onSurfaceVar}
+            );
+            ctv.setTextColor(textCsl);
+            ctv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            ctv.setTypeface(Typeface.create("sans-serif-medium", checked ? Typeface.BOLD : Typeface.NORMAL));
+            ctv.setCompoundDrawableTintList(iconTintCsl);
+            ctv.setCompoundDrawablePadding(dp(density, 12f));
+            ctv.setCheckMarkTintList(iconTintCsl);
+        } else {
+            styleMenuItemChildren(
+                    row,
+                    null,
+                    true,
+                    checked,
+                    primary,
+                    checked ? onPrimaryCtr : onSurface,
+                    checked ? onPrimaryCtr : onSurfaceVar,
+                    onSurfaceVar
+            );
+        }
+    }
+
+    private static int resolveStatusBarHeight(Context ctx, float density) {
+        try {
+            int resId = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (resId > 0) {
+                return ctx.getResources().getDimensionPixelSize(resId);
+            }
+        } catch (Throwable ignored) {
+        }
+        return dp(density, 28f);
+    }
+
+    private static int resolveNavBarHeight(Context ctx, float density) {
+        try {
+            int resId = ctx.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+            if (resId > 0) {
+                return ctx.getResources().getDimensionPixelSize(resId);
+            }
+        } catch (Throwable ignored) {
+        }
+        return dp(density, 24f);
     }
 
     private static void clearPanelBackground(Window window, int id) {
@@ -607,7 +993,7 @@ final class ExpressiveMenuAndDialogStyler {
         listView.setDivider(null);
         listView.setDividerHeight(0);
         listView.setClipToPadding(false);
-        listView.setPadding(dp(density, 10f), dp(density, 4f), dp(density, 10f), dp(density, 4f));
+        listView.setPadding(dp(density, 12f), dp(density, 6f), dp(density, 12f), dp(density, 12f));
         listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
 
         for (int i = 0; i < listView.getChildCount(); i++) {
@@ -639,35 +1025,86 @@ final class ExpressiveMenuAndDialogStyler {
         if (row == null) {
             return;
         }
+        // Section headers inside sort/show dialogs (e.g. playlists_sort_and_show_dialog_header.xml)
+        if (row instanceof TextView && !(row instanceof CheckedTextView)
+                && (!row.isEnabled() || !row.isClickable())) {
+            TextView tv = (TextView) row;
+            row.setBackground(null);
+            row.setForeground(null);
+            tv.setTextColor(primary);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tv.setLetterSpacing(0.05f);
+            tv.setPaddingRelative(dp(density, 16f), dp(density, 14f), dp(density, 16f), dp(density, 6f));
+            return;
+        }
+
         boolean checked = (row instanceof CheckedTextView && ((CheckedTextView) row).isChecked());
         CompoundButton cb = findCompoundButton(row);
         if (!checked && cb != null) {
             checked = cb.isChecked();
         }
 
-        float r = dpf(density, 14f);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(r);
-        bg.setColor(checked
-                ? MaterialYouColorEngine.blendRgb(surfaceHigh, primary, 0.22f)
-                : Color.TRANSPARENT);
+        boolean lightMode = MaterialYouColorEngine.isLightMode(row.getContext());
+        int primaryCtr = MaterialYouColorEngine.getPrimaryContainer();
+        int onPrimaryCtr = MaterialYouColorEngine.getOnPrimaryContainer();
+        int defaultFill = MaterialYouColorEngine.getSurfaceContainer();
+        int checkedFill = MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.85f);
+
+        float r = dpf(density, 16f);
+        GradientDrawable checkedBg = new GradientDrawable();
+        checkedBg.setShape(GradientDrawable.RECTANGLE);
+        checkedBg.setCornerRadius(r);
+        checkedBg.setColor(checkedFill);
+
+        GradientDrawable defaultBg = new GradientDrawable();
+        defaultBg.setShape(GradientDrawable.RECTANGLE);
+        defaultBg.setCornerRadius(r);
+        defaultBg.setColor(defaultFill);
+
+        StateListDrawable bgStates = new StateListDrawable();
+        bgStates.addState(new int[]{android.R.attr.state_checked}, checkedBg);
+        bgStates.addState(new int[]{android.R.attr.state_activated}, checkedBg);
+        bgStates.addState(new int[]{}, defaultBg);
 
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
         mask.setCornerRadius(r);
         mask.setColor(0xFFFFFFFF);
 
-        row.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(primary, 0x2C)),
-                bg,
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(primary, 0x28)),
+                bgStates,
                 mask
-        ));
+        );
+        int insH = dp(density, 4f);
+        int insV = dp(density, 2.5f);
+        row.setBackground(new InsetDrawable(ripple, insH, insV, insH, insV));
+        row.setMinimumHeight(dp(density, 52f));
+        row.setPaddingRelative(dp(density, 16f), dp(density, 10f), dp(density, 16f), dp(density, 10f));
 
         if (row instanceof CheckedTextView) {
             CheckedTextView ctv = (CheckedTextView) row;
-            ctv.setTextColor(checked ? primary : onSurface);
-            ctv.setCheckMarkTintList(ColorStateList.valueOf(primary));
+            int[][] states = new int[][]{
+                    new int[]{android.R.attr.state_checked},
+                    new int[]{android.R.attr.state_activated},
+                    new int[]{}
+            };
+            ColorStateList textCsl = new ColorStateList(
+                    states,
+                    new int[]{onPrimaryCtr, onPrimaryCtr, onSurface}
+            );
+            int iconActive = lightMode ? onPrimaryCtr : primary;
+            ColorStateList iconTintCsl = new ColorStateList(
+                    states,
+                    new int[]{iconActive, iconActive, onSurfaceVar}
+            );
+            ctv.setTextColor(textCsl);
+            ctv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            ctv.setTypeface(Typeface.create("sans-serif-medium", checked ? Typeface.BOLD : Typeface.NORMAL));
+            ctv.setCompoundDrawableTintList(iconTintCsl);
+            ctv.setCompoundDrawablePadding(dp(density, 14f));
+            ctv.setCheckMarkTintList(iconTintCsl);
         } else {
             styleMenuItemChildren(
                     row,
@@ -675,8 +1112,8 @@ final class ExpressiveMenuAndDialogStyler {
                     true,
                     checked,
                     primary,
-                    checked ? MaterialYouColorEngine.getOnPrimaryContainer() : onSurface,
-                    checked ? MaterialYouColorEngine.getOnPrimaryContainer() : onSurfaceVar,
+                    checked ? onPrimaryCtr : onSurface,
+                    checked ? onPrimaryCtr : onSurfaceVar,
                     onSurfaceVar
             );
         }

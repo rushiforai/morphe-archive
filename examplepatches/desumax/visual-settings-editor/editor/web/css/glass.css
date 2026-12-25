@@ -32,7 +32,8 @@
      to see over the glows): the glows show less through a card than in the hairline gaps between cards, so each card
      stands apart and its words sit on a calmer ground; the chosen thumbs are deeper for the same reason */
   --g-card: rgba(6,8,14,.34);
-  --g-card-edge: inset 0 0 0 1px rgba(255,255,255,calc(.24 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.42 * var(--g-k)));
+  --g-card-rim: rgba(255,255,255,calc(.24 * var(--g-k)));
+  --g-card-edge: inset 0 0 0 1px var(--g-card-rim), inset 0 1px 0 rgba(255,255,255,calc(.42 * var(--g-k)));
   --g-ctl: rgba(255,255,255,.09);
   --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button */
   --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k))), var(--g-lift);
@@ -95,7 +96,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 
 /* role: chrome */
 .theme-glass .appbar > .iconbtn, .theme-glass .secpill, .theme-glass .seg { background-color: var(--g-chrome); box-shadow: var(--g-chrome-edge); }
-@media (hover: hover) { .theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); } }
+.theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); }
 .theme-glass .seg { --seg-on: var(--g-blue); padding: 3px; }
 .theme-glass .seg::before { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); box-shadow: var(--g-thumb-edge); }
 .theme-glass .seg:has(#btnOrig[aria-pressed="true"])::before { background: rgba(160,32,32,.78); }
@@ -107,8 +108,13 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
 .theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart */
 .theme-glass .group > .row { box-shadow: var(--g-card-edge); }
-.theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; } /* isolate: the rim stays under the sticky preview and the menus */
-.theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; } /* the rim over the rows inside */
+.theme-glass .group > :is(.unit, .shared) { display: flow-root; } /* overflow: clip alone let the first part's margin out of the card */
+.theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; overflow: clip; } /* isolate: the rim stays under the sticky preview and the menus */
+/* the rim over the rows inside, in two parts that never change size: the top and sides, taller than any group and cut
+   off by it, and the bottom with its corners, which moves with its end (all but the outermost pixel at each side, which the tall part draws: drawn by both it was darker there). As one box as tall as the group, the whole rim was drawn
+   anew at every frame of a fold. (overflow: clip above: the tall part must not make the group scroll) */
+.theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0 0 auto; height: 20000px; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; }
+.theme-glass .group > :is(.unit, .zgrid, .shared)::before { content: ""; position: absolute; inset: auto 0 0; height: 44px; border-radius: 0 0 22px 22px; box-shadow: inset 0 0 0 1px var(--g-card-rim); clip-path: inset(2px 1px 0); pointer-events: none; z-index: 6; }
 .theme-glass .group > .row, .theme-glass .group > .shared, .theme-glass .group > .unit > .row:first-child, .theme-glass .group > .zgrid, .theme-glass .group > * + .zgrid, .theme-glass .zgrid + * { border-top: 0; }
 .theme-glass .group > .row:is(.sel, .selout)::before, .theme-glass .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 .theme-glass .kids .row, .theme-glass .shared > .row + .row, .theme-glass .zcol .row + .row, .theme-glass .zcol .unit + .row, .theme-glass .zcol .unit + .unit > .row:first-child, .theme-glass .zcol .row + .unit > .row:first-child { border-top-color: var(--g-line); }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.1",
+  "version": "1.16.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -279,12 +279,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -415,12 +415,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -516,12 +516,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -967,10 +967,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -1045,12 +1070,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1079,12 +1104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1113,12 +1138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1348,12 +1373,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2358,16 +2383,41 @@
     },
     {
       "name": "Daily Farm schedule",
-      "description": "Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
+      "description": "Enable opt-in once-daily foreground Shopee Farm execution and reminders in region time (Vietnam or Philippines, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -2392,16 +2442,41 @@
     },
     {
       "name": "Daily check-in",
-      "description": "Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
+      "description": "Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -2805,12 +2880,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2975,12 +3050,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3075,12 +3150,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3265,10 +3340,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -3377,12 +3477,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3538,10 +3638,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -3582,12 +3707,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3716,12 +3841,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3818,12 +3943,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3842,10 +3967,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -4000,12 +4150,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4343,12 +4493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4620,12 +4770,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4638,16 +4788,41 @@
     },
     {
       "name": "Farm rainwater",
-      "description": "Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
+      "description": "Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -4672,16 +4847,41 @@
     },
     {
       "name": "Farm visible friends",
-      "description": "Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
+      "description": "Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
       "default": false,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -4882,10 +5082,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -5132,12 +5357,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5212,12 +5437,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -5586,12 +5811,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -6025,12 +6250,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -6319,6 +6544,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Home screen schedule widgets",
+      "description": "Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -6951,12 +7210,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7148,10 +7407,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -7320,12 +7604,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8483,10 +8767,35 @@
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -8527,12 +8836,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8947,16 +9256,41 @@
     },
     {
       "name": "Shopee Farm assistant",
-      "description": "In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
+      "description": "In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.shopee.vn",
-          "name": "Shopee",
+          "name": "Shopee VN",
           "description": "Shopee Vietnam shopping app.",
           "apkFileType": "APKM",
           "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
           "signatures": [
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
           ],
@@ -9133,12 +9467,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9211,12 +9545,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9279,12 +9613,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9369,12 +9703,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9501,12 +9835,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9577,12 +9911,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9645,12 +9979,71 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.7",
+              "version": "5.6.9",
               "versionCodes": {
-                "ARM64_V8A": 2611201,
-                "ARMEABI_V7A": 2611201,
-                "X86_64": 2611201,
-                "X86": 2611201
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof signature",
+      "description": "Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee VN",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9916,12 +10309,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,

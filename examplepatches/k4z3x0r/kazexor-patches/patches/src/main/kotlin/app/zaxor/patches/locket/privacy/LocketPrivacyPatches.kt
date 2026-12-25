@@ -7,12 +7,16 @@
 
 package app.zaxor.patches.locket.privacy
 
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketConstants.PACKAGE_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
-import app.zaxor.patches.locket.shared.installJpegCompressionAndExifHook
+import app.zaxor.patches.locket.shared.jpegEncodingPolicy
 import app.zaxor.patches.locket.shared.installNotificationPrivacyHook
 import app.zaxor.patches.locket.shared.installOkHttpPinningBypassHook
 import app.zaxor.patches.locket.shared.installTelemetryShieldHooks
@@ -77,6 +81,11 @@ val locketBiometricPinLockPatch = bytecodePatch(
     }
 }
 
+private val notificationDelivery = bytecodePatch {
+    dependsOn(locketAuroraHubPatch)
+    execute { installNotificationPrivacyHook() }
+}
+
 @Suppress("unused")
 val locketRecentsPushPrivacyPatch = bytecodePatch(
     name = "Locket Screen and Notification Privacy",
@@ -85,10 +94,9 @@ val locketRecentsPushPrivacyPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_PRIVACY)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(notificationDelivery)
     execute {
         markLocketFeatureApplied(LocketFeatureId.RECENTS_PUSH)
-        installNotificationPrivacyHook()
     }
 }
 
@@ -100,10 +108,9 @@ val locketExifGpsScrubberPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_PRIVACY)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(jpegEncodingPolicy)
     execute {
         markLocketFeatureApplied(LocketFeatureId.EXIF_SCRUBBER)
-        installJpegCompressionAndExifHook()
     }
 }
 
@@ -115,9 +122,32 @@ val locketFriendMuteQuietDndPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_PRIVACY)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(notificationDelivery)
     execute {
         markLocketFeatureApplied(LocketFeatureId.FRIEND_DND)
-        installNotificationPrivacyHook()
+    }
+}
+
+@Suppress("unused")
+val locketContactMaskPatch = bytecodePatch(
+    name = "Locket Profile Contact Mask",
+    description = "Hide phone and email on the profile screen.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_PRIVACY)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        installLocketContactMask()
+        markLocketFeatureApplied(LocketFeatureId.CONTACT_MASK)
     }
 }

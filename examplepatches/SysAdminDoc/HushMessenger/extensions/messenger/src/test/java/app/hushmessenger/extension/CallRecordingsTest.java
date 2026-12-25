@@ -268,6 +268,7 @@ public class CallRecordingsTest {
             assertTrue(month.isChecked());
             assertFalse(all.isChecked());
             assertNotNull("The switch for the notification sits with it", root.findViewWithTag(CallRecordings.NOTIFY));
+            assertNotNull("#341: so does hiding Pause and Stop", root.findViewWithTag("call_recording_hide_buttons"));
         }
     }
 
@@ -342,7 +343,7 @@ public class CallRecordingsTest {
             android.view.View nothing = root.findViewWithTag("empty_state");
             assertNotNull(find);
             for (String words : new String[] {"notify when a call is saved", "keep recordings", "for 30 days",
-                    "calls to record", "only when i tap record"}) {
+                    "calls to record", "only when i tap record", "hide pause and stop"}) {
                 find.setText(words);
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
                 assertEquals("Searching " + words, android.view.View.GONE, nothing.getVisibility());
@@ -359,7 +360,7 @@ public class CallRecordingsTest {
         for (String id : new String[] {"call_recording_keep", "call_recording_keep_help", "call_recording_keep_all",
                 "call_recording_keep_days", "call_recording_keep_picked", CallRecordings.NOTIFY, "call_recording_notify_help",
                 "call_recording_saved_channel", "call_recording_saved_title", "call_recording_share",
-                "call_recording_send",
+                "call_recording_send", CallRecordings.HIDE_BUTTONS, "call_recording_hide_buttons_help",
                 CallRecordings.SCOPE, "call_recording_scope_tap", "call_recording_scope_all", "call_recording_scope_chosen",
                 "call_recording_scope_help", "call_recording_scope_picked", "call_recording_recent_empty",
                 CallRecordings.FOLDER, "call_recording_folder_help", "call_recording_folder_default",

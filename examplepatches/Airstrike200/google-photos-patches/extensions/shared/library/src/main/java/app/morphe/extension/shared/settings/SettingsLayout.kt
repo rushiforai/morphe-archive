@@ -5,6 +5,7 @@ enum class SettingsFeature {
     TOOLKIT,
     BACKUP_PROFILE,
     PHOTOS_ONLY_BACKUP,
+    SHARE_PRIVACY,
     TIMELINE_FOLDERS,
     NAVIGATION_BAR,
     FLAGS,
@@ -29,7 +30,8 @@ sealed interface RowDetail {
 
 /** A setting a row turns on and off with a switch. */
 enum class SwitchSetting {
-    PHOTOS_ONLY_BACKUP
+    PHOTOS_ONLY_BACKUP,
+    SHARE_PRIVACY,
 }
 
 /** One row on the settings screen: its title, what it shows, and the switch it carries, if any. */
@@ -46,8 +48,16 @@ enum class SettingsItem(
     BACKUP_PROFILE("Backup profile", RowDetail.Current(LiveValue.BACKUP_PROFILE)),
     PHOTOS_ONLY(
         "Back up photos only",
-        RowDetail.Fixed("Automatic backup skips videos"),
+        RowDetail.Fixed("Automatic backup skips videos; back those up yourself"),
         SwitchSetting.PHOTOS_ONLY_BACKUP,
+    ),
+    SHARE_PRIVACY(
+        "Share privacy",
+        RowDetail.Fixed(
+            "Removes location, camera and dates from the JPEG and HEIC photos you share. " +
+                "Videos are sent as they are"
+        ),
+        SwitchSetting.SHARE_PRIVACY,
     ),
     TIMELINE_FOLDERS("Timeline folders", RowDetail.Current(LiveValue.TIMELINE_FOLDERS)),
     NAVIGATION_BAR("Navigation bar", RowDetail.Current(LiveValue.NAVIGATION_BAR)),
@@ -93,6 +103,12 @@ object SettingsLayout {
                         SettingsItem.BACKUP_PROFILE.onlyWith(SettingsFeature.BACKUP_PROFILE),
                         SettingsItem.PHOTOS_ONLY.onlyWith(SettingsFeature.PHOTOS_ONLY_BACKUP),
                         SettingsItem.TIMELINE_FOLDERS.onlyWith(SettingsFeature.TIMELINE_FOLDERS),
+                    ),
+                ),
+                SettingsSection(
+                    "Sharing",
+                    listOfNotNull(
+                        SettingsItem.SHARE_PRIVACY.onlyWith(SettingsFeature.SHARE_PRIVACY)
                     ),
                 ),
                 SettingsSection(

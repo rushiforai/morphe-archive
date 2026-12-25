@@ -1,3 +1,17 @@
+## [1.25.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.24.0...v1.25.0) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **finch:** soft-success Unlock Plus + broader RC scan ([#114](https://github.com/mich111discord/MightyMichs-Patches/issues/114)) ([0afe14c](https://github.com/mich111discord/MightyMichs-Patches/commit/0afe14cd0a92796ca040cc20abdd9d26dbd2ab58))
+* **remini:** soft-success Unlock Premium without hard fail ([#86](https://github.com/mich111discord/MightyMichs-Patches/issues/86)) ([91f0c29](https://github.com/mich111discord/MightyMichs-Patches/commit/91f0c29d26df0a55661ec777cfe458566324a18d))
+* **tiktok:** soft-success Force region when store_region missing ([#112](https://github.com/mich111discord/MightyMichs-Patches/issues/112)) ([05110ec](https://github.com/mich111discord/MightyMichs-Patches/commit/05110ec0099e8375f8294386b7cf11566baf62cb))
+* **whatsapp:** support 5-parameter revoke apply method ([#116](https://github.com/mich111discord/MightyMichs-Patches/issues/116)) ([6bf18f1](https://github.com/mich111discord/MightyMichs-Patches/commit/6bf18f1b6562e5ffd401b0d03a382aa453ce5698)), closes [#111](https://github.com/mich111discord/MightyMichs-Patches/issues/111)
+
+### ✨ New Features
+
+* **mangra:** add version 1.7 target ([#102](https://github.com/mich111discord/MightyMichs-Patches/issues/102)) ([08852e1](https://github.com/mich111discord/MightyMichs-Patches/commit/08852e1301225838c90fd0ff9dd0e503e7a59041))
+* **mangra:** Unlock Premium for 1.5/1.7 ([#102](https://github.com/mich111discord/MightyMichs-Patches/issues/102)) ([85f44a2](https://github.com/mich111discord/MightyMichs-Patches/commit/85f44a288dfcaf48b6dc885f65688fcb589f6063))
+
 ## [1.24.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.23.0...v1.24.0) (2026-12-20)
 
 ### ✨ New Features

@@ -58,8 +58,9 @@ import org.json.JSONObject;
 
 import java.util.Collections;
 import java.util.Locale;
+import java.util.TimeZone;
 
-/** Farm & check-in dashboard, Vietnam-time scheduler, local Xu journal, and AGPL-3.0 legal notice. */
+/** Farm & check-in dashboard, region-time scheduler, local Coins/Xu journal, and AGPL-3.0 legal notice. */
 public class ShopeeFarmActivity extends Activity {
     static final String PREF = "morphe_shopee_farm";
     static final String CHANNEL = "shopee_farm_daily";
@@ -99,8 +100,11 @@ public class ShopeeFarmActivity extends Activity {
         return context.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
-    private static String today() {
-        return ShopeeFarmDailyPolicy.day(System.currentTimeMillis());
+    private String today() {
+        return ShopeeFarmDailyPolicy.day(
+                System.currentTimeMillis(),
+                ShopeeFarmDailyPolicy.zoneFor(getPackageName())
+        );
     }
 
     private static JSONArray entries(Context context) {
@@ -114,8 +118,9 @@ public class ShopeeFarmActivity extends Activity {
     static boolean openCoins(Context context) {
         if (context == null) return false;
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(ShopeeFarmPolicy.COINS_URL))
-                    .setPackage(ShopeeFarmPolicy.PACKAGE_NAME)
+            ShopeeFarmPolicy.Region region = ShopeeFarmPolicy.regionFor(context.getPackageName());
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(region.coinsUrl))
+                    .setPackage(region.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
             return true;
@@ -181,17 +186,18 @@ public class ShopeeFarmActivity extends Activity {
         if (!auto && !reminder) return;
 
         long now = System.currentTimeMillis();
+        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
         long triggerAt = Long.MAX_VALUE;
         if (auto) {
             triggerAt = Math.min(
                     triggerAt,
-                    ShopeeFarmDailyPolicy.next(now, p.getInt("autoHour", 9), p.getInt("autoMinute", 0))
+                    ShopeeFarmDailyPolicy.next(now, p.getInt("autoHour", 9), p.getInt("autoMinute", 0), zone)
             );
         }
         if (reminder) {
             triggerAt = Math.min(
                     triggerAt,
-                    ShopeeFarmDailyPolicy.next(now, p.getInt("hour", 9), p.getInt("minute", 0))
+                    ShopeeFarmDailyPolicy.next(now, p.getInt("hour", 9), p.getInt("minute", 0), zone)
             );
         }
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
@@ -227,9 +233,10 @@ public class ShopeeFarmActivity extends Activity {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(context, CHANNEL)
                 : new Notification.Builder(context);
+        ShopeeFarmPolicy.Region region = ShopeeFarmPolicy.regionFor(context.getPackageName());
         String message = auto
-                ? "Daily Farm session queued (Vietnam time). Open Shopee on your unlocked phone to run."
-                : "Check Shopee Farm and record any Xu earned.";
+                ? "Daily Farm session queued (" + region.countryName + " time). Open Shopee on your unlocked phone to run."
+                : "Check Shopee Farm and record any " + region.currency + " earned.";
         builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle("Shopee Farm assistant")
                 .setContentText(message)
@@ -345,6 +352,7 @@ public class ShopeeFarmActivity extends Activity {
             savedScrollY = scrollView.getScrollY();
         }
         final int targetY = savedScrollY;
+        ShopeeFarmPolicy.Region region = ShopeeFarmPolicy.regionFor(getPackageName());
 
         ScrollView scroll = new ScrollView(this);
         scrollView = scroll;
@@ -361,11 +369,14 @@ public class ShopeeFarmActivity extends Activity {
         scroll.addView(content);
         setContentView(scroll);
 
-        content.addView(text("SHOPEE VN · FARM & CHECK-IN", 11, MUTED, true));
+        content.addView(text("SHOPEE " + region.code + " · FARM & CHECK-IN", 11, MUTED, true));
         space(content, 10);
         content.addView(text("Shopee Farm assistant", 28, TEXT, true));
         space(content, 6);
-        content.addView(text("In-app Farm runner, Vietnam-time schedule, and local Xu journal.", 14, MUTED, false));
+        content.addView(text(
+                "In-app Farm runner, " + region.countryName + " time schedule, and local " + region.currency + " journal.",
+                14, MUTED, false
+        ));
         space(content, 24);
 
         // Warning card: visible on every dashboard visit, after one-time acknowledgement.
@@ -391,7 +402,8 @@ public class ShopeeFarmActivity extends Activity {
         runnerCard.addView(text("Shopee Farm runner", 18, TEXT, true));
         space(runnerCard, 8);
         runnerCard.addView(text(
-                "Runs harvest, free Xu seed selection, and watering inside Shopee VN. Stops after 90 seconds, "
+                "Runs harvest, free " + region.currency + " seed selection, and watering inside " + region.appName
+                        + ". Stops after 90 seconds, "
                         + maxActions
                         + " actions, captcha, unusual activity, or any unknown dialog.",
                 13, MUTED, false
@@ -409,7 +421,8 @@ public class ShopeeFarmActivity extends Activity {
         }, false);
         space(runnerCard, 8);
         runnerCard.addView(text(
-                "Uses Shopee’s live views and allowlisted games.shopee.vn/farm/ WebView. No Accessibility permission, screenshots, paid purchases, or balance edits.",
+                "Uses Shopee’s live views and allowlisted " + region.farmHost
+                        + "/farm/ WebView. No Accessibility permission, screenshots, paid purchases, or balance edits.",
                 12, MUTED, false
         ));
 
@@ -428,8 +441,8 @@ public class ShopeeFarmActivity extends Activity {
         space(checkinCard, 10);
         checkinCard.addView(text(
                 checkedToday
-                        ? "Checked today (" + todayDate + " VN)"
-                        : "Not marked checked today (" + todayDate + " VN)",
+                        ? "Checked today (" + todayDate + " " + region.code + ")"
+                        : "Not marked checked today (" + todayDate + " " + region.code + ")",
                 14, TEXT, true
         ));
         if (!checkedToday && !checkedDate.isEmpty()) {
@@ -445,14 +458,16 @@ public class ShopeeFarmActivity extends Activity {
                 !checkedToday
         );
 
-        // Card 3: Daily Farm schedule (Vietnam time)
+        // Card 3: Daily Farm schedule (region time)
         if (ShopeeFarmFeatures.isDailyScheduleEnabled(this)) {
             SharedPreferences p = prefs(this);
             LinearLayout scheduleCard = card();
-            scheduleCard.addView(text("Daily Farm schedule (Vietnam time)", 18, TEXT, true));
+            scheduleCard.addView(text("Daily Farm schedule (" + region.countryName + " time)", 18, TEXT, true));
             space(scheduleCard, 8);
             scheduleCard.addView(text(
-                    "Asia/Ho_Chi_Minh (UTC+7). Runs once per day after your chosen time when Shopee is visible and unlocked. Changing the time does not reset an attempt already made today.",
+                    region.timeZoneId + " (" + region.utcOffset
+                            + "). Runs once per day after your chosen time when Shopee is visible and unlocked. "
+                            + "Changing the time does not reset an attempt already made today.",
                     13, MUTED, false
             ));
 
@@ -478,7 +493,7 @@ public class ShopeeFarmActivity extends Activity {
             int autoMinute = p.getInt("autoMinute", 0);
             addButton(
                     scheduleCard,
-                    String.format(Locale.US, "Daily run time · %02d:%02d VN", autoHour, autoMinute),
+                    String.format(Locale.US, "Daily run time · %02d:%02d " + region.code, autoHour, autoMinute),
                     () -> new TimePickerDialog(
                             this,
                             (picker, hour, minute) -> {
@@ -515,7 +530,7 @@ public class ShopeeFarmActivity extends Activity {
             int reminderMinute = p.getInt("minute", 0);
             addButton(
                     scheduleCard,
-                    String.format(Locale.US, "Reminder time · %02d:%02d VN", reminderHour, reminderMinute),
+                    String.format(Locale.US, "Reminder time · %02d:%02d " + region.code, reminderHour, reminderMinute),
                     () -> new TimePickerDialog(
                             this,
                             (picker, hour, minute) -> {
@@ -531,11 +546,14 @@ public class ShopeeFarmActivity extends Activity {
             );
         }
 
-        // Card 4: Manual Xu journal
+        // Card 4: Manual Coins/Xu journal
         LinearLayout journal = card();
-        journal.addView(text("Manual Xu journal", 18, TEXT, true));
+        journal.addView(text("Manual " + region.currency + " journal", 18, TEXT, true));
         space(journal, 6);
-        journal.addView(text("Local records only. Separate from your Shopee account Xu balance.", 13, MUTED, false));
+        journal.addView(text(
+                "Local records only. Separate from your Shopee account " + region.currency + " balance.",
+                13, MUTED, false
+        ));
         JSONArray rows = entries(this);
         long total = 0L;
         long todayTotal = 0L;
@@ -550,10 +568,13 @@ public class ShopeeFarmActivity extends Activity {
             }
         }
         space(journal, 16);
-        journal.addView(text(total + " Xu recorded", 29, TEXT, true));
-        journal.addView(text("Today (" + todayDate + " VN): " + todayTotal + " · Earned minus spent", 12, MUTED, false));
-        addButton(journal, "Record Xu earned", () -> showEntryDialog(false), true);
-        addButton(journal, "Record Xu spent", () -> showEntryDialog(true), false);
+        journal.addView(text(total + " " + region.currency + " recorded", 29, TEXT, true));
+        journal.addView(text(
+                "Today (" + todayDate + " " + region.code + "): " + todayTotal + " · Earned minus spent",
+                12, MUTED, false
+        ));
+        addButton(journal, "Record " + region.currency + " earned", () -> showEntryDialog(false), true);
+        addButton(journal, "Record " + region.currency + " spent", () -> showEntryDialog(true), false);
         if (rows.length() > 0) {
             space(journal, 18);
             journal.addView(text("Recent entries", 13, MUTED, true));
@@ -563,7 +584,8 @@ public class ShopeeFarmActivity extends Activity {
                 space(journal, 12);
                 long amount = row.optLong("amount");
                 journal.addView(text(
-                        (amount > 0 ? "+" : "") + amount + " Xu · " + row.optString("note", "Xu"),
+                        (amount > 0 ? "+" : "") + amount + " " + region.currency + " · "
+                                + row.optString("note", region.currency),
                         14, TEXT, true
                 ));
                 journal.addView(text(row.optString("date"), 11, MUTED, false));
@@ -583,21 +605,21 @@ public class ShopeeFarmActivity extends Activity {
                     .show(), false);
         }
 
-        // Card 5: Official Shopee VN guides
+        // Card 5: Official Shopee guides
         LinearLayout guides = card();
-        guides.addView(text("Official Shopee VN guides", 18, TEXT, true));
+        guides.addView(text("Official " + region.appName + " guides", 18, TEXT, true));
         space(guides, 6);
-        guides.addView(text("Verified help.shopee.vn articles opened in your browser.", 13, MUTED, false));
-        addButton(guides, "Daily check-in guide", () -> openUrl(ShopeeFarmPolicy.HELP_CHECKIN_URL), false);
-        addButton(guides, "Shopee Xu FAQ", () -> openUrl(ShopeeFarmPolicy.HELP_COINS_FAQ_URL), false);
-        addButton(guides, "Shopee Prizes & Farm guide", () -> openUrl(ShopeeFarmPolicy.HELP_PRIZES_URL), false);
+        guides.addView(text("Verified " + region.helpHost + " articles opened in your browser.", 13, MUTED, false));
+        addButton(guides, "Daily check-in guide", () -> openUrl(region.helpCheckinUrl), false);
+        addButton(guides, region.appName + " " + region.currency + " FAQ", () -> openUrl(region.helpCoinsFaqUrl), false);
+        addButton(guides, "Shopee Prizes & Farm guide", () -> openUrl(region.helpPrizesUrl), false);
 
         // Card 6: About & License (AGPL-3.0 §5(d))
         LinearLayout about = card();
         about.addView(text("About & License", 18, TEXT, true));
         space(about, 8);
         about.addView(text(
-                "Based on Nity Mods — Copyright (C) 2026 Nityanantan (nityanantan23/nity-mods). Ported for Shopee VN in 2026 by toidicakhia (morphe-app-patches).\n\n"
+                "Based on Nity Mods — Copyright (C) 2026 Nityanantan (nityanantan23/nity-mods). Ported for Shopee VN/PH in 2026 by toidicakhia (morphe-app-patches).\n\n"
                         + "This program comes with ABSOLUTELY NO WARRANTY. Licensed under GNU AGPL-3.0-or-later (combined with GPL-3.0 under §13); you may redistribute and modify it under those terms.",
                 13, MUTED, false
         ));
@@ -620,8 +642,9 @@ public class ShopeeFarmActivity extends Activity {
         form.setPadding(dp(22), dp(10), dp(22), 0);
 
         EditText amountInput = new EditText(this);
+        ShopeeFarmPolicy.Region region = ShopeeFarmPolicy.regionFor(getPackageName());
         amountInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        amountInput.setHint("Number of Xu");
+        amountInput.setHint("Number of " + region.currency);
         form.addView(amountInput);
 
         EditText noteInput = new EditText(this);
@@ -630,7 +653,7 @@ public class ShopeeFarmActivity extends Activity {
         form.addView(noteInput);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(spent ? "Record Xu spent" : "Record Xu earned")
+                .setTitle(spent ? "Record " + region.currency + " spent" : "Record " + region.currency + " earned")
                 .setView(form)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", null)
@@ -654,7 +677,7 @@ public class ShopeeFarmActivity extends Activity {
                 dialog.dismiss();
                 render();
             } catch (Exception ignored) {
-                amountInput.setError("Enter 1–10,000,000 Xu");
+                amountInput.setError("Enter 1–10,000,000 " + region.currency);
             }
         }));
         dialog.show();

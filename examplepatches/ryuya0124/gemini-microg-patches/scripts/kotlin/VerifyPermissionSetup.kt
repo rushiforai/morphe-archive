@@ -11,7 +11,8 @@ import java.io.File
 import java.util.zip.ZipFile
 
 fun main(args: Array<String>) {
-    val file = File(args.single())
+    val vendor = if (args.firstOrNull() == "--morphe8") "app.morphe" else "app.revanced"
+    val file = File(args.dropWhile { it == "--morphe8" }.single())
     val apk = ApkModule.loadApkFile(file)
     val spec = try {
         VersionHookRegistry.requireProfile(apk.androidManifest.packageName.removeSuffix(".morphe"),
@@ -77,7 +78,7 @@ fun main(args: Array<String>) {
                 && !reference.definingClass.startsWith("Lkotlin/")) { "Patcher dependency leaked into app runtime" }
         }
     }
-    check("android.permission.GET_ACCOUNTS" in strings && "app.revanced.gms.EXTENDED_ACCESS" in strings)
+    check("android.permission.GET_ACCOUNTS" in strings && "$vendor.gms.EXTENDED_ACCESS" in strings)
     check("android.permission.READ_CONTACTS" !in strings)
     check("microG RE not found" in strings && "android.settings.APPLICATION_DETAILS_SETTINGS" in strings)
     check("https://api.github.com/repos/MorpheApp/MicroG-RE/releases/latest" in strings)

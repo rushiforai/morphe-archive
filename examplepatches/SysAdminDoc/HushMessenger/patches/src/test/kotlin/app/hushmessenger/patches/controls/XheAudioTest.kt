@@ -86,7 +86,7 @@ class XheAudioTest {
 
     @Test fun theFinishedCopyGoesThroughTheExtensionBeforeMessengerReadsIt() {
         val method = shareCopy()
-        val found = mirroredControls(shareCopyFixture())
+        val found = findControls(shareCopyFixture())
         assertEquals(listOf(SYNTHETIC_SHARE_COPY), found.getValue(XHE_AUDIO).map { it.hookId() })
         validateControls(found, setOf(XHE_AUDIO))
         val before = method.code()
@@ -101,7 +101,7 @@ class XheAudioTest {
     @Test fun aCopyThatReturnsNothingIsTheSameCopy() {
         // 591's copy returns how many bytes it wrote, and the share drops the count, so a copy with no count will do.
         val method = shareCopy(copy = COPY.replace("OutputStream;)J", "OutputStream;)V"))
-        assertEquals(listOf(SYNTHETIC_SHARE_COPY), mirroredControls(shareCopyFixture(method)).getValue(XHE_AUDIO).map { it.hookId() })
+        assertEquals(listOf(SYNTHETIC_SHARE_COPY), findControls(shareCopyFixture(method)).getValue(XHE_AUDIO).map { it.hookId() })
         val before = method.code()
         val site = method.shareCopySite()!!
         injectControl(XHE_AUDIO, mapOf(XHE_AUDIO to listOf(method)))
@@ -120,7 +120,7 @@ class XheAudioTest {
         )
         for ((case, classes) in refused) {
             assertTrue(findXheAudio(classes).isEmpty(), case)
-            assertTrue(mirroredControls(classes).getValue(XHE_AUDIO).isEmpty(), case)
+            assertTrue(findControls(classes).getValue(XHE_AUDIO).isEmpty(), case)
         }
     }
 
@@ -130,7 +130,7 @@ class XheAudioTest {
         val outlined = shareCopy(id = "LX/LZc;->A00(LX/LZc;)Ljava/lang/Object;", flags = static)
         val classes = shareCopyFixture(outlined)
         assertEquals(listOf(outlined.hookId()), findXheAudio(classes).map { it.hookId() })
-        assertEquals(listOf(outlined.hookId()), mirroredControls(classes).getValue(XHE_AUDIO).map { it.hookId() })
+        assertEquals(listOf(outlined.hookId()), findControls(classes).getValue(XHE_AUDIO).map { it.hookId() })
         val before = outlined.code()
         val site = outlined.shareCopySite()!!
         injectControl(XHE_AUDIO, mapOf(XHE_AUDIO to listOf(outlined)))
@@ -168,7 +168,7 @@ class XheAudioTest {
     @Test fun thePickedVideosSourceGoesThroughTheExtensionFirst() {
         // 24 registers and five parameters plus this: the source path is v21.
         val method = fixtureMethod(VIDEO_TRANSCODE, TRANSCODE_SOURCE_BODY, registers = 24)
-        val found = mirroredControls(listOf(fixtureClass(MEDIA_TRANSCODER, listOf(method))))
+        val found = findControls(listOf(fixtureClass(MEDIA_TRANSCODER, listOf(method))))
         assertEquals(listOf(VIDEO_TRANSCODE), found.getValue(XHE_TRANSCODE).map { it.hookId() })
         val worker = found.getValue(XHE_TRANSCODE).single() as MutableMethod
         assertEquals(21, worker.transcodeSourceRegister())
@@ -193,7 +193,7 @@ class XheAudioTest {
         // A copy that's overwritten before the parse doesn't count as Messenger parsing its source.
         val lost = fixtureMethod(VIDEO_TRANSCODE, TRANSCODE_SOURCE_BODY.replace("invoke-static/range {v20", "const/16 v20, 0x0\ninvoke-static/range {v20"), registers = 24)
         assertFalse(lost.parsesTranscodeSource())
-        assertTrue(mirroredControls(listOf(fixtureClass(MEDIA_TRANSCODER, listOf(lost)))).getValue(XHE_TRANSCODE).isEmpty())
+        assertTrue(findControls(listOf(fixtureClass(MEDIA_TRANSCODER, listOf(lost)))).getValue(XHE_TRANSCODE).isEmpty())
         val before = lost.code()
         val failure = assertFailsWith<PatchException> { lost.injectXheTranscode() }
         assertContains(failure.message.orEmpty(), "isn't parsed")

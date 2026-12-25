@@ -199,6 +199,15 @@ logged out.
 - **`GmsCoreCheck` runs before `super.onCreate()`** in `IMDbApplication.onCreate()`. It only
   reads the application context and posts a toast; it is wrapped so it cannot break startup.
 
+## Push registration on a re-signed build
+
+The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
+`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
+([why](../architecture.md#signing-and-what-it-breaks)). Here, every public patch depends on it,
+including *GmsCore support*. Checked statically on 9.3.8.109380300 (2026-12-24): the default
+patch set applies with `--validate` and the stock SHA-1 is in the patched DEX. Whether this
+app's API key is restricted, and push delivery itself, were not tested.
+
 ## Verification
 
 - **Build:** JDK 21 (`/usr/lib/jvm/java-21-temurin`), Gradle wrapper 9.9.4, Android SDK at

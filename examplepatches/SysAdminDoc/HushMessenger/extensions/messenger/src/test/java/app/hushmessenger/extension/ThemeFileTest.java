@@ -550,7 +550,6 @@ public class ThemeFileTest {
         MaterialYouTheme.bind();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             frame(root);
             View pink = root.findViewWithTag("theme_accent_E1306C");
             TextView status = root.findViewWithTag("theme_status");

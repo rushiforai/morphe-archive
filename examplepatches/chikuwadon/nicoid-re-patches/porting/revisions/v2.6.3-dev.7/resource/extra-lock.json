@@ -1,0 +1,141 @@
+[
+  {
+    "g": "androidx.activity",
+    "a": "activity-ktx",
+    "old": null,
+    "latest": "1.13.1",
+    "candidate": {
+      "group": "androidx.activity",
+      "module": "activity-ktx",
+      "version": "1.13.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.1/activity-ktx-1.13.1.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "193a7f28bfb54b8b7b39c241452b136c6c3bdaf68f2953c1176de4a05a2d1783",
+      "publisher_checksum": "sha256:193a7f28bfb54b8b7b39c241452b136c6c3bdaf68f2953c1176de4a05a2d1783",
+      "bytes": 5745
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/maven-metadata.xml",
+    "metadata_sha256": "fed726b5ef9fa8c3cd31d13bdb18622e44f96c0e0cacc8bfa3ff07bca424bed7",
+    "required": "1.13.1"
+  },
+  {
+    "g": "androidx.customview",
+    "a": "customview-poolingcontainer",
+    "old": null,
+    "latest": "1.1.0",
+    "candidate": {
+      "group": "androidx.customview",
+      "module": "customview-poolingcontainer",
+      "version": "1.1.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.1.0/customview-poolingcontainer-1.1.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "e13a9752a815300b99359152468218dd4b31d8bad03e733b3421a735dd41dd37",
+      "publisher_checksum": "sha256:e13a9752a815300b99359152468218dd4b31d8bad03e733b3421a735dd41dd37",
+      "bytes": 10531
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/maven-metadata.xml",
+    "metadata_sha256": "0f70afebc4660a88ca6dba35f8d2468ef7a947c81d1a14ad5944fef151452b87",
+    "required": "1.0.0"
+  },
+  {
+    "g": "androidx.emoji2",
+    "a": "emoji2",
+    "old": null,
+    "latest": "1.7.0",
+    "candidate": {
+      "group": "androidx.emoji2",
+      "module": "emoji2",
+      "version": "1.7.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.7.0/emoji2-1.7.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "121738bd60060c7bb3742f10c034edc93f2a38b6de8ca8648bc799eda65b1bbf",
+      "publisher_checksum": "sha256:121738bd60060c7bb3742f10c034edc93f2a38b6de8ca8648bc799eda65b1bbf",
+      "bytes": 160251
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/maven-metadata.xml",
+    "metadata_sha256": "7ea11cb6e436a503ad693decc97c2393c3ff5d7b1c2f66728f0d648743bf1a45",
+    "required": "1.7.0"
+  },
+  {
+    "g": "androidx.emoji2",
+    "a": "emoji2-views-helper",
+    "old": null,
+    "latest": "1.7.0",
+    "candidate": {
+      "group": "androidx.emoji2",
+      "module": "emoji2-views-helper",
+      "version": "1.7.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.7.0/emoji2-views-helper-1.7.0.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "351637d4ac71ddb3efb9ff25fe2017169311e10aeb3c73148883e132a57841cc",
+      "publisher_checksum": "sha256:351637d4ac71ddb3efb9ff25fe2017169311e10aeb3c73148883e132a57841cc",
+      "bytes": 25249
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/maven-metadata.xml",
+    "metadata_sha256": "95680949e447d66b58136f5343ad3d67c0eeb1f6defb2e174d7dc885c5c7e6c2",
+    "required": "1.7.0"
+  },
+  {
+    "g": "androidx.lifecycle",
+    "a": "lifecycle-process",
+    "old": null,
+    "latest": "2.11.1",
+    "candidate": {
+      "group": "androidx.lifecycle",
+      "module": "lifecycle-process",
+      "version": "2.11.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.11.1/lifecycle-process-2.11.1.aar",
+      "variant": "releaseVariantReleaseRuntimePublication",
+      "sha256": "b5a3dcc64a185badb88784c16a1c9b229529410cc8776cec3c4b624a4189135a",
+      "publisher_checksum": "sha256:b5a3dcc64a185badb88784c16a1c9b229529410cc8776cec3c4b624a4189135a",
+      "bytes": 19824
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/maven-metadata.xml",
+    "metadata_sha256": "5b6246fb0b8defaa43ffdd28ce793a1170f96170220d9b8c5a4982571c3cf247",
+    "required": "2.11.1"
+  },
+  {
+    "g": "androidx.navigationevent",
+    "a": "navigationevent",
+    "old": null,
+    "latest": "1.2.0",
+    "candidate": {
+      "group": "androidx.navigationevent",
+      "module": "navigationevent-android",
+      "version": "1.2.0",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.2.0/navigationevent-android-1.2.0.aar",
+      "variant": "androidRuntimeElements-published",
+      "sha256": "14fade4ff0637f23fa540b4059e3e847d3882f2cd1015febcf97992bc3dbdc73",
+      "publisher_checksum": "sha256:14fade4ff0637f23fa540b4059e3e847d3882f2cd1015febcf97992bc3dbdc73",
+      "bytes": 53171,
+      "redirect_from": [
+        "androidx.navigationevent",
+        "navigationevent",
+        "1.2.0",
+        "androidRuntimeElements-published"
+      ]
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/maven-metadata.xml",
+    "metadata_sha256": "1fbf08faf54064951899909676bf22b3acab6c93d4fd500439f5fd0c0eaa52ac",
+    "required": "1.0.0"
+  },
+  {
+    "g": "androidx.resourceinspection",
+    "a": "resourceinspection-annotation",
+    "old": null,
+    "latest": "1.0.1",
+    "candidate": {
+      "group": "androidx.resourceinspection",
+      "module": "resourceinspection-annotation",
+      "version": "1.0.1",
+      "artifact": "https://dl.google.com/dl/android/maven2/androidx/resourceinspection/resourceinspection-annotation/1.0.1/resourceinspection-annotation-1.0.1.jar",
+      "variant": "runtimeElements",
+      "sha256": "8cff870ec6fb31db48a52f4a792335b4bf8de07e03bd37823181526433ccd5cb",
+      "publisher_checksum": "sha256:8cff870ec6fb31db48a52f4a792335b4bf8de07e03bd37823181526433ccd5cb",
+      "bytes": 2336
+    },
+    "metadata": "https://dl.google.com/dl/android/maven2/androidx/resourceinspection/resourceinspection-annotation/maven-metadata.xml",
+    "metadata_sha256": "cfad6f326ee6967ff9015fc64a474b1cae568f2cc8b25b4149226b504289f827",
+    "required": "1.0.1"
+  }
+]

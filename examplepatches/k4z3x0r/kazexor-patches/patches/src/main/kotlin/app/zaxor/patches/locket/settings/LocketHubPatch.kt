@@ -57,7 +57,7 @@ private val locketHubManifestPatch = resourcePatch {
 
             act.appendChild(filter)
             appNode.appendChild(act)
-            for (name in listOf("LocketArchiveActivity", "LocketStudioActivity")) {
+            for (name in listOf("LocketArchiveActivity", "LocketStudioActivity", "LocketMonthlyZipActivity")) {
                 val tool = doc.createElement("activity")
                 tool.setAttribute("android:name", "app.zaxor.extension.locket.$name")
                 tool.setAttribute("android:exported", "false")

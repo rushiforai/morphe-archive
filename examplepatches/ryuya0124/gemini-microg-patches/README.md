@@ -15,12 +15,19 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 - **microGでログインしてチャット**。通常領域やSamsungセキュアフォルダで、microGに追加したGoogleアカウントを使えます。初回に権限が必要な場合は、アプリが用途を案内します。
 - **公式アプリと併用**。標準のパッチ選択でGoogleとGeminiのクローンが作成され、端末標準のGoogleアプリと並べてインストールできます。
 - **Geminiの単体APKに対応**。対応版のGeminiは分割APKをそろえずにインストールできます。
+- **AMOLED ブラック**。各アプリのプロフィール → 設定から個別に切り替えられます。Google では「AMOLED ブラック」でホームと下部バーを、Gemini では「ダークモードで AMOLED ブラックを使用」でチャットの背景を純黒にできます。初期設定は両方ともオフで、ライトモードの配色は変わりません。
+- **Google のフィードを非表示**。Gemini の設定でオンにすると、Google アプリのホームから Discover の記事が消えます。初期設定はオフです。検索欄やアカウントメニューはそのまま使えます。記事の取得は続きます。
 - **振動を個別に切り替え**。Geminiの設定に「Geminiの振動」と「Googleアプリの振動」があります。チャットの送信や回答時の振動と、Google検索やLensの振動を別々にオン／オフにできます。
+- **アプリ名の変更**。初期設定では「(Morphe)」が付きます。Morphe Manager のエキスパートモードで、Google は「Google and Gemini names」、Gemini は「Gemini launcher name」の歯車を開きます。両方で「Original」を選び、任意名の欄を空にすると、元の APK と同じ名前になります。好きな名前を付ける場合は、Google 側の「Custom Gemini name in Recents」と Gemini 側の「Custom Gemini name」に同じ名前を入力すると履歴とホーム画面がそろいます。Google の名前は別に設定できます。
 - **アプリアイコンの変更**。Morphe Manager で A・B・C・E から選べます。初期値は元のアイコンです。Gemini の「Gemini launcher icon」と Google の「Google and Gemini icons」内の「Gemini in Recents」を同じデザインにすると、ホーム画面と履歴がそろいます。Google の「G」は別に選べます。
 - **Google（Morphe）のアイコンを非表示**。初期設定はオフです。Geminiの設定で切り替えると、アプリ一覧からGoogle（Morphe）だけを隠せます。初回インストール後はGemini（Morphe）を一度開いてください。
 - **Google ドライブからファイルを選択**。Geminiの「＋」から「ドライブ」→「microG で開く」を選びます。ドライブ全体の読み取り専用権限を使い、選択画面ではファイル情報だけを取得します。編集権限は求めません。
 - **Chat / Taskの切り替えを表示**。MorpheでGoogle APKに「Show Chat / Task switch」を追加すると、Taskを利用できるアカウントで切り替えを表示できます。
 - **Geminiのオーバーレイを表示**。端末のアシスタント操作からGeminiを呼び出せます。
+- **パッチ済みの他のアプリと連携**。YouTube Music などの Morphe 版を Gemini から開いて操作できます。Gemini の設定の「パッチ済みアプリ」で、アプリごとに元の版とパッチ版を選べます。初期設定は元のアプリです。
+- **複数の言語で話しかける**。Google アプリの「設定 → 音声 → 言語」で選んだ言語を Gemini が聞き取ります。
+- **Google の音声検索を再試行**。検索が拒否されたら「端末の音声入力で検索」をタップします。端末に音声認識アプリが必要です。
+- **現在地に合わせた回答**。Google と microG に位置情報の使用を許可すると、Gemini が現在地を利用できます。
 - **既存チャットの更新警告を軽減**。会話を続けるときにアプリの更新を促されるケースを減らします。
 
 ### インストール
@@ -32,7 +39,9 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 
 Google と Gemini は同じ MPP でパッチしてください。Gemini のアイコンから起動したときに Google 側のパッチが古い、または不明と表示されたら、同じ MPP で Google の元 APK を再パッチして上書きしてください。v0.3.22 以前の Google 側のパッチは「不明」と表示されます。
 
-Geminiと同じプロファイルにmicroG REが見つからない場合は[配布ページ](https://github.com/MorpheApp/MicroG-RE/releases/latest)を、無効な場合はアプリ情報を案内します。有効な場合は起動時に最新安定版を確認し、新しい版ごとに一度だけ更新を案内します。更新は任意です。
+**microGの選び方**　既定設定のパッチは、同じプロファイルで有効な[MicroG RE 7系](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.2)または[Morphe MicroG 8系（開発版）](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0-dev.1)を起動時に選びます。両方がある場合は、アカウントがあるほうを優先し、判定できなければ7系を使います。GoogleとGeminiを同じMPPの既定設定でパッチしてください。8系には別途アカウントを追加し、起動時に権限を許可します。
+
+選んだmicroGが見つからない場合は配布ページ、無効な場合はアプリ情報を案内します。安定版の更新通知は同じ系列が対象です。
 
 ミラーを使う場合は、上のGitLabまたはForgejoのJSON URLを **Sources → Remote** に入力してください。MPPを手動で追加する場合は、リリースから `.mpp` を取得して **Sources → Local** で開けます。 [GitHubの安定版](https://github.com/ryuya0124/gemini-microg-patches/releases/latest) · [GitLabのリリース](https://gitlab.com/ryuya0124/gemini-microg-patches/-/releases) · [Forgejoのリリース](https://forgejo.ryuya-dev.net/ryuya0124/gemini-microg-patches/releases)
 
@@ -47,12 +56,19 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 - **Sign in and chat with microG.** Use the Google account added to microG in your regular profile or Samsung Secure Folder. The app explains why it needs account access before requesting permission.
 - **Install alongside the official apps.** The default selection creates separate Google and Gemini clones that can coexist with the system Google app.
 - **Use a single Gemini APK.** Supported Gemini versions can be installed without their resource splits.
+- **AMOLED black.** Tap your profile picture → Settings in each app. In Google, turn on “AMOLED black” for a pure black Home screen and bottom bar. In Gemini, turn on “AMOLED black in dark mode” for a pure black chat background. Both switches default to off and leave light mode unchanged.
+- **Hide the Google Discover feed.** Turn on “Hide Google Discover feed” in Gemini settings to hide cards on the Google app’s home screen. The switch is off by default. Search and the account menu stay available. Google may still fetch articles.
 - **Control vibration separately.** In Gemini settings, use separate switches for Gemini vibration during chats and for Google app vibration in Search and Lens.
+- **App names.** Names keep “(Morphe)” by default. In Morphe Manager’s Expert mode, open the gear next to “Google and Gemini names” on Google and “Gemini launcher name” on Gemini. Choose “Original” on both and clear the custom fields to use the original APK names. To match Recents and the home screen, enter the same name in “Custom Gemini name in Recents” on Google and “Custom Gemini name” on Gemini. You can rename Google separately.
 - **Custom app icons.** Choose A, B, C or E in Morphe Manager, or keep the original icons by default. Match “Gemini launcher icon” on Gemini with “Gemini in Recents” under “Google and Gemini icons” on Google. You can choose a separate design for the Google G.
 - **Hide the Google (Morphe) icon.** Open Gemini (Morphe) once after installing. The icon is shown by default. You can hide it and restore it in Gemini settings.
 - **Choose files from Google Drive.** In Gemini, select **+ → Drive → Browse with microG**. The picker requests read-only access to all Drive files and retrieves only file details. It does not request permission to edit files.
 - **Show the Chat / Task switch.** Enable “Show Chat / Task switch” when patching the Google APK in Morphe. Task availability depends on your account.
 - **Open the Gemini overlay** with your device’s assistant shortcut.
+- **Use your other patched apps.** Gemini can open and control Morphe versions of apps such as YouTube Music. In Gemini settings, open **Patched apps** to choose between the original and the patched version of each app. The original is selected by default.
+- **Speak several languages.** Gemini understands the languages selected in the Google app under Settings → Voice → Languages.
+- **Retry voice searches.** If Google denies a voice search, tap **Search using device voice input**. This requires a speech recognition app on the device.
+- **Get local answers.** Allow Google and microG to use your location so Gemini can provide nearby results.
 - **Reduce the update warning for existing chats.** The patches mitigate the “Conversation requires an update” warning that can interrupt some conversations.
 
 ### Installation
@@ -64,7 +80,9 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 
 Patch Google and Gemini with the same MPP. If launching Gemini from its icon shows an old or unknown Google patch version, repatch the original Google APK with the same MPP and install it over the patched Google app. Google apps patched with v0.3.22 or earlier show an unknown version.
 
-Gemini offers to open the [microG RE release page](https://github.com/MorpheApp/MicroG-RE/releases/latest) if microG RE is missing from your profile, or App info if it is disabled. When microG RE is enabled, Gemini checks for stable updates at launch. You can dismiss the prompt for each new version. Updating is optional.
+**Choosing microG**　The default patch selects an enabled [MicroG RE 7.x](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.2) or [Morphe MicroG 8.x preview](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0-dev.1) when the app starts. If both are installed, it prefers the one with an accessible account, falling back to 7.x when it cannot tell. Patch Google and Gemini with the same MPP and default settings. Add your account to 8.x separately and grant access when prompted.
+
+If the selected provider is missing, Gemini links to its download page. If it is disabled, Gemini opens App info. Stable update notices stay within the selected series.
 
 To use a mirror, paste the GitLab or Forgejo JSON URL above into **Sources → Remote**. To add an MPP manually, download the `.mpp` from a release and open it via **Sources → Local**. [Stable release on GitHub](https://github.com/ryuya0124/gemini-microg-patches/releases/latest) · [GitLab releases](https://gitlab.com/ryuya0124/gemini-microg-patches/-/releases) · [Forgejo releases](https://forgejo.ryuya-dev.net/ryuya0124/gemini-microg-patches/releases)
 

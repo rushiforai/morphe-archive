@@ -40,6 +40,10 @@ public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tempRect = new RectF();
     private final Path keyCutoutPath = new Path();
+    private boolean keyCutoutHasPath = false;
+    private long keyCutoutUpdatedAtMs = 0L;
+    private int keyCutoutWidth = -1;
+    private int keyCutoutHeight = -1;
     private int colorStep = 0;
 
     public GboardKeyEffectsBackgroundDrawable(Drawable delegate, View hostView) {
@@ -96,19 +100,32 @@ public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
         if (activeEffects.isEmpty()) {
             return;
         }
-        long now = SystemClock.uptimeMillis();
         View host = hostViewRef.get();
-        float density = host != null ? host.getResources().getDisplayMetrics().density : 3f;
+        if (host == null || !host.isAttachedToWindow() || !host.isShown()
+                || host.getWindowVisibility() != View.VISIBLE) {
+            activeEffects.clear();
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        float density = host.getResources().getDisplayMetrics().density;
         float baseRadius = 78f * density;
 
         int save = canvas.save();
         canvas.clipRect(b);
         if (Build.VERSION.SDK_INT >= 26
-                && host != null
                 && appContext != null
                 && GboardLiquidGlassSettings.isEnabled(appContext)) {
-            keyCutoutPath.reset();
-            if (GboardLiquidGlassRuntime.appendVisibleKeyCapsToPath(host, keyCutoutPath)) {
+            int w = b.width();
+            int h = b.height();
+            if (keyCutoutWidth != w || keyCutoutHeight != h
+                    || (now - keyCutoutUpdatedAtMs) >= 200L) {
+                keyCutoutPath.reset();
+                keyCutoutHasPath = GboardLiquidGlassRuntime.appendVisibleKeyCapsToPath(host, keyCutoutPath);
+                keyCutoutWidth = w;
+                keyCutoutHeight = h;
+                keyCutoutUpdatedAtMs = now;
+            }
+            if (keyCutoutHasPath) {
                 canvas.clipOutPath(keyCutoutPath);
             }
         }
@@ -134,10 +151,11 @@ public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
 
     private void requestNextFrame() {
         View host = hostViewRef.get();
-        if (host != null && host.isAttachedToWindow()) {
+        if (host != null && host.isAttachedToWindow() && host.isShown()
+                && host.getWindowVisibility() == View.VISIBLE) {
             host.postInvalidateOnAnimation();
         } else {
-            invalidateSelf();
+            activeEffects.clear();
         }
     }
 

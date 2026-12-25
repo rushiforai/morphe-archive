@@ -133,11 +133,11 @@ class CarMessagesTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CAR_MESSAGES).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CAR_MESSAGES).map { it.hookId() }
 
     @Test fun theExtendIsTheOneMethodThatWritesTheChatAndStoresTheCarBundle() {
         assertEquals(listOf(SYNTHETIC_CAR_EXTEND), found(carMessagesFixture()))
-        validateControls(mirroredControls(carMessagesFixture()), setOf(CAR_MESSAGES))
+        validateControls(findControls(carMessagesFixture()), setOf(CAR_MESSAGES))
         assertEquals(setOf(SYNTHETIC_CAR_EXTEND), SYNTHETIC_PROFILE.hooks.getValue(CAR_MESSAGES))
         assertEquals(setOf("LX/0Os;->Av7(LX/0JO;)V"), BASE_PROFILE.hooks.getValue(CAR_MESSAGES))
     }
@@ -157,7 +157,7 @@ class CarMessagesTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CAR_MESSAGES)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CAR_MESSAGES)) }
         }
     }
 
@@ -189,13 +189,13 @@ class CarMessagesTest {
         }
     }
 
-    private fun foundGate(classes: List<MutableClass>) = mirroredControls(classes).getValue(CAR_EXTENSION_GATE).map { it.hookId() }
+    private fun foundGate(classes: List<MutableClass>) = findControls(classes).getValue(CAR_EXTENSION_GATE).map { it.hookId() }
 
     @Test fun theGateIsTheOneFlagCheckInFrontOfTheCarExtender() {
         assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture()))
         assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture(gateMethod = gate(CAST_GATE_BODY))), "586's cast read")
         assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture(gateMethod = gate(CAR_CHECK_GATE_BODY))), "591's car check")
-        validateControls(mirroredControls(carMessagesFixture()), setOf(CAR_MESSAGES, CAR_EXTENSION_GATE))
+        validateControls(findControls(carMessagesFixture()), setOf(CAR_MESSAGES, CAR_EXTENSION_GATE))
         assertEquals(setOf(SYNTHETIC_CAR_GATE), SYNTHETIC_PROFILE.hooks.getValue(CAR_EXTENSION_GATE))
         assertEquals(setOf("LX/A0x;->A00(Landroid/graphics/Bitmap;)V"),
             BASE_PROFILE.hooks.getValue(CAR_EXTENSION_GATE))
@@ -247,7 +247,7 @@ class CarMessagesTest {
         for ((case, body) in cases) {
             val classes = carMessagesFixture(gateMethod = gate(body))
             assertTrue(foundGate(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CAR_EXTENSION_GATE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CAR_EXTENSION_GATE)) }
         }
         val two = carMessagesFixture() + listOf(fixtureClass("LX/Other;", listOf(gate(id = "LX/Other;->A00(Landroid/graphics/Bitmap;)V"))))
         assertTrue(foundGate(two).isEmpty(), "two methods log the step")

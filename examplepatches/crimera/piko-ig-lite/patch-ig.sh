@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Patch Instagram with the piko-ig-lite bundle using the Morphe Desktop CLI.
+# Patch Instagram with the ig-minimal-patches bundle using the Morphe Desktop CLI.
 # Defaults to the newly detected 452.1.0.53.64 APKM; an APK/APKM/APKS argument overrides it.
 set -euo pipefail
 
@@ -9,7 +9,7 @@ cd "$ROOT_DIR"
 MORPHE_CLI_JAR="${MORPHE_CLI_JAR:-$ROOT_DIR/../piko/morphe-desktop-1.19.1-all.jar}"
 PATCHER_MAX_HEAP_MB="${PATCHER_MAX_HEAP_MB:-4096}"
 DEFAULT_APK="$ROOT_DIR/apks/com.instagram.android_452.1.0.53.64-385811006_2dpi_ef1463427f7ba9af16e529ecbf7563e8_apkmirror.com.apkm"
-OUTPUT_APK="${OUTPUT_APK:-$HOME/Downloads/piko-ig-lite-452.1.0.53.64-patched.apk}"
+OUTPUT_APK="${OUTPUT_APK:-$HOME/Downloads/ig-minimal-patches-452.1.0.53.64-patched.apk}"
 
 if [[ ! "$PATCHER_MAX_HEAP_MB" =~ ^[1-9][0-9]*$ ]]; then
   echo "PATCHER_MAX_HEAP_MB must be a positive integer: $PATCHER_MAX_HEAP_MB" >&2
@@ -42,7 +42,7 @@ else
   INPUT_ARGS=("$@" "$DEFAULT_APK")
 fi
 
-echo "Building current piko-ig-lite patch bundle"
+echo "Building current ig-minimal-patches patch bundle"
 ./gradlew :patches:build --no-daemon
 
 VER=$(sed -n 's/^version *= *//p' gradle.properties | head -1)

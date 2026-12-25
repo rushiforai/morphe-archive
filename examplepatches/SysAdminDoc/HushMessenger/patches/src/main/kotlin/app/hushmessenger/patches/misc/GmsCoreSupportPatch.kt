@@ -530,12 +530,20 @@ internal fun rerouteManifestToGmsCore(document: Document) {
     })
 }
 
+/**
+ * What the preflight planned, until GmsCore support applies it. Only the manifest reroute runs between the two, since
+ * the patcher runs a patch's dependencies in order right before it, and that edits no class. Cleared once applied, and
+ * at the end of every run, as it holds Messenger's methods.
+ */
+internal var plannedGmsCore: GmsCorePlan? = null
+
 /** Checks every bytecode edit first, so nothing refuses after the manifest changed. */
 internal val gmsCorePreflightPatch = patch(description = "Check GmsCore support's bytecode edits before the manifest changes") {
     execute {
         validateVersionCode(packageMetadata.versionCode)
-        planGmsCore()
+        plannedGmsCore = planGmsCore()
     }
+    finalize { plannedGmsCore = null }
 }
 
 internal val gmsCoreManifestPatch = patch(description = "Point Messenger's manifest at microG-RE") {
@@ -555,8 +563,10 @@ val gmsCoreSupportPatch = patch(
     dependsOn(settingsExtension, gmsCoreManifestPatch)
 
     execute {
-        // Found again rather than carried over: patches that ran since may have edited these classes.
-        applyGmsCore(planGmsCore())
+        // The preflight's plan, found right before the manifest reroute, which is all that ran since.
+        val plan = plannedGmsCore ?: planGmsCore()
+        plannedGmsCore = null
+        applyGmsCore(plan)
     }
 }
 

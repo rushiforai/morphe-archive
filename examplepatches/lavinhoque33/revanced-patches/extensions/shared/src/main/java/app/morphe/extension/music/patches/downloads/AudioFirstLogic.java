@@ -119,10 +119,12 @@ final class AudioFirstLogic {
         return !"DONT_PLAY_VIDEO_OVERRIDE".equals(currentMode);
     }
 
-    /** Music may set its initial audio mode before restoring the queue. Never override a user's Video choice. */
+    /**
+     * The queue can store either the song alias or the video ID of the same local pair. Neither ID
+     * tells us which pill was selected. Keep the initial Song mode, never a fallback after a Video press.
+     */
     static boolean restoredSong(@Nullable String mode, String loadedId, @Nullable String pairedVideoId) {
-        return ATV_PREFERRED.equals(mode) && !loadedId.isEmpty()
-                && pairedVideoId != null && !loadedId.equals(pairedVideoId);
+        return ATV_PREFERRED.equals(mode) && !loadedId.isEmpty() && pairedVideoId != null;
     }
 
     static boolean isLive(@Nullable String armedId, long armedAt, long now, long ttl) {

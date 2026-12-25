@@ -133,7 +133,7 @@ val carMapZoomPatch = bytecodePatch(
         // surface, so that density is scaled by the same factor, behind the same switch.
         val dpi = CarSurfaceDpiFingerprint.methodOrNull
         if (dpi == null) {
-            println("carMapZoomPatch: WARNING car surface density helper not found - Android Auto keeps its stock scale")
+            patchLog("carMapZoomPatch: WARNING car surface density helper not found - Android Auto keeps its stock scale")
         } else {
             val code = dpi.implementation!!.instructions.toList()
             val last = code.indexOfLast { it.opcode == Opcode.RETURN }
@@ -147,10 +147,10 @@ val carMapZoomPatch = bytecodePatch(
                     move-result v$register
                 """.trimIndent(),
             )
-            println("carMapZoomPatch: Android Auto surface density scaled in ${dpi.definingClass}->${dpi.name}")
+            patchLog("carMapZoomPatch: Android Auto surface density scaled in ${dpi.definingClass}->${dpi.name}")
         }
 
-        println(
+        patchLog(
             "carMapZoomPatch: $SCALE_FIELD (id 0x${id.toString(16)}) set to ${scale}x " +
                 "= ${tenths}L on every config sync",
         )

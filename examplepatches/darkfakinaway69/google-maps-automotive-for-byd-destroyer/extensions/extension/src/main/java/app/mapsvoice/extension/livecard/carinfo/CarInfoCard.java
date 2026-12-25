@@ -183,8 +183,17 @@ public final class CarInfoCard {
         return color(dark());
     }
 
+    private static String colorOf;
+    private static int colorNow;
+
+    /** In the colours chosen in BYD Destroyer Services. Asked for on every frame of a change of shape: kept. Main thread. */
     static int color(boolean dark) {
-        return dark ? 0xFF1E1F25 : 0xFFEEEDF4;
+        String of = CarInfo.theme + "|" + dark;
+        if (of.equals(colorOf)) return colorNow;
+        int color = CardModule.background(CarInfo.theme, dark, 0);
+        if (color == 0) return dark ? 0xFF1C1B23 : 0xFFEBE6F2;   // not loaded yet
+        colorOf = of;
+        return colorNow = color;
     }
 
     /** The battery's percent from the last reading, -1 without one (the closed tab, owner 2026-12-21). */

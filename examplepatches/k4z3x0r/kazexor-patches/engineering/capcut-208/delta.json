@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "same": 1074,
+    "changed": 10
+  },
+  "dex": {
+    "same": 1,
+    "changed": 29,
+    "removed": 6
+  },
+  "native": {
+    "changed": 7,
+    "same": 157
+  },
+  "other": {
+    "changed": 82,
+    "same": 1208
+  },
+  "resources": {
+    "same": 1644,
+    "changed": 14268,
+    "added": 2655,
+    "removed": 2618
+  }
+}

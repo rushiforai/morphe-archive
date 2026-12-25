@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -957,6 +958,42 @@ class RamblerEnhancementsPatchTest {
             dexClass("Lalt/Notif;", methods = listOf(m("Lalt/Notif;", "notify", listOf("Lalt/ApDef;", "Z", "[I"), "V", 4, "const-string v0, \"AddAccessPointNotification.notifyInternal->NotificationCenter.notify\"\nreturn-void", DEX_PUB_STATIC))),
             // Listener inner class ($1) placed before module to ensure exact class-tag match picks Lalt/VoiceIconMod;.
             dexClass("Lalt/VoiceIconListener;", methods = listOf(m("Lalt/VoiceIconListener;", "onReceive", listOf(TYPE_OBJECT), "V", 2, "const-string v0, \"com/google/android/apps/inputmethod/latin/voiceicon/VoiceIconAccessPointProviderModule$1\"\nreturn-void"))),
+            dexClass("Lalt/LangTag;", methods = listOf(
+                m("Lalt/LangTag;", "parse", listOf(TYPE_STRING), "Lalt/LangTag;", 4, "const/16 v0, 0x5f\nconst/16 v1, 0x2d\ninvoke-virtual {p0, v0, v1}, Ljava/lang/String;->replace(CC)Ljava/lang/String;\nmove-result-object p0\nconst/4 v0, 0x0\nreturn-object v0", DEX_PUB_STATIC),
+            )),
+            dexClass("Lalt/SessParams;", fields = listOf(
+                dexField("Lalt/SessParams;", "primF", "Lalt/LangTag;"),
+                dexField("Lalt/SessParams;", "secF", "Ljava/util/Collection;"),
+                dexField("Lalt/SessParams;", "jetF", "Z"),
+            ), methods = listOf(
+                m("Lalt/SessParams;", "toString", emptyList(), TYPE_STRING, 6, "const/4 v0, 0x2\nnew-array v1, v0, [Ljava/lang/Object;\niget-boolean v2, p0, Lalt/SessParams;->jetF:Z\ninvoke-static {v2}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;\nmove-result-object v3\nconst/4 v4, 0x1\naput-object v3, v1, v4\nconst-string v0, \"primary;jetsonVoiceInput\"\nreturn-object v0"),
+            )),
+            dexClass("Lalt/SessBuilder;", fields = listOf(
+                dexField("Lalt/SessBuilder;", "bpF", "Lalt/LangTag;"),
+                dexField("Lalt/SessBuilder;", "bsF", "Ljava/util/Collection;"),
+            ), methods = listOf(
+                m("Lalt/SessBuilder;", "<init>", listOf("Lalt/SessParams;"), "V", 2, "return-void", DEX_PUB or AccessFlags.CONSTRUCTOR.value),
+                m("Lalt/SessBuilder;", "mk", emptyList(), "Lalt/SessParams;", 2, "const/4 v0, 0x0\nreturn-object v0"),
+            )),
+            dexClass("Lalt/VoiceImeUtilsDecoy;", methods = listOf(
+                m("Lalt/VoiceImeUtilsDecoy;", "log", emptyList(), "V", 1, "const-string v0, \"com/google/android/apps/inputmethod/libs/voiceime/VoiceImeUtils\"\nreturn-void"),
+            )),
+            dexClass("Lalt/VoiceImeUtils;", methods = listOf(
+                m("Lalt/VoiceImeUtils;", "sp", listOf(TYPE_EDITOR_INFO, TYPE_OBJECT), "Lalt/SessParams;", 4, "const-string v0, \"com/google/android/apps/inputmethod/libs/voiceime/VoiceImeUtils\"\nconst-string v0, \"Unrecognized OnDeviceFallbackReason code: \"\nnew-instance v0, Lalt/SessBuilder;\ninvoke-virtual {v0}, Lalt/SessBuilder;->mk()Lalt/SessParams;\nmove-result-object v0\nreturn-object v0"),
+            )),
+            dexClass("Lalt/StopReason;", superClass = TYPE_ENUM, methods = listOf(
+                m("Lalt/StopReason;", "<clinit>", emptyList(), "V", 2, "const-string v0, \"SELECTION_CHANGE\"\nconst-string v1, \"ABORT_COMPOSING\"\nreturn-void", DEX_STATIC_CTOR),
+            )),
+            dexClass("Lalt/BigStopReason;", superClass = TYPE_ENUM, methods = listOf(
+                m("Lalt/BigStopReason;", "<clinit>", emptyList(), "V", 2, "const-string v0, \"SELECTION_CHANGE\"\nconst-string v1, \"ABORT_COMPOSING\"\nconst-string v0, \"RECOGNITION_ERROR\"\nconst-string v1, \"SHUTDOWN\"\nreturn-void", DEX_STATIC_CTOR),
+            )),
+            dexClass("Lalt/VimWrapDecoy;", methods = listOf(
+                m("Lalt/VimWrapDecoy;", "d", listOf("Lalt/BigStopReason;"), "V", 3, "const-string v0, \"com/google/android/apps/inputmethod/libs/voiceime/VoiceInputManagerWrapper\"\nreturn-void"),
+            )),
+            dexClass("Lalt/VimWrap;", methods = listOf(
+                m("Lalt/VimWrap;", "c", listOf("Lalt/BigStopReason;"), "V", 3, "const-string v0, \"VoiceInputManager.startVoiceInput\"\nreturn-void"),
+                m("Lalt/VimWrap;", "onStop", listOf("Lalt/StopReason;"), "V", 3, "const-string v0, \"com/google/android/apps/inputmethod/libs/voiceime/VoiceInputManagerWrapper\"\nreturn-void"),
+            )),
             dexClass("Lalt/VoiceIconMod;", fields = listOf(dexField("Lalt/VoiceIconMod;", "ctxF", TYPE_CONTEXT), dexField("Lalt/VoiceIconMod;", "stF", "I")), methods = listOf(
                 m("Lalt/VoiceIconMod;", "<clinit>", emptyList(), "V", 1, "const-string v0, \"com/google/android/apps/inputmethod/latin/voiceicon/VoiceIconAccessPointProviderModule\"\nreturn-void", DEX_STATIC_CTOR),
                 m("Lalt/VoiceIconMod;", "rf", emptyList(), "V", 2, "iget v0, p0, Lalt/VoiceIconMod;->stF:I\ninvoke-virtual {p0, v0}, Lalt/VoiceIconMod;->upd(I)V\nreturn-void"),
@@ -972,10 +1009,19 @@ class RamblerEnhancementsPatchTest {
             listOf(t.voiceInputEventMethod?.definingClass, t.voiceInputEventMethod?.name, t.eventKeyDataField, t.keyDataCodeField, t.agenticEventMethod?.definingClass, t.agenticEventMethod?.name, t.ngaVoiceEventMethod?.definingClass, t.ngaVoiceEventMethod?.name, t.voiceImeExtensionEventMethod?.definingClass, t.voiceImeExtensionEventMethod?.name, t.resultListField, t.tokenTextField, t.tokenPartialField, t.tokenFinalField, t.voiceIconUpdateMethod?.definingClass, t.voiceIconUpdateMethod?.name, t.voiceIconUpdateDefReg, t.voiceIconDescriptorType, t.voiceIconRefreshMethodName, t.voiceIconContextFieldName, t.voiceIconStateFieldName, t.apToBuilderMethodName, t.apBuilderIconResMethodName, t.apBuilderPressKeyMethodName, t.apDescriptorClass, t.apBuilderClass, t.apBuilderBuildMethod, t.apBuilderActionsField, t.apActionEnumClass),
         )
         assertTrue(t.voiceIconUpdateIfEqzIndex >= 0)
+        assertEquals(
+            listOf("Lalt/VoiceImeUtils;", "sp", "Lalt/VimWrap;", "onStop", "primF", "secF", "jetF", "alt.SessBuilder", "bpF", "bsF", "mk", "alt.LangTag", "parse"),
+            listOf(t.voiceImeUtilsGetSessionParamsMethod?.definingClass, t.voiceImeUtilsGetSessionParamsMethod?.name, t.voiceInputManagerStopEventMethod?.definingClass, t.voiceInputManagerStopEventMethod?.name, t.sessionParamsPrimaryLangField, t.sessionParamsSecondaryLangsField, t.sessionParamsJetsonField, t.sessionParamsBuilderClass, t.sessionParamsBuilderPrimaryField, t.sessionParamsBuilderSecondaryField, t.sessionParamsBuilderBuildMethod, t.languageTagClass, t.languageTagFactoryMethod),
+        )
 
         repeat(2) { installOfflineVoiceAndTranslateHooks(::getMutable, t) }
         listOf("Lalt/VoiceHandler;" to "handle", "Lalt/AgenticHandler;" to "onEv", "Lalt/NgaSwitcher;" to "g", "Lalt/VoiceExt4;" to "m")
             .forEach { (cls, mn) -> assertEquals(1, countMethodCalls(getMutable(cls).methods.single { it.name == mn }, OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE, "maybeInterceptVoiceEvent")) }
+        assertEquals(1, countMethodCalls(getMutable("Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;").methods.single { it.name == "vc" }, STANDARD_VOICE_RUNTIME_TYPE, "beforeStandardLatinVoiceResult"))
+        assertEquals(1, countMethodCalls(getMutable("Lalt/VoiceImeUtils;").methods.single { it.name == "sp" }, STANDARD_VOICE_RUNTIME_TYPE, "rewriteSessionParamsIfNeeded"))
+        assertEquals(1, countMethodCalls(getMutable("Lalt/VimWrap;").methods.single { it.name == "onStop" }, STANDARD_VOICE_RUNTIME_TYPE, "shouldIgnoreStopEvent"))
+        assertEquals(0, countMethodCalls(getMutable("Lalt/VimWrap;").methods.single { it.name == "c" }, STANDARD_VOICE_RUNTIME_TYPE, "shouldIgnoreStopEvent"))
+        assertEquals(0, countMethodCalls(getMutable("Lalt/VimWrapDecoy;").methods.single { it.name == "d" }, STANDARD_VOICE_RUNTIME_TYPE, "shouldIgnoreStopEvent"))
 
         val updMethod = t.voiceIconUpdateMethod!!; val updInsns = updMethod.insns
         assertEquals(OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE, updInsns[0].methodRefOrNull?.definingClass); assertEquals("captureVoiceIconModule", updInsns[0].methodRefOrNull?.name)
@@ -995,6 +1041,9 @@ class RamblerEnhancementsPatchTest {
                 "AP_DESCRIPTOR_CLASS" to "alt.ApDef", "AP_BUILDER_BASE_CLASS" to "alt.ApBuilder", "AP_BUILDER_BUILD_METHOD" to "bld",
                 "AP_BUILDER_ACTIONS_FIELD" to "acts", "AP_ACTION_ENUM_CLASS" to "alt.ActType", "LATIN_IME_RESULT_LIST_FIELD" to "lst",
                 "LATIN_IME_TOKEN_TEXT_FIELD" to "txt", "LATIN_IME_TOKEN_FINAL_FIELD" to "fin", "LATIN_IME_TOKEN_PARTIAL_FIELD" to "part",
+                "SESSION_PARAMS_PRIMARY_LANG_FIELD" to "primF", "SESSION_PARAMS_SECONDARY_LANGS_FIELD" to "secF", "SESSION_PARAMS_JETSON_FIELD" to "jetF",
+                "SESSION_PARAMS_BUILDER_CLASS" to "alt.SessBuilder", "SESSION_PARAMS_BUILDER_PRIMARY_FIELD" to "bpF", "SESSION_PARAMS_BUILDER_SECONDARY_FIELD" to "bsF",
+                "SESSION_PARAMS_BUILDER_BUILD_METHOD" to "mk", "LANGUAGE_TAG_CLASS" to "alt.LangTag", "LANGUAGE_TAG_FACTORY_METHOD" to "parse",
             ),
         )
         runClinitConfig(
@@ -1004,6 +1053,9 @@ class RamblerEnhancementsPatchTest {
                 "AP_TO_BUILDER_METHOD" to "d", "AP_BUILDER_ICON_RES_METHOD" to "i", "AP_BUILDER_PRESS_KEY_METHOD" to "p",
                 "AP_DESCRIPTOR_CLASS" to "mtr", "AP_BUILDER_BASE_CLASS" to "mtm", "AP_BUILDER_BUILD_METHOD" to "a",
                 "AP_BUILDER_ACTIONS_FIELD" to "a", "AP_ACTION_ENUM_CLASS" to "qae", "LATIN_IME_TOKEN_FINAL_FIELD" to "d", "LATIN_IME_TOKEN_PARTIAL_FIELD" to "e",
+                "SESSION_PARAMS_PRIMARY_LANG_FIELD" to "b", "SESSION_PARAMS_SECONDARY_LANGS_FIELD" to "c", "SESSION_PARAMS_JETSON_FIELD" to "n",
+                "SESSION_PARAMS_BUILDER_CLASS" to "ktg", "SESSION_PARAMS_BUILDER_PRIMARY_FIELD" to "a", "SESSION_PARAMS_BUILDER_SECONDARY_FIELD" to "b",
+                "SESSION_PARAMS_BUILDER_BUILD_METHOD" to "a", "LANGUAGE_TAG_CLASS" to "sfc", "LANGUAGE_TAG_FACTORY_METHOD" to "f",
             ),
         )
 

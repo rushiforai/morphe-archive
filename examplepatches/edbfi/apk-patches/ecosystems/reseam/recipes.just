@@ -32,6 +32,9 @@ check: build
     "$cli" bundle pubkey --key "$scratch/bundle.key" > "$scratch/bundle.pub"
     printf 'Local verification build.\n' > "$scratch/notes.md"
     script=ecosystems/reseam/scripts/reseam-release.sh
+    # The release's signing job fetches that script alone, so it repeats the CLI's pin.
+    grep -qF "/v$sdk_version/reseam-linux-x64" "$script" && grep -qF {{ reseam_cli_sha256 }} "$script" ||
+        { echo "$script downloads another Reseam CLI than recipes.just" >&2; exit 1; }
     bash "$script" index "$cli" "$scratch/edbfi-patches.reseam" v0.0.0 \
         http://127.0.0.1:18765 "$scratch/notes.md" "$scratch/site" "$scratch/bundle.pub"
     "$cli" bundle keygen --out "$scratch/wrong.key"

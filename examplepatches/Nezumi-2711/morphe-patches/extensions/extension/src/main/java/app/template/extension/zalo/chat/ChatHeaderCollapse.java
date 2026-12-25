@@ -28,7 +28,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
  * Collapse chat header buttons: hides the chat header's trailing buttons behind a "more" (vertical dots)
- * button placed just left of the drawer button, so the conversation name gets more room.
+ * button that takes the drawer button's place, so the conversation name gets more room.
  *
  * <p>Zalo sets VISIBLE on its header buttons from many places, and the Notes and Mark as read patches add
  * buttons of their own at times that depend on hook order, so no single hook can collapse once and be done.
@@ -267,7 +267,7 @@ public final class ChatHeaderCollapse {
                 List<View> candidates = new ArrayList<>();
                 for (int i = 0; i < trailing.getChildCount(); i++) {
                     View child = trailing.getChildAt(i);
-                    if (child == more || child == drawer) continue;
+                    if (child == more) continue;
                     if (child.getVisibility() == View.VISIBLE || child.getTag(SQUASH_KEY) != null) candidates.add(child);
                 }
                 if (candidates.size() <= 1) {
@@ -293,6 +293,7 @@ public final class ChatHeaderCollapse {
                     else squash(view);
                 }
                 placeMore(trailing, drawer);
+                mirrorRedDot(drawer);
             } catch (Throwable failure) {
                 NezumiLog.swallowedOnce(Patch.COLLAPSE_CHAT_HEADER_BUTTONS, TAG, "apply failed", failure);
             } finally {
@@ -346,6 +347,16 @@ public final class ChatHeaderCollapse {
             if (more.getParent() instanceof ViewGroup) ((ViewGroup) more.getParent()).removeView(more);
             trailing.addView(more, trailing.indexOfChild(drawer));
             changed = true;
+        }
+
+        /** Zalo's red dot on the hidden drawer button shows on the more button instead. */
+        private void mirrorRedDot(View drawer) throws ReflectiveOperationException {
+            Class<?> type = more.getClass();
+            if (!type.isInstance(drawer)) return;
+            Method enabled = type.getMethod("getEnableRedDot");
+            Object dot = enabled.invoke(drawer);
+            // The setter invalidates: call it only on a change, or every draw would schedule the next.
+            if (!dot.equals(enabled.invoke(more))) type.getMethod("setEnableRedDot", boolean.class).invoke(more, dot);
         }
 
         /** A {@code ChatViewActionBarButton} with the vertical dots icon, built like Zalo builds the other header buttons. */

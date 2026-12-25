@@ -9,7 +9,7 @@ CI resolves published [Morphe Patches](https://github.com/MorpheApp/morphe-patch
 - Tracker runs every three hours (GitHub scheduling is best effort); dispatches only the channel with changed upstream tag and no active build. Failed overlay/build/signing preserves the previous published manifest; later checks retry.
 - Project bundle versions use 3.0.<build-run> (stable) and 3.0.<build-run>-dev.1 (prerelease), separate from upstream versions to avoid historical custom-version downgrades. The Manager may choose the newer stable release for a prerelease source. Actual upstream tag and commit are recorded in the release and manifest.
 - Liquid Glass v6 Balanced: contrast-aware optical shading, native background preference, bounded fallback capture (at most about 30 recordings/s in stable geometry), one sample for the resting bar, three-channel dispersion during tab motion, and battery-saver native fallback. Android 13+ for GPU refraction. Actual power savings require device measurements.
-- **Liquid Glass navigation** is selected by default; enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
+- **Liquid Glass UI** (navigation bar, menus and Shorts buttons in one patch) is selected by default; enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
 
 ## V7.2 settings
@@ -71,7 +71,7 @@ The optional menu lens now uses 40% of the configured blur, a size-clamped 32dp 
 The in-app About dialog checks the Liquid Glass repository's corresponding stable/prerelease manifest and compares numeric bundle versions, rather than treating every difference from official Morphe as an update. Equal/older releases do not prompt a downgrade; invalid or unavailable versions show no update status. Official links and credits remain unchanged. The five-minute version cache is respected. Menu optics and navigation are unchanged from V11.2.
 
 ## Default patch selection
-Both Liquid Glass navigation and Liquid Glass menus are selected by default for fresh patch selections. They can still be deselected independently. Existing saved Manager selections may take precedence; the original in-app Glass settings must still be enabled.
+Since V12.27 one patch, `Liquid Glass UI`, holds the navigation bar, the menus and the Shorts buttons, and is selected by default for fresh patch selections. Other sections describe the earlier separate patches. Existing saved Manager selections may take precedence; the original in-app Glass settings must still be enabled.
 
 ## V12.0 Liquid Glass buttons
 A separately deselectable, default-selected YouTube patch adds lightweight translucent rounded glass surfaces and directional highlights to recognized toolbar icons and the Shorts action column using existing Morphe hooks. Keeps native clicks, labels, ripple, sizing and opaque/custom backgrounds. No top-bar container styling, video capture, optical refraction or extra render passes for buttons; real backdrop refraction remains in the navigation and menu renderers. Text/Litho-only buttons and unsupported background types remain native pending verified hooks. The Shorts glass-only path skips per-frame updates between the existing bounded scans.

@@ -66,10 +66,11 @@ public final class GboardSpacebarLanguageNavigator {
     private static final int MAX_WARN_LOGS = 20;
     static final long IN_FLIGHT_SWITCH_WINDOW_MS = 350L;
 
-    private static final String MANAGER_CLASS = "pga";
-    private static final String ENTRY_CLASS = "pev";
-    private static final String ROTATION_LIST_CLASS = "rek";
-    private static final String SUBTYPE_SWITCHER_CLASS = "sex";
+    private static final String MANAGER_CLASS = "piq";
+    private static final String CURRENT_ENTRY_OWNER_CLASS = "aakf";
+    private static final String ENTRY_CLASS = "pho";
+    private static final String ROTATION_LIST_CLASS = "rig";
+    private static final String SUBTYPE_SWITCHER_CLASS = "skr";
 
     private static final Map<ClassLoader, WeakReference<LanguageRotationHandles>> HANDLES =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -128,6 +129,64 @@ public final class GboardSpacebarLanguageNavigator {
 
     public static boolean switchPrevious(InputMethodService service) {
         return switchByStep(service, -1, false);
+    }
+
+
+    /**
+     * Resolves the live active Gboard keyboard layout language tag directly from Gboard's internal
+     * {@code Lpga.F(context).C() -> Lpev.f()} subtype (falling back to IMMS subtype).
+     */
+    public static String resolveCurrentLanguageTag(InputMethodService service) {
+        return resolveCurrentLanguageTag((Context) service);
+    }
+
+    public static String resolveCurrentLanguageTag(Context context) {
+        if (context == null) {
+            return null;
+        }
+        try {
+            LanguageRotationHandles handles = resolveHandles(context.getClassLoader());
+            Context appContext = context.getApplicationContext();
+            Object pga = handles.getManagerMethod.invoke(
+                    null, appContext != null ? appContext : context);
+            if (pga != null) {
+                Object entry = handles.currentEntryMethod.invoke(null);
+                if (entry != null) {
+                    Object subObj = handles.entrySubtypeMethod.invoke(entry);
+                    if (subObj instanceof InputMethodSubtype sub) {
+                        String tag = extractSubtypeTag(sub);
+                        if (tag != null && !tag.isEmpty()) {
+                            return tag;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(
+                    Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                InputMethodSubtype sub = imm.getCurrentInputMethodSubtype();
+                String tag = extractSubtypeTag(sub);
+                if (tag != null && !tag.isEmpty()) {
+                    return tag;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static String extractSubtypeTag(InputMethodSubtype sub) {
+        if (sub == null) return null;
+        String tag = sub.getLanguageTag();
+        if (tag != null && !tag.trim().isEmpty()) {
+            return tag.trim();
+        }
+        @SuppressWarnings("deprecation")
+        String legacy = sub.getLocale();
+        return legacy != null && !legacy.trim().isEmpty() ? legacy.trim() : null;
     }
 
     public static boolean switchByStep(
@@ -274,6 +333,7 @@ public final class GboardSpacebarLanguageNavigator {
         int listSize = entries.size();
         E targetEntry = null;
         S verifiedSubtype = null;
+        E inProcessFallbackEntry = null;
         for (int attempt = 1; attempt < listSize; attempt++) {
             int candidateIndex = resolveTargetIndex(effectiveIndex, listSize, step * attempt);
             if (candidateIndex < 0) {
@@ -284,6 +344,9 @@ public final class GboardSpacebarLanguageNavigator {
                     || candidateEntry == effectiveCurrentEntry
                     || candidateEntry.equals(effectiveCurrentEntry)) {
                 continue;
+            }
+            if (inProcessFallbackEntry == null) {
+                inProcessFallbackEntry = candidateEntry;
             }
             S candidateSubtype = backend.extractSubtype(candidateEntry);
             if (candidateSubtype == null) {
@@ -303,6 +366,16 @@ public final class GboardSpacebarLanguageNavigator {
         }
 
         if (targetEntry == null || verifiedSubtype == null) {
+            // On Android 11 / OEM ROMs (e.g. MIUI) or Gboard-internal multi-language setups,
+            // Gboard's Lpga/Lrek rotation list can hold distinct Lpev entries (e.g. English +
+            // Arabic) that do not map to separate enabled IMMS subtypes. Switch strictly in-process
+            // via Gboard's own Lpga.l(targetEntry) without ever touching external IMEs.
+            if (inProcessFallbackEntry != null
+                    && isSameImePackage(
+                            backend.getServicePackageName(), backend.getTargetImePackageName())
+                    && backend.trySwitchInProcess(inProcessFallbackEntry, effectiveCurrentEntry)) {
+                return true;
+            }
             logWarn(directionLabel
                     + " aborted: no distinct enabled Gboard subtype found in rotation list", null);
             return false;
@@ -419,7 +492,7 @@ public final class GboardSpacebarLanguageNavigator {
             } else {
                 handles.inProcessSwitchMethod.invoke(pgaInstance, targetEntry);
             }
-            Object afterEntry = handles.currentEntryMethod.invoke(pgaInstance);
+            Object afterEntry = handles.currentEntryMethod.invoke(null);
             if (afterEntry == null) {
                 return false;
             }
@@ -848,7 +921,7 @@ public final class GboardSpacebarLanguageNavigator {
         @Override
         public Object getCurrentEntry() {
             try {
-                return handles.currentEntryMethod.invoke(pgaInstance);
+                return handles.currentEntryMethod.invoke(null);
             } catch (Throwable throwable) {
                 throw new IllegalStateException("Lpga.C() invocation failed", throwable);
             }
@@ -1093,11 +1166,12 @@ public final class GboardSpacebarLanguageNavigator {
             if (!Modifier.isStatic(getManagerMethod.getModifiers())) {
                 throw new NoSuchMethodException("Lpga.F(Context) must be static");
             }
-            currentEntryMethod = managerClass.getDeclaredMethod("C");
-            rotationListField = managerClass.getDeclaredField("Y");
-            indexOfEntryMethod = rotationListClass.getDeclaredMethod("j", entryClass);
-            rotationEntriesField = rotationListClass.getDeclaredField("b");
-            rotationOrderField = findOptionalField(rotationListClass, "c");
+            Class<?> currentEntryOwnerClass = Class.forName(CURRENT_ENTRY_OWNER_CLASS, false, classLoader);
+            currentEntryMethod = currentEntryOwnerClass.getDeclaredMethod("l");
+            rotationListField = managerClass.getDeclaredField("aa");
+            indexOfEntryMethod = rotationListClass.getDeclaredMethod("d", entryClass);
+            rotationEntriesField = rotationListClass.getDeclaredField("c");
+            rotationOrderField = findOptionalField(rotationListClass, "b");
             entrySubtypeMethod = entryClass.getDeclaredMethod("f");
 
             getManagerMethod.setAccessible(true);
@@ -1107,7 +1181,7 @@ public final class GboardSpacebarLanguageNavigator {
             rotationEntriesField.setAccessible(true);
             entrySubtypeMethod.setAccessible(true);
 
-            entryLocaleMethod = findOptionalZeroArgMethod(entryClass, "i");
+            entryLocaleMethod = findOptionalZeroArgMethod(entryClass, "r");
             entryIdMethod = findOptionalZeroArgMethod(entryClass, "q");
 
             Method resolvedInProcessMethod = null;

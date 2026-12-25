@@ -68,7 +68,7 @@ public final class HotstarSettingsDialog {
         View root = target.getRootView();
         View focused = root != null ? root.findFocus() : null;
         if (isExtendedSettingsButton(focused) || isExtendedSettingsButton(newlyFocused)) {
-            HotstarSettings.logDebug("[SettingsUI] Allowing focus on Aapam Settings");
+            AapamSettings.logDebug("[SettingsUI] Allowing focus on Aapam Settings");
             return;
         }
         target.requestFocus();
@@ -84,7 +84,7 @@ public final class HotstarSettingsDialog {
             return;
         }
         final Context context = rootView.getContext();
-        HotstarSettings.init(context);
+        AapamSettings.init(context);
         HotstarAccounts.autoSaveCurrentIfIdentified(context);
 
         try {
@@ -142,7 +142,7 @@ public final class HotstarSettingsDialog {
             extBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    HotstarSettings.logDebug("[SettingsUI] Opening Aapam Settings dialog");
+                    AapamSettings.logDebug("[SettingsUI] Opening Aapam Settings dialog");
                     show(v.getContext());
                 }
             });
@@ -252,10 +252,10 @@ public final class HotstarSettingsDialog {
             }
             extBtn.addOnLayoutChangeListener(layoutListener);
             extBtn.post(syncPositionAndFocus);
-            HotstarSettings.logDebug("[SettingsUI] Attached button (logout="
+            AapamSettings.logDebug("[SettingsUI] Attached button (logout="
                 + (logoutBtn != null) + ", debug=" + (debugBtn != null) + ", cancel=" + (cancelBtn != null) + ")");
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[SettingsUI] attach failed: " + t.getMessage());
+            AapamSettings.logDebug("[SettingsUI] attach failed: " + t.getMessage());
         }
     }
 
@@ -266,7 +266,7 @@ public final class HotstarSettingsDialog {
         if (context == null) {
             return;
         }
-        HotstarSettings.init(context);
+        AapamSettings.init(context);
         HotstarAccounts.autoSaveCurrentIfIdentified(context);
 
         Activity activity = findActivity(context);
@@ -309,7 +309,7 @@ public final class HotstarSettingsDialog {
 
             dialog.show();
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[SettingsUI] Dialog show failed: " + t.getMessage());
+            AapamSettings.logDebug("[SettingsUI] Dialog show failed: " + t.getMessage());
         }
     }
 
@@ -399,15 +399,18 @@ public final class HotstarSettingsDialog {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        HotstarSettings.Toggle[] toggles = HotstarSettings.Toggle.ALL;
+        AapamSettings.Toggle[] toggles = AapamSettings.Toggle.ALL;
         for (int i = 0; i < toggles.length; i++) {
+            if (toggles[i] == AapamSettings.Toggle.HIDE_4K_BADGE && !AapamSettings.isHide4kBadgePatchEnabled()) {
+                continue;
+            }
             View row = buildToggleRow(context, toggles[i]);
             row.setId(View.generateViewId());
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            if (i > 0) {
+            if (!focusableItems.isEmpty()) {
                 rowParams.topMargin = dp(context, 8);
             }
             row.setLayoutParams(rowParams);
@@ -623,7 +626,7 @@ public final class HotstarSettingsDialog {
             return;
         }
         final Context context = rootView.getContext();
-        HotstarSettings.init(context);
+        AapamSettings.init(context);
         try {
             if (HotstarAccounts.listSlots(context).isEmpty()) {
                 return;
@@ -669,7 +672,7 @@ public final class HotstarSettingsDialog {
             switchBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    HotstarSettings.logDebug("[SettingsUI] Opening Switch Account from login screen");
+                    AapamSettings.logDebug("[SettingsUI] Opening Switch Account from login screen");
                     showAccountsDialog(v.getContext(), false);
                 }
             });
@@ -726,9 +729,9 @@ public final class HotstarSettingsDialog {
             parent.addOnLayoutChangeListener(layoutListener);
             switchBtn.addOnLayoutChangeListener(layoutListener);
             switchBtn.post(positionBottomCenter);
-            HotstarSettings.logDebug("[SettingsUI] Attached login Switch Account button");
+            AapamSettings.logDebug("[SettingsUI] Attached login Switch Account button");
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[SettingsUI] attachLoginAccountButton failed: " + t.getMessage());
+            AapamSettings.logDebug("[SettingsUI] attachLoginAccountButton failed: " + t.getMessage());
         }
     }
 
@@ -977,11 +980,11 @@ public final class HotstarSettingsDialog {
             }
             dialog.show();
         } catch (Throwable t) {
-            HotstarSettings.logDebug("[Accounts] Dialog show failed: " + t.getMessage());
+            AapamSettings.logDebug("[Accounts] Dialog show failed: " + t.getMessage());
         }
     }
 
-    private static View buildToggleRow(final Context context, final HotstarSettings.Toggle toggle) {
+    private static View buildToggleRow(final Context context, final AapamSettings.Toggle toggle) {
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1042,7 +1045,7 @@ public final class HotstarSettingsDialog {
         row.addView(textCol);
 
         final ToggleSwitch toggleSwitch = new ToggleSwitch(context);
-        boolean initial = HotstarSettings.getBoolean(toggle);
+        boolean initial = AapamSettings.getBoolean(toggle);
         toggleSwitch.setChecked(initial);
         row.setContentDescription(buildRowDescription(toggle, initial));
         row.addView(toggleSwitch);
@@ -1050,8 +1053,8 @@ public final class HotstarSettingsDialog {
         final Runnable performToggle = new Runnable() {
             @Override
             public void run() {
-                boolean next = !HotstarSettings.getBoolean(toggle);
-                HotstarSettings.setBoolean(toggle, next);
+                boolean next = !AapamSettings.getBoolean(toggle);
+                AapamSettings.setBoolean(toggle, next);
                 toggleSwitch.setChecked(next);
                 row.setContentDescription(buildRowDescription(toggle, next));
             }
@@ -1160,7 +1163,7 @@ public final class HotstarSettingsDialog {
         return button;
     }
 
-    private static String buildRowDescription(HotstarSettings.Toggle toggle, boolean enabled) {
+    private static String buildRowDescription(AapamSettings.Toggle toggle, boolean enabled) {
         return toggle.getTitle() + ", " + (enabled ? "On" : "Off");
     }
 

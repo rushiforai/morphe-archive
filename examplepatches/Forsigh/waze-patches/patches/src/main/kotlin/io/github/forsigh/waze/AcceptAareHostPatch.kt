@@ -48,7 +48,7 @@ val acceptAareHostPatch = bytecodePatch(
     execute {
     markPresent("accept-aare-as-car-host")
         recordBoolean("aare", false, "CONFIG_VALUE_CAR_LIB_VALIDATE_HOST_CONNECTIONS")
-        println(
+        patchLog(
             "acceptAareHostPatch: host validation off -> WazeCarAppService returns " +
                 "ALLOW_ALL_HOSTS_VALIDATOR (AARE, gearhead and any other host accepted)",
         )

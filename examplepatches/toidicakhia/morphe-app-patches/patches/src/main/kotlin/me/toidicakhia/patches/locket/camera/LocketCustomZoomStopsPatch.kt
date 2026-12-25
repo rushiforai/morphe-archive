@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
@@ -25,6 +25,13 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketMarkerPatch
 
 // 🐉 custom-zoom-stops-4f8220
+/**
+ * Lets the zoom button cycle through a custom list of tap stops
+ * (chosen in Locket Extra, limited to the active lens's range)
+ * instead of the stock 0.5/1/2/3/5 set. Inert until a list is saved.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketCustomZoomStopsPatch = locketMarkerPatch(
     name = "Extended zoom tap stops",

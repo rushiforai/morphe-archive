@@ -254,6 +254,44 @@ fun main(args: Array<String>) {
         check(dexClasses.any { c -> c.type == field.definingClass && c.fields.any { it.name == field.name && it.type == field.type } }) { "Unresolved gutter guard field $field" }
     checkBranches(gutter, "Gutter guard")
     check(try { scaleMessageGutterWidth(gutter); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second gutter guard was accepted" }
+    // Sharp emoji corners (#23): assembled on Discord's real EmbedView bind, right after it rounds the embed's views.
+    val embedMethod = methods.single { it.definingClass == EMBED_VIEW && it.name == "b" }
+    val embedOriginal = embedMethod.implementation!!.instructions.toList()
+    val embedBind = MutableMethod(embedMethod)
+    squareEmojiEmbeds(embedBind)
+    val embedCode = embedBind.implementation!!.instructions.toList()
+    val embedHook = embedCode.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == EMOJI_CORNERS }
+    check(embedBind.implementation!!.registerCount == embedMethod.implementation!!.registerCount) { "Emoji corners hook changed the register count" }
+    check((embedCode.take(embedHook - 1) + embedCode.drop(embedHook + 1)).map { it.opcode } == embedOriginal.map { it.opcode }) { "Discord's own EmbedView code changed" }
+    check((embedCode[embedHook - 2] as ReferenceInstruction).reference.toString() == ROUND_CORNERS) { "The hook must run after Discord rounds the embed" }
+    // The two views the hook squares are ones Discord just rounded, and the register it borrows is Discord's radius.
+    val embedRounds = embedCode.subList(embedHook - 5, embedHook - 1).map { it as FiveRegisterInstruction }
+    val embedCall = embedCode[embedHook] as FiveRegisterInstruction
+    check(embedCall.registerC == embedRounds[0].registerC && embedCall.registerD == embedRounds[2].registerC && embedCall.registerE == embedRounds[0].registerD)
+    val embedUrl = (embedCode[embedHook - 1] as ReferenceInstruction).reference as FieldReference
+    check(dexClasses.any { c -> c.type == embedUrl.definingClass && c.fields.any { it.name == embedUrl.name && it.type == embedUrl.type } }) { "Unresolved embed link field $embedUrl" }
+    checkBranches(embedBind, "Emoji corners hook")
+    check(try { squareEmojiEmbeds(embedBind); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second emoji corners hook was accepted" }
+    // Voice note speed: assembled at the end of Discord's real play and resume methods. Both skip branches must land on the
+    // added nop. They used to jump back into Discord's own code, which breaks the whole media player class.
+    for (name in listOf("T", "g0")) {
+        val playerMethod = methods.single { it.definingClass == "Leg/r;" && it.name == name }
+        val playerOriginal = playerMethod.implementation!!.instructions.toList()
+        val player = MutableMethod(playerMethod)
+        injectVoiceSpeed(player, "Leg/r;->a:Lmr/c2;", "Lmr/c2;", "J2", "Lmr/o1;")
+        val playerCode = player.implementation!!.instructions.toList()
+        val from = playerOriginal.size - 1
+        val added = playerCode.size - playerOriginal.size
+        check((playerCode.take(from) + playerCode.drop(from + added)).map { it.opcode } == playerOriginal.map { it.opcode }) { "Discord's own $name code changed" }
+        val nop = from + added - 1
+        check(playerCode[nop].opcode == Opcode.NOP && playerCode[nop + 1].opcode == Opcode.RETURN_VOID)
+        val at = playerCode.runningFold(0) { pc, instruction -> pc + instruction.codeUnits }
+        val skips = (from until from + added).filter { playerCode[it] is OffsetInstruction }
+        check(skips.size == 2) { "$name: ${skips.size} skip branches" }
+        for (i in skips) check(at[i] + (playerCode[i] as OffsetInstruction).codeOffset == at[nop]) {
+            "Voice speed in $name: branch at ${at[i]} goes to ${at[i] + (playerCode[i] as OffsetInstruction).codeOffset}, not ${at[nop]}" }
+        checkBranches(player, "Voice speed in $name")
+    }
     // Passkey hint: assembled on Discord's one security key reject (a detached fixture, not a Patcher run).
     val rejectMethod = methods.single { it.definingClass == SECURITY_KEY_MODULE && it.name == "reject" &&
         it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/Throwable;") }
@@ -358,6 +396,54 @@ fun main(args: Array<String>) {
             listOf(ins.registerC, ins.registerD, ins.registerE).take(ins.registerCount).all { it == 0 || it >= parameters } }) { "readAsset bridge reads a clobbered local" }
         checkBranches(bridge, "readAsset bridge")
         check(try { languageBridge(bridge); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second guard in readAsset was accepted" }
+    }
+    // Avatars on reactions, the request: saveFileToGallery(uri, fileName, fileType, promise). Request p1, data p2, Promise p4.
+    run {
+        val original = methods.single { it.definingClass == FILE_MODULE && it.name == "saveFileToGallery" && it.returnType == "V" &&
+            it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", PROMISE) }
+        val bridge = MutableMethod(original)
+        reactionBridge(bridge)
+        val code = bridge.implementation!!.instructions.toList()
+        val added = code.take(REACTION_BRIDGE_SIZE)
+        check(bridge.implementation!!.registerCount == original.implementation!!.registerCount) { "saveFileToGallery bridge changed the register count" }
+        check(code.size == original.implementation!!.instructions.count() + REACTION_BRIDGE_SIZE) { "saveFileToGallery bridge is ${code.size - original.implementation!!.instructions.count()} instructions" }
+        check(code.drop(REACTION_BRIDGE_SIZE).map { it.opcode } == original.implementation!!.instructions.map { it.opcode }) { "Discord's own saveFileToGallery changed" }
+        check(code[REACTION_BRIDGE_SIZE - 2].opcode == Opcode.RETURN_VOID && code[REACTION_BRIDGE_SIZE - 1].opcode == Opcode.NOP)
+        check(((code[0] as ReferenceInstruction).reference as StringReference).string == "fifix-reactions-v1:")
+        val parameters = bridge.implementation!!.registerCount - 5
+        for (instruction in added) if (instruction is OneRegisterInstruction) check(instruction.registerA == 0) { "saveFileToGallery bridge writes outside v0" }
+        val dispatch = added.filterIsInstance<FiveRegisterInstruction>().single { ins ->
+            ((ins as ReferenceInstruction).reference as MethodReference).definingClass == REACTION_AVATARS }
+        check(listOf(dispatch.registerC, dispatch.registerD, dispatch.registerE) == listOf(parameters + 1, parameters + 2, parameters + 4)) { "saveFileToGallery bridge passes the wrong request, data or Promise" }
+        checkBranches(bridge, "saveFileToGallery bridge")
+        check(try { reactionBridge(bridge); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second guard in saveFileToGallery was accepted" }
+    }
+    // Avatars on reactions, the pills: assembled on Discord's real chat adapter, around its one call that fills a reaction row.
+    run {
+        val original = methods.single { it.definingClass == CHAT_ROWS && it.name == "f" && it.returnType == "V" }
+        val before = original.implementation!!.instructions.toList()
+        val bind = MutableMethod(original)
+        bindReactions(bind)
+        val code = bind.implementation!!.instructions.toList()
+        check(bind.implementation!!.registerCount == original.implementation!!.registerCount) { "The reaction hook changed the register count" }
+        check(code.size == before.size + 4) { "The reaction hook is ${code.size - before.size} instructions" }
+        val hook = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == REACTION_AVATARS }
+        val keep = (0 until hook).last { code[it].opcode == Opcode.MOVE_OBJECT_FROM16 && it < hook - 3 }
+        check((code.take(keep) + code.subList(keep + 1, hook - 2) + code.drop(hook + 1)).map { it.opcode } == before.map { it.opcode }) { "Discord's own chat adapter changed" }
+        check(code[hook + 1].opcode == Opcode.RETURN_VOID) { "The reaction hook must be the last thing its branch does" }
+        val fill = code[hook - 3]
+        val pills = (fill as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction).startRegister
+        check((fill as ReferenceInstruction).reference.toString().startsWith("Lcom/discord/reactions/ShortcutsFlexbox;->w(Ljava/util/List;"))
+        val kept = (code[keep] as TwoRegisterInstruction).registerA
+        val list = code[keep + 1] as TwoRegisterInstruction
+        check(list.registerB == (code[keep] as TwoRegisterInstruction).registerB && list.registerA == pills + 1) { "The hook keeps something other than the reaction row" }
+        check((code[hook - 2] as TwoRegisterInstruction).registerB == kept && (code[hook - 2] as TwoRegisterInstruction).registerA == 0)
+        val call = code[hook] as FiveRegisterInstruction
+        check(listOf(call.registerC, call.registerD, call.registerE) == listOf(pills, pills + 1, 0)) { "The hook passes the wrong pills or reactions" }
+        val id = (code[hook - 1] as ReferenceInstruction).reference as FieldReference
+        check(dexClasses.any { c -> c.type == id.definingClass && c.fields.any { it.name == id.name && it.type == id.type } }) { "Unresolved message id field $id" }
+        checkBranches(bind, "Reaction hook")
+        check(try { bindReactions(bind); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second reaction hook was accepted" }
     }
     // The Compress big files bridge owns removeFile(storageDir, path, promise): the request is p1, the Promise p3. Discord's own JS
     // calls removeFile with a plain path, which falls through to the original.

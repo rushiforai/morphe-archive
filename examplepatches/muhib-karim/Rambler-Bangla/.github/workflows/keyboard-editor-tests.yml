@@ -1,0 +1,46 @@
+name: Keyboard editor regression tests
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'extensions/rambler-enhancements/src/**'
+      - '.github/workflows/keyboard-editor-tests.yml'
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Test phrase insertion, translation, voice settings and Bangla corrections
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bash gradlew --no-daemon :extensions:rambler-enhancements:testDebugUnitTest \
+            --tests '*RamblerEnglishPhraseSuggesterTest' \
+            --tests '*RamblerBanglaAiUiIntegrationTest' \
+            --tests '*RamblerBanglaAiAuditFixesTest' \
+            --tests '*RamblerNeuralAndDirectAsrTest' \
+            --tests '*RamblerOfflineUxAndHexFormattingTest' \
+            --tests '*RamblerVoiceTranslateAndOfflineSelectorTest' \
+            --tests '*RamblerStandardVoiceRuntimeTest' \
+            --tests '*GboardRamblerBanglaNormalizerRepairTest'
+      - name: Run full enhancement suite, API lint and clipboard contrast tests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bash gradlew --no-daemon :extensions:rambler-enhancements:testDebugUnitTest \
+            :extensions:rambler-enhancements:lintDebug \
+            :extensions:extension:testDebugUnitTest --tests '*GboardFrostedGlassKeyOpacityTest'

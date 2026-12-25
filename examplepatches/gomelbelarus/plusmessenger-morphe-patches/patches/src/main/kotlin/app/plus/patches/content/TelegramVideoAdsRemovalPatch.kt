@@ -15,9 +15,9 @@ import app.plus.patches.shared.VideoAdsCallFingerprint
  * VideoAds.showPremium()V — видео-реклама не загружается, не показывается
  * и не предлагается.
  *
- * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.0
- * (v2.8.0): все вызывающие точки находятся внутри VideoAds.smali —
- * load()V @303, show()V @2074, showPremium()V @319/521/654/1575
+ * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.2
+ * (v2.8.2): все вызывающие точки находятся внутри VideoAds.smali —
+ * load()V @1908, show()V @2182, showPremium()V @2602
  * (invoke-direct {p0}). Адаптировано из инструкции MT Manager: поиск
  * invoke-* VideoAds;->load/show/showPremium()V, замена на # (комментарий) —
  * в Morphe замена на nop.

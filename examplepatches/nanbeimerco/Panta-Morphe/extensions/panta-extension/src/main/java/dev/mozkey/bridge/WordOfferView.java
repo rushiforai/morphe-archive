@@ -207,6 +207,14 @@ final class WordOfferView extends LinearLayout {
         }
     }
 
+    private boolean segment;
+
+    /** The fields register from a segment: closed with a cross, [note] what the segment becomes. */
+    void fromSegment(boolean on, String note) {
+        segment = on;
+        fields[WordOffer.READING].note(note);
+    }
+
     void show(int next, String value, String reading, int[] pal, boolean dark) {
         if (next == WordOffer.NONE) {
             state = next;
@@ -232,14 +240,18 @@ final class WordOfferView extends LinearLayout {
             : reading.isEmpty() ? value + "の読みを入れて辞書に登録"
             : value + "、読み " + reading + "、辞書に登録");
         boolean undo = done || hidden;
-        sideIcon.setVisibility(undo ? GONE : VISIBLE);
-        sideText.setVisibility(undo ? VISIBLE : GONE);
-        sideText.setText(hidden ? "元に戻す" : "取り消す");
+        boolean said = undo || (edit && segment);  // in words, not an icon
+        sideIcon.setVisibility(said ? GONE : VISIBLE);
+        sideText.setVisibility(said ? VISIBLE : GONE);
+        sideText.setText(hidden ? "元に戻す" : done ? "取り消す" : "登録");
+        if (edit) sideText.setTextColor(onAccent);
+        back.setContentDescription(segment ? "登録をやめる" : "修正をやめる");
         side.setContentDescription(hidden ? "またボタンを出す" : done ? "登録を取り消す" : edit ? "この単語と読みで登録" : "登録しない");
         sideIcon.setBackground(new LucideIcon(edit ? LucideIcon.CHECK : LucideIcon.X,
             edit ? onAccent : onContainer));
-        ((View) back.getTag()).setBackground(new LucideIcon(LucideIcon.ARROW_LEFT, onContainer));
-        side.rest(undo ? Math.round(sideText.getPaint().measureText(sideText.getText().toString())) + dp(32) : dp(edit ? 56 : 48), changed);
+        ((View) back.getTag()).setBackground(new LucideIcon(
+            segment ? LucideIcon.X : LucideIcon.ARROW_LEFT, onContainer));
+        side.rest(said ? Math.round(sideText.getPaint().measureText(sideText.getText().toString())) + dp(32) : dp(edit ? 56 : 48), changed);
         fit();
         badge.set(done, changed && !entering);
         if (edit) startBlink();
@@ -282,6 +294,12 @@ final class WordOfferView extends LinearLayout {
 
     /** What field [i] shows: [from, to) of [text] is being composed, the cursor behind it. */
     void field(int i, boolean on, String text, int from, int to) {
+        field(i, on, text, from, to, false);
+    }
+
+    /** [all]: the whole text is selected. */
+    void field(int i, boolean on, String text, int from, int to, boolean all) {
+        fields[i].all = all;
         fields[i].set(on, text, from, to);
     }
 
@@ -330,7 +348,10 @@ final class WordOfferView extends LinearLayout {
     /** Field [i] (-1: nothing in them) cannot be registered as it is. */
     void refuse(int i) {
         performHapticFeedback(HapticFeedbackConstants.REJECT);
-        if (i < 0) label.setText("登録できませんでした");
+        if (i < 0 && state == WordOffer.EDIT) {
+            i = WordOffer.WORD;
+            fields[i].hint("登録できませんでした");
+        } else if (i < 0) label.setText("登録できませんでした");
         else fields[i].hint(i == WordOffer.WORD ? "40字以内で入力" : "ひらがなで入力");
         View shaken = i < 0 ? main : fields[i];
         SegmentStrip.Spring s = new SegmentStrip.Spring(0.25f, 1400f);
@@ -486,9 +507,9 @@ final class WordOfferView extends LinearLayout {
         private final android.text.TextPaint small = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final android.text.TextPaint big = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private String text = "", hint = "";
+        private String text = "", hint = "", note = "";
         private int from, to, fillOn, fillOff, ink, line;
-        private boolean on;
+        private boolean on, all;
         private float focus, scroll;  // 0 .. 1 typed in
         private ValueAnimator anim;
 
@@ -509,6 +530,12 @@ final class WordOfferView extends LinearLayout {
             this.fillOff = fillOff;
             this.ink = ink;
             this.line = line;
+            invalidate();
+        }
+
+        void note(String n) {
+            if (n.equals(note)) return;
+            note = n;
             invalidate();
         }
 
@@ -538,7 +565,8 @@ final class WordOfferView extends LinearLayout {
             this.from = from;
             this.to = to;
             share();
-            setContentDescription(name + " " + (t.isEmpty() ? "空" : t) + (on ? "、入力中" : ""));
+            setContentDescription(name + " " + (t.isEmpty() ? "空" : t) + (on ? "、入力中" : "") + (all ? "、すべて選択中" : "")
+                + (note.isEmpty() ? "" : "、" + note));
             invalidate();
         }
 
@@ -562,11 +590,11 @@ final class WordOfferView extends LinearLayout {
 
         /** Scrolled so that the cursor (or, not typed in, the start) shows. */
         private void follow() {
-            float room = getWidth() - 2 * pad(), all = big.measureText(text) + dp(2);
-            float x = on ? big.measureText(text, 0, to) : 0;
+            float room = getWidth() - 2 * pad(), wide = big.measureText(text) + dp(2);
+            float x = on && !all ? big.measureText(text, 0, to) : 0;
             if (x - scroll > room - dp(2)) scroll = x - room + dp(2);
             if (x < scroll) scroll = x;
-            scroll = Math.max(0, Math.min(scroll, Math.max(0, all - room)));
+            scroll = Math.max(0, Math.min(scroll, Math.max(0, wide - room)));
         }
 
         @Override
@@ -590,7 +618,14 @@ final class WordOfferView extends LinearLayout {
             c.save();
             c.clipRect(pad() - dp(1), 0, w - pad() + dp(1), h);
             small.setColor(ink);
-            c.drawText(hint.isEmpty() ? name : hint, pad(), top - small.ascent(), small);
+            String title = hint.isEmpty() ? name : hint;
+            c.drawText(title, pad(), top - small.ascent(), small);
+            if (!note.isEmpty()) {
+                // Behind the name, at the right; its end (the word and what follows) is kept.
+                float free = w - 2 * pad() - small.measureText(title) - dp(12);
+                String n = TextUtils.ellipsize(note, small, free, TextUtils.TruncateAt.MIDDLE).toString();
+                if (free > dp(48)) c.drawText(n, w - pad() - small.measureText(n), top - small.ascent(), small);
+            }
             float x = pad() - scroll, y = top + sh - big.ascent();
             big.setColor(ink);
             float room = w - 2 * pad();
@@ -599,13 +634,18 @@ final class WordOfferView extends LinearLayout {
                 int n = big.breakText(t, true, Math.max(0, room - big.measureText("…")), null);
                 t = t.substring(0, n) + "…";
             }
+            if (all) {
+                paint.setColor((line & 0x00FFFFFF) | 0x59000000);
+                c.drawRoundRect(x - dp(1), top + sh, x + big.measureText(text) + dp(1), top + sh + bh,
+                    dp(4), dp(4), paint);
+            }
             c.drawText(t, x, y, big);
             paint.setColor(ink);
             if (to > from) {
                 c.drawRect(x + big.measureText(text, 0, from), y + dp(2),
                     x + big.measureText(text, 0, to), y + dp(3.5f), paint);
             }
-            if (on && caretOn) {
+            if (on && caretOn && !all) {
                 float at = x + big.measureText(text, 0, to);
                 paint.setColor(line);
                 c.drawRect(at, top + sh + dp(1), at + dp(2), top + sh + bh - dp(1), paint);

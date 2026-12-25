@@ -69,7 +69,7 @@ public class SettingsPage {
         root.addView(separator(), new LinearLayout.LayoutParams(-1, 1));
     }
 
-    SettingsPage(Activity activity) {
+    protected SettingsPage(Activity activity) {
         this.activity = activity;
         this.background = resolveColor("background_color", 0xFF1C1C1E);
         this.primary = resolveColor("label_color", Color.WHITE);
@@ -348,7 +348,11 @@ public class SettingsPage {
     }
 
     final int resolveColor(String name, int fallback) {
-        int resId = resourceId("color", name);
+        return resolveColor(activity, name, fallback);
+    }
+
+    public static int resolveColor(Activity activity, String name, int fallback) {
+        int resId = activity.getResources().getIdentifier(name, "color", activity.getPackageName());
         if (resId == 0) return fallback;
         try {
             return activity.getColor(resId);

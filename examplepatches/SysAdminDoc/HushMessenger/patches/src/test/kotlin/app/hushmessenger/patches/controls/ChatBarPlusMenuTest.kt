@@ -137,11 +137,11 @@ class ChatBarPlusMenuTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CHAT_BAR_PLUS_MENU).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CHAT_BAR_PLUS_MENU).map { it.hookId() }.toSet()
 
     @Test fun everyReaderIsTakenWhenTheBuilderAsksTheCheck() {
         assertEquals(ALL, found(chatBarMenuFixture()))
-        validateControls(mirroredControls(chatBarMenuFixture()), setOf(CHAT_BAR_PLUS_MENU))
+        validateControls(findControls(chatBarMenuFixture()), setOf(CHAT_BAR_PLUS_MENU))
         assertEquals(listOf(CHAT_BAR_MENU_FLAG), test().chatBarMenuSites().map { it.flag })
         assertEquals(listOf(CHAT_BAR_GALLERY_FLAG), menu().chatBarMenuSites().map { it.flag })
         assertEquals(listOf(CHAT_BAR_MENU_FLAG), layout().chatBarMenuSites().map { it.flag })
@@ -188,7 +188,7 @@ class ChatBarPlusMenuTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_BAR_PLUS_MENU)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_BAR_PLUS_MENU)) }
         }
     }
 

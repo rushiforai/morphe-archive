@@ -7,13 +7,17 @@
 
 package app.zaxor.patches.locket.camera
 
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.settings.locketConfigReaderPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_CAMERA
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketConstants.PACKAGE_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
-import app.zaxor.patches.locket.shared.installJpegCompressionAndExifHook
+import app.zaxor.patches.locket.shared.jpegEncodingPolicy
 import app.zaxor.patches.locket.shared.installMainActivityInputHook
 import app.zaxor.patches.locket.shared.installSilentShutterMediaSoundHook
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
@@ -72,6 +76,30 @@ val locketCameraXZoomBarPatch = bytecodePatch(
     dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.ZOOM_BAR)
+    }
+}
+
+@Suppress("unused")
+val locketCameraZoomStopsPatch = bytecodePatch(
+    name = "Locket Camera Zoom Stops",
+    description = "Cycle through configured zoom ratios within the camera's available range.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_CAMERA)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        installLocketZoomStops()
+        markLocketFeatureApplied(LocketFeatureId.ZOOM_TAP_STOPS)
     }
 }
 
@@ -154,10 +182,9 @@ val locketHighClarityJpegPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(jpegEncodingPolicy)
     execute {
         markLocketFeatureApplied(LocketFeatureId.HQ_MEDIA)
-        installJpegCompressionAndExifHook()
     }
 }
 
@@ -172,5 +199,53 @@ val locketGalleryMediaImporterPatch = bytecodePatch(
     dependsOn(locketAuroraHubPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.GALLERY_IMPORT)
+    }
+}
+
+@Suppress("unused")
+val locketCameraJpegLimitPatch = bytecodePatch(
+    name = "Locket Camera JPEG Size Limit",
+    description = "Limit camera JPEGs to 1600 pixels on the longest side.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_CAMERA)
+    dependsOn(jpegEncodingPolicy)
+    execute {
+        installLocketCameraJpegLimit()
+        markLocketFeatureApplied(LocketFeatureId.CAMERA_JPEG_LIMIT)
+    }
+}
+
+@Suppress("unused")
+val locketPocketShutterPatch = bytecodePatch(
+    name = "Locket Pocket Shutter Protection",
+    description = "Block camera taps when the proximity sensor detects a cover.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_CAMERA)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        installLocketPocketShutter()
+        markLocketFeatureApplied(LocketFeatureId.POCKET_SHUTTER)
     }
 }

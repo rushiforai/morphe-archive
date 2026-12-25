@@ -141,6 +141,9 @@ final class InvisibleButtonsPick {
         List<View> gone = new ArrayList<>();
         for (int i = 0; i < root.getChildCount(); i++) if (tag.equals(root.getChildAt(i).getTag())) gone.add(root.getChildAt(i));
         for (View view : gone) {
+            // Taking off the window's touch target hands it a cancel first, and the waiting tap's own cancel would take
+            // it off again from inside this call, which crashed Messenger in removeFromArray (#419).
+            view.setOnTouchListener(null);
             root.removeView(view);
             ours.remove(view);
         }

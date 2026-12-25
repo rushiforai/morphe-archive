@@ -248,3 +248,21 @@ internal object Wave1RadiusClinitFingerprint : Fingerprint(
         ),
     ),
 )
+
+/**
+ * Material3 private `DrawScope.drawIndeterminateCircularIndicator(startAngle, sweep, diameterOffset, color, stroke)`
+ * (static `(DrawScope, F, F, F, J, Stroke)V`; verified in TIDAL 2.222.0 and 2.220.1).
+ */
+internal object ComposeIndeterminateCircularIndicatorFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material3/ProgressIndicatorKt;",
+    name = "drawIndeterminateCircularIndicator-hrjfTZI",
+    parameters = listOf(
+        "Landroidx/compose/ui/graphics/drawscope/DrawScope;",
+        "F",
+        "F",
+        "F",
+        "J",
+        "Landroidx/compose/ui/graphics/drawscope/Stroke;",
+    ),
+    returnType = "V",
+)

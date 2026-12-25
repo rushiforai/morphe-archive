@@ -188,21 +188,30 @@ public final class LiquidGlassNav {
         return new int[] { fittedWidth, balancedLeft };
     }
 
-    /** Opt-in Full-Bleed Floating Liquid Glass mode: content scrolls live behind top, filter, and bottom glass bars. */
+    /** Baked true by LiquidGlassNavigationBarPatch; shared helpers otherwise default to stock. */
+    public static boolean defaultEnabled() {
+        return false;
+    }
+
+    public static boolean isEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, defaultEnabled());
+    }
+
+    /** Full-Bleed Floating Liquid Glass mode: content scrolls live behind top, filter, and bottom glass bars. */
     public static boolean isFullBleedEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
-            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false);
+        return isEnabled(context)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, true);
     }
 
     /** Opt-in circular self-avatar / monogram badge mounted inside the left edge of the floating search pill. */
     public static boolean isHeaderAvatarEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
+        return isEnabled(context)
             && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_HEADER_AVATAR, false);
     }
 
     /** Opt-in circular PrismGlass X0R quick-hub jump pill anchored beside the floating bottom dock. */
     public static boolean isDockX0rShortcutEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
+        return isEnabled(context)
             && ZaxorPrefs.bool(context, ZaxorPrefs.DOCK_X0R_SHORTCUT, false);
     }
 
@@ -1703,7 +1712,7 @@ public final class LiquidGlassNav {
     public static void wrap(View root) {
         try {
             if (!(root instanceof ViewGroup) || SCREENS.containsKey(root)) return;
-            if (!ZaxorPrefs.bool(root.getContext(), ZaxorPrefs.LIQUID_GLASS_NAV, false)) return;
+            if (!isEnabled(root.getContext())) return;
             ViewGroup frame = (ViewGroup) root;
             View tab = directChild(frame, id(root, "sliding_tabs"));
             View pager = directChild(frame, id(root, "pager"));

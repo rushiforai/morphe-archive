@@ -8,14 +8,20 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private object NotificationPrivacyPostFingerprint : Fingerprint(
@@ -31,10 +37,47 @@ private object NotificationPrivacyPostFingerprint : Fingerprint(
     ),
 )
 
-internal val notificationPrivacyShieldPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+/** Resolve the field passed as the value of Bundle.putString("EXTRA_KEY_SUB_TYPE", ...). */
+internal fun notificationSubtypeGetter(model: ClassDef): String {
+    val field = model.methods.flatMap { method ->
+        val body = method.implementation?.instructions?.toList().orEmpty()
+        body.windowed(3).mapNotNull { (key, read, put) ->
+            if (key.opcode != Opcode.CONST_STRING && key.opcode != Opcode.CONST_STRING_JUMBO) return@mapNotNull null
+            if (((key as ReferenceInstruction).reference as? StringReference)?.string !=
+                "EXTRA_KEY_SUB_TYPE" || read.opcode != Opcode.IGET_OBJECT ||
+                put.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
+            val methodRef = (put as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+            if (methodRef.definingClass !in setOf("Landroid/os/BaseBundle;", "Landroid/os/Bundle;") ||
+                methodRef.name != "putString" || methodRef.returnType != "V" ||
+                methodRef.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;", "Ljava/lang/String;")
+            ) return@mapNotNull null
+            val invoke = put as FiveRegisterInstruction
+            if (invoke.registerCount != 3 || invoke.registerD != (key as OneRegisterInstruction).registerA ||
+                invoke.registerE != (read as TwoRegisterInstruction).registerA) return@mapNotNull null
+            ((read as ReferenceInstruction).reference as? FieldReference)?.takeIf {
+                it.definingClass == model.type && it.type == "Ljava/lang/String;"
+            }?.name
+        }
+    }.distinct().single()
+    return model.methods.single { method ->
+        if (method.returnType != "Ljava/lang/String;" || method.parameterTypes.isNotEmpty() ||
+            AccessFlags.STATIC.isSet(method.accessFlags)) return@single false
+        val implementation = method.implementation ?: return@single false
+        val body = implementation.instructions.toList()
+        if (body.size != 2 || body[0].opcode != Opcode.IGET_OBJECT ||
+            body[1].opcode != Opcode.RETURN_OBJECT) return@single false
+        val read = body[0] as TwoRegisterInstruction
+        val ref = (body[0] as ReferenceInstruction).reference as? FieldReference
+        ref != null && ref.name == field && ref.definingClass == model.type && ref.type == "Ljava/lang/String;" &&
+            read.registerB == implementation.registerCount - 1 &&
+            read.registerA == (body[1] as OneRegisterInstruction).registerA
+    }.name
+}
 
-    dependsOn(nativeSignaturePatch)
+internal val notificationPrivacyShieldPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+
+    // The dispatcher and manifest edits do not require native patches.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -45,17 +88,7 @@ internal val notificationPrivacyShieldPatch = patch {
         val myuType = post.parameterTypes.getOrNull(2)?.toString()
         val hasMyuModel = myuType != null && myuType.startsWith("L")
         if (hasMyuModel) {
-            val cidCounts = insns.mapNotNull { ins ->
-                if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
-                ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf {
-                    it.definingClass == myuType && it.parameterTypes.isEmpty() &&
-                        it.returnType == "Ljava/lang/String;" && it.name != "toString"
-                }?.name
-            }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-            check(cidCounts.isNotEmpty() && (cidCounts.size == 1 || cidCounts[0].value > cidCounts[1].value)) {
-                "NotificationPrivacyShield: ambiguous CID getter on $myuType: $cidCounts"
-            }
-            bakeStringStub(NOTIFICATION_PRIVACY, "bakedCidGetter", cidCounts[0].key)
+            bakeStringStub(NOTIFICATION_PRIVACY, "bakedCidGetter", notificationSubtypeGetter(classDefBy(checkNotNull(myuType))))
         }
         // Hook every NotificationManager dispatch site in-place (replaceInstruction + addInstructions)
         // so incoming branch labels always land on NotificationPrivacyShield.apply first, while

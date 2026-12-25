@@ -16,6 +16,7 @@ public final class TdtuRuntimeConfig {
     public static final int BIT_NOTIFICATION_FIX = 1 << 11;
     public static final int BIT_SETTINGS_MENU = 1 << 15;
     public static final int BIT_M3E_UI = 1 << 16;
+    public static final int BIT_WIDGETS = 1 << 17;
 
     public static volatile boolean keepScreenOn = false;
     public static volatile boolean disableUpdatePrompts = false;

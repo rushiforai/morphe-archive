@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -139,5 +140,124 @@ internal fun MutableMethod.injectLocalRead() {
         iget-object v$key, p0, ${site.threadKey.definingClass}->${site.threadKey.name}:${site.threadKey.type}
         invoke-static {v$key, p0, v${site.newest}, v${site.newest + 1}, v${site.answer}}, $READ_LOCALLY_HELPER
         move-result v${site.answer}
+    """.trimIndent())
+}
+
+/**
+ * #395: the "n new messages" line counts only what came in after the chat was read on this phone. The unread-count
+ * snippet asks the shared unread answer, then reads the summary's unread count and shows the line from two messages
+ * up. Two calls go in. Right after the answer, a chat that answers read hands over Messenger's count as it is then, all
+ * of it read here. Right after the snippet reads the count, the extension hands it back less that part, so the line
+ * starts again from one, and a single new message shows as itself the way Messenger shows one.
+ */
+internal const val UNREAD_COUNT_LINE = "unread_count_line"
+internal const val UNREAD_LINE = "Lapp/hushmessenger/extension/UnreadLine;"
+internal const val UNREAD_LINE_ASKED = "$UNREAD_LINE->asked(Ljava/lang/Object;JI)V"
+internal const val UNREAD_LINE_COUNT = "$UNREAD_LINE->count(Ljava/lang/Object;J)J"
+
+/**
+ * Where the snippet asks the unread answer and reads the count. [answer] is the register the answer lands in at
+ * [answerAt], [count] the wide pair the count lands in at [countAt], read off [summary], the summary's own parameter
+ * register, through [countField]. [threadKey] is the summary's chat key field the snippet reads too.
+ */
+internal class UnreadLineSite(val answerAt: Int, val answer: Int, val countAt: Int, val count: Int, val summary: Int,
+    val countField: FieldReference, val threadKey: FieldReference)
+
+private fun Instruction.isSummaryField(type: String) = (localRef() as? FieldReference)?.let {
+    it.definingClass == THREAD_SUMMARY && it.type == type
+} == true
+
+/**
+ * The answer is the result of the first static (ThreadSummary)Z call, and the count is the first long the summary
+ * gives up after it, compared with 1 straight away: const-wide 1, cmp-long count against it, if-lez on that.
+ */
+private fun Method.unreadLineSite(): UnreadLineSite? {
+    val code = localCode()
+    val ask = code.indexOfFirst {
+        it.opcode == Opcode.INVOKE_STATIC && (it.localRef() as? MethodReference)?.signature() == UNREAD_PREDICATE_SIGNATURE
+    }
+    if (ask < 0 || ask + 1 >= code.size || code[ask + 1].opcode != Opcode.MOVE_RESULT) return null
+    val countAt = (ask + 2 until code.size).firstOrNull { code[it].opcode == Opcode.IGET_WIDE && code[it].isSummaryField("J") }
+        ?: return null
+    if (countAt + 3 >= code.size) return null
+    val read = code[countAt] as TwoRegisterInstruction
+    val one = code[countAt + 1]
+    if (one.opcode != Opcode.CONST_WIDE_16 || (one as WideLiteralInstruction).wideLiteral != 1L) return null
+    val compare = code[countAt + 2]
+    if (compare.opcode != Opcode.CMP_LONG) return null
+    compare as ThreeRegisterInstruction
+    if (compare.registerB != read.registerA || compare.registerC != (one as OneRegisterInstruction).registerA) return null
+    val branch = code[countAt + 3]
+    if (branch.opcode != Opcode.IF_LEZ || (branch as OneRegisterInstruction).registerA != compare.registerA) return null
+    val key = code.firstNotNullOfOrNull { insn ->
+        (insn.localRef() as? FieldReference)?.takeIf { insn.opcode == Opcode.IGET_OBJECT && insn.isSummaryField(THREAD_KEY_TYPE) }
+    } ?: return null
+    return UnreadLineSite(ask + 1, (code[ask + 1] as OneRegisterInstruction).registerA, countAt, read.registerA,
+        read.registerB, read.localRef() as FieldReference, key)
+}
+
+/** The snippet's own method that takes the summary, asks the unread answer and reads the count it shows. */
+internal fun Method.isUnreadCountLine(): Boolean = definingClass == UNREAD_SNIPPET && !AccessFlags.STATIC.isSet(accessFlags) &&
+    parameterTypes.map { it.toString() } == listOf(THREAD_SUMMARY) && unreadLineSite() != null
+
+/** The one such method, or nothing when a build has none or more than one. */
+internal fun findUnreadCountLine(classes: Iterable<ClassDef>): List<Method> {
+    val snippet = classes.singleOrNull { it.type == UNREAD_SNIPPET } ?: return emptyList()
+    return snippet.methods.filter { it.isUnreadCountLine() }.singleOrNull()?.let { listOf(it) } ?: emptyList()
+}
+
+internal fun Method.unreadCountLineHooked() = localCode().any { it.localRef()?.toString() == UNREAD_LINE_COUNT }
+
+private fun lineRequire(condition: Boolean, detail: String) {
+    if (!condition) throw PatchException("Messenger controls: the chat list's unread count line changed ($detail)")
+}
+
+/** The site, plus the scratch registers each call takes: nothing may read them again from where the call goes in. */
+internal class UnreadLinePlan(val site: UnreadLineSite, val askedKey: Int, val askedCount: Int, val countKey: Int)
+
+internal fun MutableMethod.validateUnreadCountLine(): UnreadLinePlan {
+    lineRequire(isUnreadCountLine(), "snippet shape")
+    val site = unreadLineSite()!!
+    val code = localCode()
+    val registers = implementation!!.registerCount
+    lineRequire(registers <= 16, "registers past v15")
+    // The summary is read where each call goes in, so nothing before the count may have put something else there.
+    lineRequire(site.summary == registers - 1 && code.take(site.countAt + 1).none { it.readWrites(site.summary) }, "summary register")
+    val targets = jumpTargets()
+    lineRequire(site.answerAt + 1 !in targets && site.countAt + 1 !in targets, "a jump onto a hook point")
+    val flow = ReadFlow(this)
+    lineRequire((site.answerAt..site.countAt + 1).none { flow.protected(it) }, "hook points in a try block")
+    fun free(at: Int, vararg taken: Int) =
+        (0 until registers).filter { it != site.summary && it !in taken && flow.deadAt(at, it) }
+    // The answer goes to the extension after both scratch registers are written, so neither may be the answer's.
+    val askedFree = free(site.answerAt + 1, site.answer)
+    val askedKey = askedFree.firstOrNull()
+    lineRequire(askedKey != null, "no free register after the answer")
+    val askedCount = askedFree.firstOrNull { it != askedKey && it + 1 != askedKey && it + 1 in askedFree }
+    lineRequire(askedCount != null, "no free pair after the answer")
+    val countKey = free(site.countAt + 1, site.count, site.count + 1).firstOrNull()
+    lineRequire(countKey != null, "no free register after the count")
+    return UnreadLinePlan(site, askedKey!!, askedCount!!, countKey!!)
+}
+
+/**
+ * The count's call goes in first, further down, so the answer's call above it keeps its index. Both read the summary's
+ * chat key into a register nothing reads again, and the count's call hands its answer back in the count's own pair.
+ */
+internal fun MutableMethod.injectUnreadCountLine() {
+    if (unreadCountLineHooked()) return
+    val plan = validateUnreadCountLine()
+    val site = plan.site
+    val key = "${site.threadKey.definingClass}->${site.threadKey.name}:${site.threadKey.type}"
+    val count = "${site.countField.definingClass}->${site.countField.name}:${site.countField.type}"
+    addInstructions(site.countAt + 1, """
+        iget-object v${plan.countKey}, v${site.summary}, $key
+        invoke-static {v${plan.countKey}, v${site.count}, v${site.count + 1}}, $UNREAD_LINE_COUNT
+        move-result-wide v${site.count}
+    """.trimIndent())
+    addInstructions(site.answerAt + 1, """
+        iget-wide v${plan.askedCount}, v${site.summary}, $count
+        iget-object v${plan.askedKey}, v${site.summary}, $key
+        invoke-static {v${plan.askedKey}, v${plan.askedCount}, v${plan.askedCount + 1}, v${site.answer}}, $UNREAD_LINE_ASKED
     """.trimIndent())
 }

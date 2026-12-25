@@ -118,7 +118,7 @@ internal object WelcomeBackActivityOnCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val customWeeklyGoalPatch = bytecodePatch(
     name = "Custom weekly goal",
-    description = "Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, " +
+    description = "Adds options to enter a custom weekly goal, such as losing 1.25 lb per week, " +
         "to the Weekly Goal pop-up and the Welcome back screen's Goal pace."
 ) {
     compatibleWith(COMPATIBILITY_MFP)

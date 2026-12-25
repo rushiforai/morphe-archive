@@ -26,10 +26,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** An advisory check only. This never downloads an APK or changes account access. */
 public final class MicrogUpdates {
-    private static final String PROVIDER = "app.revanced.android.gms";
+    private static final String PROVIDER = MicrogConfig.PACKAGE;
     private static final String API = "https://api.github.com/repos/MorpheApp/MicroG-RE/releases/latest";
-    private static final String RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
-    private static final String PREFS = "morphe_microg_updates";
+    private static final String RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases";
+    private static final String PREFS = "morphe_microg_updates" + MicrogConfig.PREF_SUFFIX;
     private static final String TAG = "morphe.microg.update";
     private static final long HOUR = 3600000L;
     private static final AtomicBoolean busy = new AtomicBoolean();
@@ -50,6 +50,10 @@ public final class MicrogUpdates {
             if (x != y) return x < y;
         }
         return false;
+    }
+
+    static boolean shouldUpdate(String current, String latest) {
+        return latest != null && latest.startsWith(MicrogConfig.SERIES) && older(current, latest);
     }
 
     private static String fetch() throws Exception {
@@ -129,7 +133,7 @@ public final class MicrogUpdates {
             if (latest == null) return;
             prefs.edit().putLong("next", now + 24 * HOUR).putString("stable", latest).apply();
         }
-        if (older(current, latest)) schedule(ref, permissionTag, Status.UPDATE, current, latest);
+        if (shouldUpdate(current, latest)) schedule(ref, permissionTag, Status.UPDATE, current, latest);
     }
 
     private static void schedule(WeakReference<Activity> ref, String permissionTag, Status status,
@@ -203,6 +207,9 @@ public final class MicrogUpdates {
                         ? labels.disabled : labels.update + "\n" + current + " → " + latest;
                 open = status() == Status.DISABLED ? labels.info : labels.install;
             }
+            title = title.replace("microG RE", MicrogConfig.LABEL);
+            message = message.replace("microG RE", MicrogConfig.LABEL);
+            open = open.replace("microG RE", MicrogConfig.LABEL);
             return new AlertDialog.Builder(getActivity()).setTitle(title).setMessage(message)
                     .setNegativeButton(labels.later, this)
                     .setPositiveButton(open, this)
@@ -212,9 +219,11 @@ public final class MicrogUpdates {
         @Override public void onClick(DialogInterface dialog, int which) {
             if (which == DialogInterface.BUTTON_POSITIVE) {
                 try {
+                    String tag = status() == Status.UPDATE
+                            ? getArguments().getString("latest") : MicrogConfig.INSTALL_TAG;
                     startActivity(status() == Status.DISABLED
                             ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + PROVIDER))
-                            : new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES)));
+                            : new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES + "/tag/" + tag)));
                 } catch (RuntimeException unavailable) {
                     // Let the user retry later if the profile has no browser.
                     return;

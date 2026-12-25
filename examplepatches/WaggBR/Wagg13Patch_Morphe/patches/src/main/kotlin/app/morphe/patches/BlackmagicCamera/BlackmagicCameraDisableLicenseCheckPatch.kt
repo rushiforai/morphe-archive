@@ -5,9 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 
 // ============================================================================
-// VERSÃO SUPORTADA: 3.5.2.0029 (versionCode 26111003). NÃO TESTADO em aparelho.
+// VERSÃO SUPORTADA: 3.6.1.0001 (versionCode 26121004). NÃO TESTADO em aparelho.
 //
-// A 3.5.2 embute o PairIP (com.pairip.application.Application / com.pairip.licensecheck.*),
+// A 3.5.2 embute o PairIP (presente também na 3.6.1: com.pairip.* em classes.dex) (com.pairip.application.Application / com.pairip.licensecheck.*),
 // um checador de integridade de distribuição de terceiro (não é SDK da Blackmagic nem trava de
 // recurso pago -- o app continua gratuito e sem Play Billing nessa versão). Ele roda em segundo
 // plano a partir do Application.attachBaseContext e, se a checagem falhar, a LicenseActivity

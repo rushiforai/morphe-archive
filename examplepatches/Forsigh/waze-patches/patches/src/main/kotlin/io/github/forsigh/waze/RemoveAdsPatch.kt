@@ -62,6 +62,6 @@ val removeAdsPatch = bytecodePatch(
             "CONFIG_VALUE_SEARCH_ADS_FEATURE_ENABLED",
             "CONFIG_VALUE_SEARCH_ADS_IN_CAR_FEATURE_ENABLED",
         )
-        println("removeAdsPatch: map, in-car and takeover ads forced off")
+        patchLog("removeAdsPatch: map, in-car and takeover ads forced off")
     }
 }

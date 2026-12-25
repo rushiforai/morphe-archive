@@ -23,14 +23,77 @@ import java.net.URI;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Bilingual EN/VI policy checks, strict Farm URL allowlist, and screen matchers for Shopee VN. */
+/** Bilingual EN/VI policy checks, strict Farm URL allowlist, and screen matchers for Shopee VN and Shopee PH. */
 public final class ShopeeFarmPolicy {
     public static final String PACKAGE_NAME = "com.shopee.vn";
+    public static final String PACKAGE_NAME_PH = "com.shopee.ph";
     public static final String COINS_URL = "https://shopee.vn/shopee-coins/";
+    public static final String COINS_URL_PH = "https://shopee.ph/shopee-coins/";
     public static final String FARM_HOST = "games.shopee.vn";
+    public static final String FARM_HOST_PH = "games.shopee.ph";
     public static final String HELP_CHECKIN_URL = "https://help.shopee.vn/portal/4/article/79246";
     public static final String HELP_COINS_FAQ_URL = "https://help.shopee.vn/portal/4/article/79144";
     public static final String HELP_PRIZES_URL = "https://help.shopee.vn/portal/4/article/79252";
+    public static final String HELP_CHECKIN_URL_PH = "https://help.shopee.ph/portal/4/article/79246";
+    public static final String HELP_COINS_FAQ_URL_PH = "https://help.shopee.ph/portal/4/article/79144";
+    public static final String HELP_PRIZES_URL_PH = "https://help.shopee.ph/portal/4/article/79252";
+
+    /** Region-specific runtime strings derived from the installed app package. */
+    public static final class Region {
+        public final String packageName;
+        public final String code;
+        public final String appName;
+        public final String countryName;
+        public final String timeZoneId;
+        public final String utcOffset;
+        public final String currency;
+        public final String coinsUrl;
+        public final String farmHost;
+        public final String helpHost;
+        public final String helpCheckinUrl;
+        public final String helpCoinsFaqUrl;
+        public final String helpPrizesUrl;
+
+        private Region(String packageName, String code, String countryName, String timeZoneId,
+                       String utcOffset, String currency, String coinsUrl, String farmHost,
+                       String helpHost, String helpCheckinUrl, String helpCoinsFaqUrl,
+                       String helpPrizesUrl) {
+            this.packageName = packageName;
+            this.code = code;
+            this.appName = "Shopee " + code;
+            this.countryName = countryName;
+            this.timeZoneId = timeZoneId;
+            this.utcOffset = utcOffset;
+            this.currency = currency;
+            this.coinsUrl = coinsUrl;
+            this.farmHost = farmHost;
+            this.helpHost = helpHost;
+            this.helpCheckinUrl = helpCheckinUrl;
+            this.helpCoinsFaqUrl = helpCoinsFaqUrl;
+            this.helpPrizesUrl = helpPrizesUrl;
+        }
+    }
+
+    private static final Region VN_REGION = new Region(
+            PACKAGE_NAME, "VN", "Vietnam", "Asia/Ho_Chi_Minh", "UTC+7", "Xu",
+            COINS_URL, FARM_HOST, "help.shopee.vn",
+            HELP_CHECKIN_URL, HELP_COINS_FAQ_URL, HELP_PRIZES_URL);
+    private static final Region PH_REGION = new Region(
+            PACKAGE_NAME_PH, "PH", "Philippines", "Asia/Manila", "UTC+8", "Coins",
+            COINS_URL_PH, FARM_HOST_PH, "help.shopee.ph",
+            HELP_CHECKIN_URL_PH, HELP_COINS_FAQ_URL_PH, HELP_PRIZES_URL_PH);
+
+    public static boolean isSupportedPackage(String packageName) {
+        return PACKAGE_NAME.equals(packageName) || PACKAGE_NAME_PH.equals(packageName);
+    }
+
+    public static boolean isPhilippines(String packageName) {
+        return PACKAGE_NAME_PH.equals(packageName);
+    }
+
+    public static Region regionFor(String packageName) {
+        return PACKAGE_NAME_PH.equals(packageName) ? PH_REGION : VN_REGION;
+    }
 
     private static final String[] ATTENTION_MARKERS = {
             // English markers
@@ -150,7 +213,7 @@ public final class ShopeeFarmPolicy {
     );
 
     private static final Pattern ALLOWED_AUTHORITY = Pattern.compile(
-            "^games\\.shopee\\.vn(?::443)?$",
+            "^games\\.shopee\\.(?:vn|ph)(?::443)?$",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -185,7 +248,10 @@ public final class ShopeeFarmPolicy {
             if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
             if (uri.getRawUserInfo() != null) return false;
             String host = uri.getHost();
-            if (host == null || !FARM_HOST.equalsIgnoreCase(host)) return false;
+            if (host == null
+                    || (!FARM_HOST.equalsIgnoreCase(host) && !FARM_HOST_PH.equalsIgnoreCase(host))) {
+                return false;
+            }
             int port = uri.getPort();
             if (port != -1 && port != 443) return false;
             String rawAuthority = uri.getRawAuthority();

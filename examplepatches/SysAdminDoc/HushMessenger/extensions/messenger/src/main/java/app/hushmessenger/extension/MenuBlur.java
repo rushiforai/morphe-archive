@@ -62,8 +62,10 @@ public final class MenuBlur {
      * and Off, Pause or safe mode, leave the window as it is.
      */
     public static void shown(Dialog dialog) {
-        // The long-press menu's own card (#176) rides along, since this is where every menu Messenger opens turns up.
+        // The long-press menu's own card (#176) rides along, since this is where every menu Messenger opens turns up, and
+        // so does Hide the status bar (#418), which shares the hook for the sheets and viewers with a window of their own.
         FloatingMenu.shown(dialog);
+        StatusBar.shown(dialog);
         try {
             if (dialog == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !dialog.isShowing()) return;
             Window window = dialog.getWindow();

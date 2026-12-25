@@ -1,20 +1,5 @@
 package app.mapsvoice.cards
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,13 +19,14 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlin.math.roundToInt
 
 // Everything that is true of the BYD Destroyer 05 only: its tank, and its drawing from above (its shape and paints).
 // Used only when BYD Destroyer Services says the car is one (the extension's Destroyer05).
+//
+// Only the drawing: what calls it (animation, screens, widgets) is in other files (owner, 2026-12-24). The Maps patches
+// and BYD Destroyer Services have this file and Destroyer05View.kt alike, but for the package line: change both together.
 
 private const val TANK_LITRES = 48
 
@@ -107,6 +93,10 @@ private const val HEIGHT = 310f
 private const val TOP = 34f
 private const val SWING = 9f
 internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
+/** Where the nose is in the drawing, from its top (0) to its bottom (1). */
+internal const val DESTROYER_05_NOSE = TOP / HEIGHT
+/** The drawing's height in its own units, in which the car is 253.4 long. */
+internal const val DESTROYER_05_UNITS = HEIGHT
 
 /** Where the axles are in the drawing, from its top (0) to its bottom (1). */
 private const val FRONT_WHEEL = 51f
@@ -115,7 +105,7 @@ internal const val FRONT_AXLE = (FRONT_WHEEL + TOP) / HEIGHT
 internal const val REAR_AXLE = (REAR_WHEEL + TOP) / HEIGHT
 
 /** Blue, as in the car's own instrument cluster: it stands out on every paint and card. */
-private val WHEEL = Color(0xFF3F7FF2)
+internal val DESTROYER_05_WHEEL = Color(0xFF3F7FF2)
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
@@ -177,7 +167,6 @@ private val TAIL_RED = Color(0xFFE5232F)
 /** The arrow beside the nose, on the left; green, as in the instrument cluster. It moves outwards by ARROW_WAY. */
 private val ARROW = path("M-2.6 8 L7.4 -1.6 Q9 -3 9 -0.9 L9 3.6 L17 3.6 Q18.6 3.6 18.6 5.2 L18.6 10.8 Q18.6 12.4 17 12.4 L9 12.4 L9 16.9 Q9 19 7.4 17.6Z")
 private const val ARROW_WAY = 5f
-private const val SIGNAL_MS = 900
 
 private val HOOD = path("M70 4 C82 4 90 5.4 95.5 8.8 C104 14.4 108.4 28 109 58.4 C98 54 86 52 70 52 C54 52 42 54 31 58.4 C31.6 28 36 14.4 44.5 8.8 C50 5.4 58 4 70 4Z")
 private val TRUNK = path("M34 232 C45 236 57 237.4 70 237.4 C83 237.4 95 236 106 232 L108 239 C104 245 94 249 70 249 C46 249 36 245 32 239Z")
@@ -225,135 +214,123 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 /** Their lens beside the lit strip: dark, so that the strip shows on a white car too. */
 private val LENS = Color(0xFF2B313C)
 
+/** What the drawing shows, each from 0 (off, shut) to 1; who draws it moves them. */
+internal class Destroyer05State {
+    /** Left front, right front, left rear, right rear, hood, trunk. */
+    val open = FloatArray(6)
+    var beam = 0f
+    var high = 0f
+    /** The tail lights: lit with the parking lights and with the beams. */
+    var tail = 0f
+    /** The rear one; the Destroyer 05 has no front fog lamps (owner, 2026-12-20). */
+    var fog = 0f
+    /** Left and right: where each turn signal is in its flash (0..1), -1 when it is off. */
+    val signal = floatArrayOf(-1f, -1f)
+    /** How much further back than beside the nose the arrows are, to keep clear of words there. */
+    var arrowsBack = 0f
+}
+
 /**
- * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal, front and rear
- * fog lamp; null (nothing reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7), the
- * fog lamps since 1.5.0 (API 13). The Destroyer 05 has no front fog lamps (owner, 2026-12-20), so only the rear one is drawn.
- * The front driving lights are always lit, as on the Destroyer 05 (owner, 2026-12-20: on whatever the switch says); the
- * parking lights (the position lamps, first in [lights]) and the beams light the tail lights' red line at the back, the
- * beams also the road, the high beam more strongly.
- * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
- * within the drawing (SWING).
+ * The car from above, its nose up: the ONE drawing of it. It fills the height; its width is [DESTROYER_05_ASPECT] times that.
+ * Everything that shows the car calls this: the cards through Destroyer05View.kt, which moves the doors and the lights, and
+ * the Services app's home screen widget. [light]: the picture headlights.png. The front driving lights are always lit, as on
+ * the Destroyer 05 (owner, 2026-12-20: on whatever the switch says).
  */
-@Composable
-internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier, wheelColor: Color = WHEEL) {
-    val open = List(6) { i ->
-        animateFloatAsState(if (doors?.getOrNull(i) == 1) 1f else 0f, spring(0.75f, Spring.StiffnessLow), label = "door")
-    }
-    val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
-    val lamps = 1f   // the driving lights: always on on the Destroyer 05
-    val tail by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "tail lights")
-    val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
-    val fog by animateFloatAsState(if (lights?.getOrNull(6) == 1) 1f else 0f, label = "rear fog")
-    // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
-    val on = List(2) { side -> lights?.getOrNull(3 + side) == 1 }
-    val clock = flashing(on.any { it })
-    fun signalAt(side: Int) = if (on[side]) clock.value else -1f
+internal fun DrawScope.destroyer05(colour: String?, sunroof: Boolean, dark: Boolean, state: Destroyer05State, light: ImageBitmap, wheelColor: Color = DESTROYER_05_WHEEL) {
     val paint = paint(colour)
-    val light = ImageBitmap.imageResource(R.drawable.headlights)   // drawn by prebuilt/livecards/headlights.py
-    Canvas(modifier) {
-        val scale = size.height / HEIGHT
-        val body = Brush.horizontalGradient(
-            0f to paint.edge, paint.sideAt to paint.side, 0.5f to paint.middle, 1 - paint.sideAt to paint.side,
-            1f to paint.edge, startX = 19f, endX = 121f,
-        )
-        val outline = if (dark) paint.outline else paint.outlineOnLight
-        val line = paint.outline ?: lerp(paint.edge, Color.Black, 0.25f)   // around the parts
-        val shoulder = lerp(paint.middle, Color.White, if (paint.middle.red > 0.5f) 0.75f else 0.42f)
-        val sideGlass = lerp(paint.glass.second, Color.Black, 0.25f)
-        fun glass(from: Float, to: Float) = Brush.verticalGradient(listOf(paint.glass.first, paint.glass.second), from, to)
-        withTransform({
-            scale(scale, scale, Offset.Zero)
-            translate(SWING, TOP)
-        }) {
-            // A soft shadow on the ground: without it a white car is lost on the light card.
-            translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
-            for (side in 0..1) side(side) {
-                // Mostly under the body: only their outer edges show.
-                drawRoundRect(wheelColor, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
-                drawRoundRect(wheelColor, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
-                // On the front door: it turns with it, and so stays by the hinge.
-                rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
-                    drawPath(MIRROR, paint.mirrors)
-                    drawPath(MIRROR, outline ?: line, style = Stroke(1f))
-                    signal(1, signalAt(side))
+    val lamps = 1f   // the driving lights: always on on the Destroyer 05
+    val scale = size.height / HEIGHT
+    val body = Brush.horizontalGradient(
+        0f to paint.edge, paint.sideAt to paint.side, 0.5f to paint.middle, 1 - paint.sideAt to paint.side,
+        1f to paint.edge, startX = 19f, endX = 121f,
+    )
+    val outline = if (dark) paint.outline else paint.outlineOnLight
+    val line = paint.outline ?: lerp(paint.edge, Color.Black, 0.25f)   // around the parts
+    val shoulder = lerp(paint.middle, Color.White, if (paint.middle.red > 0.5f) 0.75f else 0.42f)
+    val sideGlass = lerp(paint.glass.second, Color.Black, 0.25f)
+    fun glass(from: Float, to: Float) = Brush.verticalGradient(listOf(paint.glass.first, paint.glass.second), from, to)
+    withTransform({
+        scale(scale, scale, Offset.Zero)
+        translate(SWING, TOP)
+    }) {
+        // A soft shadow on the ground: without it a white car is lost on the light card.
+        translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
+        for (side in 0..1) side(side) {
+            // Mostly under the body: only their outer edges show.
+            drawRoundRect(wheelColor, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+            drawRoundRect(wheelColor, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+            // On the front door: it turns with it, and so stays by the hinge.
+            rotate(FRONT_DOOR.angle * state.open[side], FRONT_DOOR.hinge) {
+                drawPath(MIRROR, paint.mirrors)
+                drawPath(MIRROR, outline ?: line, style = Stroke(1f))
+                signal(1, state.signal[side])
+            }
+        }
+        drawPath(BODY, body)
+        if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
+        for (side in 0..if (paint.gloss) 1 else 0) side(side) {
+            drawPath(HOOD_SHINE, Brush.verticalGradient(
+                listOf(paint.shine.copy(alpha = paint.shineAlpha), paint.shine.copy(alpha = paint.shineAlpha * 0.12f)), 10f, 56f,
+            ))
+        }
+        if (paint.gloss) for (side in 0..1) side(side) {
+            drawPath(TRUNK_GLOSS, Brush.verticalGradient(listOf(paint.shine.copy(alpha = 0.2f), paint.shine.copy(alpha = 0.06f)), 236f, 242f))
+        }
+        for (side in 0..1) side(side) { drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round)) }
+        lid(HOOD, edge = 4f, hinge = 56f, state.open[4], body)
+        lid(TRUNK, edge = 249f, hinge = 234f, state.open[5], body)
+        drawPath(WINDSHIELD, glass(55f, 106f))
+        drawPath(WINDSHIELD_SHADE, Color.Black, alpha = 0.22f)
+        drawPath(WINDSHIELD_SHINE, Color.White, alpha = 0.05f)
+        drawPath(REAR_WINDOW, glass(193f, 234f))
+        if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
+        // Under the turn signals' amber, which lies on the same corners.
+        if (state.tail > 0f) tailLights(state.tail)
+        for (side in 0..1) side(side) {
+            drawPath(SHOULDER, shoulder, alpha = 0.35f, style = Stroke(0.8f, cap = StrokeCap.Round))
+            drawPath(DOOR_GAPS, line, style = Stroke(0.8f))
+            drawPath(SIDE_WINDOWS, sideGlass)
+            clipPath(SIDE_WINDOWS) {
+                drawPath(MIDDLE_PILLAR, PILLAR_BLACK)
+                drawPath(REAR_PILLAR, PILLAR_BLACK)
+            }
+            drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), LENS, lamps))
+            drawPath(DRIVING_LIGHT, paint.headlights, alpha = 0.3f * lamps, style = Stroke(3.2f, cap = StrokeCap.Round))   // its glow
+            drawPath(DRIVING_LIGHT, paint.headlights, alpha = lamps, style = Stroke(1.2f, cap = StrokeCap.Round))
+            signal(0, state.signal[side]); signal(2, state.signal[side])
+            val opened = maxOf(state.open[side], state.open[side + 2]).coerceIn(0f, 1f)
+            drawPath(MIDDLE_FRAME, body, alpha = opened)
+            drawPath(REAR_FRAME, body, alpha = state.open[side + 2].coerceIn(0f, 1f))
+            // The rear door first: the front one's end may lie over it.
+            sideDoor(REAR_DOOR, state.open[side + 2], body, sideGlass) { drawPath(REAR_DOOR.cover, body, alpha = opened) }
+            sideDoor(FRONT_DOOR, state.open[side], body, sideGlass) {
+                clipPath(FRONT_DOOR.cover) {
+                    drawPath(BODY, body)
+                    if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
+                    drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round))
+                    drawPath(SIDE_WINDOWS, sideGlass)
                 }
             }
-            drawPath(BODY, body)
-            if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
-            for (side in 0..if (paint.gloss) 1 else 0) side(side) {
-                drawPath(HOOD_SHINE, Brush.verticalGradient(
-                    listOf(paint.shine.copy(alpha = paint.shineAlpha), paint.shine.copy(alpha = paint.shineAlpha * 0.12f)), 10f, 56f,
-                ))
-            }
-            if (paint.gloss) for (side in 0..1) side(side) {
-                drawPath(TRUNK_GLOSS, Brush.verticalGradient(listOf(paint.shine.copy(alpha = 0.2f), paint.shine.copy(alpha = 0.06f)), 236f, 242f))
-            }
-            for (side in 0..1) side(side) { drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round)) }
-            lid(HOOD, edge = 4f, hinge = 56f, open[4].value, body)
-            lid(TRUNK, edge = 249f, hinge = 234f, open[5].value, body)
-            drawPath(WINDSHIELD, glass(55f, 106f))
-            drawPath(WINDSHIELD_SHADE, Color.Black, alpha = 0.22f)
-            drawPath(WINDSHIELD_SHINE, Color.White, alpha = 0.05f)
-            drawPath(REAR_WINDOW, glass(193f, 234f))
-            if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
-            // Under the turn signals' amber, which lies on the same corners.
-            if (tail > 0f) tailLights(tail)
-            for (side in 0..1) side(side) {
-                drawPath(SHOULDER, shoulder, alpha = 0.35f, style = Stroke(0.8f, cap = StrokeCap.Round))
-                drawPath(DOOR_GAPS, line, style = Stroke(0.8f))
-                drawPath(SIDE_WINDOWS, sideGlass)
-                clipPath(SIDE_WINDOWS) {
-                    drawPath(MIDDLE_PILLAR, PILLAR_BLACK)
-                    drawPath(REAR_PILLAR, PILLAR_BLACK)
-                }
-                drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), LENS, lamps))
-                drawPath(DRIVING_LIGHT, paint.headlights, alpha = 0.3f * lamps, style = Stroke(3.2f, cap = StrokeCap.Round))   // its glow
-                drawPath(DRIVING_LIGHT, paint.headlights, alpha = lamps, style = Stroke(1.2f, cap = StrokeCap.Round))
-                signal(0, signalAt(side)); signal(2, signalAt(side))
-                val opened = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
-                drawPath(MIDDLE_FRAME, body, alpha = opened)
-                drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
-                // The rear door first: the front one's end may lie over it.
-                sideDoor(REAR_DOOR, open[side + 2].value, body, sideGlass) { drawPath(REAR_DOOR.cover, body, alpha = opened) }
-                sideDoor(FRONT_DOOR, open[side].value, body, sideGlass) {
-                    clipPath(FRONT_DOOR.cover) {
-                        drawPath(BODY, body)
-                        if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
-                        drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round))
-                        drawPath(SIDE_WINDOWS, sideGlass)
-                    }
-                }
-                drawPath(RAIL, body)
-            }
-            if (fog > 0f) rearFog(fog)
-            for (side in 0..1) side(side) { arrow(signalAt(side), dark) }
-            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
-            if (high > 0f) drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = high)
+            drawPath(RAIL, body)
+        }
+        if (state.fog > 0f) rearFog(state.fog)
+        for (side in 0..1) side(side) { arrow(state.signal[side], dark, state.arrowsBack) }
+        for (lit in listOf(state.beam, state.high)) if (lit > 0f) {
+            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = lit.coerceAtMost(1f))
         }
     }
 }
-
-/** Is the high beam on? Third in the [Destroyer05Drawing]'s lights. */
-internal fun List<Int>?.highBeam() = this?.getOrNull(2) == 1
-
-/** Is the low beam on? Second in them. */
-internal fun List<Int>?.lowBeam() = this?.getOrNull(1) == 1
 
 private val BEAM_LAMP = path("M13.6 4.6 H14.6 C19.2 4.6 22.2 7.8 22.2 12 C22.2 16.2 19.2 19.4 14.6 19.4 H13.6 C12 17.2 11.4 14.8 11.4 12 C11.4 9.2 12 6.8 13.6 4.6Z")
 private val HIGH_RAYS = path("M1.8 5.8 H9.4 M1.8 8.9 H8.4 M1.8 12 H8.2 M1.8 15.1 H8.4 M1.8 18.2 H9.4")
 private val LOW_RAYS = path("M9.4 5.6 L1.8 9.2 M8.4 9.8 L1.8 12.9 M8.2 14 L1.8 17 M9.2 17.6 L1.8 21.1")
 
-/** Is the rear fog lamp on? Seventh in them. */
-internal fun List<Int>?.rearFog() = this?.getOrNull(6) == 1
-
 private val FOG_LAMP = path("M10.4 4.6 H9.4 C4.8 4.6 1.8 7.8 1.8 12 C1.8 16.2 4.8 19.4 9.4 19.4 H10.4 C12 17.2 12.6 14.8 12.6 12 C12.6 9.2 12 6.8 10.4 4.6Z")
 private val FOG_RAYS = path("M15 7.4 H22.2 M15 12 H22.2 M15 16.6 H22.2")
 private val FOG_WAVE = path("M18.6 3.4 C16.8 6.2 20.4 9 18.6 12 C16.8 15 20.4 17.8 18.6 20.6")
 
-/** The dashboard's sign for the rear fog lamp: amber, rays to the right crossed by a wavy line. */
-@Composable
-internal fun FogSign(dark: Boolean, modifier: Modifier) = Canvas(modifier) {
+/** The dashboard's sign for the rear fog lamp, filling the height: amber, rays to the right crossed by a wavy line. */
+internal fun DrawScope.fogSign(dark: Boolean) {
     val colour = if (dark) Color(0xFFFFB020) else Color(0xFFB86A00)
     val scale = size.height / 24f
     withTransform({ scale(scale, scale, Offset.Zero) }) {
@@ -363,9 +340,8 @@ internal fun FogSign(dark: Boolean, modifier: Modifier) = Canvas(modifier) {
     }
 }
 
-/** The dashboard's sign for the headlights, for beside the card's title: [high] blue with straight rays, else green with rays pointing down. */
-@Composable
-internal fun BeamSign(high: Boolean, dark: Boolean, modifier: Modifier) = Canvas(modifier) {
+/** The dashboard's sign for the headlights, filling the height: [high] blue with straight rays, else green with rays pointing down. */
+internal fun DrawScope.beamSign(high: Boolean, dark: Boolean) {
     val colour = if (high) (if (dark) Color(0xFF7FA8FF) else Color(0xFF1F5BFF)) else if (dark) Color(0xFF45D483) else Color(0xFF12803F)
     val scale = size.height / 24f
     withTransform({ scale(scale, scale, Offset.Zero) }) {
@@ -373,12 +349,6 @@ internal fun BeamSign(high: Boolean, dark: Boolean, modifier: Modifier) = Canvas
         drawPath(if (high) HIGH_RAYS else LOW_RAYS, colour, style = Stroke(1.9f, cap = StrokeCap.Round))
     }
 }
-
-/** Where a turn signal is in its flash, 0..1, over and over as long as it is [on]; else -1. The readings come too seldom to follow the real one. */
-@Composable
-private fun flashing(on: Boolean): State<Float> = if (!on) OFF else rememberInfiniteTransition(label = "signal")
-    .animateFloat(0f, 1f, infiniteRepeatable(tween(SIGNAL_MS, easing = LinearEasing), RepeatMode.Restart), label = "signal")
-private val OFF: State<Float> = mutableFloatStateOf(-1f)
 
 /** How bright a turn signal is at [at] in its flash: quickly on, on for half of it, softly off. */
 private fun flash(at: Float) = when {
@@ -438,12 +408,14 @@ private fun DrawScope.rearFog(by: Float) {
 }
 
 /** A turn signal's arrow: a faint one stays, a bright one slides outwards with each flash. */
-private fun DrawScope.arrow(at: Float, dark: Boolean) {
+private fun DrawScope.arrow(at: Float, dark: Boolean, back: Float) {
     if (at < 0f) return
     val green = if (dark) Color(0xFF45D483) else Color(0xFF159A50)
     val rest = 1f - (at / 0.5f).coerceAtMost(1f)
-    drawPath(ARROW, green, alpha = 0.2f)
-    translate(-ARROW_WAY * (1f - rest * rest), 0f) { drawPath(ARROW, green, alpha = flash(at)) }
+    translate(if (back > 0f) -4f else 0f, back) {
+        drawPath(ARROW, green, alpha = 0.2f)
+        translate(-ARROW_WAY * (1f - rest * rest), 0f) { drawPath(ARROW, green, alpha = flash(at)) }
+    }
 }
 
 /** Draws the left side's parts, on the right mirrored ([side] 1). */

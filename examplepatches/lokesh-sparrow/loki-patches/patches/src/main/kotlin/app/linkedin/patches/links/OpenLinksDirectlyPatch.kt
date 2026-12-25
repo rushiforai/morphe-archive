@@ -18,11 +18,17 @@ import app.morphe.patcher.util.smali.ExternalLabel
 
 private const val URL_UNWRAPPER = "$EXTENSION_PACKAGE/OpenLinksDirectlyPatch;"
 
-/** NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, IntStack). */
+/**
+ * NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, ...): the constructor that
+ * stores the link. 4.1.1288 added a bottom sheet argument and a second constructor that only calls this one.
+ */
 private val urlAction = Fingerprint(
     definingClass = "Lcom/linkedin/sdui/viewdata/action/NavigateToUrlActionViewData;",
     name = "<init>",
-    parameters = listOf("Landroid/net/Uri;", "L", "L", "Z", "L"),
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map { it.toString() }
+        parameters.firstOrNull() == "Landroid/net/Uri;" && parameters.last().startsWith("L")
+    },
 )
 
 /** RichTextUtils.getLinkShimmingLink(String): wraps chat links in linkedin.com/safety/go. */

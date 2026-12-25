@@ -88,18 +88,18 @@ final class YandexVotDiagnostics {
     }
 
     static void sourceEnvironment(boolean spoofIncluded, boolean spoofSetting,
-                                  boolean externalPoTokenSetting, int snapshotCount) {
+                                  boolean spoofAvailable, int snapshotCount) {
         log(sourceEnvironmentMessage(
-                spoofIncluded, spoofSetting, externalPoTokenSetting, snapshotCount));
+                spoofIncluded, spoofSetting, spoofAvailable, snapshotCount));
     }
 
     static String sourceEnvironmentMessage(boolean spoofIncluded, boolean spoofSetting,
-                                           boolean externalPoTokenSetting, int snapshotCount) {
+                                           boolean spoofAvailable, int snapshotCount) {
         return PREFIX + "phase=source event=environment"
                 + " spoofIncluded=" + spoofIncluded
                 + " spoofSetting=" + spoofSetting
                 + " spoofEffective=" + (spoofIncluded && spoofSetting)
-                + " externalPoTokenSetting=" + externalPoTokenSetting
+                + " spoofAvailable=" + spoofAvailable
                 + " snapshots=" + Math.max(0, snapshotCount);
     }
 

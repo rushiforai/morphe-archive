@@ -20,7 +20,7 @@ public final class DiscoverSignIn {
     public static boolean shouldOffer(Context context, Throwable failure) {
         if (context == null || !rejected(failure)) return false;
         try {
-            return AccountManager.get(context).getAccountsByType("app.revanced").length == 0;
+            return AccountManager.get(context).getAccountsByType(MicrogConfig.VENDOR).length == 0;
         } catch (RuntimeException unavailable) {
             return false;
         }

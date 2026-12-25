@@ -856,6 +856,11 @@ final class MessageLogSheet {
         TextView body = ui.text(words, 15, look.text, false);
         body.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         body.setTextIsSelectable(true);
+        // #354: a kept link, like a shared reel's, opens on a tap. With the text selectable, TextView itself opens a
+        // tapped link only while its auto link mask is set, and setting the text again is what adds the links.
+        body.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
+        body.setLinkTextColor(look.link);
+        body.setText(words);
         body.setBackground(look.bubble(ui));
         body.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(9));
         bubbles.addView(body, new LinearLayout.LayoutParams(-2, -2));

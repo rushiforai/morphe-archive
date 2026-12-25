@@ -268,4 +268,59 @@ public class MuteQueryTest {
         assertNull(MuteQuery.put(lib, cache, true));
         assertNull(MuteQuery.put(lib, cache, false));
     }
+
+    /** Log chats that don't notify on, and where Messenger's startup library would be in [folderName] of its data folder. */
+    private File switchOnWithLibraryIn(android.app.Application app, String folderName) {
+        Settings.initialize(app);
+        Settings.preferences.edit().clear().commit();
+        Settings.hookErrors.clear();
+        CrashGuard.resetForTests();
+        CrashGuard.onProcessStart(app);
+        Settings.preferences.edit().putBoolean(MessageLog.KEY, true).putBoolean(QuietChats.KEY, true).commit();
+        assertTrue(QuietChats.wanted());
+        File at = new File(new File(app.getApplicationInfo().dataDir, folderName), new File(MuteQuery.LIB).getName());
+        assertTrue(at.getParentFile().isDirectory() || at.getParentFile().mkdirs());
+        return at;
+    }
+
+    // #322: with the switch on and nothing to change, the switch did nothing and said so only in logcat.
+    @Test public void aLibraryWithoutTheMuteCheckIsReported() throws Exception {
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        File messengers = switchOnWithLibraryIn(app, "lib-compressed");
+        byte[] other = plant(messengers, MIB, TIME, STOCK_STATEMENT.replace("> -1,", ">= 0,"), 700);
+        try {
+            MuteQuery.sync(app);
+            assertTrue(Settings.hookErrors.containsKey(QuietChats.KEY));
+            assertArrayEquals(other, Files.readAllBytes(messengers.toPath()));
+        } finally {
+            messengers.setWritable(true, true);
+            assertTrue(messengers.delete());
+            Settings.hookErrors.clear();
+        }
+    }
+
+    @Test public void aLibraryNotUnpackedYetIsOnlyLogged() throws Exception {
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        File messengers = switchOnWithLibraryIn(app, "lib-compressed");
+        assertFalse(messengers.exists());
+        ShadowLog.clear();
+        MuteQuery.sync(app);
+        assertFalse(Settings.hookErrors.containsKey(QuietChats.KEY));
+        assertTrue(ShadowLog.getLogsForTag("HushMessenger").stream().anyMatch(line -> line.msg.contains("hasn't unpacked")));
+    }
+
+    @Test public void aLibraryUnpackedIntoAnotherFolderIsReported() throws Exception {
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        File moved = switchOnWithLibraryIn(app, "lib-main");
+        byte[] stock = plant(moved, MIB, TIME, STOCK_STATEMENT, 700);
+        try {
+            MuteQuery.sync(app);
+            assertTrue(Settings.hookErrors.containsKey(QuietChats.KEY));
+            assertArrayEquals("The other copy is left alone", stock, Files.readAllBytes(moved.toPath()));
+        } finally {
+            moved.setWritable(true, true);
+            assertTrue(moved.delete());
+            Settings.hookErrors.clear();
+        }
+    }
 }

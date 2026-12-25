@@ -14,7 +14,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.misc.smali.addDefaultConstructor
 import app.morphe.patches.shared.misc.smali.descriptor
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -34,7 +34,15 @@ private fun stub(name: String) = "Lstub/$name;"
 private fun MutableMethod.callsVmRunner() =
     instructions.any { it.getReference<MethodReference>()?.definingClass == "Lcom/pairip/VMRunner;" }
 
-internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<String, String>, Map<MutableMethod, String>> {
+// Flags do Triple retornado: bit 1 = signal row no formato 6.77 (String x5, I x3);
+// bit 2 = sem receiver de hardware no formato antigo (6.77 usa sd1/z8; hardwareReceive
+// e HardwareReload são gutados no caller).
+internal const val RESTORED_FLAG_SIGNAL_ROW_677 = 1
+internal const val RESTORED_FLAG_NO_HARDWARE_RECEIVER = 2
+internal const val RESTORED_FLAG_BOOT_677 = 4
+
+internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Triple<Map<String, String>, Map<MutableMethod, String>, Int> {
+    var flags = 0
     val stubs = mutableMapOf<String, String>()
 
     fun Match.fieldMatchedBy(filter: InstructionFilter) =
@@ -85,8 +93,19 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
         descriptor(preferencePutBooleanFingerprint(preferenceBoolean.classDef.type).method),
     )
 
-    val pathExists = PathExistsFingerprint.match()
-    member("DeviceFiles", "exists(Ljava/lang/String;)Z", descriptor(pathExists.method))
+    val pathExists = PathExistsFingerprint.matchOrNull()
+    if (pathExists != null) {
+        member("DeviceFiles", "exists(Ljava/lang/String;)Z", descriptor(pathExists.method))
+    } else {
+        // 6.77: exists(String):Z não existe mais (virou rg2.T(String[]):int); o corpo
+        // restaurado chama o helper local, cuja semântica (canRead) é a do ramo sem root.
+        PathExists677Fingerprint.match()
+        member(
+            "DeviceFiles",
+            "exists(Ljava/lang/String;)Z",
+            "LDevCheckRestored;->deviceFileExists(Ljava/lang/String;)Z",
+        )
+    }
     member(
         "CpuFrequency",
         "label(Ljava/lang/String;)Ljava/lang/String;",
@@ -128,7 +147,14 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
         },
     ) { "$infoRow has no (int, String, String) constructor" }
     stubs[stub("InfoRow")] = infoRow
-    val signalRow = signalRowConstructorFingerprint(infoRow).match()
+    val signalRow668 = signalRowConstructorFingerprint(infoRow).matchOrNull()
+    val signalRow = if (signalRow668 != null) {
+        signalRow668
+    } else {
+        // 6.77: construtor (String x5, I x3); o smali restaurado é adaptado no caller.
+        flags = flags or RESTORED_FLAG_SIGNAL_ROW_677
+        signalRowConstructor677Fingerprint(infoRow).match()
+    }
     field("InfoRow", "address", "Ljava/lang/String;", signalRow.fieldMatchedBy(signalRowAddressStore))
     field("InfoRow", "type", "I", signalRow.fieldMatchedBy(signalRowTypeStore))
 
@@ -146,9 +172,23 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
     )
     member("HardwareViewModel", "reload()V", descriptor(reloadCall.methodReference))
 
-    val nearbyScan = nearbyScanFingerprint(hardwareFragment).match()
-    val (nearbyRowsRead, _, _, getStringCall, rowConstructorCall) = nearbyScan.instructionMatches
-    val nearbyRow = rowConstructorCall.methodReference.definingClass
+    val nearbyScan668 = nearbyScanFingerprint(hardwareFragment).matchOrNull()
+    val nearbyRowsRead: Match.InstructionMatch
+    val getStringCall: Match.InstructionMatch
+    val nearbyRow: String
+    if (nearbyScan668 != null) {
+        val (rowsRead, _, _, stringCall, rowConstructorCall) = nearbyScan668.instructionMatches
+        nearbyRowsRead = rowsRead
+        getStringCall = stringCall
+        nearbyRow = rowConstructorCall.methodReference.definingClass
+    } else {
+        // 6.77: A0(int) — clear + row (I, String, String) com getString(B).
+        val (rowsRead, _, stringCall, rowConstructorCall) =
+            nearbyScan677Fingerprint(hardwareFragment).match().instructionMatches
+        nearbyRowsRead = rowsRead
+        getStringCall = stringCall
+        nearbyRow = rowConstructorCall.methodReference.definingClass
+    }
     check(nearbyRow == infoRow) { "Nearby scan row class is $nearbyRow, expected $infoRow" }
     field("HardwareFragment", "nearbyRows", "Ljava/util/ArrayList;", nearbyRowsRead.fieldReference)
     member("HardwareFragment", "getString(I)Ljava/lang/String;", descriptor(getStringCall.methodReference))
@@ -167,14 +207,25 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
     member("HardwareFragment", "nearbyAdapter:${stub("RowAdapter")}", descriptor(nearbyAdapter))
     member("RowAdapter", "notifyDataSetChanged()V", descriptor(notifyDataSetChangedFingerprint(adapterBase).method))
 
-    val hardwareReceiver = hardwareReceiverConstructorFingerprint(hardwareFragment).match()
-    val (hardwareReceiverModeStore, fragmentStore) = hardwareReceiver.instructionMatches
-    stubs[stub("HardwareReceiver")] = hardwareReceiver.classDef.type
-    field("HardwareReceiver", "mode", "B", hardwareReceiverModeStore.fieldReference)
-    member("HardwareReceiver", "fragment:${stub("HardwareFragment")}", descriptor(fragmentStore.fieldReference))
-    val (_, _, isAddedCall) =
-        hardwareReloadFingerprint(hardwareReceiver.classDef.type, hardwareFragment).match().instructionMatches
-    member("HardwareFragment", "isAdded()Z", descriptor(isAddedCall.methodReference))
+    val hardwareReceiver668 = hardwareReceiverConstructorFingerprint(hardwareFragment).matchOrNull()
+    val hardwareReceiverClass: String?
+    if (hardwareReceiver668 != null) {
+        hardwareReceiverClass = hardwareReceiver668.classDef.type
+        val (hardwareReceiverModeStore, fragmentStore) = hardwareReceiver668.instructionMatches
+        stubs[stub("HardwareReceiver")] = hardwareReceiver668.classDef.type
+        field("HardwareReceiver", "mode", "B", hardwareReceiverModeStore.fieldReference)
+        member("HardwareReceiver", "fragment:${stub("HardwareFragment")}", descriptor(fragmentStore.fieldReference))
+        val (_, _, isAddedCall) =
+            hardwareReloadFingerprint(hardwareReceiver668.classDef.type, hardwareFragment).match().instructionMatches
+        member("HardwareFragment", "isAdded()Z", descriptor(isAddedCall.methodReference))
+    } else {
+        // 6.77: não há mais receiver (fragment, byte) — o scan de proximidade usa
+        // sd1/z8 em código não virtualizado. hardwareReceive/HardwareReload são
+        // gutados no caller; o stub da classe some junto com o corpo.
+        hardwareReceiverClass = null
+        flags = flags or RESTORED_FLAG_NO_HARDWARE_RECEIVER
+        stubs[stub("HardwareReceiver")] = hardwareFragment
+    }
 
     val batteryTask = BatteryTaskPostExecuteFingerprint.match()
     val (batteryModeRead, batteryActivityRead) = batteryTask.instructionMatches
@@ -205,11 +256,23 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
     stubs[stub("UpdateReceiver")] = UPDATE_RECEIVER
     stubs[stub("PauseResumeReceiver")] = PAUSE_RESUME_RECEIVER
     stubs[stub("MonitorActivity")] = MONITOR_ACTIVITY
-    member(
-        "BootReceiver",
-        "startBatteryMonitor(Landroid/content/Context;)V",
-        descriptor(BootBatteryMonitorFingerprint.method),
-    )
+    val bootBatteryMonitor = BootBatteryMonitorFingerprint.matchOrNull()
+    if (bootBatteryMonitor != null) {
+        member(
+            "BootReceiver",
+            "startBatteryMonitor(Landroid/content/Context;)V",
+            descriptor(bootBatteryMonitor.method),
+        )
+    } else {
+        // 6.77: sem startBatteryMonitor estático — c(Context) já inicia todas as
+        // janelas. O binding aponta para o próprio nome e o caller vira nop.
+        flags = flags or RESTORED_FLAG_BOOT_677
+        member(
+            "BootReceiver",
+            "startBatteryMonitor(Landroid/content/Context;)V",
+            "$BOOT_RECEIVER->startBatteryMonitor(Landroid/content/Context;)V",
+        )
+    }
     member(
         "BootReceiver",
         "startMonitorWindows(Landroid/content/Context;)V",
@@ -360,7 +423,7 @@ internal fun BytecodePatchContext.resolveRestoredMethodBindings(): Pair<Map<Stri
         receiver(batteryReceiver.type) to "batteryMonitorReceive",
         receiver(shizukuReceiver) to "shizukuBinderReceive",
         receiver(rootServiceReceiver.classDef.type) to "rootServiceReceive",
-        receiver(hardwareReceiver.classDef.type) to "hardwareReceive",
+    ) + (hardwareReceiverClass?.let { mapOf(receiver(it) to "hardwareReceive") } ?: emptyMap()
     ) + mapOf(receiver(usbReceiverType) to "usbReceive").filterKeys { it.callsVmRunner() }
-    return stubs to virtualizedMethods
+    return Triple(stubs, virtualizedMethods, flags)
 }

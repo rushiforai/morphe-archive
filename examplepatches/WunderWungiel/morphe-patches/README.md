@@ -9,14 +9,14 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.10.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**eduVULCAN**](PATCHES.md#eduvulcan-pleduvulcanhebece) | 3 | `26.09.01 (G)` | [`pl.edu.vulcan.hebe.ce`](https://play.google.com/store/apps/details?id=pl.edu.vulcan.hebe.ce) |
 | 2 | [**Fruit Ninja Classic**](PATCHES.md#fruit-ninja-classic-comhalfbrickfruitninja) | 1 | `2.4.6` | [`com.halfbrick.fruitninja`](https://play.google.com/store/apps/details?id=com.halfbrick.fruitninja) |
-| 3 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.16.2` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
-| 4 | [**SAFE Intercom**](PATCHES.md#safe-intercom-plsafeintercom) | 1 | `2.0.0.6528` | [`pl.safe.intercom`](https://play.google.com/store/apps/details?id=pl.safe.intercom) |
+| 3 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.16.3` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
+| 4 | [**Niagara Launcher**](PATCHES.md#niagara-launcher-bitpitlauncher) | 5 | `1.16.42` | [`bitpit.launcher`](https://play.google.com/store/apps/details?id=bitpit.launcher) |
 | 5 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.20.0` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
 <!-- PATCHES_END -->
 
@@ -46,20 +46,45 @@ The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<ver
 - **Use:** the password is sent only to `https://eduvulcan.pl`, when the session has expired. Automatic logins stop after a rejected password, after three unexplained failures, or when the portal asks for 2FA, consent or a password change.
 - **Removal:** long-press the app icon, choose **Logowanie Wiadomości**, then **Usuń i wyłącz**. Logging out, removing the account or clearing the app's data also deletes it.
 
+## Niagara touch delay setup
+
+**Fix One UI touch delay** works without setup, but these two steps make it faster:
+
+- **Accessibility service:** turn on Niagara under **Settings > Accessibility**. Touches then work almost at once after swiping home. This needs Android 11.
+- **Animation permission:** with the service on, this lets apps open without waiting for One UI's closing animation. Niagara gets it from [Shizuku](https://shizuku.rikka.app) if that is running: allow the request, which appears once. Without Shizuku, grant it from a computer. Either way, once is enough. It survives updates but not an uninstall.
+
+```sh
+adb shell pm grant bitpit.launcher android.permission.WRITE_SECURE_SETTINGS
+```
+
+With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it. It also restarts the accessibility service if it shows as crashed, for example after an app update, and turns it on again if Android turned it off. If you turn it off yourself, it therefore comes back once. Turn it off again within 24 hours and it stays off.
+
+## Niagara close-to-icon setup
+
+**Close apps into their icon** needs One UI's swipe gestures and [Shizuku](https://shizuku.rikka.app); adb cannot replace it here. Start Shizuku, go to the home screen and allow the request, which appears once. To change the answer later, use the Shizuku app. Without Shizuku, for example after a reboot, One UI's normal animation plays.
+
+- After rearranging the home screen, the first swipe home still uses the old positions.
+- Apps with a live chip in the status bar no longer close into the chip.
+- One UI keeps the positions until it restarts. Restart the phone if you stop using Niagara.
+
+## Niagara weather
+
+**Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.
+
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/` and `fruitninja/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/` and `patches/src/eduvulcanRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
 - [Flame analysis and validation](docs/flame-analysis.md)
-- [SAFE Intercom analysis and validation](docs/safe-intercom-analysis.md)
 - [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
 - [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
+- [Niagara Launcher analysis and validation](docs/niagara-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 
 ## License
 
-Licensed under the [GNU General Public License v3.0](LICENSE). [NOTICE](NOTICE) retains the upstream Morphe project notice. This repository is for personal use only.
+Licensed under the [GNU General Public License v3.0](LICENSE). [NOTICE](NOTICE) retains the upstream Morphe project notice. I maintain these patches for my own use.

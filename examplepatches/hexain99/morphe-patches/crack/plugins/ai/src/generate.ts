@@ -6,7 +6,15 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { uid } from 'uid/single';
 import { isRecord } from '../../lib/util.ts';
-import { cancelled, isError, logged, missingConnection, reasonWord, retrying } from './call.ts';
+import {
+  cancelled,
+  isError,
+  logged,
+  missingConnection,
+  reasonWord,
+  retrying,
+  unusable,
+} from './call.ts';
 import type { Credential, SignInCredential } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { CustomModel } from './models.ts';
@@ -107,7 +115,7 @@ export function createGenerate(
   } = {},
 ): Generate {
   const { renewed = () => {}, backoffMs = 1000, warn = () => {} } = options;
-  const renew = options.renew ?? createRenew(fetch, renewed);
+  const renew = options.renew ?? createRenew(fetch, stored, renewed);
   /** Per request kind, the ID of the shape a server answered last. */
   const shapeCache = new Map<string, string>();
   const openCodeSessions = new Map<string, string>();
@@ -207,20 +215,32 @@ export function createGenerate(
               },
         );
         const { finishReason } = answer;
+        const error = unusable(answer, status);
         if (text) {
           if (cacheKey) {
             shapeCache.set(cacheKey, shape.id);
           }
-          return { value: { text, ...(finishReason ? { finishReason } : null) } };
-        }
-        if (shape.json && more) {
+          if (!error) {
+            return {
+              value: {
+                text,
+                ...(finishReason ? { finishReason } : null),
+                ...(answer.ended === 'length' ? { cutOff: true } : null),
+              },
+            };
+          }
+        } else if (shape.json && more) {
+          // Only for an answer without a text: one refused partway shows that the server takes this shape.
           continue;
         }
         const feedback = isRecord(body.promptFeedback) ? body.promptFeedback : {};
         const said =
           answer.refusal || feedback.blockReasonMessage || firstOf(body.candidates).finishMessage;
         if (typeof said === 'string' && said) {
-          warn(`The model answered without a text: ${logged(said)}`);
+          warn(`The model answered without a ${text ? 'whole ' : ''}text: ${logged(said)}`);
+        }
+        if (text && error) {
+          return error;
         }
         return {
           code: 'invalid-response',

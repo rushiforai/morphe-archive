@@ -4,13 +4,17 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.graphics.Rect;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.io.File;
@@ -601,6 +605,115 @@ public class CallRecordingTest {
         pill().performClick();
         finished();
         assertEquals(View.GONE, pausePill().getVisibility());
+    }
+
+    /** #341: with the buttons hidden while it records, nothing sits over the call and the notification's Stop ends it. */
+    @Test public void hiddenWhileItRecordsTheNotificationStopsIt() throws Exception {
+        on();
+        Settings.preferences.edit().putBoolean("call_recording_hide_buttons", true).commit();
+        open();
+        callStarts();
+        assertEquals("Before it records, the Record button shows as always", "Record", pill().getText().toString());
+        recording();
+        idle();
+        assertNull("Pause and Stop stay off the call", bar());
+        assertEquals(1, active());
+
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        CallRecording.heard(speaker, frame((short) 500), 320);
+        NotificationManager manager = RuntimeEnvironment.getApplication().getSystemService(NotificationManager.class);
+        manager.getActiveNotifications()[0].getNotification().actions[0].actionIntent.send();
+        idle();
+        finished();
+        assertTrue(store.kept);
+        assertEquals(0, active());
+        assertEquals("The Record button is back for the rest of the call", "Record", pill().getText().toString());
+    }
+
+    /** #341: a recording that started on its own hides them too. */
+    @Test public void aRecordingThatStartsItselfIsHiddenToo() throws Exception {
+        on();
+        Settings.preferences.edit().putBoolean("call_recording_hide_buttons", true)
+            .putString(CallRecordings.SCOPE, CallRecordings.ALL).commit();
+        open();
+        callStarts();
+        waitFor(CallRecording::listening);
+        idle();
+        assertNull(bar());
+        assertEquals(1, active());
+        callEnds();
+        finished();
+    }
+
+    /** #341: Android 14 lets the notification be swiped away, and its Stop goes with it, so the buttons come back. */
+    @Test public void swipingTheNotificationAwayBringsTheButtonsBack() throws Exception {
+        on();
+        Settings.preferences.edit().putBoolean("call_recording_hide_buttons", true).commit();
+        open();
+        callStarts();
+        recording();
+        idle();
+        assertNull(bar());
+        NotificationManager manager = RuntimeEnvironment.getApplication().getSystemService(NotificationManager.class);
+        manager.getActiveNotifications()[0].getNotification().deleteIntent.send();
+        idle();
+        assertNotNull("Pause and Stop are back", bar());
+        assertEquals(View.VISIBLE, pausePill().getVisibility());
+        assertTrue(pill().getText().toString().startsWith("Stop"));
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        CallRecording.heard(speaker, frame((short) 500), 320);
+        pill().performClick();
+        finished();
+        assertTrue(store.kept);
+    }
+
+    /** #303: a view the call screen adds after the button, like a video call's picture, neither covers it nor takes its taps. */
+    @Test public void aViewTheCallScreenAddsLaterDoesNotCoverTheButton() throws Exception {
+        on();
+        open();
+        callStarts();
+        FrameLayout content = screen.get().findViewById(android.R.id.content);
+        View video = new View(screen.get());
+        video.setElevation(8 * screen.get().getResources().getDisplayMetrics().density);
+        video.setClickable(true);
+        content.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        idle();
+        assertTrue("The button draws above the picture", bar().getZ() > video.getZ());
+
+        View root = content.getRootView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2000);
+        Rect at = new Rect(0, 0, pill().getWidth(), pill().getHeight());
+        content.offsetDescendantRectToMyCoords(pill(), at);
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, at.exactCenterX(), at.exactCenterY(), 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, at.exactCenterX(), at.exactCenterY(), 0);
+        content.dispatchTouchEvent(down);
+        content.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        idle();
+        // A tap on the button reaches it, not the picture, so the recording starts.
+        waitFor(CallRecording::listening);
+        pill().performClick();
+        finished();
+    }
+
+    /** #341: with no notification to stop it from, the buttons are the only way, so they stay. */
+    @Test public void withNoNotificationToStopItTheButtonsStay() throws Exception {
+        shadowOf(RuntimeEnvironment.getApplication()).denyPermissions(Manifest.permission.POST_NOTIFICATIONS);
+        on();
+        Settings.preferences.edit().putBoolean("call_recording_hide_buttons", true).commit();
+        open();
+        callStarts();
+        recording();
+        idle();
+        assertEquals(0, active());
+        assertEquals("Stop 0:00", pill().getText().toString());
+        assertEquals(View.VISIBLE, pausePill().getVisibility());
+        pill().performClick();
+        finished();
     }
 
     /** #193: what's said while a recording waits is left out, and so is the wait itself. */

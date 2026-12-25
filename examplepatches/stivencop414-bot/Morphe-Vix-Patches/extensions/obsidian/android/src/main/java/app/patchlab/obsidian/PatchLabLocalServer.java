@@ -163,9 +163,23 @@ public final class PatchLabLocalServer {
                     String v = line.substring(idx + 1).trim();
                     headers.put(k, v);
                     if ("content-length".equals(k)) {
-                        try { contentLength = Integer.parseInt(v); } catch (Throwable ignored) {}
+                        try {
+                            contentLength = Integer.parseInt(v);
+                        } catch (Throwable ignored) {
+                            writeHttp(out, 400, "{\"error\":\"invalid_content_length\"}");
+                            return;
+                        }
                     }
                 }
+            }
+            if (contentLength < 0) {
+                writeHttp(out, 400, "{\"error\":\"invalid_content_length\"}");
+                return;
+            }
+            if (contentLength > 2 * 1024 * 1024) {
+                writeHttp(out, 413, "{\"error\":\"payload_too_large\"}");
+                recordAudit(path, method, 413, "Payload too large");
+                return;
             }
 
             if (!checkRateLimit()) {
@@ -196,9 +210,16 @@ public final class PatchLabLocalServer {
                 body = new String(buf, 0, read, StandardCharsets.UTF_8);
             }
 
-            if (path.equals("/api/v1/health")) {
+            String routePath = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
+            if (routePath.equals("/api/v1/health")) {
                 writeHttp(out, 200, status().toString());
-                recordAudit(path, method, 200, "health");
+                recordAudit(routePath, method, 200, "health");
+                return;
+            }
+
+            if (activeWebView == null) {
+                writeHttp(out, 503, "{\"error\":\"webview_unavailable\"}");
+                recordAudit(routePath, method, 503, "WebView unavailable");
                 return;
             }
 
@@ -239,7 +260,9 @@ public final class PatchLabLocalServer {
             case 401: return "Unauthorized";
             case 403: return "Forbidden";
             case 404: return "Not Found";
+            case 413: return "Payload Too Large";
             case 429: return "Too Many Requests";
+            case 503: return "Service Unavailable";
             default: return code >= 500 ? "Internal Server Error" : "OK";
         }
     }

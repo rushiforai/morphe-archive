@@ -23,6 +23,15 @@ package me.toidicakhia.patches.locket.friends
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
+/**
+ * Enables friends-of-friends suggestions ("add new friends") in the
+ * friends list by publishing a valid `android_fof_config` JSON (sort
+ * weights + caps) into the native feature-configuration snapshot.
+ * Applies after restart.
+ *
+ * Migrated from the iOS 2.77.0 friend-suggestion updates to the
+ * Android 2.4.1 config gate.
+ */
 @Suppress("unused")
 val locketFofSuggestionsPatch = locketConfigTogglePatch(
     name = "Friends-of-friends suggestions",

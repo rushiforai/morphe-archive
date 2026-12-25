@@ -3022,6 +3022,8 @@ class TdtuM3eLogicTest {
         assertTrue(toc.get(0).title.contains("I") && toc.get(0).title.contains("HƯỚNG DẪN"));
         assertTrue(toc.get(0).anchorId.matches("[A-Za-z0-9_-]+"));
         assertEquals("section-1-1", toc.get(1).anchorId);
+         assertEquals("1. Đăng nhập", toc.get(1).title);
+         assertEquals("2. Duplicate & Unsafe", toc.get(2).title);
         assertEquals(2, toc.get(1).level);
         assertNotEquals(toc.get(1).anchorId, toc.get(2).anchorId);
         assertTrue(toc.get(2).anchorId.matches("[A-Za-z0-9_-]+"));

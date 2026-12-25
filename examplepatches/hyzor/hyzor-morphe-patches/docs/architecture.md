@@ -173,5 +173,12 @@ Morphe signs the output with the project key documented in
 - Signature checks inside an app fail: Sleep as Android's `isOurSignature` tamper flag is
   cleared by its patch, and the paid `com.urbandroid.sleep.full.key` unlocker can no longer
   match the package signature.
+- Push registration can fail. Before FCM issues a token, Firebase Installations sends the
+  signing certificate's SHA-1 in `X-Android-Cert`; if the developer restricted the API key to
+  their own certificate, a re-signed app is refused and gets no push. This comes from signing,
+  not from the tracking patches. `spoofCertificateHeaderPatch` (`shared/signature/`) writes the
+  stock certificate's SHA-1 instead. Every app with Firebase Messaging must reach it from each
+  public patch, directly or through a shared base patch, so it does not depend on which patches
+  are selected. It cannot help where a server also demands Play Integrity.
 - Server-side state is never changed. Every patch in this repo is client-side only.
 

@@ -15,7 +15,7 @@ A cleaner interface, a more flexible live-view player, and optional side-by-side
 | --- | --- |
 | App | YI Home (Android, international) |
 | Package | `com.ants360.yicamera.international` |
-| App version | `7.0.4_20261208034542` (461) |
+| App versions | `7.0.4_20261208034542` (461); `7.0.5_20261223112652` (462) |
 | Patcher | 2.5.0; use a compatible, up-to-date Morphe Manager |
 | Dark mode | Android 12 or later |
 | Picture-in-Picture | Android 8 or later; single-camera preview and compatible devices |
@@ -28,7 +28,7 @@ Other YI Home builds, iOS, other camera apps and every camera model are not clai
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-**Current status:** the repository is public and signed stable [v0.2.0](https://github.com/prat89/Yi-Home-Patches/releases/tag/v0.2.0) has been published. Public remote source import was confirmed on an Android device by the maintainer. Subsequent remote updates and the full device test matrix remain unverified. See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
+**Releases:** the repository is public. Get the signed stable bundle from [GitHub Releases](https://github.com/prat89/Yi-Home-Patches/releases/latest). The maintainer confirmed the local v0.2.1 development candidate works on-device; this is not exhaustive regression coverage or confirmation of a remote update. See the [v0.2.1 release notes](docs/RELEASE_NOTES_0.2.1.md). See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) from its official releases.
 2. In Manager, open **Sources → + → Remote**, then add this repository:
@@ -49,9 +49,9 @@ Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Ho
 | General | Separate installation alongside the original app |
 | Ads & Promotions | Local ad and promotional UI cleanup |
 | Appearance & Interface | Dark mode, fewer promotional panels, simplified navigation |
-| Video & Playback | Native resizable PiP, local pinch zoom, playback layout improvements, direct live quality requests and on-demand stream information |
+| Video & Playback | Native resizable PiP, local pinch zoom, playback layout improvements, direct live quality requests, App Settings-controlled SD event auto-play and on-demand stream information |
 
-See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limitations.
+See the [feature guide](docs/FEATURES.md) for all 15 patches, defaults and limitations.
 
 ## Screenshots
 
@@ -72,11 +72,15 @@ See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limit
   <img src="assets/promo/05-morphe-manager.png" width="900" alt="Signed Morphe source and 14 patches in four categories">
 </p>
 
-Development screenshots with personal data removed. Camera feeds and the PiP launcher background are illustrative replacements; quality-related settings are subject to final release review. Actual availability depends on the device and supported app build.
+Screenshots from earlier versions, with personal data removed; they may show the former 14-patch catalog and earlier settings. Camera feeds and the PiP launcher background are illustrative replacements; new settings and dark-mode accents may differ from these examples. Actual availability depends on the device and supported app build.
 
 ## Patches list
 
 The release automation generates the [patch catalog](https://github.com/prat89/Yi-Home-Patches/blob/dev/patches-list.json) directly from the built bundle. See [development releases](https://github.com/prat89/Yi-Home-Patches/releases) for the newest signed builds.
+
+## App Settings
+
+When the corresponding patch is installed, **Auto-play SD card recordings** is available as a persistent switch under App Settings. It defaults off even though the patch itself is selected by default. Turn it on to skip the extra View on SD Card step for eligible recordings; the native cloud and SD availability checks remain in place. Default Video Quality is an optional preference capped by native camera support.
 
 ## Important limitations
 

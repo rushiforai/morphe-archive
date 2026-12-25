@@ -5,6 +5,9 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -225,6 +228,33 @@ internal val confirmSendGuardPatch = patch {
         guardEntry(fileSendMethod, "p1", "interceptFileSend(Ljava/lang/Object;Ljava/lang/Object;)Z", "zaxor_file_guard_allow")
         guardEntry(gallerySendMethod, "p2", "interceptGallerySend(Ljava/lang/Object;Ljava/util/ArrayList;Z)Z", "zaxor_gallery_guard_allow")
         guardEntry(cameraSendMethod, "p3", "interceptCameraSend(Ljava/lang/Object;ZLjava/lang/Object;I)Z", "zaxor_camera_guard_allow")
+        // Both the present and absent voice board paths converge before the metadata write.
+        // Leave the legacy guard usable when a host build lacks this optional shape.
+        val voiceBody = checkNotNull(voiceSendMethod.implementation).instructions.toList()
+        val metadata = voiceBody.indices.singleOrNull { index ->
+            val field = (voiceBody[index] as? ReferenceInstruction)?.reference as? FieldReference
+            val setter = (voiceBody.getOrNull(index + 1) as? ReferenceInstruction)?.reference as? MethodReference
+            voiceBody[index].opcode == Opcode.IPUT && field?.type == "I" &&
+                voiceBody.getOrNull(index + 1)?.opcode == Opcode.INVOKE_VIRTUAL && setter != null &&
+                setter.definingClass == field.definingClass && setter.returnType == "V" &&
+                setter.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+        }
+        if (metadata != null) {
+            val store = voiceBody[metadata] as TwoRegisterInstruction
+            val call = voiceBody[metadata + 1] as FiveRegisterInstruction
+            val duration = store.registerA
+            val samples = call.registerD
+            if (call.registerCount == 2 && store.registerB == call.registerC && duration != samples &&
+                duration != call.registerC && samples != call.registerC) {
+                voiceSendMethod.addInstructions(metadata, """
+                    invoke-static {v$duration}, $CONFIRM_SEND_GUARD->editedDuration(I)I
+                    move-result v$duration
+                    invoke-static {v$samples}, $CONFIRM_SEND_GUARD->editedWaveform(Ljava/util/List;)Ljava/util/List;
+                    move-result-object v$samples
+                """.trimIndent())
+                bakeStringStub(CONFIRM_SEND_GUARD, "voiceEditBinding", "ready")
+            }
+        }
         guardEntry(voiceSendMethod, "p1", "interceptVoiceSend(Ljava/lang/Object;Ljava/lang/String;)Z", "zaxor_voice_guard_allow")
         guardEntry(quickMediaSendMethod, "p3", "interceptQuickMediaSend(Ljava/lang/Object;Ljava/util/List;II)Z", "zaxor_qmedia_guard_allow")
 

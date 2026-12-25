@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
 import dev.hyzor.patches.imdb.shared.removeNamed
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 
 /**
  * Removes the manifest permissions that only serve advertising and tracking: the advertising
@@ -25,6 +26,7 @@ val removeUnneededPermissionsPatch = patch(
     default = true,
 ) {
     compatibleWith(IMDB)
+    dependsOn(spoofCertificateHeaderPatch)
 
     execute {
         document("AndroidManifest.xml").use { document ->

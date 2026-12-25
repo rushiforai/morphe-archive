@@ -30,6 +30,6 @@ val liveDriveSharingPatch = bytecodePatch(
             "CONFIG_VALUE_SHARE_DRIVE_FEATURE_ENABLED",
             "CONFIG_VALUE_SHARE_DRIVE_BUTTON_BACK_ENTRY_POINT_ENABLED",
         )
-        println("liveDriveSharingPatch: share drive enabled")
+        patchLog("liveDriveSharingPatch: share drive enabled")
     }
 }

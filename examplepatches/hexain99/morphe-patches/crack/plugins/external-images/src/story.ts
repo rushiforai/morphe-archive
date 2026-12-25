@@ -1,6 +1,6 @@
 // The story's own pages, which name its characters when the author's replies only point to a
 // roster. Read with Crack's own API client:
-//   - GET /stories/<storyId> answers the story (getStory, module 3683): its
+//   - GET /stories/<storyId> answers the story (getStory, module 3724): its
 //     description, and startingSets, each with a name and initialMessages, the opening a chat
 //     starts with. Openings show images by address, which is how the story writes them.
 //   - The story's wiki main page (lib/story-wiki.ts), where authors list their characters. A

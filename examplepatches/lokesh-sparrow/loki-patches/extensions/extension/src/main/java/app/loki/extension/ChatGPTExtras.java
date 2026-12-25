@@ -165,8 +165,15 @@ public final class ChatGPTExtras {
         int title = context == null ? 0
                 : context.getResources().getIdentifier("loki_patches_row", "string", context.getPackageName());
         if (title == 0) return null;
-        return rowClass.getConstructor(String.class, iconType, int.class, actionType, int.class, Integer.class,
-                Integer.class, int.class).newInstance(ROW_KEY, icon, title, action, 0, null, null, 192);
+        // The sixth argument is optional and changed type in 1.2026.349, so it is not part of the match.
+        for (java.lang.reflect.Constructor<?> c : rowClass.getConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 8 && p[0] == String.class && p[1] == iconType && p[2] == int.class && p[3] == actionType
+                    && p[4] == int.class && !p[5].isPrimitive() && p[6] == Integer.class && p[7] == int.class) {
+                return c.newInstance(ROW_KEY, icon, title, action, 0, null, null, 192);
+            }
+        }
+        throw new NoSuchMethodException("Settings row constructor");
     }
 
     /**
@@ -563,6 +570,17 @@ public final class ChatGPTExtras {
                     .getMethod("currentApplication").invoke(null);
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    /** Play services (MicroG-RE) as installed, or an empty entry with version 0 when it is not. */
+    public static android.content.pm.PackageInfo gmsInfo(android.content.pm.PackageManager manager, String name, int flags) {
+        try {
+            return manager.getPackageInfo(name, flags);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            android.content.pm.PackageInfo missing = new android.content.pm.PackageInfo();
+            missing.packageName = name;
+            return missing;
         }
     }
 }

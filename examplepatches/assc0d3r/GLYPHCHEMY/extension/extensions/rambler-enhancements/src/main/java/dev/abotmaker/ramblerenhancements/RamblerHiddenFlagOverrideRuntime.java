@@ -25,8 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RamblerHiddenFlagOverrideRuntime {
     private static final String TAG = "RamblerBangla";
     private static final String PREF_PREFIX = "pref_rambler_hidden_flag_";
-    private static final String FLAG_FACTORY_CLASS = "okf";
-    private static final String FLAG_PRIORITY_CLASS = "olk";
+    private static final String FLAG_FACTORY_CLASS = "omk";
+    private static final String FLAG_PRIORITY_CLASS = "onp";
     private static final String PRIORITY_OVERRIDE = "OVERRIDE";
 
     public static final class Entry {
@@ -158,15 +158,17 @@ public final class RamblerHiddenFlagOverrideRuntime {
             Class<?> flagFactory = Class.forName(FLAG_FACTORY_CLASS, false, loader);
             Class<?> priorityEnum = Class.forName(FLAG_PRIORITY_CLASS, false, loader);
             Object overridePriority = Enum.valueOf((Class<Enum>) priorityEnum, PRIORITY_OVERRIDE);
-            Method writerFactory = flagFactory.getDeclaredMethod("g", priorityEnum);
-            writerFactory.setAccessible(true);
-            Object writer = writerFactory.invoke(null, overridePriority);
-            if (writer == null) {
+            Method createFlag = flagFactory.getDeclaredMethod(
+                    "a", String.class, boolean.class);
+            createFlag.setAccessible(true);
+            Object flag = createFlag.invoke(null, flagName, value);
+            if (flag == null) {
                 return false;
             }
-            Method setBoolean = writer.getClass().getMethod("e", String.class, boolean.class);
+            Method setBoolean = flag.getClass().getMethod(
+                    "q", priorityEnum, Object.class);
             setBoolean.setAccessible(true);
-            setBoolean.invoke(writer, flagName, value);
+            setBoolean.invoke(flag, overridePriority, Boolean.valueOf(value));
             return true;
         } catch (Throwable failure) {
             try {

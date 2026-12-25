@@ -117,7 +117,11 @@ object CatalogTool {
             sequenceOf("material_you" to "Material You theme", "anonymous_stories" to "View stories anonymously",
                 "save_stories" to "Save any story", "chat_animation" to "Slide chats in and out",
                 "text_style" to "Bold and italic text")).toList()
-        val uiKeys = Regex("""^\s*\{"([a-z_]+)",""", RegexOption.MULTILINE).findAll(uiSource)
+        // Only the CONTROLS table's rows are controls. Other tables in the file, like the main page's groups, start the same way.
+        val table = Regex("""static final String\[\]\[\] CONTROLS = \{(.*?)^    \};""", setOf(RegexOption.MULTILINE, RegexOption.DOT_MATCHES_ALL))
+            .find(uiSource)?.groupValues?.get(1)
+        require(table != null) { "SettingsActivity has no CONTROLS table" }
+        val uiKeys = Regex("""^\s*\{"([a-z_]+)",""", RegexOption.MULTILINE).findAll(table)
             .map { it.groupValues[1] }.toList()
         val factory = DocumentBuilderFactory.newInstance().apply {
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)

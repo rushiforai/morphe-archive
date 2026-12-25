@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Video Upload Size",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 73,
+      "note": "Historical diagnostic targeted the previous application architecture. The replacement traces the actual prepared MP4 source in archived 688."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "New native video URI site resolver and foreground byte-count notice.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

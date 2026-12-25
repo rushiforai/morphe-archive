@@ -1,9 +1,13 @@
 package app.hushmessenger.extension;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Resources;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaPlayer;
 import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.IOException;
@@ -13,8 +17,11 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -28,16 +35,38 @@ import java.util.function.Predicate;
  * swapped in by Custom chat sounds at patch time is still known by its name. Off, Pause, safe mode, a sound with nothing
  * picked and every failure play Messenger's own. Public, since the call comes from Messenger's sound code.
  *
- * <p>The player takes the stream to play on from its callers, and Messenger's chat sounds pass the system stream as a
- * constant, so which volume they follow can't be changed from here.
+ * <p>The patch also hands this class the stream each sound plays on, which Messenger always passes as the system
+ * stream, so the page's volume choice moves every sound it lists, Messenger's own included, to the notification or media
+ * volume. Delivered is the one sound Messenger doesn't have: the open chat's delivery receipt calls {@link #delivered()},
+ * which plays the file picked for it and nothing when there's none.
  */
 public final class OwnChatSounds {
     static final String KEY = "own_chat_sounds";
     /**
      * The sounds the settings page offers: out, through, one coming in, then the two Messenger plays in the open chat,
-     * your message seen and the other person typing. New ones go at the end, since a sound's place is how it's known.
+     * your message seen and the other person typing, then the new-message notification (#393), which rings through a
+     * channel of HushMessenger's rather than this player ([MessageSound]), then Delivered (#224), which Messenger doesn't
+     * have. New ones go at the end, since a sound's place is how it's known.
      */
-    static final String[] SOUNDS = {"send", "sent", "in_app", "seen", "typing"};
+    static final String[] SOUNDS = {"send", "sent", "in_app", "seen", "typing", MessageSound.SOUND, "delivered"};
+    /** The sound Messenger has none of, so nothing plays for it until one is picked. */
+    static final String DELIVERED = "delivered";
+    /** Which of the phone's volumes the sounds follow, by the stream they play on. */
+    static final String VOLUME = "own_chat_sounds_volume";
+    static final String[] VOLUMES = {"system", "notification", "media"};
+    private static final int[] STREAMS = {AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_MUSIC};
+    static final String DEFAULT_VOLUME = "system";
+    /** Messenger's resources, for a sound's name. Tests put their own in. */
+    static Function<Context, Resources> resources = Context::getResources;
+    /** Plays a picked file on a stream. Tests put their own in, since Robolectric's MediaPlayer plays nothing. */
+    static Player player = OwnChatSounds::play;
+    /** Delivered sounds still playing, held so none is collected halfway. */
+    private static final Set<MediaPlayer> PLAYING = Collections.newSetFromMap(new ConcurrentHashMap<>());
+
+    /** Plays [file] on [stream]. */
+    interface Player {
+        void play(File file, int stream) throws IOException;
+    }
     /** Messenger's raw resources these sounds are, Seen's two being the one-to-one and the group chat one. */
     private static final String[] RESOURCES = {"sound_send", "sound_sent", "in_app_notification", "sound_seen", "group_read", "sound_typing"};
     /** Which of {@link #SOUNDS} each of {@link #RESOURCES} is. */
@@ -90,6 +119,86 @@ public final class OwnChatSounds {
             Settings.hookFailedPrivately(KEY, "Can't play your chat sound", error);
         }
         return own != null ? own : resources.openRawResourceFd(id);
+    }
+
+    /**
+     * The stream Messenger plays the raw sound [id] on: the picked volume's for a sound the page lists, and [stream], the
+     * one Messenger asked for, for every other sound, with System volume picked, and whenever the switch isn't in effect.
+     */
+    public static int stream(int id, int stream) {
+        try {
+            if (!Settings.wouldUse(KEY)) return stream;
+            String volume = volumePicked(Settings.preferences);
+            Context context = Settings.appContext;
+            if (DEFAULT_VOLUME.equals(volume) || context == null || soundOf(resources.apply(context), id) < 0) return stream;
+            Settings.enabled(KEY);
+            return streamOf(volume);
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(KEY, "Can't move your chat sounds to another volume", error);
+            return stream;
+        }
+    }
+
+    /** The picked volume, one of {@link #VOLUMES}. One this build doesn't offer, or none, reads as System volume. */
+    static String volumePicked(SharedPreferences prefs) {
+        Object saved;
+        try {
+            saved = prefs == null ? null : prefs.getString(VOLUME, null);
+        } catch (ClassCastException damaged) {
+            saved = null;
+        }
+        for (String volume : VOLUMES) if (volume.equals(saved)) return volume;
+        return DEFAULT_VOLUME;
+    }
+
+    /** The stream [volume] plays on. */
+    static int streamOf(String volume) {
+        for (int i = 0; i < VOLUMES.length; i++) if (VOLUMES[i].equals(volume)) return STREAMS[i];
+        return AudioManager.STREAM_SYSTEM;
+    }
+
+    /**
+     * Messenger has a delivery receipt for your message in the chat you have open: the sound picked for Delivered plays on
+     * the picked volume. Nothing plays with none picked, No sound, or the switch off. Public, since the call comes from
+     * Messenger's receiver.
+     */
+    public static void delivered() {
+        try {
+            if (!Settings.wouldUse(KEY)) return;
+            Context context = Settings.appContext;
+            if (context == null) return;
+            File copy = file(context, DELIVERED);
+            if (!copy.isFile() || copy.length() <= 0 || silent(context, DELIVERED)) return;
+            Settings.enabled(KEY);
+            player.play(copy, streamOf(volumePicked(Settings.preferences)));
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(KEY, "Can't play your Delivered sound", error);
+        }
+    }
+
+    /** Plays [file] once on [stream], getting it ready off the caller's thread, and lets the player go when it's done. */
+    private static void play(File file, int stream) throws IOException {
+        MediaPlayer media = new MediaPlayer();
+        try {
+            media.setAudioAttributes(new AudioAttributes.Builder().setLegacyStreamType(stream).build());
+            media.setDataSource(file.getPath());
+            media.setOnPreparedListener(MediaPlayer::start);
+            media.setOnCompletionListener(OwnChatSounds::done);
+            media.setOnErrorListener((failed, what, extra) -> {
+                done(failed);
+                return true;
+            });
+            PLAYING.add(media);
+            media.prepareAsync();
+        } catch (IOException | RuntimeException error) {
+            done(media);
+            throw error;
+        }
+    }
+
+    private static void done(MediaPlayer media) {
+        PLAYING.remove(media);
+        media.release();
     }
 
     private static AssetFileDescriptor picked(Resources resources, int id) throws IOException {

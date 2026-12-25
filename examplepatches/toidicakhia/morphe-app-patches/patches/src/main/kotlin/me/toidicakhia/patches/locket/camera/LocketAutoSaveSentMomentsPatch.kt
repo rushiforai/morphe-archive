@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -40,6 +40,14 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
+/**
+ * Copies finished photo moments into DCIM/Locket after the stock
+ * writers move them into place (storage writer main files and
+ * draft-media outputs; thumbnails are skipped). Controlled by a
+ * Locket Extra switch that defaults to off.
+ *
+ * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
+ */
 @Suppress("unused")
 val locketAutoSaveSentMomentsPatch = patch(
     name = "Auto-save sent moments",

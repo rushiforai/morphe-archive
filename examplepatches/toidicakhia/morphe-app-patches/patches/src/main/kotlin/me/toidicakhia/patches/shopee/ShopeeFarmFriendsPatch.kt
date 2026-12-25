@@ -26,10 +26,10 @@ import me.toidicakhia.patches.shared.Constants
 @Suppress("unused")
 val shopeeFarmFriendsPatch = patch(
     name = "Farm visible friends",
-    description = "Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
+    description = "Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
     default = false,
 ) {
-    compatibleWith(Constants.SHOPEE_COMPATIBILITY)
+    compatibleWith(Constants.SHOPEE_COMPATIBILITY, Constants.SHOPEE_PH_COMPATIBILITY)
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {

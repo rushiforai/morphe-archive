@@ -237,7 +237,7 @@ final class GboardAccessPointCatalogBinding {
                 label = token;
             }
             String iconResName = "";
-            if (!loadDrawable && iconResId != 0 && context != null) {
+            if (!loadDrawable && iconResId != 0 && iconResId != android.view.View.NO_ID && context != null) {
                 try {
                     iconResName = context.getResources().getResourceEntryName(iconResId);
                 } catch (Resources.NotFoundException ignored) {

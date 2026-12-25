@@ -382,7 +382,8 @@ function evenToggles(root) {
       if (groupOf(t) !== g) continue;
       // growwait defers layout only. Reserve room for those words before painting the first page
       // (Playback and Feed), without unfolding hidden rows or letting locks widen a group.
-      if (!t.offsetWidth && (!t.closest(".growwait") || t.closest(".gone, .row.hide, .secfold, [hidden]"))) continue;
+      // A folded section keeps its say too: with it left out, the toggles of the others changed width at the next tap.
+      if (!t.offsetWidth && (!t.closest(".growwait, .secfold") || t.closest(".gone, .row.hide, [hidden]"))) continue;
       const spans = [...t.querySelectorAll(":scope > span")], labels = spans.map(x => x.textContent.trim());
       if (labels.length !== 2 || !labels.every(word => STD_WORDS.has(word))) continue;
       ts.push(t);

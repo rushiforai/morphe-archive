@@ -94,6 +94,64 @@ class ConstantsDriftTest(unittest.TestCase):
         self.assertTrue(not failures, "\n".join(failures))
 
 
+# Package name segments Morphe Manager ignores when it matches a scope to an app: the
+# GENERIC_PACKAGE_SEGMENTS of its ChangelogParser.kt (v2.12.0).
+MANAGER_GENERIC_SEGMENTS = set(
+    "com org net app apps android google mobile client free pro lite plus beta dev release "
+    "global official messenger music browser".split()
+)
+
+
+def manager_scope_matches(scope: str, name: str, package: str, other_names: set[str]) -> bool:
+    """Whether Morphe Manager counts a changelog entry with this scope as a change to the app.
+
+    Follows SubjectMatcher.matchesScope in Manager's ChangelogParser.kt, without its patch names.
+    """
+
+    def compact(text: str) -> str:
+        return "".join(ch for ch in text if ch.isalnum()).lower()
+
+    keys = {compact(part) for part in [*re.split("[/&,]", scope), scope]} - {""}
+    if compact(name) in keys:
+        return True
+    if keys & {compact(other) for other in other_names}:
+        return False
+    segments = {s.lower() for s in package.split(".") if len(s) >= 3} - MANAGER_GENERIC_SEGMENTS
+    return bool(keys & {compact(segment) for segment in segments})
+
+
+class CommitScopeTest(unittest.TestCase):
+    """Manager offers no update for an app when the changelog scope does not match it."""
+
+    def _apps_matching(self, scope):
+        apps = {app.package: app.name for app in check_updates.discover_apps()}
+        return {
+            name
+            for package, name in apps.items()
+            if manager_scope_matches(scope, name, package, set(apps.values()) - {name})
+        }
+
+    def test_every_app_has_one_scope_that_manager_matches(self):
+        agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        listed = re.search(r"^- Scopes used here: (.+?)\.$", agents, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(listed, "AGENTS.md has no 'Scopes used here' list")
+        failures = []
+        covered = []
+        for scope in re.findall(r"`([^`]+)`", listed.group(1)):
+            matches = self._apps_matching(scope)
+            if len(matches) != 1:
+                failures.append(f"scope {scope!r} matches {sorted(matches) or 'no app'} in Morphe Manager")
+            covered += matches
+        names = sorted({app.name for app in check_updates.discover_apps()})
+        if not failures and sorted(covered) != names:
+            failures.append(f"scopes cover {sorted(covered)}, expected each of {names} once")
+        self.assertTrue(not failures, "\n".join(failures))
+
+    def test_scope_matching_follows_manager(self):
+        self.assertEqual(set(), self._apps_matching("nova"))
+        self.assertEqual({"Calm", "Trakt"}, self._apps_matching("calm,trakt"))
+
+
 class ExtensionDescriptorTest(unittest.TestCase):
     def _resolved_sources(self):
         """Yield each patch source with extension string constants substituted."""

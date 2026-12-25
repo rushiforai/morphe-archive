@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.shared.Constants
+import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 import org.w3c.dom.Element
 
 private const val SUFFIX = "hyzor"
@@ -23,6 +24,7 @@ val clonePatch = patch(
     default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY)
+    dependsOn(spoofCertificateHeaderPatch)
 
     finalize {
         val packageName = packageMetadata.packageName

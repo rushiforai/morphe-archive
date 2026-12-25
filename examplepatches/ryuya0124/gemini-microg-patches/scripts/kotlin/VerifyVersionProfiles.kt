@@ -19,7 +19,7 @@ fun main(args: Array<String>) {
         }
         if (profile.packageName == "com.google.android.googlequicksearchbox") {
             val required = listOf(
-                HookId.GEMINI_DRIVE_SELECTION, HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_PRIMARY_LOCALE,
+                HookId.GEMINI_DRIVE_SELECTION, HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_PRIMARY_LOCALE, HookId.GEMINI_VOICE_LANGUAGES,
                 HookId.GEMINI_ACCOUNT_AVATAR, HookId.GEMINI_TASK_HISTORY, HookId.GEMINI_LOCATION_FALLBACK,
                 HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE
             )

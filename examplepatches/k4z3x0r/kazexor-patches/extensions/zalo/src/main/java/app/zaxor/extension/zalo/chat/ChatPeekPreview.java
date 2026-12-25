@@ -65,7 +65,7 @@ public final class ChatPeekPreview {
     private ChatPeekPreview() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_PEEK_PREVIEW, false);
+        return context != null && !ZaxorPrefs.isMasterPaused(context) && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_PEEK_PREVIEW, false);
     }
 
     /** Pure preview slicer & sanitizer (unit-tested). */
@@ -126,22 +126,38 @@ public final class ChatPeekPreview {
     public static void showPeek(Context context, String convId, String chatName) {
         Activity activity = ZaloEnv.topActivity(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (convId == null || convId.isEmpty()) return;
+        if (convId == null || convId.isEmpty() || !isEnabled(activity)) return;
+        String account = ZaloEnv.currentAccount(Patch.CHAT_PEEK_PREVIEW);
+        if (!sameAccount(account, account)) return;
         if (BiometricLock.locksChats(activity) && BiometricLock.isChatLocked(activity, convId)) {
             boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_PEEK_PREVIEW, activity);
             BiometricLock.guardSensitiveAction(activity,
                 vi ? "Xác thực để xem nhanh hội thoại đã khóa" : "Authenticate to peek locked chat",
-                () -> loadAndShowPeekDialog(activity, convId, chatName));
+                () -> loadAndShowPeekDialog(activity, convId, chatName, account, true));
             return;
         }
-        loadAndShowPeekDialog(activity, convId, chatName);
+        loadAndShowPeekDialog(activity, convId, chatName, account, false);
     }
 
-    private static void loadAndShowPeekDialog(Activity activity, String convId, String chatName) {
+    static boolean sameAccount(String expected, String current) {
+        return expected != null && !expected.trim().isEmpty() && !"0".equals(expected) && expected.equals(current);
+    }
+
+    private static boolean active(Activity a, String account, String chat, boolean authenticated, long paused) {
+        return a == ZaloEnv.resumedActivity(a) && paused == ZaloEnv.lastActivityPausedAtMs() && isEnabled(a)
+            && sameAccount(account, ZaloEnv.currentAccount(Patch.CHAT_PEEK_PREVIEW))
+            && (authenticated || !BiometricLock.isChatLocked(a, chat));
+    }
+
+    private static void loadAndShowPeekDialog(Activity activity, String convId, String chatName,
+            String account, boolean authenticated) {
+        long paused = ZaloEnv.lastActivityPausedAtMs();
+        if (!active(activity, account, convId, authenticated, paused)) return;
         Context appCtx = activity.getApplicationContext();
         boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_PEEK_PREVIEW, activity);
         Handler main = new Handler(Looper.getMainLooper());
         IO_EXECUTOR.execute(() -> {
+            if (!active(activity, account, convId, authenticated, paused)) return;
             List<ChatExporter.Record> loaded;
             try {
                 loaded = trimForPreview(
@@ -153,15 +169,15 @@ public final class ChatPeekPreview {
             }
             final List<ChatExporter.Record> finalRecords = loaded;
             main.post(() -> {
-                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!active(activity, account, convId, authenticated, paused)) return;
                 Hits.chatPeekPreview();
-                renderGlassPeekDialog(activity, convId, chatName, finalRecords, vi);
+                renderGlassPeekDialog(activity, convId, chatName, finalRecords, vi, account, authenticated, paused);
             });
         });
     }
 
     private static void renderGlassPeekDialog(Activity activity, String convId, String chatName,
-            List<ChatExporter.Record> records, boolean vi) {
+            List<ChatExporter.Record> records, boolean vi, String account, boolean authenticated, long paused) {
         boolean dark = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         String displayTitle = (chatName != null && !chatName.trim().isEmpty()) ? chatName.trim() : convId;
@@ -290,9 +306,15 @@ public final class ChatPeekPreview {
         copyBtn.setEnabled(!latestText.isEmpty());
         copyBtn.setAlpha(latestText.isEmpty() ? 0.45f : 1f);
         copyBtn.setOnClickListener(v -> {
+            if (!active(activity, account, convId, authenticated, paused)) { dialog.dismiss(); return; }
             if (!latestText.isEmpty()) {
                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ZaloPeek", latestText));
+                if (cm == null) return;
+                ClipData clip = ClipData.newPlainText("ZaloPeek", latestText);
+                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                clip.getDescription().setExtras(extras);
+                try { cm.setPrimaryClip(clip); } catch (RuntimeException unavailable) { return; }
                 Toast.makeText(activity, vi ? "Đã chép tin nhắn mới nhất" : "Copied latest message", Toast.LENGTH_SHORT).show();
             }
         });
@@ -300,10 +322,12 @@ public final class ChatPeekPreview {
         b1.rightMargin = ZaloUi.px(activity, 8);
         actions.addView(copyBtn, b1);
 
-        TextView markReadBtn = pillButton(activity, vi ? "Đánh dấu đã đọc" : "Mark read", dark, false);
+        TextView markReadBtn = pillButton(activity, vi ? "Gửi đã xem…" : "Send seen…", dark, false);
         markReadBtn.setOnClickListener(v -> {
             dialog.dismiss();
-            MarkAsRead.markConversationReadQuietly(activity.getApplicationContext(), convId);
+            if (!active(activity, account, convId, authenticated, paused)) return;
+            confirmReceipt(activity, vi, () -> active(activity, account, convId, authenticated, paused),
+                () -> MarkAsRead.confirmedPeekReceipt(activity.getApplicationContext(), convId, account));
         });
         LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         b2.rightMargin = ZaloUi.px(activity, 8);
@@ -321,6 +345,31 @@ public final class ChatPeekPreview {
             dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
+        android.app.Application.ActivityLifecycleCallbacks lifecycle = new android.app.Application.ActivityLifecycleCallbacks() {
+            public void onActivityPaused(Activity a) { if (activity == a) dialog.dismiss(); }
+            public void onActivityDestroyed(Activity a) { if (activity == a) dialog.dismiss(); }
+            public void onActivityCreated(Activity a, android.os.Bundle b) {}
+            public void onActivityStarted(Activity a) {}
+            public void onActivityResumed(Activity a) {}
+            public void onActivityStopped(Activity a) {}
+            public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+        };
+        activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
+        dialog.setOnDismissListener(d -> activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle));
+    }
+
+    static void confirmReceipt(Activity activity, boolean vi, java.util.function.BooleanSupplier current, Runnable send) {
+        if (!current.getAsBoolean()) return;
+        java.util.concurrent.atomic.AtomicBoolean handled = new java.util.concurrent.atomic.AtomicBoolean();
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle(vi ? "Gửi trạng thái đã xem?" : "Send read receipt?")
+            .setMessage(vi ? "Người khác có thể biết bạn đã đọc, kể cả khi đang ẩn Đã xem."
+                : "Others may see that you read this chat even when read receipts are hidden.")
+            .setNegativeButton(android.R.string.cancel, (d, which) -> handled.set(true))
+            .setOnCancelListener(d -> handled.set(true))
+            .setPositiveButton(vi ? "Gửi" : "Send", (d, which) -> {
+                if (handled.compareAndSet(false, true) && current.getAsBoolean()) send.run();
+            }).show();
     }
 
     private static TextView pillButton(Activity activity, String label, boolean dark, boolean primary) {

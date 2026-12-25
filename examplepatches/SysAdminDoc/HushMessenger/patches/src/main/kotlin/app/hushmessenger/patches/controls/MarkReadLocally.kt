@@ -66,7 +66,7 @@ internal fun Method.isMarkThreadsHandler(): Boolean {
         calls.map { it.threadMarkShape() }.toSet() == setOf(MARK_THREAD_READ_SHAPE, MARK_THREAD_UNREAD_SHAPE)
 }
 
-/** The one handler, or nothing when a build has none or more than one. scripts/compat/Extras.java's markReadLocally mirrors it. */
+/** The one handler, or nothing when a build has none or more than one. */
 internal fun findMarkReadLocally(classes: Iterable<ClassDef>): List<Method> {
     val handlers = classes.flatMap { it.methods }.filter { it.isMarkThreadsHandler() }
     return if (handlers.size == 1) handlers else emptyList()

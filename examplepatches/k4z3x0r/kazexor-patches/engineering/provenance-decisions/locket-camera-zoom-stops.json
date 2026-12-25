@@ -1,0 +1,17 @@
+{
+  "patch": "Locket Camera Zoom Stops",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "note": "Legacy requirement #56 and the archived 688 CameraZoom tap path, Compose action semantics and model bounds. The legacy patch source was not used for this implementation."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Original selection, field and call-site analysis, existing Aurora settings, host lens conversion and hardware clamp.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

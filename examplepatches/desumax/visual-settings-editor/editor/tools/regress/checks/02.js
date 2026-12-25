@@ -221,8 +221,11 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const W = ms => new Promise(r => setTimeout(r, ms)), out = {}; setPicker(false); await W(300);
         setPref("morphe_enhanced_ambient_mode", true);
-        const near = b => { setPref("morphe_enhanced_ambient_mode_blur", b); quickSection("ambient"); renderStage(); const e = document.querySelector("#stage .amb-near"), f = document.querySelector("#stage .amb-soft"); return e && f ? [parseFloat(/blur\(([\d.]+)px/.exec(e.style.filter)[1]), parseFloat(/blur\(([\d.]+)px/.exec(f.style.filter)[1])] : null; };
-        out.b0 = near(0); out.b100 = near(100);
+        // the light is one picture: how soft its edges are, from how fast it fades across the top row's end (at the film, 24 px down) and across the page's left edge, far below
+        const near = async b => { setPref("morphe_enhanced_ambient_mode_blur", b); quickSection("ambient"); renderStage(); const e = document.querySelector("#stage .amb-light > div"); if (!e) return null;
+          const i = new Image(); i.src = /url\("?(data:[^")]+)/.exec(e.style.background)[1]; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const q = i.width / 360, a = (x, y) => g.getImageData(Math.round(x * q), Math.round(y * q), 1, 1).data[3] / 255;
+          let far = 0; while (far < 90 && a(far, 320) < .8413) far++; return [16 / (a(180, 16) - a(180, 32)) / 2.5066, far]; };
+        out.b0 = await near(0); out.b100 = await near(100);
         renderList(); goToSetting("morphe_enhanced_ambient_mode_dim_duration"); await W(1500);
         const row = document.querySelector('[data-row="morphe_enhanced_ambient_mode_dim_duration"]'); row.click(); await W(2500);
         const y = () => { const c = document.querySelector("#canvas .acn7"); return c ? new DOMMatrix(getComputedStyle(c).transform).f : null; };
@@ -230,8 +233,8 @@ module.exports = [
         wheelSet(wh, cur + 3, false); await W(80); out.y0 = y(); await W(1500); out.y1 = y(); wheelSet(wh, cur + 3, true);
         return out;
       });
-      ok(r.b0 && Math.abs(r.b0[0] - 360 / 32) < .2 && Math.abs(r.b0[1] - 36) < .2, `Light blur 0: next to the film W/32, far W/10 (${r.b0})`);
-      ok(r.b100 && Math.abs(r.b100[0] - 360 / 32 * 4) < .2, `Light blur 100: next to the film four times W/32 (${r.b100})`);
+      ok(r.b0 && Math.abs(r.b0[0] - 360 / 32) < 2 && Math.abs(r.b0[1] - 36) < 5, `Light blur 0: next to the film W/32, far W/10 (${r.b0})`);
+      ok(r.b100 && r.b100[0] > r.b0[0] * 3.5, `Light blur 100: next to the film four times W/32 (${r.b100})`);
       ok(r.y0 !== null && Math.abs(r.y0) < 1 && r.y1 < -40, `a turn of the Dim duration wheel doesn't start one scroll (page at ${r.y0} then ${r.y1})`);
       await ctx.close();
     },

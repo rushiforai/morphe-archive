@@ -77,11 +77,11 @@ private fun assertBadgeHooked(before: List<Instruction>, after: List<Instruction
 }
 
 class UnreadBadgeTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(UNREAD_BADGE).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(UNREAD_BADGE).map { it.hookId() }.toSet()
 
     @Test fun theBadgeCountIsFoundByItsTrace() {
         assertEquals(setOf(SYNTHETIC_UNREAD_BADGE), found(unreadBadgeFixture()))
-        validateControls(mirroredControls(unreadBadgeFixture()), setOf(UNREAD_BADGE))
+        validateControls(findControls(unreadBadgeFixture()), setOf(UNREAD_BADGE))
         assertEquals(setOf(SYNTHETIC_UNREAD_BADGE), SYNTHETIC_PROFILE.hooks.getValue(UNREAD_BADGE))
         assertEquals(1, BASE_PROFILE.hooks.getValue(UNREAD_BADGE).size)
     }

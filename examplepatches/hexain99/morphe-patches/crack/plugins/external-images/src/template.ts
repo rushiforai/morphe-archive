@@ -66,6 +66,16 @@ const SIRAN_LINK = /^https?:\/\/(?:www\.)?si-ran\.com\/preview\/?(?:\?([^#]*))?/
 
 export const isSiranLink = (text: string): boolean => SIRAN_LINK.test(text);
 
+/** Whether an address is on wrtn.ai or a domain under it, where Crack keeps its own images. */
+export function isCrackAddress(text: string): boolean {
+  try {
+    // React Native's own URL keeps the host's case.
+    return /(?:^|\.)wrtn\.ai$/i.test(new URL(text).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** The distinct placeholder names of a template, in the order they first appear. */
 function placeholdersOf(template: string): Array<string> {
   const names: Array<string> = [];
@@ -266,6 +276,9 @@ export function mergeable(setup: Setup): [string, string] | null {
 function addressProblem(template: string): string | null {
   if (isSiranLink(template)) {
     return '시란 미리보기 링크를 읽지 못했습니다. 템플릿, 캐릭터, 상황이 모두 있는 링크 하나만 붙여 넣으세요.';
+  }
+  if (isCrackAddress(template)) {
+    return 'wrtn.ai 주소는 크랙 내부 이미지라 쓸 수 없습니다.';
   }
   return ADDRESS.test(template)
     ? null

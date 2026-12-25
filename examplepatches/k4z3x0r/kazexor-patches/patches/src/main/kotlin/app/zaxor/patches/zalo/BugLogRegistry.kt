@@ -194,6 +194,12 @@ internal object PatchId {
     const val VOICE_NOTE_DSP = "voice-note-dsp"
     const val MEDIA_AUTO_PURGE = "media-auto-purge"
     const val HIDDEN_CHAT_SHIELD = "hidden-chat-shield"
+    const val ACCESSIBLE_SHARE_ACTIONS = "accessible-share-actions"
+    const val COMPACT_CLOSE_FRIEND_BIRTHDAY_CARDS = "compact-close-friend-birthday-cards"
+    const val QUIET_REACTION_PICKER = "quiet-reaction-picker"
+    const val READABLE_CHAT_RESUME_BUTTON = "readable-chat-resume-button"
+    const val READABLE_MENTION_JUMP_BUTTONS = "readable-mention-jump-buttons"
+    const val READABLE_PHOTO_SELECTION_COUNT = "readable-photo-selection-count"
 }
 
 private class BugLogRegistry {

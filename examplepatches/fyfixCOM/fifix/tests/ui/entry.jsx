@@ -174,6 +174,15 @@ window.__fifixStart = function () {
   }
   ReactDOM.createRoot(document.getElementById("root")).render(<Frame />);
   window.__fifix = global.__fifixPatches;
+  // pause=badges,quests: those features stopped after Discord refused a request, so the Hub shows its group. The saved
+  // settings still have to switch them on (on=badges,quests), as on a phone.
+  const paused = (q.get("pause") || "").split(",").filter(Boolean);
+  if (paused.length && global.__fifixTest) {
+    const stop = (state, key) => { if (paused.includes(key)) Object.assign(state, {authPaused:true, pausedCode:20102, pausedAt:Date.now(), error:20102}); };
+    stop(global.__fifixTest.badges, "badges"); stop(global.__fifixTest.quest, "quests");
+    // notify() re-renders the open page, the same way a real pause does.
+    try { global.__fifixTest.notify("*"); } catch (_) { void _; }
+  }
   }, 20);
 };
 

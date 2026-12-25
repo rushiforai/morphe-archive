@@ -1,0 +1,267 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Disable analytics",
+      "description": "Stops usage tracking, advertising attribution and crash reports. Links that open the app through an advertising campaign no longer work.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompt",
+      "description": "Stops the app from asking you to rate it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompt",
+      "description": "Hides the in-app prompt to install a newer version from Google Play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Facebook sign-in support",
+      "description": "Lets Facebook sign in work on a re-signed copy by using the browser instead of the Facebook app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promotions",
+      "description": "Hides promotional cards in the feed, banners above the chat list, gift and call suggestions, and promotional pop-ups.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide typing status",
+      "description": "Stops telling your chat partner when you are typing or recording.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Notification support",
+      "description": "Restores push notifications on a patched copy when you run a microG setup in place of Google Play services.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Settings screen",
+      "description": "Adds a Victorshx Patches button in settings to turn individual patches on or off.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Treats your account as fully subscribed inside the app. Features the server checks again on its side may still stay limited.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getpure.pure",
+          "name": "Pure",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebbb2ac0457269e9a33b52d879c387d3197beaf39f8909f61421414aae46e5b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.39.583",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

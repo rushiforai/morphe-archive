@@ -26,8 +26,8 @@ internal object LibraryCarry {
     private const val KEYS_FIELD = "d"
     private const val ADD_TASK = "AddMediaToAlbumTask"
 
-    /** Asks Photos to apply [missing] to the copy with dedup key [copyKey]. */
-    fun apply(context: Context, accountId: Int, copyKey: String, missing: LibraryState) {
+    /** Asks Photos to apply [missing] to the copy with dedup key [copyKey]; true if it took it. */
+    fun apply(context: Context, accountId: Int, copyKey: String, missing: LibraryState): Boolean {
         val copy = copyItem(copyKey)
         val media =
             if (missing.favourite || missing.archived) load(context, accountId, copy) else null
@@ -56,6 +56,7 @@ internal object LibraryCarry {
                 "Carrying ${LibraryStates.describe(missing)} to $copyKey: ${failures.joinToString("; ")}"
             }
         }
+        return failures.isEmpty()
     }
 
     private fun copyItem(copyKey: String): MediaItem =

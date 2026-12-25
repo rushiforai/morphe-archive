@@ -94,13 +94,13 @@ class LandscapeTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     @Test fun theLockCheckAndTheViewersCallAreFound() {
         val classes = landscapeFixture()
         assertEquals(setOf(SYNTHETIC_PORTRAIT_LOCK), found(classes, LANDSCAPE_LOCK))
         assertEquals(setOf(SYNTHETIC_MEDIA_ORIENTATION), found(classes, LANDSCAPE_MEDIA))
-        validateControls(mirroredControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA))
+        validateControls(findControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA))
     }
 
     @Test fun theMappingHooksBothMethods() {
@@ -132,7 +132,7 @@ class LandscapeTest {
         for ((case, classes) in cases) {
             assertTrue(found(classes, LANDSCAPE_LOCK).isEmpty(), case)
             assertEquals(setOf(SYNTHETIC_MEDIA_ORIENTATION), found(classes, LANDSCAPE_MEDIA), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA)) }
         }
     }
 
@@ -148,7 +148,7 @@ class LandscapeTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, LANDSCAPE_MEDIA).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA)) }
         }
     }
 

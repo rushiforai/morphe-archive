@@ -2,13 +2,15 @@
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * removido do GitHub). Alvos reconferidos no bytecode do 2.7.9 (nomes ofuscados só para
- * referência): Ley3.shouldOverrideUrlLoading(WebView, WebResourceRequest),
- * Lox3.onCreateWindow(WebView, Z, Z, Message), BrowserActivity.onCreateOptionsMenu(Menu) e
- * BrowserActivity.onNewIntent(Intent).
- * Diferença em relação ao FTL: no 2.7.9 o onCreateWindow não tem "const/4 p1; if-nez p4"
- * seguidos, então o ponto de inserção é o primeiro "if-nez p4" depois do String.split e o
- * retorno usa v0 (que vale 0 em todo o método) em vez de p1.
+ * removido do GitHub). Alvos reconferidos no bytecode do 2.8.0 (nomes ofuscados só para
+ * referência): nw3.shouldOverrideUrlLoading(WebView, WebResourceRequest),
+ * wv3.onCreateWindow(WebView, Z, Z, Message) e bc0.onCreateOptionsMenu(Menu) /
+ * bc0.onNewIntent(Intent) (a antiga BrowserActivity virou a base bc0; MainTabsActivity
+ * infla o menu e chama super.onCreateOptionsMenu, então o hook na base roda com o menu
+ * já inflado e o item entra por último).
+ * Diferença em relação ao FTL: no 2.8.0 o onCreateWindow não tem o String.split da lista
+ * de hosts (a checagem virou contains("google.")), então o ponto de inserção é o primeiro
+ * "if-nez p4" e o retorno usa um const/4 v0, 0x0 explícito.
  */
 package app.morphe.patches.videodownloader
 
@@ -32,10 +34,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-private const val BROWSER_ACTIVITY = "Lvideo/downloader/videodownloader/activity/BrowserActivity;"
+private const val BROWSER_BASE_CLASS = "Lbc0;"
 private const val EXT = "Lapp/morphe/extension/videodownloader"
 
-// Ley3 (2.7.9): getUrl() -> toString() -> this.q(WebView, String)Z -> invoke-super do
+// Lnw3 (2.8.0): getUrl() -> toString() -> this.u(WebView, String)Z -> invoke-super do
 // WebViewClient. É a única classe com essa combinação (as de SDK de anúncio não têm a chamada
 // em "this").
 private object PopupShouldOverrideUrlLoadingFingerprint : Fingerprint(
@@ -61,36 +63,38 @@ private object PopupShouldOverrideUrlLoadingFingerprint : Fingerprint(
     ),
 )
 
-// Lox3 (2.7.9): WebChromeClient.onCreateWindow do navegador do app. Âncoras: o split da lista
-// de hosts e o setWebView do WebViewTransport (as versões de SDK de anúncio não chamam
-// String.split antes).
+// Lwv3 (2.8.0): WebChromeClient.onCreateWindow do navegador do app. Âncoras: o setWebView
+// do WebViewTransport seguido do sendToTarget da Message. O definingClass é necessário
+// porque o cliente WebChromeClient do SDK de anúncios do Google (zzclx) tem a mesma
+// combinação setWebView+sendToTarget (o String.split de hosts do 2.7.9 que distinguia sumiu).
 private object PopupOnCreateWindowFingerprint : Fingerprint(
+    definingClass = "Lwv3;",
     name = "onCreateWindow",
     returnType = "Z",
     parameters = listOf("Landroid/webkit/WebView;", "Z", "Z", "Landroid/os/Message;"),
     filters = listOf(
         methodCall(
-            smali = "Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;",
+            smali = "Landroid/webkit/WebView\$WebViewTransport;->setWebView(Landroid/webkit/WebView;)V",
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            smali = "Landroid/webkit/WebView\$WebViewTransport;->setWebView(Landroid/webkit/WebView;)V",
+            smali = "Landroid/os/Message;->sendToTarget()V",
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
     ),
 )
 
 private object PopupOnCreateOptionsMenuFingerprint : Fingerprint(
-    definingClass = BROWSER_ACTIVITY,
+    definingClass = BROWSER_BASE_CLASS,
     name = "onCreateOptionsMenu",
     returnType = "Z",
     parameters = listOf("Landroid/view/Menu;"),
 )
 
-// BrowserActivity.onNewIntent: iget-object this.m0 (Lme0;, o gerenciador de abas) seguido de
-// me0.h(String, Z)Z, que abre uma URL numa aba.
+// bc0.onNewIntent (a antiga BrowserActivity): iget-object this.k0 (Ltd0;, o gerenciador de
+// abas) seguido de td0.h(String, Z)Z, que abre uma URL numa aba.
 private object PopupOnNewIntentFingerprint : Fingerprint(
-    definingClass = BROWSER_ACTIVITY,
+    definingClass = BROWSER_BASE_CLASS,
     name = "onNewIntent",
     returnType = "V",
     parameters = listOf("Landroid/content/Intent;"),
@@ -135,29 +139,32 @@ val videoDownloaderPopupBlockerPatch = bytecodePatch(
         PopupOnCreateWindowFingerprint.let { fingerprint ->
             val method = fingerprint.method
             val registerCount = method.implementation!!.registerCount
-            if (registerCount != 12) {
-                throw PatchException("onCreateWindow layout changed: expected 12 registers, found $registerCount")
+            if (registerCount != 8) {
+                throw PatchException("onCreateWindow layout changed: expected 8 registers, found $registerCount")
             }
-            val p4 = registerCount - 1 // v11: Message
+            val p4 = registerCount - 1 // v7: Message
 
-            val splitIndex = fingerprint.instructionMatches[0].index
             val ifIndex = method.implementation!!.instructions
                 .withIndex()
-                .firstOrNull { (index, instruction) ->
-                    index > splitIndex &&
-                        instruction.opcode == Opcode.IF_NEZ &&
+                .firstOrNull { (_, instruction) ->
+                    instruction.opcode == Opcode.IF_NEZ &&
                         (instruction as OneRegisterInstruction).registerA == p4
                 }?.index
-                ?: throw PatchException("onCreateWindow layout changed: no if-nez p4 after String.split")
+                ?: throw PatchException("onCreateWindow layout changed: no if-nez p4")
 
-            // v2 está morto aqui (reatribuído antes de qualquer leitura) e v0 vale 0 em todo o
-            // método (const/4 v0, 0x0 no início, nunca reescrito), então "return v0" = false.
+            if (ifIndex >= fingerprint.instructionMatches[0].index) {
+                throw PatchException("onCreateWindow layout changed: gate would land after setWebView")
+            }
+
+            // v0 está morto aqui (primeiro uso é o const-string "" logo depois do if-nez) e o
+            // gate roda antes de qualquer if-nez p4, então p4 pode ser null (a extensão trata).
             method.addInstructionsWithLabels(
                 ifIndex,
                 """
                     invoke-static { p4 }, $EXT/PopupWindowGate;->shouldBlock(Landroid/os/Message;)Z
-                    move-result v2
-                    if-eqz v2, :wagg_continue
+                    move-result v0
+                    if-eqz v0, :wagg_continue
+                    const/4 v0, 0x0
                     return v0
                 """,
                 ExternalLabel("wagg_continue", method.getInstruction(ifIndex)),

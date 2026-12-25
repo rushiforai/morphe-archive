@@ -1,0 +1,19 @@
+{
+  "patch": "Locket Camera Model for JPEG Copies",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "revision": "9a12e064d953d89925ad48fe7911b6f4aeb39026",
+      "legacyId": 26,
+      "note": "Historical feature described a camera model tag for locally exported photos. The replacement uses an explicit Studio export and the Android EXIF writer."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "New local Studio export based on Android bitmap encoding and EXIF APIs.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

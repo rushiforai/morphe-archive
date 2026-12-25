@@ -705,6 +705,23 @@
       },
       "enabled": true,
       "description": "Insert a switch before the media watermark row in both native and Compose settings builders."
+    },
+    "GEMINI_VOICE_LANGUAGES": {
+      "className": "Laqqc;",
+      "methodName": "invokeSuspend",
+      "methodDescriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/common/locale/storage/RobinLocales;->a:Lcom/google/android/apps/search/assistant/surfaces/voice/robin/common/locale/storage/RobinLocale;",
+        "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/common/locale/storage/RobinLocales;->b:Lcom/google/android/apps/search/assistant/surfaces/voice/robin/common/locale/storage/RobinLocale;"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Add the Google app's selected voice languages to the list Gemini listens for."
     }
   }
 }

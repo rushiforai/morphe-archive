@@ -236,7 +236,9 @@ public class SettingsScreenshotTest {
                     View page = screen.get().getWindow().getDecorView();
                     layout(page, 320, 640);
                     write(page, "settings-controls-" + variant);
-                    required(page, "tab_app").performClick();
+                    // The App group's settings, further down the same list.
+                    View lightRow = required(page, "light");
+                    lightRow.requestRectangleOnScreen(new Rect(0, 0, lightRow.getWidth(), lightRow.getHeight()), true);
                     layout(page, 320, 640);
                     for (String key : new String[] {"hide_drawer_icon", "light", "material_you_black", "check_updates"}) {
                         View choice = required(page, key);
@@ -246,8 +248,6 @@ public class SettingsScreenshotTest {
                             locale.startsWith("ar") ? labels.getLeft() >= choice.getRight() + 12 : choice.getLeft() >= labels.getRight() + 12);
                     }
                     write(page, "settings-app-" + variant);
-                    required(page, "tab_controls").performClick();
-                    layout(page, 320, 640);
                     Dialog dialog = openDialog(page, "auto_reply_edit");
                     View root = dialog.getWindow().getDecorView();
                     View sheet = required(root, "settings_dialog");
@@ -294,7 +294,7 @@ public class SettingsScreenshotTest {
                 font.requestRectangleOnScreen(new Rect(0, 0, font.getWidth(), font.getHeight()), true);
                 layout(root);
                 write(root, "settings-font-" + theme);
-                required(root, "tab_app").performClick();
+                ((EditText) required(root, "find_control")).setText("");
                 layout(root);
                 View choices = required(root, "copy_setup");
                 alignSection((View) choices.getParent());
@@ -304,9 +304,6 @@ public class SettingsScreenshotTest {
                 alignSection((View) updates.getParent().getParent());
                 layout(root);
                 write(root, "settings-updates-" + theme);
-                ((EditText) required(root, "find_control")).setText("");
-                required(root, "tab_controls").performClick();
-                layout(root);
                 java.util.List<AutoReply.Rule> rules = new java.util.ArrayList<>();
                 for (int i = 1; i <= AutoReply.MAX_RULES; i++) rules.add(new AutoReply.Rule("word " + i, "Reply " + i));
                 AutoReply.save(Settings.preferences, rules, false);
@@ -326,7 +323,7 @@ public class SettingsScreenshotTest {
         }
     }
 
-    /** The README pair (scripts/readme_captures.py copies settings-controls-* and settings-app-* into assets/). */
+    /** The README pair, the main page and the Quick access page (scripts/readme_captures.py copies settings-controls-* and settings-app-* into assets/). */
     @Test public void captureProductionPagesAndDialogsInBothThemes() throws Exception {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
@@ -343,27 +340,26 @@ public class SettingsScreenshotTest {
                     assertTrue(spec[0] + " fits its row", choice.getLeft() >= 0 && choice.getRight() <= row.getWidth());
                 }
             }
-            // As a person first sees it, with the first section open and the App tab's ways in.
-            OpenSections.only(SettingsActivity.CONTROLS[0][3], "quick_access");
+            // As a person first sees it: the main page's groups of categories, then the Quick access page.
+            OpenSections.only();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
                 layout(root);
                 assertFalse(Settings.preview);
                 assertNull(root.findViewWithTag("preview_notice"));
                 assertTrue(required(root, "controls_page").isShown());
-                visibleTarget(required(root, "open_messenger"));
                 visibleTarget(required(root, "find_control"));
-                visibleTarget(required(root, SettingsActivity.CONTROLS[0][0]));
+                visibleTarget(required(root, "category_privacy"));
                 String header = ((TextView) required(root, SettingsHeader.VERSION)).getText().toString()
                     .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), "");
                 assertEquals("Version " + BuildConfig.VERSION_NAME + " for Messenger " + messengerVersion, header);
                 write(root, "settings-controls-" + theme);
 
-                required(root, "tab_app").performClick();
+                required(root, "category_quick_access").performClick();
                 layout(root);
-                assertTrue(required(root, "app_page").isShown());
-                assertFalse(required(root, "controls_page").isShown());
-                visibleTarget(required(root, "tab_app"));
+                assertTrue(required(root, "page_hero").isShown());
+                assertFalse(required(root, "home_groups").isShown());
+                visibleTarget(required(root, "back"));
                 visibleTarget(required(root, "hide_drawer_icon"));
                 write(root, "settings-app-" + theme);
             }
@@ -388,18 +384,13 @@ public class SettingsScreenshotTest {
         }
     }
 
-    /** A Quick setup's Undo at the top of settings, and Clear log's on the emptied log and behind it. */
+    /** Clear log's Undo on the emptied log, and behind it at the top of settings. */
     @Test public void captureUndoOffers() throws Exception {
         MessageLog.write(Settings.appContext, java.util.List.of(new MessageLog.Entry(System.currentTimeMillis(), "t", "A saved message")));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             SettingsText text = new SettingsText(screen.get());
             layout(root);
-            required(root, "quick_privacy").performClick();
-            layout(root);
-            visibleTarget(required(root, "undo"));
-            write(root, "settings-undo-quick-setup");
-
             Dialog dialog = openDialog(root, "message_log_view");
             View sheet = dialog.getWindow().getDecorView();
             awaitText(sheet, "A saved message");

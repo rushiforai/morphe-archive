@@ -11,9 +11,11 @@
 //   getModules(withProps('IapSheet'), (exports, id) => {});          // both
 //   const [StepSlider] = loadDependent([thumbId, trackId], withName('StepSlider'));   // runs a module
 //
+//   const [exports] = loadByDependencies((ids) => ids.length === 2, withProps('Icons'));   // runs a module
+//
 // No finder runs a module's factory: forcing a module to initialize early can break Crack. Only
-// loadDependent does, for a module whose dependencies Crack has loaded and whose own code is known
-// to do nothing but define its exports.
+// loadDependent and loadByDependencies do, for a module whose own code, and that of any dependency
+// Crack has not loaded, is known to do nothing but define its exports.
 // waitForModules and getModules return a function that stops them.
 (function () {
   const palace = globalThis.palace;
@@ -100,19 +102,25 @@
   }
 
   /**
-   * Runs the one uninitialized module that depends on every module in `ids`, and returns it as
-   * [match, id] if the filter matches it. An uninitialized module has no exports to find it by, but
-   * what it depends on tells it apart. Returns [], and runs nothing, when none or several do.
+   * Runs the one uninitialized module whose dependencies, a list of module IDs, `test` accepts, and
+   * returns it as [match, id] if the filter matches it. An uninitialized module has no exports to
+   * find it by, but what it depends on tells it apart. Returns [], and runs nothing, when `test`
+   * accepts none or several.
    */
-  function loadDependent(ids, filter) {
+  function loadByDependencies(test, filter) {
     const found = [];
     metro.dependencies.forEach((dependencies, id) => {
       if (metro.modules.has(id) || !Array.isArray(dependencies)) return;
-      if (ids.every((each) => dependencies.includes(each))) found.push(id);
+      if (test(dependencies)) found.push(id);
     });
     if (found.length !== 1) return [];
     const matched = match(filter, globalThis.__r(found[0]), found[0]);
     return matched === undefined ? [] : [matched, found[0]];
+  }
+
+  /** Runs the one uninitialized module that depends on every module in `ids`, as loadByDependencies does. */
+  function loadDependent(ids, filter) {
+    return loadByDependencies((dependencies) => ids.every((id) => dependencies.includes(id)), filter);
   }
 
   palace.modules = {
@@ -120,6 +128,7 @@
     lookupModules,
     waitForModules,
     getModules,
+    loadByDependencies,
     loadDependent,
 
     /** Matches exports that have all of the given properties. Does not run getters. */

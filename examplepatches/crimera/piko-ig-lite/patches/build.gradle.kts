@@ -6,12 +6,12 @@ group = "app.crimera"
 
 patches {
     about {
-        name = "Piko IG Lite"
+        name = "Piko IG Minimal"
         description = "Lean Morphe patches for Instagram"
-        source = "git@github.com:crimera/piko-ig-lite.git"
+        source = "git@github.com:piko-org/ig-minimal-patches.git"
         author = "crimera"
         contact = "na"
-        website = "https://github.com/crimera/piko-ig-lite"
+        website = "https://github.com/piko-org/ig-minimal-patches"
         license = "GNU General Public License v3.0"
     }
 }
@@ -30,10 +30,10 @@ dependencies {
     implementation(libs.morphe.patches.library)
 
     // Shared patch infrastructure and resolver safeguards.
-    // https://github.com/crimera/piko-patches-library
+    // https://github.com/piko-org/piko-patches-library
     implementation(libs.piko.patches.library)
 
-    // Typed Dalvik emission (https://github.com/crimera/morphe-bytecode).
+    // Typed Dalvik emission (https://github.com/piko-org/morphe-bytecode).
     implementation("crimera:morphe-bytecode:0.1.4")
 
     testImplementation(kotlin("test"))

@@ -113,6 +113,8 @@ final class SettingsDialog extends LinearLayout {
             dialog.getWindow().setLayout(-1, -1);
             // show() can reset the window's mode, and a panning window leaves Save behind the keyboard.
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            // A full-screen page has its own window, so Hide the status bar (#418) reaches it here.
+            StatusBar.follow(dialog.getWindow());
         }
         requestApplyInsets();
     }

@@ -40,7 +40,6 @@ public class SettingsDividerTest {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_controls").performClick();
                 View facebook = root.findViewWithTag("facebook");
                 assertTrue(facebook instanceof Switch);
                 View wrapper = facebook;
@@ -56,8 +55,9 @@ public class SettingsDividerTest {
                 Bitmap pixels = draw(body);
                 try {
                     String theme = light ? "light" : "dark";
-                    int line = pixels.getPixel(pixels.getWidth() / 2, 0);
-                    assertNotEquals(theme + ": the card's border is its line color", pixels.getPixel(pixels.getWidth() / 2, 2), line);
+                    // HushGram's raised cards draw no outline, so the first control's top is the card's own fill.
+                    int line = screen.get().ui.divider;
+                    assertNotEquals(theme + ": no outline over the first control", line, pixels.getPixel(pixels.getWidth() / 2, 0));
                     assertEquals(theme + ": one line between each pair of controls", controls - 1, lines(body, pixels, line));
                     assertFalse(theme + ": no line between Hide Facebook shortcuts and its Keep the Profile button switch",
                         isLine(body, pixels, wrapper.getTop() + switchRow.getBottom() - 1, line));
@@ -75,8 +75,7 @@ public class SettingsDividerTest {
                 lay(root);
                 Bitmap filtered = draw(body);
                 try {
-                    int line = filtered.getPixel(filtered.getWidth() / 2, 0);
-                    assertEquals(shown - 1, lines(body, filtered, line));
+                    assertEquals(shown - 1, lines(body, filtered, screen.get().ui.divider));
                 } finally { filtered.recycle(); }
             }
         }

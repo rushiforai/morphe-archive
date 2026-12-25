@@ -2,17 +2,17 @@
 // lists, at the bottom right of the thumbnail, and the unsafety stories its 정보 tab lists.
 //
 // In Crack:
-//   - StoryPreviewLayout (module 7563) is a story's page in the newer of its two layouts. Its prop
+//   - StoryPreviewLayout (module 7562) is a story's page in the newer of its two layouts. Its prop
 //     `character` is the story, whose `isAdult` says whether it is an unsafety one. The older layout
 //     labels such a story 언세이프티 under the thumbnail, so the feature leaves it as it is.
 //   - ContentDetailHero, inside that page, draws the thumbnail (lib/story-cover.ts) and is not told
 //     about `isAdult`. Character pages draw theirs with it too.
-//   - ContentBadge (module 5953) is the badge of the cards: ShieldWithPersonFill at 20 in a circle of
+//   - ContentBadge (module 6299) is the badge of the cards: ShieldWithPersonFill at 20 in a circle of
 //     28, 8 from the corner. Its module may not have loaded when a story opens from a link, so the
 //     feature draws its own.
-//   - A video cover has a full-screen button of 28, 4 from the same corner (module 7647).
-//   - The 정보 tab lists the stories of the series (StoryItem, module 7684) and similar stories
-//     (SimilarStoriesSection, module 7689). Both draw their badges with StoryBadge (module 7686),
+//   - A video cover has a full-screen button of 28, 4 from the same corner (module 7643).
+//   - The 정보 tab lists the stories of the series (StoryItem, module 7680) and similar stories
+//     (SimilarStoriesSection, module 7685). Both draw their badges with StoryBadge (module 7682),
 //     which has the shield but is not told `isAdult`.
 import { crackIcon, findDesignSystem } from '../../lib/crack.ts';
 import {
@@ -47,14 +47,7 @@ type RenderItem = (info: { item?: Story | null }) => Node;
 
 const isRenderItem = (value: unknown): value is RenderItem => typeof value === 'function';
 
-const ShieldIcon = crackIcon([
-  '0 0 24 24',
-  [
-    [
-      'm20.7 4.47-8.3-2.68c-.26-.08-.54-.08-.8 0L3.3 4.47c-.54.18-.9.68-.9 1.24v4.12c0 5.74 3.69 10.81 9.18 12.61.13.05.28.07.42.07s.28-.02.42-.07c5.49-1.8 9.18-6.87 9.18-12.61V5.71c0-.56-.36-1.06-.9-1.24M12 6.28c1.83 0 3.31 1.48 3.31 3.31S13.83 12.9 12 12.9s-3.31-1.49-3.31-3.31S10.17 6.28 12 6.28m4.35 12a9 9 0 0 1-.58.51c-.03.03-.07.06-.11.08-.06.06-.13.12-.2.16-.06.06-.13.11-.2.15 0 .01-.01.01-.02.02l-.1.07c-.94.69-2 1.23-3.14 1.62-1.66-.55-3.12-1.45-4.34-2.61a9.3 9.3 0 0 1-1.09-1.17c1.42-1.34 3.67-1.83 5.41-1.83s4.02.49 5.44 1.83c-.32.41-.68.81-1.07 1.17',
-    ],
-  ],
-]);
+const ShieldIcon = crackIcon('shieldWithPersonFill');
 
 /** Where Crack puts the badge of a card. */
 const ON_COVER = { right: 8, bottom: 8 };

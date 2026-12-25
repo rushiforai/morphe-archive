@@ -1,8 +1,11 @@
 package dev.materialtidal.extension.tidal.playlist;
 
+import dev.materialtidal.extension.tidal.theme.ExpressiveLoadingIndicatorDrawable;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -1300,6 +1303,125 @@ public final class ExpressiveMediaStyleKit {
         }
     }
 
+    public static int computeHeroCoverHeightPx(
+            Context ctx,
+            float density,
+            float statusBarInsetPx,
+            boolean heroFade
+    ) {
+        if (!heroFade) {
+            return Math.round(statusBarInsetPx + dp(density, 68f) + dp(density, 220f) + dp(density, 24f));
+        }
+        Configuration cfg = ctx.getResources().getConfiguration();
+        int screenW = ctx.getResources().getDisplayMetrics().widthPixels;
+        int screenH = ctx.getResources().getDisplayMetrics().heightPixels;
+        boolean isWide = cfg.smallestScreenWidthDp >= 600 || screenW > screenH;
+        return isWide
+                ? dp(density, 290f)
+                : Math.round(Math.min(screenW * 0.94f, dp(density, 400f)));
+    }
+
+    public static int computeHeaderForegroundTopPadPx(
+            float density,
+            float statusBarInsetPx,
+            int heroCoverHeightPx,
+            boolean heroFade
+    ) {
+        if (heroFade) {
+            return Math.max(Math.round(statusBarInsetPx + dp(density, 112f)), heroCoverHeightPx - dp(density, 96f));
+        }
+        return Math.round(statusBarInsetPx + dp(density, 66f) + dp(density, 220f) + dp(density, 20f));
+    }
+
+    public static float computeHeaderCollapseFraction(
+            int scrollOffsetPx,
+            int heroCoverHeightPx,
+            int toolbarHeightPx,
+            float density
+    ) {
+        int toolbarH = toolbarHeightPx > 0 ? toolbarHeightPx : dp(density, 84f);
+        int range = Math.max(1, heroCoverHeightPx - toolbarH);
+        return clamp01(Math.max(0, scrollOffsetPx) / (float) range);
+    }
+
+    public static boolean isToolbarBlurActive() {
+        return ExpressiveBlurKit.isHardwareBlurSupported()
+                && MaterialYouConfig.isExpressiveBlurEnabled()
+                && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+    }
+
+    public static ViewGroup.LayoutParams createToolbarBlurLayoutParams(ViewGroup parent, View toolbar) {
+        int h = (toolbar != null && toolbar.getHeight() > 0) ? toolbar.getHeight() : 1;
+        if (parent != null && parent.getClass().getName().contains("ConstraintLayout")) {
+            return createSubpageConstraintParams(ViewGroup.LayoutParams.MATCH_PARENT, h, false);
+        }
+        int w = (toolbar != null && toolbar.getWidth() > 0) ? toolbar.getWidth() : 1;
+        return new ViewGroup.LayoutParams(w, h);
+    }
+
+    public static void applyCollapsingToolbarVisuals(
+            ViewGroup toolbar,
+            ColorDrawable bgDrawable,
+            ExpressiveBlurKit.ExpressiveToolbarBlurView blurView,
+            List<ToolbarScrimDrawable> scrims,
+            View explicitTitleView,
+            float collapse,
+            ExpressivePalette palette,
+            float density
+    ) {
+        if (toolbar == null || palette == null) {
+            return;
+        }
+        float bgFrac = smoothstep(0.52f, 0.94f, collapse);
+        boolean useBlur = blurView != null && isToolbarBlurActive();
+        if (blurView != null) {
+            blurView.updateAppearance(useBlur ? bgFrac : 0f, palette.surfaceBase);
+        }
+        if (bgDrawable != null) {
+            bgDrawable.setColor(palette.surfaceBase);
+            bgDrawable.setAlpha(useBlur ? 0 : Math.round(bgFrac * 255f));
+            if (toolbar.getBackground() != bgDrawable) {
+                toolbar.setBackground(bgDrawable);
+            }
+        }
+
+        updateToolbarScrims(scrims, collapse);
+
+        if (explicitTitleView != null) {
+            applyCollapsingToolbarTitleState(explicitTitleView, collapse, palette, density);
+        } else {
+            for (int i = 0; i < toolbar.getChildCount(); i++) {
+                View child = toolbar.getChildAt(i);
+                if (child instanceof TextView) {
+                    applyCollapsingToolbarTitleState(child, collapse, palette, density);
+                }
+            }
+        }
+    }
+
+    private static void applyCollapsingToolbarTitleState(
+            View titleView,
+            float collapse,
+            ExpressivePalette palette,
+            float density
+    ) {
+        if (titleView instanceof TextView) {
+            TextView tv = (TextView) titleView;
+            tv.setTextColor(palette.onSurface);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+        }
+        if (collapse <= 0.68f) {
+            titleView.setAlpha(0f);
+            titleView.setVisibility(View.GONE);
+        } else {
+            float titleFrac = smoothstep(0.70f, 1.0f, collapse);
+            titleView.setVisibility(View.VISIBLE);
+            titleView.setAlpha(titleFrac);
+            titleView.setTranslationY((1f - titleFrac) * dpf(density, 6f));
+        }
+    }
+
     private static Drawable createToolbarScrimRipple(
             List<ToolbarScrimDrawable> scrimsOut,
             int scrimAlpha,
@@ -1446,6 +1568,7 @@ public final class ExpressiveMediaStyleKit {
         }
         if (contentLoadingProgressBar != null) {
             contentLoadingProgressBar.setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
+            ExpressiveLoadingIndicatorDrawable.install(contentLoadingProgressBar, palette.primaryAccent);
         }
 
         if (Boolean.TRUE.equals(STYLED_COLLECTION_PAGES.get(rootView))) {

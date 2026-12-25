@@ -1,3 +1,9 @@
+## [2.3.1](https://github.com/saneclacibos19/Anixart-patches/compare/v2.3.0...v2.3.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **anixart:** keep banner hidden and show other sources ([67cb1e1](https://github.com/saneclacibos19/Anixart-patches/commit/67cb1e10d826c013f96a66891ad038f97ff3eab2))
+
 ## [2.3.0](https://github.com/saneclacibos19/Anixart-patches/compare/v2.2.1...v2.3.0) (2026-12-20)
 
 ### ✨ New Features

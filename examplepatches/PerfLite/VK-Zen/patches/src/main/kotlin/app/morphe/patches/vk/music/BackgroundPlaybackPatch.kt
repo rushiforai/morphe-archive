@@ -2,10 +2,13 @@ package app.morphe.patches.vk.music
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.vk.shared.Constants.COMPATIBILITY_VK
 import app.morphe.patches.vk.shared.references
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 // Method names are obfuscated and change between VK releases, so fingerprints rely on
 // parameter types and on what the method references.
@@ -50,8 +53,14 @@ internal val BaseMusicRestrictionPopupDisplayerCFingerprint = basePopupDisplayer
 
 internal val BaseMusicRestrictionPopupDisplayerFFingerprint = basePopupDisplayerMethod()
 
-internal val BaseMusicRestrictionPopupDisplayerGFingerprint =
-    basePopupDisplayerMethod("Lcom/vk/dto/music/MusicDynamicRestriction;", "L")
+// VK 10.3 added RestrictionDisplayMode and OnDismissListener parameters
+internal object BaseMusicRestrictionPopupDisplayerGFingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.isBasePopupDisplayer() &&
+            method.parameterTypes.firstOrNull()?.toString() == "Lcom/vk/dto/music/MusicDynamicRestriction;"
+    },
+    returnType = "V"
+)
 
 // Six parameters, their order changes between releases
 internal object BaseMusicRestrictionPopupDisplayerHFingerprint : Fingerprint(
@@ -63,8 +72,14 @@ internal object BaseMusicRestrictionPopupDisplayerHFingerprint : Fingerprint(
     returnType = "V"
 )
 
-internal val BaseMusicRestrictionPopupDisplayerIFingerprint =
-    basePopupDisplayerMethod("Lcom/vk/dto/music/MusicTrack;")
+// VK 10.3 added a RestrictionDisplayMode parameter
+internal object BaseMusicRestrictionPopupDisplayerIFingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.isBasePopupDisplayer() &&
+            method.parameterTypes.firstOrNull()?.toString() == "Lcom/vk/dto/music/MusicTrack;"
+    },
+    returnType = "V"
+)
 
 internal val BaseMusicRestrictionPopupDisplayerKFingerprint =
     basePopupDisplayerMethod("Ljava/lang/String;", LAUNCH_CONTEXT, "Ljava/lang/String;", POPUP_TYPE)
@@ -156,6 +171,28 @@ internal object PromoBannerBlockComponentQgFingerprint : Fingerprint(
     parameters = listOf("L")
 )
 
+internal object BannerBlockTransformerFingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.sourceFile == "BannerBlockTransformer.kt" &&
+            !classDef.type.contains("\$") &&
+            method.returnType == "Ljava/util/List;" &&
+            method.parameterTypes.size == 4
+    }
+)
+
+internal object NestedListTransformerBuildListFingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.sourceFile == "NestedListTransformer.kt" &&
+            !classDef.type.contains("\$") &&
+            method.returnType.endsWith("/UIBlockList;") &&
+            method.parameterTypes.size >= 4 &&
+            method.parameterTypes[2].toString() == "Ljava/util/List;" &&
+            method.parameterTypes[3].toString() == "Ljava/util/List;"
+    }
+)
+
+private const val MUSIC_BANNER_FILTER = "Lapp/morphe/extension/vk/music/MusicBannerFilter;"
+
 @Suppress("unused")
 val backgroundPlaybackPatch = bytecodePatch(
     name = "Unlock background music playback",
@@ -163,6 +200,8 @@ val backgroundPlaybackPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_VK)
+
+    extendWith("extensions/vk.mpe")
 
     execute {
         // Disable subscription restriction popup dialogs (static helpers on interface)
@@ -299,5 +338,37 @@ val backgroundPlaybackPatch = bytecodePatch(
                 return-void
             """
         )
+
+        // Filter out music subscription promo banners from BannerBlockTransformer output
+        BannerBlockTransformerFingerprint.methodOrNull?.apply {
+            val impl = implementation ?: return@apply
+            val returns = impl.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .map { it.index }
+                .sortedDescending()
+            returns.forEach { idx ->
+                val reg = getInstruction<OneRegisterInstruction>(idx).registerA
+                addInstructions(
+                    idx,
+                    """
+                        invoke-static/range { v$reg .. v$reg }, $MUSIC_BANNER_FILTER->filterBanners(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$reg
+                    """
+                )
+            }
+        }
+
+        // Filter out music subscription promo banners from NestedListTransformer UIBlockList builder
+        NestedListTransformerBuildListFingerprint.methodOrNull?.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static/range { p2 .. p2 }, $MUSIC_BANNER_FILTER->filterBanners(Ljava/util/List;)Ljava/util/List;
+                    move-result-object p2
+                    invoke-static/range { p3 .. p3 }, $MUSIC_BANNER_FILTER->filterBanners(Ljava/util/List;)Ljava/util/List;
+                    move-result-object p3
+                """
+            )
+        }
     }
 }

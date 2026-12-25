@@ -1,8 +1,8 @@
 // Puts a 신작 tab, the new works of the creators the user follows, in place of the 좋아요 tab of
 // Crack's notifications.
 //
-// In Crack, AlarmScreen (module 8670) draws a tab for each entry of ALARM_TABS (module 8672),
-// and an entry's `key` is the `type` its list asks getAlarms (module 8675) for, 20 at a time, until a
+// In Crack, AlarmScreen (module 8674) draws a tab for each entry of ALARM_TABS (module 8676),
+// and an entry's `key` is the `type` its list asks getAlarms (module 8679) for, 20 at a time, until a
 // page has fewer. The server takes only the types system, like, comment, and follow, and refuses any
 // other. It sends new works as `follow`, among feed posts and new followers, and only their text tells
 // them apart. So the feature gives the tab a type of its own, and answers that type with the new works

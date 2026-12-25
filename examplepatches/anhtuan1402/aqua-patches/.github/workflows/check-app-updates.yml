@@ -1,0 +1,105 @@
+name: Check App Updates
+
+on:
+  schedule:
+    # Runs every 12 hours (00:00 and 12:00 UTC)
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+    inputs:
+      force_retest:
+        description: 'Re-run compatibility patch tests even if already tested'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: check-app-updates
+  cancel-in-progress: false
+
+jobs:
+  check-and-update:
+    name: Check versions & auto-test patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check supported app versions
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          EXTRA=""
+          if [ "${{ inputs.force_retest }}" = "true" ]; then
+            EXTRA="--force-retest"
+          fi
+          python3 .github/scripts/check_app_updates.py --check-only $EXTRA
+
+      # Only build .mpp and download tooling when there is at least 1 untested new version.
+      - name: Setup Java 21
+        if: steps.check.outputs.needs_test == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Build patches (.mpp)
+        if: steps.check.outputs.needs_test == 'true'
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Download latest Morphe Desktop CLI & apkeep
+        if: steps.check.outputs.needs_test == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .ci-tools
+
+          MORPHE_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest \
+            | jq -r '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url' | head -n1)
+          echo "Downloading Morphe Desktop: $MORPHE_URL"
+          curl -fL -o .ci-tools/morphe-desktop.jar "$MORPHE_URL"
+
+          APKEEP_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/EFForg/apkeep/releases/latest \
+            | jq -r '.assets[] | select(.name == "apkeep-x86_64-unknown-linux-gnu") | .browser_download_url' | head -n1)
+          echo "Downloading apkeep: $APKEEP_URL"
+          curl -fL -o .ci-tools/apkeep "$APKEEP_URL"
+          chmod +x .ci-tools/apkeep
+
+      - name: Run patch compatibility tests & open/update PR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "${{ steps.check.outputs.needs_test }}" = "true" ]; then
+            MPP_FILE=$(ls patches/build/libs/patches-*.mpp | head -n1)
+            EXTRA=""
+            if [ "${{ inputs.force_retest }}" = "true" ]; then
+              EXTRA="--force-retest"
+            fi
+            python3 .github/scripts/check_app_updates.py \
+              --test-updates \
+              --apkeep .ci-tools/apkeep \
+              --morphe-jar .ci-tools/morphe-desktop.jar \
+              --mpp "$MPP_FILE" \
+              $EXTRA
+          else
+            python3 .github/scripts/check_app_updates.py
+          fi

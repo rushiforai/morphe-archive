@@ -80,7 +80,8 @@ final class MessageLogRenderProbe {
             instrumentation.waitForIdleSync();
             View open = find(settings, "message_log_view");
             if (open == null) {
-                instrumentation.runOnMainSync(() -> { View tab = settings.getWindow().getDecorView().findViewWithTag("tab_controls"); if (tab != null) tab.performClick(); });
+                // The log's button sits on the Privacy page.
+                instrumentation.runOnMainSync(() -> { View row = settings.getWindow().getDecorView().findViewWithTag("category_privacy"); if (row != null) row.performClick(); });
                 instrumentation.waitForIdleSync();
                 open = find(settings, "message_log_view");
             }

@@ -579,6 +579,14 @@ public final class GboardAmoledBlackRuntime {
     }
 
     private static void applyBlackSurface(View view, State state) {
+        if (view == null) {
+            return;
+        }
+        int id = view.getId();
+        if (id == android.R.id.navigationBarBackground
+                || id == android.R.id.statusBarBackground) {
+            return;
+        }
         Drawable current = view.getBackground();
         if (current instanceof AmoledBlackDrawable) {
             return;

@@ -158,6 +158,7 @@ public class InboxSwipeRobolectricTest {
             new ChatTags.Tag("work", "C\u00f4ng vi\u1ec7c", 0xFF3B82F6),
             new ChatTags.Tag("abc", "abcxyz", 0xFF10B981)
         );
+        ChatTags.setEnabled(activity, true);
         ChatTags.saveTags(activity, tags);
 
         pager = new FakeViewPager(activity);
@@ -179,6 +180,26 @@ public class InboxSwipeRobolectricTest {
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY));
         pager.layout(0, 0, 1080, 2000);
+    }
+
+    @Test public void rowBadgesRespectParentSwitchAndPreservePreview() {
+        assertFalse(ChatTags.isRowBadgeEnabled(activity));
+        ChatTags.setConversationTags(activity, "fixture", Arrays.asList("work"));
+        String preview = "hello";
+        assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false));
+        ChatTags.setRowBadgeEnabled(activity, true);
+        CharSequence result = ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false);
+        assertTrue(result instanceof android.text.Spanned);
+        assertEquals(1, ((android.text.Spanned) result).getSpans(0, result.length(), ChatTags.TagPillSpan.class).length);
+        assertTrue(result.toString().endsWith(preview));
+        assertEquals(result, ChatTags.decoratePreviewWithTags(activity, "fixture", result, false));
+        assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "other", preview, false));
+        InboxFilter.setEnabled(activity, false);
+        assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false));
+        InboxFilter.setEnabled(activity, true);
+        assertTrue(ChatTags.isEnabled(activity));
+        ChatTags.setEnabled(activity, false);
+        assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false));
     }
 
     @After

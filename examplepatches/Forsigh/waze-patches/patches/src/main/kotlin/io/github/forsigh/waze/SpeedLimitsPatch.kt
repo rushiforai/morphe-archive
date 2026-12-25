@@ -71,6 +71,6 @@ val speedLimitsPatch = bytecodePatch(
         val chosen = style ?: "stock"
         requireChoice("speedLimitsPatch", "style", chosen, setOf("stock", "us", "world"))
         if (chosen != "stock") recordString("slm", "CONFIG_VALUE_MAP_SPEEDOMETER_STYLE" to chosen)
-        println("speedLimitsPatch: alwaysOn = ${alwaysOn == true}, decrease = ${decrease == true}, report = ${report == true}, style = $chosen")
+        patchLog("speedLimitsPatch: alwaysOn = ${alwaysOn == true}, decrease = ${decrease == true}, report = ${report == true}, style = $chosen")
     }
 }

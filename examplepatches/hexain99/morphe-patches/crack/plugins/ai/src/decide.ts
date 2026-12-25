@@ -6,6 +6,7 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { isRecord } from '../../lib/util.ts';
 import { isError, logged, missingConnection, post, refused, retrying, unreadable } from './call.ts';
+import { openAIBase } from './credentials.ts';
 import type { Credential, CredentialOf, Provider } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
@@ -88,18 +89,6 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/decisions';
 const OPENAI_URL = 'https://api.openai.com/v1/decisions';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 
-/** The Decisions endpoint of an OpenAI-compatible server, from the URL its credential names for chat. */
-function openAIDecisionsUrl(baseUrl: string): string {
-  let base = baseUrl
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/(chat\/completions|responses|messages)$/i, '');
-  if (/^https?:\/\/api\.openai\.com$/i.test(base)) {
-    base += '/v1';
-  }
-  return `${base}/decisions`;
-}
-
 interface Wire {
   model: string;
   url: string;
@@ -128,6 +117,9 @@ function wireOf(
       retryable: false,
     };
   }
+  if (credential.provider === 'openai' && !credential.baseUrl) {
+    return { code: 'unsupported-operation', message: '연결에 URL 없음', retryable: false };
+  }
   if (!credential.key) {
     return { code: 'authentication', message: 'API 키 없음', retryable: false };
   }
@@ -138,8 +130,8 @@ function wireOf(
     return {
       model,
       url:
-        credential.provider === 'openai' && credential.baseUrl
-          ? openAIDecisionsUrl(credential.baseUrl)
+        credential.provider === 'openai'
+          ? `${openAIBase(credential.baseUrl)}/decisions`
           : OPENAI_URL,
       headers: { ...json, Authorization: `Bearer ${credential.key}` },
       // A predicate has no criteria, so they go in its instructions.

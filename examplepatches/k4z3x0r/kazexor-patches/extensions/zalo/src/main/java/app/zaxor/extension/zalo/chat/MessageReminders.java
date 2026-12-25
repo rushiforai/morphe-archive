@@ -576,6 +576,7 @@ public final class MessageReminders {
     /** Hooked right after {@code super.I5(View, Bundle)} in {@code ChatView.I5}. */
     public static void onChatViewCreated(Object chatView, View root) {
         app.zaxor.extension.zalo.settings.Studio.chat(chatView, root);
+        app.zaxor.extension.zalo.settings.ScheduledDrafts.bind(chatView, root);
         if (chatView == null || root == null) return;
         if (pendingDraftText == null) return;
         root.postDelayed(() -> applyPendingDraftToChatView(chatView, root), 280L);
@@ -1509,7 +1510,7 @@ public final class MessageReminders {
         cm.setPrimaryClip(clip);
     }
 
-    private static String extractConvIdFromChatView(Object chatView) {
+    public static String extractConvIdFromChatView(Object chatView) {
         try {
             Field pf = findField(chatView.getClass(), bakedChatPresenterField());
             if (pf == null) return null;

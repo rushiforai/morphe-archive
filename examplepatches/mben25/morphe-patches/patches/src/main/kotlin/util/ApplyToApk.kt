@@ -23,7 +23,7 @@ import app.deviceinfo.patches.telemetry.disableAllTelemetryPatch as deviceinfoDi
 import app.deviceinfo.patches.telemetry.removeAdServicesAttributionPatch
 import app.deviceinfo.patches.telemetry.removeAdvertisingIdPatch as deviceinfoRemoveAdvertisingIdPatch
 import app.deviceinfo.patches.telemetry.removeFirebaseComponentDiscoveryPatch
-import app.mtcapsule.patches.mtisland.disableLicenseCheckPatch
+import app.universal.patches.licensecheck.disableLicenseCheckPatch
 import app.mtcapsule.patches.mtisland.removeReviewPopupPatch
 import app.mtcapsule.patches.mtisland.unlockProPatch
 import app.salaat.patches.integrity.neutralizeSignatureCheckPatch
@@ -175,6 +175,7 @@ fun main(args: Array<String>) {
                 removeSettingsLinksPatch,
                 sigstickAmoledDarkThemePatch,
                 sigstickDisableAllTelemetryPatch,
+                disableLicenseCheckPatch,
             )
 
             "speedtest" -> setOf(

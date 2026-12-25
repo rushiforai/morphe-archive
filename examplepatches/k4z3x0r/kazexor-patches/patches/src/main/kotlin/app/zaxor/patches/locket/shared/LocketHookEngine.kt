@@ -13,12 +13,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.shared.LocketConstants.APP_CLASS_TYPE
 import app.zaxor.patches.locket.shared.LocketConstants.HOOKS_CLASS
 import app.zaxor.patches.shared.isParamIntact
@@ -27,6 +30,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -194,28 +198,36 @@ internal fun BytecodePatchContext.installSilentShutterMediaSoundHook() {
     }
 }
 
-internal fun BytecodePatchContext.installJpegCompressionAndExifHook() {
+internal val jpegEncodingPolicy = bytecodePatch {
+    dependsOn(locketAuroraHubPatch)
+    execute { installJpegCompressionAndExifHook() }
+}
+
+private fun BytecodePatchContext.installJpegCompressionAndExifHook() {
     val compressParams = listOf("Landroid/graphics/Bitmap\$CompressFormat;", "I", "Ljava/io/OutputStream;")
-    val targets = mutableListOf<Triple<String, String, List<CharSequence>>>()
+    val targets = mutableListOf<MethodReference>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/zaxor/")) return@classDefForEach
         for (m in classDef.methods) {
             val insns = m.implementation?.instructions ?: continue
             val hits = insns.any { ins ->
                 val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == BITMAP_TYPE && ref.name == "compress" && ref.parameterTypes == compressParams
+                ref?.definingClass == BITMAP_TYPE && ref.name == "compress" && ref.returnType == "Z" && ref.parameterTypes == compressParams
             }
-            if (hits) targets += Triple(classDef.type, m.name, m.parameterTypes)
+            if (hits) targets += m
         }
     }
-    for ((clsType, mName, params) in targets) {
-        val cls = mutableClassDefByOrNull(clsType) ?: continue
-        val method = cls.methods.firstOrNull { it.name == mName && it.parameterTypes == params } ?: continue
-        val insns = method.implementation?.instructions?.toList() ?: continue
+    if (targets.isEmpty()) throw PatchException("Locket bitmap compression calls were not found")
+    for (target in targets) {
+        val method = mutableClassDefByOrNull(target.definingClass)?.methods?.singleOrNull {
+            it.name == target.name && it.parameterTypes == target.parameterTypes && it.returnType == target.returnType
+        } ?: throw PatchException("Locket bitmap compression caller is missing or ambiguous")
+        val insns = method.implementation?.instructions?.toList()
+            ?: throw PatchException("Locket bitmap compression caller has no code")
         for (i in insns.indices.reversed()) {
             val ins = insns[i]
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-            if (ref.definingClass != BITMAP_TYPE || ref.name != "compress" || ref.parameterTypes != compressParams) continue
+            if (ref.definingClass != BITMAP_TYPE || ref.name != "compress" || ref.returnType != "Z" || ref.parameterTypes != compressParams) continue
             when (ins.opcode) {
                 Opcode.INVOKE_VIRTUAL -> {
                     val f = ins as FiveRegisterInstruction
@@ -234,7 +246,7 @@ internal fun BytecodePatchContext.installJpegCompressionAndExifHook() {
                             "$HOOKS_CLASS->compressBitmapWithPolicy(Landroid/graphics/Bitmap;Landroid/graphics/Bitmap\$CompressFormat;ILjava/io/OutputStream;)Z",
                     )
                 }
-                else -> Unit
+                else -> throw PatchException("Unexpected bitmap compression opcode ${ins.opcode}")
             }
         }
     }
@@ -286,27 +298,30 @@ internal fun BytecodePatchContext.installHapticsMuteHook() {
 internal fun BytecodePatchContext.installNotificationPrivacyHook() {
     val twoArg = listOf("I", "Landroid/app/Notification;")
     val threeArg = listOf("Ljava/lang/String;", "I", "Landroid/app/Notification;")
-    val targets = mutableListOf<Triple<String, String, List<CharSequence>>>()
+    val targets = mutableListOf<MethodReference>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/zaxor/")) return@classDefForEach
         for (m in classDef.methods) {
             val insns = m.implementation?.instructions ?: continue
             val hits = insns.any { ins ->
                 val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == NOTIF_MANAGER_TYPE && ref.name == "notify" &&
+                ref?.definingClass == NOTIF_MANAGER_TYPE && ref.name == "notify" && ref.returnType == "V" &&
                     (ref.parameterTypes == twoArg || ref.parameterTypes == threeArg)
             }
-            if (hits) targets += Triple(classDef.type, m.name, m.parameterTypes)
+            if (hits) targets += m
         }
     }
-    for ((clsType, mName, params) in targets) {
-        val cls = mutableClassDefByOrNull(clsType) ?: continue
-        val method = cls.methods.firstOrNull { it.name == mName && it.parameterTypes == params } ?: continue
-        val insns = method.implementation?.instructions?.toList() ?: continue
+    if (targets.isEmpty()) throw PatchException("Locket notification delivery calls were not found")
+    for (target in targets) {
+        val method = mutableClassDefByOrNull(target.definingClass)?.methods?.singleOrNull {
+            it.name == target.name && it.parameterTypes == target.parameterTypes && it.returnType == target.returnType
+        } ?: throw PatchException("Locket notification caller is missing or ambiguous")
+        val insns = method.implementation?.instructions?.toList()
+            ?: throw PatchException("Locket notification caller has no code")
         for (i in insns.indices.reversed()) {
             val ins = insns[i]
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-            if (ref.definingClass != NOTIF_MANAGER_TYPE || ref.name != "notify") continue
+            if (ref.definingClass != NOTIF_MANAGER_TYPE || ref.name != "notify" || ref.returnType != "V") continue
             val isTwo = ref.parameterTypes == twoArg
             val isThree = ref.parameterTypes == threeArg
             if (!isTwo && !isThree) continue
@@ -330,7 +345,7 @@ internal fun BytecodePatchContext.installNotificationPrivacyHook() {
                     val endReg = r.startRegister + r.registerCount - 1
                     method.replaceInstruction(i, "invoke-static/range {v${r.startRegister} .. v$endReg}, $HOOKS_CLASS->notifyFiltered$sig")
                 }
-                else -> Unit
+                else -> throw PatchException("Unexpected notification call opcode ${ins.opcode}")
             }
         }
     }
@@ -477,4 +492,91 @@ internal fun BytecodePatchContext.installWidgetUpdates() {
         }
     }
     check(count > 0) { "No Locket widget updates found" }
+}
+
+private const val WIDGET_BITMAP = "Landroid/graphics/Bitmap;"
+private val widgetBitmapComposer = Fingerprint(
+    returnType = REMOTE_VIEWS,
+    strings = listOf("PLAY", "9+"),
+)
+
+internal fun BytecodePatchContext.installWidgetImageStyling() {
+    val method = widgetBitmapComposer.method
+    val instructions = method.instructions.toList()
+    val sites = instructions.indices.filter { index ->
+        val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == REMOTE_VIEWS && ref.name == "setImageViewBitmap" &&
+            ref.parameterTypes == listOf("I", WIDGET_BITMAP) && ref.returnType == "V"
+    }
+    check(sites.size == 1) { "Expected one Locket widget bitmap assignment, found ${sites.size}" }
+    val index = sites.single()
+    val instruction = instructions[index]
+    val call = when (instruction.opcode) {
+        Opcode.INVOKE_VIRTUAL -> with(instruction as FiveRegisterInstruction) {
+            "invoke-static {v$registerC, v$registerD, v$registerE}"
+        }
+        Opcode.INVOKE_VIRTUAL_RANGE -> with(instruction as RegisterRangeInstruction) {
+            "invoke-static/range {v$startRegister .. v${startRegister + 2}}"
+        }
+        else -> throw PatchException("Unexpected widget bitmap invoke: ${instruction.opcode}")
+    }
+    method.replaceInstruction(index, "$call, $HOOKS_CLASS->setStyledWidgetBitmap(${REMOTE_VIEWS}I$WIDGET_BITMAP)V")
+    installWidgetFrameScope(method)
+}
+
+private const val WIDGET_OPTIONS = "Landroid/os/Bundle;"
+
+private fun BytecodePatchContext.installWidgetFrameScope(bitmapComposer: MutableMethod) {
+    val renderer = mutableClassDefBy(bitmapComposer.definingClass).methods.single { candidate ->
+        candidate.returnType == REMOTE_VIEWS && candidate.parameterTypes.firstOrNull() == WIDGET_OPTIONS &&
+            !AccessFlags.STATIC.isSet(candidate.accessFlags) && candidate.implementation?.instructions?.any { instruction ->
+                val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null && ref.definingClass == bitmapComposer.definingClass &&
+                    ref.name == bitmapComposer.name && ref.parameterTypes == bitmapComposer.parameterTypes &&
+                    ref.returnType == bitmapComposer.returnType
+            } == true
+    }
+    for ((index, instruction) in renderer.instructions.toList().withIndex().reversed()) {
+        if (instruction.opcode == Opcode.RETURN_OBJECT) {
+            renderer.addInstructions(index, "invoke-static {}, $HOOKS_CLASS->leaveWidgetRender()V")
+        }
+    }
+    renderer.addInstructions(0, "invoke-static/range {p1 .. p1}, $HOOKS_CLASS->enterWidgetRender($WIDGET_OPTIONS)V")
+
+    val targets = mutableSetOf<Triple<String, String, List<CharSequence>>>()
+    classDefForEach { cls ->
+        if (!cls.type.startsWith("Lapp/zaxor/")) {
+            for (method in cls.methods) {
+                if (method.implementation?.instructions?.any { it.isWidgetOptionsRead() } == true) {
+                    targets += Triple(cls.type, method.name, method.parameterTypes)
+                }
+            }
+        }
+    }
+    var count = 0
+    for ((owner, name, params) in targets) {
+        for (method in mutableClassDefBy(owner).methods.filter { it.name == name && it.parameterTypes == params }) {
+            for ((index, instruction) in method.instructions.toList().withIndex()) {
+                if (!instruction.isWidgetOptionsRead()) continue
+                val invoke = when (instruction.opcode) {
+                    Opcode.INVOKE_VIRTUAL -> with(instruction as FiveRegisterInstruction) {
+                        "invoke-static {v$registerC, v$registerD}"
+                    }
+                    Opcode.INVOKE_VIRTUAL_RANGE -> with(instruction as RegisterRangeInstruction) {
+                        "invoke-static/range {v$startRegister .. v${startRegister + 1}}"
+                    }
+                    else -> throw PatchException("Unexpected getAppWidgetOptions invoke: ${instruction.opcode}")
+                }
+                method.replaceInstruction(index, "$invoke, $HOOKS_CLASS->widgetOptionsWithId(${WIDGET_MANAGER}I)$WIDGET_OPTIONS")
+                count++
+            }
+        }
+    }
+    check(count == 2) { "Expected two Locket widget options reads, found $count" }
+}
+
+private fun Instruction.isWidgetOptionsRead(): Boolean {
+    val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return ref.definingClass == WIDGET_MANAGER && ref.name == "getAppWidgetOptions" &&
+        ref.parameterTypes == listOf("I") && ref.returnType == WIDGET_OPTIONS
 }

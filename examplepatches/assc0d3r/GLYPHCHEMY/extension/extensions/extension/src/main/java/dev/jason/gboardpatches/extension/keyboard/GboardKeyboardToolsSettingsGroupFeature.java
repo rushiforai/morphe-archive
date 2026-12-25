@@ -10,6 +10,13 @@ import java.util.Arrays;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsSettingsFeature;
+import dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature;
+import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature;
+import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterSettingsFeature;
+import dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterSettingsFeature;
+import dev.jason.gboardpatches.extension.cursormagnifier.GboardCursorMagnifierSettingsFeature;
+import dev.jason.gboardpatches.extension.autofill.GboardAutofillSettingsFeature;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsSettingsFeature;
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.cursortrackpad.GboardCursorTrackpadSettingsFeature;
@@ -64,7 +71,14 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardLearnedWordsSettingsFeature(context),
                         new GboardToolbarHotkeysSettingsFeature(context),
                         new GboardSuggestionSlotsSettingsFeature(context),
-                        new GboardSpaceSwipeLanguageSettingsFeature(context)));
+                        new GboardSpaceSwipeLanguageSettingsFeature(context),
+                    new GboardShiftCaseSettingsFeature(context),
+                    new GboardTopRowNumberHintsSettingsFeature(context),
+                    new GboardCursorMagnifierSettingsFeature(context),
+                    new GboardWhatsAppEnterSettingsFeature(context),
+                    new GboardCircleToSearchEnterSettingsFeature(context),
+                    new GboardAutofillSettingsFeature(context),
+                    new GboardTypingStatsSettingsFeature(context)));
     }
 
     @Override

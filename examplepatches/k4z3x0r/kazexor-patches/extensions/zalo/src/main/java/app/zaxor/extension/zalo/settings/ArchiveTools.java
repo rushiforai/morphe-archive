@@ -28,8 +28,11 @@ import static app.zaxor.extension.zalo.settings.Studio.*;
 
 public final class ArchiveTools {
     static final java.util.concurrent.ExecutorService workers=java.util.concurrent.Executors.newFixedThreadPool(2);
-    static boolean visible(Activity a,String ac,String id,String action){return !a.isFinishing()&&!a.isDestroyed()&&a==ZaloEnv.topActivity(a)&&accessible(a,ac,id)&&enabled(a,action);}
+    static boolean visible(Activity a,String ac,String id,String action){return !a.isFinishing()&&!a.isDestroyed()&&a==ZaloEnv.resumedActivity(a)&&accessible(a,ac,id)&&enabled(a,action);}
     static void open(Activity a,String ac,String id,String action){
+        open(a, ac, id, action, null);
+    }
+    static void open(Activity a, String ac, String id, String action, CalendarJump jump) {
         AlertDialog.Builder prompt=new AlertDialog.Builder(a).setTitle(title(a,action)).setNegativeButton(android.R.string.cancel,null);
         EditText input=new EditText(a);
         if(action.equals("ocr")){input.setHint(label(a,"Find text in up to 20 recent images","Tìm chữ trong tối đa 20 ảnh gần nhất"));prompt.setView(input);}
@@ -40,20 +43,28 @@ public final class ArchiveTools {
             if(!visible(a,ac,id,action))return;note(a,label(a,"Processing on this device…","Đang xử lý trên máy…"));
             workers.execute(()->{try{
                 if(!accessible(a,ac,id))return;
-                Method read=ChatExporter.class.getDeclaredMethod("loadRecordsFromZaloStore",Context.class,String.class,int.class,boolean.class);read.setAccessible(true);
-                @SuppressWarnings("unchecked") List<Record> rows=(List<Record>)read.invoke(null,a,id,500,true);
+                List<Record> rows = ChatExporter.loadForTools(a, id, true, jump == null ? null : jump::remember);
                 if(rows==null||rows.isEmpty())throw new IOException();
                 if(!accessible(a,ac,id)||!enabled(a,action))return;
+                if(action.equals("calendar")) {
+                    ChatCalendar calendar = new ChatCalendar(a, ac, id, rows, jump);
+                    main.post(calendar::show);
+                    return;
+                }
                 if(action.equals("translate")){
                     ArrayList<String> texts=new ArrayList<>();for(int j=rows.size()-1;j>=0&&texts.size()<30;j--){Record r=rows.get(j);if(!r.outgoing&&!r.body.trim().isEmpty())texts.add(r.body);}
                     main.post(()->{if(!visible(a,ac,id,action))return;if(texts.isEmpty()){note(a,label(a,"No incoming text","Không có tin chữ đến"));return;}
                         new AlertDialog.Builder(a).setTitle(label(a,"Select a message","Chọn tin cần dịch")).setItems(texts.toArray(new String[0]),(dialog,i)->{if(visible(a,ac,id,action))ComposerTools.translate(a,texts.get(i),null,0,0);}).show();});return;
                 }
+                if (action.equals("photos")) {
+                    PhotoBatch.prepare(a, ac, id, media(a, rows));
+                    return;
+                }
                 String result;
-                if(action.equals("pdf")){byte[] bytes=pdf(rows);if(!accessible(a,ac,id)||!enabled(a,action))return;publish(a,bytes);result=label(a,"Saved under Downloads/Zalo","Đã lưu trong Download/Zalo");}
+                if(action.equals("pdf")){byte[] bytes=pdf(rows);if(!accessible(a,ac,id)||!enabled(a,action))return;publish(a,bytes);SessionResults.record(SessionResults.Operation.PDF, SessionResults.Result.SAVED);result=label(a,"Saved under Downloads/Zalo","Đã lưu trong Download/Zalo");}
                 else{List<File> files=media(a,rows);if(action.equals("ocr"))result=search(a,ac,id,files,query);else result=summary(a,files,action.equals("dupes"));}
                 String text=result;main.post(()->{if(visible(a,ac,id,action))new AlertDialog.Builder(a).setTitle(title(a,action)).setMessage(text).setPositiveButton(android.R.string.ok,null).show();});
-            }catch(Exception|LinkageError|OutOfMemoryError ex){note(a,label(a,"No readable data or operation unavailable","Chưa có dữ liệu đọc được hoặc không thể xử lý"));}});
+            }catch(Exception|LinkageError|OutOfMemoryError ex){if(action.equals("pdf"))SessionResults.record(SessionResults.Operation.PDF, SessionResults.Result.FAILED);note(a,label(a,"No readable data or operation unavailable","Chưa có dữ liệu đọc được hoặc không thể xử lý"));}});
         }).show();
     }
     static List<File> media(Context c,List<Record> rows)throws IOException{
@@ -139,7 +150,7 @@ public final class ArchiveTools {
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();String json=SettingsBackup.exportToJson(prefs,"26.12.01");if(!SettingsBackup.parseBackupJson(json).isOk())throw new IOException();
         JSONObject local=new JSONObject();for(String k:Transparency.catalog.keySet()){if(prefs.get(k) instanceof Boolean b)local.put(k,b);}
         for(int i=0;i<SHORTCUTS.length;i++){String k=PREFIX+"button_"+i;if(prefs.get(k) instanceof Boolean b)local.put(k,b);}
-        for(String key:new String[]{LocalPolicy.P+"from",LocalPolicy.P+"to",LocalPolicy.P+"strength"})if(prefs.get(key) instanceof Integer n)local.put(key,n);
+        for(String key:new String[]{LocalPolicy.P+"from",LocalPolicy.P+"to",LocalPolicy.P+"strength",ViewerSpeed.RATE})if(prefs.get(key) instanceof Integer n)local.put(key,n);
         byte[] data=new JSONObject().put("portable",new JSONObject(json)).put("studio",local).toString().getBytes(StandardCharsets.UTF_8);
         File temp=File.createTempFile("snapshot-",".part",dir),dest=new File(dir,now+".json");try{
             try(FileOutputStream stream=new FileOutputStream(temp)){stream.write(data);stream.getFD().sync();}

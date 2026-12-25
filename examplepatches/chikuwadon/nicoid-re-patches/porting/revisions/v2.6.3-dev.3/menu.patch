@@ -1,0 +1,60 @@
+--- e/e/a/Dev113.smali
++++ e/e/a/Dev113.smali
+@@ -2498 +2498 @@
+-    if-lt v9, v11, :cond_a1
++    if-lt v9, v11, :cond_b8
+@@ -2528 +2528 @@
+-    if-nez v7, :cond_8e
++    if-nez v7, :cond_9a
+@@ -2548,0 +2549,13 @@
++    const/16 v0, 0x46c8
++
++    invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_87
++
++    invoke-interface {v0}, Landroid/view/MenuItem;->getOrder()I
++
++    move-result v10
++
++    :cond_87
+@@ -2568 +2581 @@
+-    :cond_8e
++    :cond_9a
+@@ -2586 +2599 @@
+-    if-eqz v5, :cond_a0
++    if-eqz v5, :cond_ac
+@@ -2591 +2604,12 @@
+-    :cond_a0
++    :cond_ac
++    const/16 v0, 0x46c8
++
++    invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_b7
++
++    invoke-static {p1, v0, v7}, Le/e/a/Dev113;->placeAfter(Landroid/view/Menu;Landroid/view/MenuItem;Landroid/view/MenuItem;)V
++
++    :cond_b7
+@@ -2595 +2619 @@
+-    :cond_a1
++    :cond_b8
+@@ -2601 +2625 @@
+-    if-eq v11, v7, :cond_b6
++    if-eq v11, v7, :cond_cd
+@@ -2607 +2631 @@
+-    if-eqz v12, :cond_b6
++    if-eqz v12, :cond_cd
+@@ -2610 +2634 @@
+-    if-ne v10, v8, :cond_b3
++    if-ne v10, v8, :cond_ca
+@@ -2617 +2641 @@
+-    :cond_b3
++    :cond_ca
+@@ -2621 +2645 @@
+-    :cond_b6
++    :cond_cd

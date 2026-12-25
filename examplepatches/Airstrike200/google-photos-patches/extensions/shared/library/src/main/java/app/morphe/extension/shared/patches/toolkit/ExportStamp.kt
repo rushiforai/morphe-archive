@@ -24,6 +24,9 @@ internal object ExportStamp {
         UNSTAMPABLE,
     }
 
+    /** What a Safe Offload stamp says, followed by the dedup key of the original. */
+    const val SOURCE_PREFIX = "morphe-safe-offload source="
+
     private const val HEAD_BYTES = 12
     private const val PNG_IHDR_END = 33
     private const val PNG_IHDR_TYPE_OFFSET = 12

@@ -127,12 +127,12 @@ public final class Steer {
     private static final int MODE_TWO_WHEELER = 9;
 
     /** Live navigation driving-heartbeat & Directions mode tracking. */
-    private static volatile int directionsMode = -1;
-    private static volatile long directionsModeElapsed = 0L;
-    private static volatile boolean routeClosedSinceSession = false;
-    private static volatile long navSessionStartElapsed = 0L;
-    private static volatile long lastLiveDrivingSignalElapsed = 0L;
-    private static volatile boolean navNonDrivingHint = false;
+    static volatile int directionsMode = -1;
+    static volatile long directionsModeElapsed = 0L;
+    static volatile boolean routeClosedSinceSession = false;
+    static volatile long navSessionStartElapsed = 0L;
+    static volatile long lastLiveDrivingSignalElapsed = 0L;
+    static volatile boolean navNonDrivingHint = false;
 
     // Parsed once from travelModeSpec() (populated by MobileSpeedCamerasPatch from Steer's rewritten bytecode).
     private static volatile boolean specLoaded = false;
@@ -475,6 +475,7 @@ public final class Steer {
                     navNonDrivingHint = false;
                     SavedOnMap.clearRouteDrawn();
                     SavedOnMap.refreshNow();
+                    SavedOnMap.schedulePostTransitionVerify();
                     if (Shapes.mobileSpeedCamerasPatched()) {
                         MobileCameraOverlay.onSettingsOrStateChanged();
                     }
@@ -519,6 +520,7 @@ public final class Steer {
         directionsMode = -1;
         directionsModeElapsed = 0L;
         SavedOnMap.refreshNow();
+        SavedOnMap.schedulePostTransitionVerify();
         if (Shapes.mobileSpeedCamerasPatched()) {
             MobileCameraOverlay.onSettingsOrStateChanged();
         }
@@ -892,7 +894,9 @@ public final class Steer {
                 armed = null;
                 declined.add(key);
                 current = null;
-                tellOnce(key + "#declined", "Couldn't steer around the Flock cameras on this route");
+                tellOnce(key + "#declined", I18n.tr(
+                        "Couldn't steer around the Flock cameras on this route",
+                        "Flock-Kameras auf dieser Route konnten nicht umfahren werden"));
             }
             return;
         }
@@ -901,11 +905,11 @@ public final class Steer {
         List<SpeedCameras.Camera> hits = onRoute(google, cams);
         android.util.Log.i("UA", "avoid flock: Google's route " + key + " passes " + hits.size() + " Flock cameras");
         if (hits.isEmpty()) {
-            tellOnce(key, "No Flock cameras on this route");
+            tellOnce(key, I18n.tr("No Flock cameras on this route", "Keine Flock-Kameras auf dieser Route"));
             return;
         }
         if (SpeedCameras.navigatingNow()) {
-            tellOnce(key, count(hits.size()) + " on this route");
+            tellOnce(key, count(hits.size()) + I18n.tr(" on this route", " auf dieser Route"));
             return;
         }
         // Asked before (Maps refreshes its directions now and then): the same points again.
@@ -921,7 +925,9 @@ public final class Steer {
         double[] path = cleanPath(google, cams, hits);
         if (path == null) {
             declined.add(key);
-            tellOnce(key, count(hits.size()) + " on this route; no way around them within 10 minutes or half again the time");
+            tellOnce(key, count(hits.size()) + I18n.tr(
+                    " on this route; no way around them within 10 minutes or half again the time",
+                    " auf dieser Route; keine Umfahrung innerhalb von 10 Min. oder +50 % Fahrzeit"));
             return;
         }
         List<double[]> points = detours(path, google);
@@ -946,20 +952,32 @@ public final class Steer {
         android.util.Log.i("UA", String.format(Locale.ROOT, "avoid flock: steered route %.1f km, plain %.1f km",
                 steeredLength / 1000, t.plainLength / 1000));
         if (t.plainLength > 0 && steeredLength > MAX_LENGTH_RATIO * t.plainLength) {
-            giveUp(t, "Avoiding the Flock cameras on this route would make it too long");
+            giveUp(t, I18n.tr(
+                    "Avoiding the Flock cameras on this route would make it too long",
+                    "Das Umfahren der Flock-Kameras w\u00FCrde diese Route zu lang machen"));
             return;
         }
         if (hits.size() >= t.before && lastRound) {
-            giveUp(t, "Couldn't steer around the Flock cameras on this route");
+            giveUp(t, I18n.tr(
+                    "Couldn't steer around the Flock cameras on this route",
+                    "Flock-Kameras auf dieser Route konnten nicht umfahren werden"));
             return;
         }
         String extra = t.plainLength > 0 ? " (" + extra(steeredLength - t.plainLength) + ")" : "";
         if (hits.isEmpty() || lastRound) {
             done.put(t.key, t);
             steered = t;
-            tellOnce(t.key + "#steered", (hits.isEmpty()
-                    ? "Route steered around " + count(t.before)
-                    : "Route steered: " + count(hits.size()) + " left of " + t.before) + extra);
+            String msg;
+            if (hits.isEmpty()) {
+                msg = I18n.isGerman()
+                        ? ("Route um " + count(t.before) + " umgeleitet")
+                        : ("Route steered around " + count(t.before));
+            } else {
+                msg = I18n.isGerman()
+                        ? ("Route angepasst: noch " + count(hits.size()) + " von " + t.before)
+                        : ("Route steered: " + count(hits.size()) + " left of " + t.before);
+            }
+            tellOnce(t.key + "#steered", msg + extra);
             return;
         }
         // Where Google still strayed from the camera-free path, pin it to that path as well.
@@ -972,7 +990,10 @@ public final class Steer {
         if (all.size() == t.asked.size()) {
             done.put(t.key, t);
             steered = t;
-            tellOnce(t.key + "#steered", "Route steered: " + count(hits.size()) + " left of " + t.before + extra);
+            String msg = I18n.isGerman()
+                    ? ("Route angepasst: noch " + count(hits.size()) + " von " + t.before)
+                    : ("Route steered: " + count(hits.size()) + " left of " + t.before);
+            tellOnce(t.key + "#steered", msg + extra);
             return;
         }
         t.rounds++;
@@ -1259,6 +1280,7 @@ public final class Steer {
     }
 
     private static String count(int n) {
+        if (I18n.isGerman()) return n == 1 ? "1 Flock-Kamera" : n + " Flock-Kameras";
         return n == 1 ? "1 Flock camera" : n + " Flock cameras";
     }
 

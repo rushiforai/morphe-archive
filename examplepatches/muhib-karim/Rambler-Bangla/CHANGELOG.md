@@ -2,6 +2,30 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.1.0] - 2026-12-25
+
+### Added
+- **Opt-In Per-Language Voice Mode Routing (Issue #236):** Added **Per-language voice mode (opt-in)** pickers in **Rambler Enhancements → Bangla engine & modes** for `বাংলা`, `abc → বাংলা`, and `English (US)`. Every keyboard defaults to **Default (Global mode)** so Rambler+ stays Rambler+ unless a user explicitly opts to route a keyboard to **Standard**, **Rambler+**, or **Offline (Beta)**. Backed up in `RamblerBackupManager` and indexed in hub search. (Legacy `"Use Standard voice on Bangla keyboards"` now defaults to OFF.)
+- **Offline English Next-Phrase Suggestions (Issue #236):** Added `RamblerEnglishPhraseSuggester` for short offline phrase continuations (e.g., `"I wanted to"` → `"say that"`) on confirmed English (US) keyboards, respecting incognito, sensitive, and phone fields.
+- **Standard Mode Delivery Option (`Live dictation` vs `Insert on stop`):** Added `Standard mode delivery` in **Rambler Enhancements → Dictation & reliability** (backed up in JSON export/import and searchable in hub search). Stock live streaming remains the default with finalized Bangla/mixed cleanup in-place; switching to **Insert on stop (buffered)** holds speech in memory during dictation and inserts the full polished transcript atomically once dictation stops.
+- **Offline `Live preview` Quick Toggle & IPC Prewarm (`TX_PREWARM_PACK`):** Exposed the opt-in `Live preview` toggle directly inside the in-IME **Hex menu** (default remains OFF) and added `TX_PREWARM_PACK` so `:offline_voice` warms the active ASR model (plus secondary Parakeet for Bangla/Mixed dual mode) on keyboard open and session start in parallel with mic capture.
+
+### Fixed
+- **Bengali Keyboard Currency Symbols (`৳` and `$` instead of `₹`):** Fixed `RamblerBanglaLocalizedDigitsPatch` so primary Symbols (`?১২৩`, `res/sXl.xml`) map `bn-BD` (all variants including `qwerty`), `bn-IN`, `bn-Latn`, and `bn-XU` (`abc → বাংলা` / `BN • EN`) to Taka (`৳`) inside the `<if>/<else_if>` chain without touching non-Bengali locales (`en-IN`, `hi`, etc.), and fixed secondary Symbols (`=\<`, `res/8nM.xml` `SUB_CATEGORY_1`) so `bn-BD`, `bn-IN`, `bn-Latn`, and `bn-XU` show `$` and `৳` instead of `₹`.
+- **Offline Bilingual Fusion v2 (`bn-XU` Mixed & `bn-BD` Phonetic English):** Replaced the brittle 80% pure-English wholesale takeover with protected-Bangla-anchor and native-Bangla-evidence guards so Parakeet hallucinations never wipe out Zipformer Bangla or overwrite `বাংলা` with `Bangala`/`Bangle`. Added realistic effective word intervals, global CTC-vs-RNN-T clock-skew estimation, single shared Silero VAD segmentation with energy check, standalone SentencePiece word boundaries, `GboardRamblerLoanSpell.restoreOfflineMixedLoans` with standalone Bangla suffixes (`এ`, `এই`, `এর`), Bengali enclitic stripping/preservation (`ফাইলটা` → `file টা`), curated 3-letter English content words, improved `bn-BD` phonetic English rescue, secondary-decoder error fallback preserving Bangla, confirmed `TX_PREWARM_PACK` caching with 30 s TTL, and adjacent echo deduplication.
+- **Offline Instant Output & Low-Latency Rolling Decode:** Stopped tearing down warm `:offline_voice` engines on every brief `onInputViewFinished()` (relying on the existing 90 s idle unload + `onTrimMemory(TRIM_MEMORY_RUNNING_LOW)`), halved dual-ASR secondary thread contention, and lowered background clause pause flush to `900 ms` (`14,400` samples / `6,400` min voiced).
+- **Standard Mode Mixed Keyboard (`bn-XU`) Output & Mid-Dictation Stop Fix:** Dynamically resolved and wrapped `VoiceImeUtils.getSessionParams` to remap `bn-XU` → `primary=bn-BD` (or `bn-IN`) + `secondary=[en-US]` in Standard Mode (guarded by `hasExplicitActiveKeyboard()`, leaving Rambler+ untouched), guarded `VoiceInputManagerWrapper.f(Lsgp;)V` to ignore `ABORT_COMPOSING` and spurious `SELECTION_CHANGE` events within a 2 s grace window, verified `commitText` return before recording stats/history, added `bn` to `s3_langid_languages_list`, and raised `unified_ime_timeout` from `5 s` to `12 s`.
+- **Clipboard Card Contrast Under Frosted Glass (Issue #237):** Removed `.keyboard-clipboard-item` from `GboardFrostedGlassRuntime.KEY_TOKENS` so clipboard text cards remain opaque.
+- **Auto Translation "Undo to raw" Reliability (Issue #238):** Added NFC-normalized selection and trailing-space replacement in `RamblerVoiceTranslateRuntime.replaceTranslatedTail` and preserved the Undo chip on failed reverts / active selections so taps remain retryable.
+- **Reported Mixed-Mode Dictation Spellings & Collocations (Issue #235):** Normalized `সারবভৌমত্তো` → `সার্বভৌমত্ব`, `শরিনখলা` → `শৃঙ্খলা`, `লিকেন্স` → `লাইসেন্স`, `শান্তি শৃঙ্খলা` → `শান্তি ও শৃঙ্খলা`, `আইন শৃঙ্খলা` → `আইন-শৃঙ্খলা`, and `প্রয়োজন টা টা করার` → `প্রয়োজন, তা করার` (preserving user-dictionary overrides), plus leftover `Bangladesher` → `বাংলাদেশের` and the reported `President Ziaur Rahman` phrase before mixed SegmentLock.
+
+### Deferred (tracked for future work)
+- Bypassing Google proofread/rephrase refusals on sensitive political keywords (server-side Google safety filter — not bypassable in client).
+- Updating base target from Gboard `18.5.4` to `18.8.3` (requires full stock APK rebase and fingerprint port across 70 patches).
+
+### Testing
+- Added `RamblerStandardVoiceRuntimeTest` (buffered commit/cancel/sensitive-field bypass, live `bn-XU`/`bn-BD` cleanup, `sessionParams` remap, 2 s stop-event grace, flag overrides, backup round-trip), expanded `RamblerBilingualFusionEngineTest` with real-world hijack/skew/echo/enclitic/`bn-BD` rescue regressions, added `TX_PREWARM_PACK` & warm-retention checks in `RamblerOfflineEnginesAndIpcTest`, and extended `RamblerEnhancementsPatchTest` for dynamic resolution and idempotent hooks on `VoiceImeUtils` and `VoiceInputManagerWrapper`.
+
 ## [44.0.3] - 2026-12-20
 
 ### Fixed

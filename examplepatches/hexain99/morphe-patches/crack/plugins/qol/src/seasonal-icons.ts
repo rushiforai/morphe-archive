@@ -1,7 +1,7 @@
 // Keeps Crack's usual launcher icon instead of its seasonal ones.
 //
-// In Crack, module 5173 exports APP_ICON_NAMES, the seasonal icons ['Christmas', 'Halloween'].
-// useAppIconSync (module 5172) reads the server flag contents-app-alternate-icon and switches the
+// In Crack, module 5509 exports APP_ICON_NAMES, the seasonal icons ['Christmas', 'Halloween'].
+// useAppIconSync (module 5508) reads the server flag contents-app-alternate-icon and switches the
 // launcher to the activity alias of the name it picks from that list, or back to MainActivityDefault
 // when it picks none. Emptying the list makes it pick none, so a phone that already shows a seasonal
 // icon gets the usual one back the next time it syncs. It picks once for each value of the flag, so
